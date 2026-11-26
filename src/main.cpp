@@ -44,7 +44,7 @@ SET_LOOP_TASK_STACK_SIZE(24 * 1024);
 #define KALK_API_KEY    kalkApiKey()
 
 // Wersja firmware — INKREMENTUJ przed kazdym buildem ktory chcesz wgrac OTA
-#define FW_VERSION "2.1.7"
+#define FW_VERSION "2.1.8"
 
 // ============== KOLEJNOSC INCLUDE'OW JEST WAZNA ==============
 // input.h MUSI być przed UI files — definiuje BTN_xx jako wirtualne ID
@@ -398,11 +398,7 @@ void setup() {
 
     // Pierwsza klatka kalkulatora: "0" wyrownane do prawej.
     u8g2.clearBuffer();
-    u8g2.setFont(u8g2_font_logisoso42_tn);
-    {
-        int w = u8g2.getStrWidth("0");
-        u8g2.drawStr(256 - w - 4, 60, "0");
-    }
+    seg7DrawRight(u8g2, _CALC_RIGHT_X, _CALC_BASE_Y, "0", SEG7_BIG);   // jak _calcDraw (calculator.h)
     u8g2.sendBuffer();
 
     // === FAZA 2: reszta init w tle (user juz widzi "0") ===

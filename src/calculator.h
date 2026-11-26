@@ -3,8 +3,8 @@
 //  calculator.h — prosty kalkulator z czcionką 7-segment + unlock code
 //
 //  Funkcje:
-//   - wyswietlacz w stylu LCD kalkulatora (font u8g2 logisoso42), limit
-//     wpisu liczony w pikselach (ok. 9 cyfr)
+//   - wyswietlacz w stylu LCD kalkulatora (cyfry 7-segmentowe z seg7.h),
+//     limit wpisu liczony w pikselach (9 cyfr)
 //   - Operacje: + - * /, =, +/-, ., %, sqrt, M+ M- MR MC, C/CE
 //   - Pamięć (M)
 //   - Sprawdzanie unlock code: jeśli ostatnia wpisana sekwencja cyfr (bez
@@ -34,13 +34,13 @@
 #include "battery.h"
 #include "factory_reset.h"   // factoryResetRun — wspolny z Ustawienia -> Reset fabryczny
 
-// Fonty wyswietlacza. logisoso42_tn ma TYLKO cyfry, spacje i "*+,-./:" —
-// litery (wykladnik "e", napis "Error") rysujemy mniejszym logisoso22_tr.
-// Cyfra 42_tn = 27 px, kropka 15 px, minus 28 px.
-#define _CALC_FONT_BIG  u8g2_font_logisoso42_tn
-#define _CALC_FONT_EXP  u8g2_font_logisoso22_tr
+#include "seg7.h"
+
+// Cyfry 7-segmentowe (seg7.h): duze 24x44 px (pitch 28, kropka 9 px),
+// wykladnik ("E-5") i "Error" tez segmentami.
 #define _CALC_MAX_W     250    // max szerokosc liczby w px (256 - 4 z prawej - 2 z lewej)
-#define _CALC_BASE_Y    60     // linia bazowa duzych cyfr (font 42 px, ekran 64 px)
+#define _CALC_BASE_Y    60     // dolna krawedz duzych cyfr (44 px, ekran 64 px)
+#define _CALC_RIGHT_X   251    // prawa krawedz ostatniej cyfry
 
 // Stan kalkulatora
 struct _CalcState {
@@ -109,22 +109,21 @@ static void _calcStripZeros(char* s) {
 }
 
 // Formatuje v do wyswietlenia: mant = czesc rysowana duzym fontem (cyfry,
-// '.', '-'), ex = wykladnik ("e-5", pusty dla zapisu stalego) rysowany
-// _CALC_FONT_EXP. Dobiera najwieksza precyzje, ktora miesci sie w
-// _CALC_MAX_W px (mierzone getStrWidth). Bez rzutowania na long long
+// '.', '-'), ex = wykladnik ("E-5", pusty dla zapisu stalego) rysowany
+// malymi segmentami. Dobiera najwieksza precyzje, ktora miesci sie w
+// _CALC_MAX_W px (mierzone seg7Width). Bez rzutowania na long long
 // (UB dla |v| > 9.2e18).
-static void _calcFormatFit(U8G2& u8g2, double v, char* mant, size_t mantSz, char* ex, size_t exSz) {
+static void _calcFormatFit(double v, char* mant, size_t mantSz, char* ex, size_t exSz) {
     ex[0] = '\0';
     const double av = fabs(v);
     char buf[48];
 
-    // 1) Zapis staly. >= 1e10 i tak sie nie zmiesci (10 cyfr = 270 px).
+    // 1) Zapis staly. >= 1e10 i tak sie nie zmiesci (10 cyfr = 276 px).
     if (av < 1e10) {
-        u8g2.setFont(_CALC_FONT_BIG);
         for (int dec = 9; dec >= 0; dec--) {
             snprintf(buf, sizeof(buf), "%.*f", dec, v);
             _calcStripZeros(buf);
-            if (u8g2.getStrWidth(buf) > _CALC_MAX_W) continue;
+            if (seg7Width(buf, SEG7_BIG) > _CALC_MAX_W) continue;
             // Bardzo male liczby (np. 1/70000 -> "0.0000143") traca w zapisie
             // stalym cyfry znaczace — wtedy wykladnik, chyba ze zapis jest dokladny.
             bool zero = (strcmp(buf, "0") == 0 || strcmp(buf, "-0") == 0);
@@ -143,12 +142,10 @@ static void _calcFormatFit(U8G2& u8g2, double v, char* mant, size_t mantSz, char
         if (e) { expo = atoi(e + 1); *e = '\0'; }
         _calcStripZeros(buf);   // tylko mantysa
         char eb[12];
-        snprintf(eb, sizeof(eb), "e%d", expo);
-        u8g2.setFont(_CALC_FONT_EXP);
-        int we = u8g2.getStrWidth(eb);
-        u8g2.setFont(_CALC_FONT_BIG);
-        int wm = u8g2.getStrWidth(buf);
-        if (wm + 2 + we <= _CALC_MAX_W || prec == 0) {
+        snprintf(eb, sizeof(eb), "E%d", expo);
+        int we = seg7Width(eb, SEG7_SMALL);
+        int wm = seg7Width(buf, SEG7_BIG);
+        if (wm + 4 + we <= _CALC_MAX_W || prec == 0) {
             strncpy(mant, buf, mantSz - 1);
             mant[mantSz - 1] = '\0';
             strncpy(ex, eb, exSz - 1);
@@ -178,8 +175,7 @@ static void _calcAppendDigit(U8G2& u8g2, char d) {
         } else if (len + 1 < sizeof(_calc.entry)) {
             _calc.entry[len] = d;
             _calc.entry[len + 1] = '\0';
-            u8g2.setFont(_CALC_FONT_BIG);
-            if (u8g2.getStrWidth(_calc.entry) > _CALC_MAX_W) _calc.entry[len] = '\0';   // nie miesci sie
+            if (seg7Width(_calc.entry, SEG7_BIG) > _CALC_MAX_W) _calc.entry[len] = '\0';   // nie miesci sie
         }
     }
     _calc.value = strtod(_calc.entry, nullptr);
@@ -289,31 +285,22 @@ static void _calcDraw(U8G2& u8g2) {
     }
 
     if (_calc.error) {
-        // 42_tn nie ma liter — "Error" mniejszym fontem, wyrownane do prawej
-        u8g2.setFont(_CALC_FONT_EXP);
-        const char* t = "Error";
-        u8g2.drawStr(256 - u8g2.getStrWidth(t) - 4, _CALC_BASE_Y - 10, t);
+        seg7DrawRight(u8g2, _CALC_RIGHT_X, _CALC_BASE_Y, "Error", SEG7_BIG);
     } else if (!_calc.awaitingNext) {
         // Wpis uzytkownika — dokladnie to, co wpisal (limit szerokosci w _calcAppendDigit)
-        u8g2.setFont(_CALC_FONT_BIG);
-        int x = 256 - u8g2.getStrWidth(_calc.entry) - 4;
-        if (x < 0) x = 0;
-        u8g2.drawStr(x, _CALC_BASE_Y, _calc.entry);
+        seg7DrawRight(u8g2, _CALC_RIGHT_X, _CALC_BASE_Y, _calc.entry, SEG7_BIG);
     } else {
         // Wartosc (wynik) — sformatowana tak, zeby sie zmiescila
         char mant[48], ex[12];
-        _calcFormatFit(u8g2, _calc.value, mant, sizeof(mant), ex, sizeof(ex));
-        int we = 0;
-        if (ex[0]) { u8g2.setFont(_CALC_FONT_EXP); we = u8g2.getStrWidth(ex) + 2; }
-        u8g2.setFont(_CALC_FONT_BIG);
-        int wm = u8g2.getStrWidth(mant);
-        int x = 256 - (wm + we) - 4;
+        _calcFormatFit(_calc.value, mant, sizeof(mant), ex, sizeof(ex));
+        int we = ex[0] ? seg7Width(ex, SEG7_SMALL) + 4 : 0;
+        int wm = seg7Width(mant, SEG7_BIG);
+        int x = _CALC_RIGHT_X + 1 - (wm + we);
         if (x < 0) x = 0;
-        u8g2.drawStr(x, _CALC_BASE_Y, mant);
+        seg7Draw(u8g2, x, _CALC_BASE_Y, mant, SEG7_BIG);
         if (ex[0]) {
             // Wykladnik jak na kalkulatorze naukowym: maly, wyrownany do gory cyfr
-            u8g2.setFont(_CALC_FONT_EXP);
-            u8g2.drawStr(x + wm + 2, _CALC_BASE_Y - 20, ex);
+            seg7Draw(u8g2, x + wm + 4, _CALC_BASE_Y - SEG7_BIG.h + SEG7_SMALL.h, ex, SEG7_SMALL, /*ghosts=*/false);   // male duchy = szum
         }
     }
 
@@ -427,8 +414,7 @@ static void runCalculator(U8G2& u8g2) {
                 } else if (len + 1 < sizeof(_calc.entry)) {
                     memmove(_calc.entry + 1, _calc.entry, len + 1);
                     _calc.entry[0] = '-';
-                    u8g2.setFont(_CALC_FONT_BIG);
-                    if (u8g2.getStrWidth(_calc.entry) > _CALC_MAX_W) memmove(_calc.entry, _calc.entry + 1, len + 1);
+                    if (seg7Width(_calc.entry, SEG7_BIG) > _CALC_MAX_W) memmove(_calc.entry, _calc.entry + 1, len + 1);
                 }
                 _calc.value = strtod(_calc.entry, nullptr);
             } else {
