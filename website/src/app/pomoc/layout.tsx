@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ogImages } from "@/lib/seo";
 import { headers } from "next/headers";
 import { locales, localePath, ogLocale, siteUrlFromHost } from "@/lib/i18n";
+import { pomocFaqJsonLd } from "@/components/pomocFaqData";
 
 // /pomoc to publiczna strona pomocy/instrukcji — chcemy ją indeksować, z własnym
 // tytułem i canonical (strona główna ma osobny canonical, nie dziedziczymy go tu).
@@ -44,5 +45,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function PomocLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  // FAQPage JSON-LD z tych samych danych co widoczne FAQ (pomocFaqData.ts).
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: pomocFaqJsonLd("pl") }}
+      />
+      {children}
+    </>
+  );
 }

@@ -6,7 +6,7 @@ import { A, B, Callout, CalloutP, CompanyBox, OL, P, TierTable, type LegalDoc } 
 const doc: LegalDoc = {
   metaTitle: "Regulamin sklepu: zamówienia, zwroty i gwarancja | KalkMate",
   metaDescription:
-    "Regulamin sklepu KalkMate: zamówienia, płatności (Przelewy24, karta), darmowa dostawa InPost, 14 dni na zwrot, 24 miesiące gwarancji i czat z asystentem AI.",
+    "Regulamin sklepu KalkMate: zamówienia, płatności (Przelewy24, karta), dostawa (InPost w Polsce gratis), prawo odstąpienia i wyjątek dla personalizowanego urządzenia, 24 miesiące gwarancji i czat z asystentem AI.",
   badge: "Zgodny z ustawą o prawach konsumenta",
   dateLabel: "Obowiązuje od · 2026-01-01",
   eyebrow: "[ regulamin ] · 11 sekcji",

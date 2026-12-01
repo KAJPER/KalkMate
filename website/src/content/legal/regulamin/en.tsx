@@ -4,7 +4,7 @@ import { A, B, Callout, CalloutP, CompanyBox, OL, P, TierTable, type LegalDoc } 
 const doc: LegalDoc = {
   metaTitle: "Terms of Service: orders, returns and warranty | KalkMate",
   metaDescription:
-    "KalkMate shop Terms of Service: orders, payments (Przelewy24, card), free InPost delivery, 14 days to return, 24-month warranty and chat with an AI assistant.",
+    "KalkMate shop Terms of Service: orders, payments (Przelewy24, card), delivery (free InPost in Poland), right of withdrawal and the exception for the personalised device, 24-month warranty and chat with an AI assistant.",
   badge: "Compliant with the Polish Consumer Rights Act",
   dateLabel: "Effective from · 2026-01-01",
   eyebrow: "[ terms ] · 10 sections",

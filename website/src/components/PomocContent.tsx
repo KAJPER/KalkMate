@@ -5,14 +5,16 @@ import type React from "react";
 import Link from "next/link";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { localeHome, localePath, type Locale } from "@/lib/i18n";
+import { POMOC_FAQS, FAQ_LINK_RE, type PomocFaq } from "@/components/pomocFaqData";
 
 // ============================================================
 // Tłumaczenia — współlokalizowane jak w Navigation.tsx / PANEL_DICT.
 // Tekst wspiera lekki markup: **pogrubienie** i `kod`, obsłużone przez
 // richText() poniżej. "\n\n" w Step.body = nowy akapit (odstęp jak <br/><br/>).
+// FAQ (s8.faqs) mieszka w pomocFaqData.ts — współdzielone z JSON-LD FAQPage
+// emitowanym w serwerowych layoutach /pomoc (ten moduł jest "use client").
 // ============================================================
 
-type Faq = { q: string; a: string };
 type ProblemT = { issue: string; fix: string };
 type StepT = { title: string; body: string; list?: string[] };
 type SectionNav = { id: string; label: string };
@@ -45,7 +47,7 @@ type Dict = {
     note: string; versionLabel: string; versionHint: string;
   };
   s7: { eyebrow: string; title: string; accent: string; problems: ProblemT[] };
-  s8: { eyebrow: string; title: string; accent: string; faqs: Faq[] };
+  s8: { eyebrow: string; title: string; accent: string; faqs: PomocFaq[] };
   s9: { eyebrow: string; title: string; accent: string; intro: string };
   s10: {
     eyebrow: string; title: string; accent: string; intro: string;
@@ -134,13 +136,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Bateria", title: "Ładowanie i bateria.", accent: "Ładowanie",
-      note: "Najwięcej prądu zżera **OLED przy 12V** (przetwornica MT3608). Skróć autosleep do 1–2 minut żeby wydłużyć czas pracy 2–3×. Ustawienia → Ekran → Usypianie.",
+      note: "Czas pracy zależy od użycia (najwięcej energii zużywa **WiFi i kamera**); poziom baterii w % widać w Ustawienia → Bateria. Krótszy czas usypiania ekranu (np. 1–2 minuty) też oszczędza baterię — Ustawienia → Ekran → Usypianie.",
       body: "**Ładowanie**: USB-C (PD nie wymagany, każdy zasilacz ≥5V/1A). LED na płytce świeci podczas ładowania, gaśnie przy 100%. Bateria jest chroniona przed przeładowaniem (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Pojemność (LiPo)" },
         { val: "~2", unit: "h", label: "Pełne ładowanie" },
-        { val: "2–3", unit: "dni", label: "Typowe użycie" },
-        { val: "5–7", unit: "dni", label: "Stand-by" },
+        { val: "3.7", unit: "V", label: "Napięcie nominalne" },
+        { val: "USB-C", label: "Złącze ładowania" },
       ],
     },
     s6: {
@@ -157,7 +159,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Problemy", title: "Rozwiązywanie problemów.", accent: "problemów",
       problems: [
         { issue: "Ekran się nie włącza / czarny", fix: "1) Sprawdź switch (powinien być w pozycji ON). 2) Naładuj 30+ minut — bateria może być zerowa. 3) Jeśli LED ładowania nie świeci po podłączeniu USB-C — uszkodzony kabel/port." },
-        { issue: "WiFi nie znajduje sieci / pusta lista", fix: "Ustawienia → WiFi i konto → Sieć WiFi → Skanuj. Jeśli pusto — w v0.6.4 dodaliśmy auto-reset radia. Spróbuj jeszcze raz po 5 sekundach. Niektóre sieci 5GHz nie są wspierane (ESP32 = 2.4GHz only)." },
+        { issue: "WiFi nie znajduje sieci / pusta lista", fix: "Ustawienia → WiFi i konto → Sieć WiFi → Skanuj. Jeśli pusto — kalkulator sam resetuje radio przed skanowaniem. Spróbuj jeszcze raz po 5 sekundach. Niektóre sieci 5GHz nie są wspierane (ESP32 = 2.4GHz only)." },
         { issue: "AI Chat: 'AI error 400' lub timeout", fix: "1) Sprawdź WiFi (Ustawienia → WiFi i konto → Status konta — pokaże 'Podłączone'). 2) Konto musi mieć tokeny AI — saldo sprawdzisz i doładujesz w panelu, w zakładce AI. 3) Spróbuj krótszego zadania — limit ~2000 znaków." },
         { issue: "Niektóre klawisze nie reagują", fix: "Ustawienia → Diagnostyka → Test klawiatury. Jeśli klawisz świeci się gdy wciskasz — działa OK (problem w innym miejscu). Jeśli nie świeci — fizyczny problem (zimna lutka, FFC). Pisz przez formularz." },
         { issue: "Notatki/sprawdziany nie syncują", fix: "1) WiFi musi działać. 2) Konto musi być sparowane (Ustawienia → WiFi i konto → Status konta = 'Podłączone'). 3) Na kalkmate.pl/panel sprawdź czy są na koncie. 4) Jeśli za dużo (>50 sprawdzianów lub łącznie >160 KB) — kalkulator nie pobierze wszystkich." },
@@ -166,20 +168,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Często zadawane pytania.", accent: "pytania",
-      faqs: [
-        { q: "Jak włączyć / wyłączyć kalkulator?", a: "Przesuń przełącznik suwakowy na boku. Wyłączenie nie kasuje notatek ani historii — wszystko jest zapisane w pamięci wewnętrznej." },
-        { q: "Jak długo trzyma bateria?", a: "Mieszane użycie (kilka godzin AI + reszta sleep): ~2–3 dni. Stand-by: 5–7 dni. Pełne ładowanie: ~2 godziny przez USB-C." },
-        { q: "Dlaczego AI Chat wymaga WiFi?", a: "Same odpowiedzi liczy serwer (model Gemini). Bez WiFi działa tylko kalkulator, notatki, sprawdziany. Konfiguracja: Ustawienia → WiFi i konto → Sieć WiFi." },
-        { q: "Co to jest klawisz Panic?", a: "Klawisz (domyślnie MU) który NATYCHMIAST cofa do trybu kalkulatora z dowolnego ekranu. Przydaje się gdy ktoś patrzy. Możesz go zmienić w Ustawienia → Bezpieczeństwo → Klawisz panic." },
-        { q: "Jak dodaję notatki / sprawdziany?", a: "Wyłącznie przez panel klienta na kalkmate.pl/panel. Kalkulator synchronizuje je przez WiFi (Notatki → Sync). Na urządzeniu tylko czytasz, nie edytujesz." },
-        { q: 'Co robi "Kod AI"?', a: "Czterocyfrowy kod (domyślnie 1111) który wpisujesz w trybie kalkulatora żeby odblokować menu AI. Bez tego kalkulator wygląda jak zwykła Esperanza T8809-2." },
-        { q: "Jak sparuję kalkulator z kontem?", a: "1) Załóż konto na kalkmate.pl 2) Aktywuj kod z pudełka w zakładce AI — doda 2 mln tokenów (jeśli kupowałeś online, kod jest przypisany automatycznie). 3) Na kalkulatorze: Ustawienia → WiFi i konto → Device ID + QR — zarejestruje się na serwerze. 4) W panelu Kalkulator wpisz Device ID + Kod AI." },
-        { q: "Ekran miga / pokazuje białe paski — co robić?", a: "Najczęściej buczy/niestabilna jest przetwornica 12V (MT3608). Skontaktuj się przez formularz — odeślemy ci nową płytkę. Reklamacja w gwarancji 24mc." },
-        { q: "Klawisz nie działa — można to naprawić softem?", a: "Jeśli to problem z mapowaniem (po lutowaniu) — tak, mamy narzędzie keymap_scan które przemapuje klawisze. Pisz przez formularz, wyślemy plik." },
-        { q: "Jak zaktualizować firmware?", a: "Ustawienia → System → Aktualizacja → OK. Kalkulator sprawdza serwer, pyta o zgodę, pobiera + flashuje + restartuje. Cały proces ~1 minuta z WiFi." },
-        { q: "Zapomniałem hasła do konta", a: "Wejdź kalkmate.pl/auth/forgot-password — wyślemy link resetujący na podany email (ważny 60 minut)." },
-        { q: "Mogę zwrócić kalkulator?", a: "Tak, 14 dni od dostawy bez podania przyczyny (RODO + ustawa o prawach konsumenta). Wystarczy email na kontakt@kalkmate.pl ze swoim numerem zamówienia." },
-      ],
+      faqs: POMOC_FAQS.pl,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Historia firmware.", accent: "firmware",
@@ -274,13 +263,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Battery", title: "Charging and battery.", accent: "Charging",
-      note: "The **OLED at 12V** (MT3608 boost converter) draws the most power. Shorten auto-sleep to 1–2 minutes for 2–3× more runtime. Settings → Display → Auto sleep.",
+      note: "Runtime depends on usage (**WiFi and the camera** use the most power); the battery level in % is shown in Settings → Battery. A shorter screen auto-sleep (e.g. 1–2 minutes) also saves battery — Settings → Display → Auto sleep.",
       body: "**Charging**: USB-C (PD not required, any ≥5V/1A charger works). The LED on the board lights up while charging and turns off at 100%. The battery is protected against overcharging (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Capacity (LiPo)" },
         { val: "~2", unit: "h", label: "Full charge" },
-        { val: "2–3", unit: "days", label: "Typical use" },
-        { val: "5–7", unit: "days", label: "Standby" },
+        { val: "3.7", unit: "V", label: "Nominal voltage" },
+        { val: "USB-C", label: "Charging port" },
       ],
     },
     s6: {
@@ -297,7 +286,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Issues", title: "Troubleshooting common issues.", accent: "issues",
       problems: [
         { issue: "Screen won't turn on / stays black", fix: "1) Check the switch (should be in the ON position). 2) Charge for 30+ minutes — the battery may be fully drained. 3) If the charging LED doesn't light up when you plug in USB-C — the cable/port is damaged." },
-        { issue: "WiFi can't find networks / empty list", fix: "Settings → WiFi & account → WiFi network → Scan. If it's empty — since v0.6.4 we added an automatic radio reset. Try again after 5 seconds. Some 5GHz networks aren't supported (ESP32 = 2.4GHz only)." },
+        { issue: "WiFi can't find networks / empty list", fix: "Settings → WiFi & account → WiFi network → Scan. If it's empty — the calculator resets its radio automatically before scanning. Try again after 5 seconds. Some 5GHz networks aren't supported (ESP32 = 2.4GHz only)." },
         { issue: "AI Chat: 'AI error 400' or timeout", fix: "1) Check WiFi (Settings → WiFi & account → Account status — should show 'Connected'). 2) Your account needs AI tokens — check and top up your balance in the panel, under the AI tab. 3) Try a shorter problem — limit is ~2000 characters." },
         { issue: "Some keys don't respond", fix: "Settings → Diagnostics → Keyboard test. If the key lights up when pressed — it's working fine (the issue is elsewhere). If it doesn't light up — it's a physical problem (cold solder joint, FFC cable). Contact us through the form." },
         { issue: "Notes/tests won't sync", fix: "1) WiFi must be working. 2) Your account must be paired (Settings → WiFi & account → Account status = 'Connected'). 3) Check kalkmate.pl/panel to make sure they're on your account. 4) If there's too much data (>50 tests or >160 KB total) — the calculator won't download everything." },
@@ -306,20 +295,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Frequently asked questions.", accent: "questions",
-      faqs: [
-        { q: "How do I turn the calculator on / off?", a: "Slide the switch on the side. Turning it off doesn't erase notes or history — everything is saved in internal memory." },
-        { q: "How long does the battery last?", a: "Mixed use (a few hours of AI + the rest in sleep): ~2–3 days. Standby: 5–7 days. Full charge: ~2 hours via USB-C." },
-        { q: "Why does AI Chat need WiFi?", a: "The answers themselves are computed by the server (Gemini model). Without WiFi only the calculator, notes and tests work. Setup: Settings → WiFi & account → WiFi network." },
-        { q: "What is the Panic key?", a: "A key (MU by default) that IMMEDIATELY switches back to calculator mode from any screen. Handy when someone's looking. You can change it in Settings → Security → Panic key." },
-        { q: "How do I add notes / tests?", a: "Only through the customer panel at kalkmate.pl/panel. The calculator syncs them over WiFi (Notes → Sync). On the device you can only read them, not edit." },
-        { q: 'What does the "AI code" do?', a: "A four-digit code (default 1111) you type in calculator mode to unlock the AI menu. Without it, the calculator looks like a plain Esperanza T8809-2." },
-        { q: "How do I pair the calculator with my account?", a: "1) Create an account at kalkmate.pl. 2) Activate the code from the box under the AI tab — it adds 2M tokens (auto-assigned if you bought online). 3) On the calculator: Settings → WiFi & account → Device ID + QR — it registers with the server. 4) In the panel, under Calculator, enter the Device ID + AI code." },
-        { q: "The screen flickers / shows white stripes — what do I do?", a: "Usually it's the 12V boost converter (MT3608) buzzing/unstable. Contact us through the form — we'll send you a new board. Covered under the 24-month warranty." },
-        { q: "A key doesn't work — can this be fixed with software?", a: "If it's a mapping issue (after resoldering) — yes, we have a keymap_scan tool that remaps the keys. Reach out through the form and we'll send you the file." },
-        { q: "How do I update the firmware?", a: "Settings → System → Software update → OK. The calculator checks the server, asks for confirmation, downloads + flashes + restarts. The whole process takes ~1 minute with WiFi." },
-        { q: "I forgot my account password", a: "Go to kalkmate.pl/auth/forgot-password — we'll send a reset link to your email (valid for 60 minutes)." },
-        { q: "Can I return the calculator?", a: "Yes, within 14 days of delivery, no reason needed (GDPR + consumer rights law). Just email kontakt@kalkmate.pl with your order number." },
-      ],
+      faqs: POMOC_FAQS.en,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Firmware history.", accent: "history",
@@ -414,13 +390,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Akku", title: "Laden und Akku.", accent: "Laden",
-      note: "Am meisten Strom zieht das **OLED bei 12V** (MT3608-Boost-Wandler). Verkürze den Auto-Sleep auf 1–2 Minuten für 2–3× mehr Laufzeit. Einstellungen → Anzeige → Auto-Ruhe.",
+      note: "Die Laufzeit hängt von der Nutzung ab (am meisten Strom verbrauchen **WLAN und Kamera**); den Akkustand in % siehst du unter Einstellungen → Akku. Ein kürzerer Auto-Sleep des Bildschirms (z. B. 1–2 Minuten) spart ebenfalls Akku — Einstellungen → Anzeige → Auto-Ruhe.",
       body: "**Laden**: USB-C (PD nicht erforderlich, jedes Ladegerät ≥5V/1A funktioniert). Die LED auf der Platine leuchtet beim Laden und erlischt bei 100%. Der Akku ist vor Überladung geschützt (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Kapazität (LiPo)" },
         { val: "~2", unit: "h", label: "Volle Ladung" },
-        { val: "2–3", unit: "Tage", label: "Typische Nutzung" },
-        { val: "5–7", unit: "Tage", label: "Standby" },
+        { val: "3.7", unit: "V", label: "Nennspannung" },
+        { val: "USB-C", label: "Ladeanschluss" },
       ],
     },
     s6: {
@@ -437,7 +413,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Probleme", title: "Häufige Probleme lösen.", accent: "Probleme",
       problems: [
         { issue: "Bildschirm geht nicht an / bleibt schwarz", fix: "1) Schalter prüfen (sollte auf ON stehen). 2) 30+ Minuten laden — der Akku könnte leer sein. 3) Leuchtet die Lade-LED beim Anschließen von USB-C nicht — Kabel/Anschluss defekt." },
-        { issue: "WLAN findet keine Netzwerke / leere Liste", fix: "Einstellungen → WLAN & Konto → WLAN-Netz → Scannen. Bleibt es leer — seit v0.6.4 gibt es einen automatischen Radio-Reset. Nach 5 Sekunden erneut versuchen. Manche 5-GHz-Netzwerke werden nicht unterstützt (ESP32 = nur 2,4 GHz)." },
+        { issue: "WLAN findet keine Netzwerke / leere Liste", fix: "Einstellungen → WLAN & Konto → WLAN-Netz → Scannen. Bleibt es leer — der Rechner setzt das Funkmodul vor dem Scan automatisch zurück. Nach 5 Sekunden erneut versuchen. Manche 5-GHz-Netzwerke werden nicht unterstützt (ESP32 = nur 2,4 GHz)." },
         { issue: "KI-Chat: „AI error 400\" oder Timeout", fix: "1) WLAN prüfen (Einstellungen → WLAN & Konto → Kontostatus — sollte „Verbunden\" zeigen). 2) Das Konto braucht KI-Tokens — Guthaben prüfen und aufladen im Panel, Tab AI. 3) Kürzere Aufgabe versuchen — Limit ~2000 Zeichen." },
         { issue: "Manche Tasten reagieren nicht", fix: "Einstellungen → Diagnose → Tastaturtest. Leuchtet die Taste beim Drücken — funktioniert sie einwandfrei (Problem liegt anderswo). Leuchtet sie nicht — physisches Problem (kalte Lötstelle, FFC-Kabel). Melde dich über das Formular." },
         { issue: "Notizen/Tests synchronisieren nicht", fix: "1) WLAN muss funktionieren. 2) Das Konto muss verknüpft sein (Einstellungen → WLAN & Konto → Kontostatus = „Verbunden\"). 3) Prüfe auf kalkmate.pl/panel, ob sie im Konto vorhanden sind. 4) Bei zu vielen Daten (>50 Tests oder insgesamt >160 KB) lädt der Rechner nicht alles herunter." },
@@ -446,20 +422,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Häufig gestellte Fragen.", accent: "Fragen",
-      faqs: [
-        { q: "Wie schalte ich den Rechner ein / aus?", a: "Schiebe den Schalter an der Seite. Ausschalten löscht keine Notizen oder den Verlauf — alles bleibt im internen Speicher erhalten." },
-        { q: "Wie lange hält der Akku?", a: "Gemischte Nutzung (einige Stunden KI + Rest im Sleep): ~2–3 Tage. Standby: 5–7 Tage. Volle Ladung: ~2 Stunden über USB-C." },
-        { q: "Warum braucht der KI-Chat WLAN?", a: "Die Antworten selbst berechnet der Server (Gemini-Modell). Ohne WLAN funktionieren nur Taschenrechner, Notizen und Tests. Einrichtung: Einstellungen → WLAN & Konto → WLAN-Netz." },
-        { q: "Was ist die Panic-Taste?", a: "Eine Taste (standardmäßig MU), die SOFORT von jedem Bildschirm zurück in den Taschenrechner-Modus wechselt. Praktisch, wenn jemand zuschaut. Änderbar unter Einstellungen → Sicherheit → Panik-Taste." },
-        { q: "Wie füge ich Notizen / Tests hinzu?", a: "Nur über das Kundenpanel auf kalkmate.pl/panel. Der Rechner synchronisiert sie über WLAN (Notizen → Sync). Auf dem Gerät kannst du sie nur lesen, nicht bearbeiten." },
-        { q: 'Was macht der „KI-Code"?', a: "Ein vierstelliger Code (Standard 1111), den du im Taschenrechner-Modus eingibst, um das KI-Menü freizuschalten. Ohne ihn sieht der Rechner aus wie ein gewöhnlicher Esperanza T8809-2." },
-        { q: "Wie verknüpfe ich den Rechner mit meinem Konto?", a: "1) Erstelle ein Konto auf kalkmate.pl. 2) Aktiviere den Code aus der Verpackung im Tab AI — er fügt 2 Mio. Tokens hinzu (bei Online-Kauf automatisch zugewiesen). 3) Auf dem Rechner: Einstellungen → WLAN & Konto → Geräte-ID + QR — registriert sich beim Server. 4) Gib im Panel unter Rechner die Geräte-ID + den KI-Code ein." },
-        { q: "Der Bildschirm flackert / zeigt weiße Streifen — was tun?", a: "Meist summt/instabil der 12V-Boost-Wandler (MT3608). Melde dich über das Formular — wir senden dir eine neue Platine. Abgedeckt durch die 24-Monats-Garantie." },
-        { q: "Eine Taste funktioniert nicht — lässt sich das per Software beheben?", a: "Falls es ein Mapping-Problem ist (nach dem Nachlöten) — ja, wir haben ein keymap_scan-Tool, das die Tasten neu zuordnet. Melde dich über das Formular, wir senden dir die Datei." },
-        { q: "Wie aktualisiere ich die Firmware?", a: "Einstellungen → System → Software-Update → OK. Der Rechner prüft den Server, fragt um Bestätigung, lädt herunter + flasht + startet neu. Der ganze Vorgang dauert ~1 Minute mit WLAN." },
-        { q: "Ich habe mein Konto-Passwort vergessen", a: "Gehe zu kalkmate.pl/auth/forgot-password — wir senden einen Reset-Link an deine E-Mail (60 Minuten gültig)." },
-        { q: "Kann ich den Rechner zurückgeben?", a: "Ja, innerhalb von 14 Tagen nach Lieferung ohne Angabe von Gründen (DSGVO + Verbraucherrecht). Schreib einfach eine E-Mail an kontakt@kalkmate.pl mit deiner Bestellnummer." },
-      ],
+      faqs: POMOC_FAQS.de,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Firmware-Verlauf.", accent: "Verlauf",
@@ -556,13 +519,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Baterie", title: "Nabíjení a baterie.", accent: "Nabíjení",
-      note: "Nejvíc energie spotřebuje **OLED na 12V** (měnič MT3608). Zkrať automatický spánek na 1–2 minuty a výdrž se prodlouží 2–3×. Nastaveni → Displej → Uspani.",
+      note: "Výdrž závisí na používání (nejvíc energie spotřebuje **WiFi a kamera**); stav baterie v % uvidíš v Nastaveni → Baterie. Kratší automatický spánek displeje (např. 1–2 minuty) baterii také šetří — Nastaveni → Displej → Uspani.",
       body: "**Nabíjení**: USB-C (PD není potřeba, stačí libovolná nabíječka ≥5V/1A). LED na desce při nabíjení svítí a při 100 % zhasne. Baterie je chráněna proti přebití (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Kapacita (LiPo)" },
         { val: "~2", unit: "h", label: "Plné nabití" },
-        { val: "2–3", unit: "dny", label: "Běžné použití" },
-        { val: "5–7", unit: "dní", label: "Pohotovostní režim" },
+        { val: "3.7", unit: "V", label: "Jmenovité napětí" },
+        { val: "USB-C", label: "Nabíjecí konektor" },
       ],
     },
     s6: {
@@ -579,7 +542,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Problémy", title: "Řešení běžných problémů.", accent: "problémů",
       problems: [
         { issue: "Displej se nezapne / zůstává černý", fix: "1) Zkontroluj přepínač (má být v poloze ON). 2) Nabíjej 30+ minut — baterie může být úplně vybitá. 3) Pokud LED nabíjení po připojení USB-C nesvítí — je poškozený kabel/port." },
-        { issue: "WiFi nenachází sítě / prázdný seznam", fix: "Nastaveni → WiFi a ucet → Sit WiFi → OK Hledat. Pokud je prázdný — od v0.6.4 jsme přidali automatický reset rádia. Zkus to znovu po 5 sekundách. Sítě 5 GHz nejsou podporovány (ESP32 = jen 2,4 GHz)." },
+        { issue: "WiFi nenachází sítě / prázdný seznam", fix: "Nastaveni → WiFi a ucet → Sit WiFi → OK Hledat. Pokud je prázdný — kalkulačka před skenováním sama resetuje rádio. Zkus to znovu po 5 sekundách. Sítě 5 GHz nejsou podporovány (ESP32 = jen 2,4 GHz)." },
         { issue: "AI Chat: 'AI error 400' nebo timeout", fix: "1) Zkontroluj WiFi (Nastaveni → WiFi a ucet → Stav uctu — má ukazovat 'Stav: PROPOJENO'). 2) Účet musí mít AI tokeny — zůstatek zkontroluješ a dobiješ v panelu, v záložce AI. 3) Zkus kratší úlohu — limit je ~2000 znaků." },
         { issue: "Některé klávesy nereagují", fix: "Nastaveni → Diagnostika → Test klavesnice. Pokud se klávesa při stisku rozsvítí — funguje (problém je jinde). Pokud ne — jde o fyzickou závadu (studený spoj, kabel FFC). Napiš nám přes formulář." },
         { issue: "Poznámky/testy se nesynchronizují", fix: "1) WiFi musí fungovat. 2) Účet musí být spárovaný (Nastaveni → WiFi a ucet → Stav uctu = 'Stav: PROPOJENO'). 3) Na kalkmate.pl/panel zkontroluj, že je máš v účtu. 4) Pokud je dat moc (>50 testů nebo celkem >160 KB) — kalkulačka nestáhne vše." },
@@ -588,20 +551,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Časté dotazy.", accent: "dotazy",
-      faqs: [
-        { q: "Jak kalkulačku zapnout / vypnout?", a: "Posuň přepínač na boku. Vypnutí nesmaže poznámky ani historii — vše je uložené ve vnitřní paměti." },
-        { q: "Jak dlouho vydrží baterie?", a: "Smíšené použití (pár hodin AI + zbytek ve spánku): ~2–3 dny. Pohotovostní režim: 5–7 dní. Plné nabití: ~2 hodiny přes USB-C." },
-        { q: "Proč AI Chat potřebuje WiFi?", a: "Samotné odpovědi počítá server (model Gemini). Bez WiFi funguje jen kalkulačka, poznámky a testy. Nastavení: Nastaveni → WiFi a ucet → Sit WiFi." },
-        { q: "Co je klávesa Panic?", a: "Klávesa (výchozí MU), která z libovolné obrazovky OKAMŽITĚ přepne zpět do režimu kalkulačky. Hodí se, když se někdo dívá. Změníš ji v Nastaveni → Zabezpeceni → Panik klavesa." },
-        { q: "Jak přidám poznámky / testy?", a: "Pouze přes zákaznický panel na kalkmate.pl/panel. Kalkulačka je synchronizuje přes WiFi (Poznamky → v = sync). Na zařízení je jen čteš, neupravuješ." },
-        { q: "K čemu je „AI kód\"?", a: "Čtyřmístný kód (výchozí 1111), který zadáš v režimu kalkulačky a odemkneš tím menu AI. Bez něj kalkulačka vypadá jako obyčejná Esperanza T8809-2." },
-        { q: "Jak spáruji kalkulačku s účtem?", a: "1) Založ si účet na kalkmate.pl. 2) V záložce AI aktivuj kód z krabičky — přidá 2 mil. tokenů (při nákupu online je přiřazen automaticky). 3) Na kalkulačce: Nastaveni → WiFi a ucet → ID zarizeni + QR — zaregistruje se na serveru. 4) V panelu v sekci Kalkulačka zadej Device ID + AI kód." },
-        { q: "Displej bliká / ukazuje bílé pruhy — co dělat?", a: "Nejčastěji bzučí/je nestabilní 12V měnič (MT3608). Ozvi se přes formulář — pošleme ti novou desku. Kryje to záruka 24 měsíců." },
-        { q: "Klávesa nefunguje — dá se to opravit softwarem?", a: "Pokud jde o problém s mapováním (po přepájení) — ano, máme nástroj keymap_scan, který klávesy přemapuje. Napiš přes formulář a pošleme ti soubor." },
-        { q: "Jak aktualizovat firmware?", a: "Nastaveni → System → Aktualizace → OK. Kalkulačka zkontroluje server, zeptá se na souhlas, stáhne + nahraje + restartuje. Celý proces trvá s WiFi ~1 minutu." },
-        { q: "Zapomněl(a) jsem heslo k účtu", a: "Jdi na kalkmate.pl/auth/forgot-password — pošleme ti odkaz pro obnovení hesla na zadaný e-mail (platí 60 minut)." },
-        { q: "Můžu kalkulačku vrátit?", a: "Ano, do 14 dnů od doručení bez udání důvodu (podle spotřebitelského práva EU). Stačí e-mail na kontakt@kalkmate.pl s číslem objednávky. Výjimkou jsou kusy personalizované na tvé přání (vlastní AI kód + jméno na štítku)." },
-      ],
+      faqs: POMOC_FAQS.cs,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Historie firmwaru.", accent: "firmwaru",
@@ -696,13 +646,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Batéria", title: "Nabíjanie a batéria.", accent: "Nabíjanie",
-      note: "Najviac energie spotrebuje **OLED na 12V** (menič MT3608). Skráť automatický spánok na 1–2 minúty a výdrž sa predĺži 2–3×. Nastavenia → Displej → Uspanie.",
+      note: "Výdrž závisí od používania (najviac energie spotrebuje **WiFi a kamera**); stav batérie v % uvidíš v Nastavenia → Bateria. Kratší automatický spánok displeja (napr. 1–2 minúty) tiež šetrí batériu — Nastavenia → Displej → Uspanie.",
       body: "**Nabíjanie**: USB-C (PD nie je potrebné, stačí ľubovoľná nabíjačka ≥5V/1A). LED na doske pri nabíjaní svieti a pri 100 % zhasne. Batéria je chránená proti prebitiu (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Kapacita (LiPo)" },
         { val: "~2", unit: "h", label: "Úplné nabitie" },
-        { val: "2–3", unit: "dni", label: "Bežné používanie" },
-        { val: "5–7", unit: "dní", label: "Pohotovostný režim" },
+        { val: "3.7", unit: "V", label: "Menovité napätie" },
+        { val: "USB-C", label: "Nabíjací konektor" },
       ],
     },
     s6: {
@@ -719,7 +669,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Problémy", title: "Riešenie bežných problémov.", accent: "problémov",
       problems: [
         { issue: "Displej sa nezapne / zostáva čierny", fix: "1) Skontroluj prepínač (má byť v polohe ON). 2) Nabíjaj 30+ minút — batéria môže byť úplne vybitá. 3) Ak LED nabíjania po pripojení USB-C nesvieti — je poškodený kábel/port." },
-        { issue: "WiFi nenachádza siete / prázdny zoznam", fix: "Nastavenia → WiFi a ucet → Siet WiFi → OK Hladat. Ak je prázdny — od v0.6.4 sme pridali automatický reset rádia. Skús to znova po 5 sekundách. Siete 5 GHz nie sú podporované (ESP32 = len 2,4 GHz)." },
+        { issue: "WiFi nenachádza siete / prázdny zoznam", fix: "Nastavenia → WiFi a ucet → Siet WiFi → OK Hladat. Ak je prázdny — kalkulačka pred skenovaním sama resetuje rádio. Skús to znova po 5 sekundách. Siete 5 GHz nie sú podporované (ESP32 = len 2,4 GHz)." },
         { issue: "AI Chat: 'AI error 400' alebo timeout", fix: "1) Skontroluj WiFi (Nastavenia → WiFi a ucet → Stav uctu — má ukazovať 'Stav: PREPOJENE'). 2) Účet musí mať AI tokeny — zostatok skontroluješ a dobiješ v paneli, v záložke AI. 3) Skús kratšiu úlohu — limit je ~2000 znakov." },
         { issue: "Niektoré klávesy nereagujú", fix: "Nastavenia → Diagnostika → Test klavesnice. Ak sa kláves pri stlačení rozsvieti — funguje (problém je inde). Ak nie — ide o fyzickú chybu (studený spoj, kábel FFC). Napíš nám cez formulár." },
         { issue: "Poznámky/testy sa nesynchronizujú", fix: "1) WiFi musí fungovať. 2) Účet musí byť spárovaný (Nastavenia → WiFi a ucet → Stav uctu = 'Stav: PREPOJENE'). 3) Na kalkmate.pl/panel skontroluj, či ich máš v účte. 4) Ak je dát priveľa (>50 testov alebo spolu >160 KB) — kalkulačka nestiahne všetko." },
@@ -728,20 +678,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Časté otázky.", accent: "otázky",
-      faqs: [
-        { q: "Ako kalkulačku zapnúť / vypnúť?", a: "Posuň prepínač na boku. Vypnutie nezmaže poznámky ani históriu — všetko je uložené vo vnútornej pamäti." },
-        { q: "Ako dlho vydrží batéria?", a: "Zmiešané používanie (pár hodín AI + zvyšok v spánku): ~2–3 dni. Pohotovostný režim: 5–7 dní. Úplné nabitie: ~2 hodiny cez USB-C." },
-        { q: "Prečo AI Chat potrebuje WiFi?", a: "Samotné odpovede počíta server (model Gemini). Bez WiFi funguje len kalkulačka, poznámky a testy. Nastavenie: Nastavenia → WiFi a ucet → Siet WiFi." },
-        { q: "Čo je kláves Panic?", a: "Kláves (predvolene MU), ktorý z ľubovoľnej obrazovky OKAMŽITE prepne späť do režimu kalkulačky. Hodí sa, keď sa niekto pozerá. Zmeníš ho v Nastavenia → Zabezpecenie → Panic klaves." },
-        { q: "Ako pridám poznámky / testy?", a: "Iba cez zákaznícky panel na kalkmate.pl/panel. Kalkulačka ich synchronizuje cez WiFi (Poznamky → v = sync). Na zariadení ich len čítaš, neupravuješ." },
-        { q: "Na čo je „AI kód\"?", a: "Štvormiestny kód (predvolený 1111), ktorý zadáš v režime kalkulačky a odomkneš tým menu AI. Bez neho kalkulačka vyzerá ako obyčajná Esperanza T8809-2." },
-        { q: "Ako spárujem kalkulačku s účtom?", a: "1) Založ si účet na kalkmate.pl. 2) V záložke AI aktivuj kód z krabičky — pridá 2 mil. tokenov (pri nákupe online je priradený automaticky). 3) Na kalkulačke: Nastavenia → WiFi a ucet → ID zariad. + QR — zaregistruje sa na serveri. 4) V paneli v sekcii Kalkulačka zadaj Device ID + AI kód." },
-        { q: "Displej bliká / ukazuje biele pruhy — čo robiť?", a: "Najčastejšie bzučí/je nestabilný 12V menič (MT3608). Ozvi sa cez formulár — pošleme ti novú dosku. Kryje to záruka 24 mesiacov." },
-        { q: "Kláves nefunguje — dá sa to opraviť softvérom?", a: "Ak ide o problém s mapovaním (po prespájkovaní) — áno, máme nástroj keymap_scan, ktorý klávesy premapuje. Napíš cez formulár a pošleme ti súbor." },
-        { q: "Ako aktualizovať firmvér?", a: "Nastavenia → System → Aktualizacia → OK. Kalkulačka skontroluje server, opýta sa na súhlas, stiahne + nahrá + reštartuje. Celý proces trvá s WiFi ~1 minútu." },
-        { q: "Zabudol(a) som heslo k účtu", a: "Choď na kalkmate.pl/auth/forgot-password — pošleme ti odkaz na obnovenie hesla na zadaný e-mail (platí 60 minút)." },
-        { q: "Môžem kalkulačku vrátiť?", a: "Áno, do 14 dní od doručenia bez udania dôvodu (podľa spotrebiteľského práva EÚ). Stačí e-mail na kontakt@kalkmate.pl s číslom objednávky. Výnimkou sú kusy personalizované na tvoje želanie (vlastný AI kód + meno na štítku)." },
-      ],
+      faqs: POMOC_FAQS.sk,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "História firmvéru.", accent: "firmvéru",
@@ -836,13 +773,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Baterija", title: "Įkrovimas ir baterija.", accent: "Įkrovimas",
-      note: "Daugiausia energijos naudoja **OLED esant 12V** (MT3608 įtampos keitiklis). Sutrumpinkite automatinį miego režimą iki 1–2 minučių ir veikimo laikas pailgės 2–3 kartus. Nustatymai → Ekranas → Uzmigdymas.",
+      note: "Veikimo laikas priklauso nuo naudojimo (daugiausia energijos naudoja **WiFi ir kamera**); baterijos lygį procentais matysite Nustatymai → Baterija. Trumpesnis automatinis ekrano užmigdymas (pvz., 1–2 minutės) taip pat taupo bateriją — Nustatymai → Ekranas → Uzmigdymas.",
       body: "**Įkrovimas**: USB-C (PD nereikia, tinka bet koks ≥5V/1A įkroviklis). Plokštės šviesos diodas šviečia įkraunant ir užgęsta pasiekus 100 %. Baterija apsaugota nuo perkrovimo (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Talpa (LiPo)" },
         { val: "~2", unit: "val.", label: "Visiškas įkrovimas" },
-        { val: "2–3", unit: "d.", label: "Įprastas naudojimas" },
-        { val: "5–7", unit: "d.", label: "Budėjimo režimas" },
+        { val: "3.7", unit: "V", label: "Vardinė įtampa" },
+        { val: "USB-C", label: "Įkrovimo jungtis" },
       ],
     },
     s6: {
@@ -859,7 +796,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Problemos", title: "Dažnų problemų sprendimas.", accent: "problemų",
       problems: [
         { issue: "Ekranas neįsijungia / lieka juodas", fix: "1) Patikrinkite jungiklį (turi būti padėtyje ON). 2) Kraukite 30+ minučių — baterija gali būti visiškai išsikrovusi. 3) Jei prijungus USB-C įkrovimo diodas nešviečia — pažeistas laidas/lizdas." },
-        { issue: "WiFi neranda tinklų / tuščias sąrašas", fix: "Nustatymai → WiFi ir paskyra → WiFi tinklas → OK Ieskoti. Jei tuščia — nuo v0.6.4 pridėjome automatinį radijo modulio atstatymą. Bandykite dar kartą po 5 sekundžių. 5 GHz tinklai nepalaikomi (ESP32 = tik 2,4 GHz)." },
+        { issue: "WiFi neranda tinklų / tuščias sąrašas", fix: "Nustatymai → WiFi ir paskyra → WiFi tinklas → OK Ieskoti. Jei tuščia — skaičiuotuvas prieš skenavimą pats atstato radijo modulį. Bandykite dar kartą po 5 sekundžių. 5 GHz tinklai nepalaikomi (ESP32 = tik 2,4 GHz)." },
         { issue: "AI Chat: 'AI error 400' arba skirtasis laikas baigėsi", fix: "1) Patikrinkite WiFi (Nustatymai → WiFi ir paskyra → Paskyros busena — turi rodyti 'Busena: SUSIETAS'). 2) Paskyroje turi būti DI žetonų — likutį patikrinsite ir papildysite panelėje, skirtuke AI. 3) Pabandykite trumpesnį uždavinį — riba ~2000 simbolių." },
         { issue: "Kai kurie klavišai nereaguoja", fix: "Nustatymai → Diagnostika → Klaviat. testas. Jei paspaustas klavišas užsidega — jis veikia (problema kitur). Jei ne — fizinis gedimas (šaltas litavimas, FFC laidas). Parašykite mums per formą." },
         { issue: "Užrašai/testai nesisinchronizuoja", fix: "1) WiFi turi veikti. 2) Paskyra turi būti susieta (Nustatymai → WiFi ir paskyra → Paskyros busena = 'Busena: SUSIETAS'). 3) Patikrinkite kalkmate.pl/panel, ar jie yra paskyroje. 4) Jei duomenų per daug (>50 testų arba iš viso >160 KB) — skaičiuotuvas visko neatsisiųs." },
@@ -868,20 +805,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · DUK", title: "Dažnai užduodami klausimai.", accent: "klausimai",
-      faqs: [
-        { q: "Kaip įjungti / išjungti skaičiuotuvą?", a: "Pastumkite šoninį jungiklį. Išjungus užrašai ir istorija neištrinami — viskas saugoma vidinėje atmintyje." },
-        { q: "Kiek laiko veikia baterija?", a: "Mišrus naudojimas (kelios valandos DI + likęs laikas miego režime): ~2–3 dienos. Budėjimo režimas: 5–7 dienos. Visiškas įkrovimas: ~2 valandos per USB-C." },
-        { q: "Kodėl AI Chat reikia WiFi?", a: "Pačius atsakymus apskaičiuoja serveris (Gemini modelis). Be WiFi veikia tik skaičiuotuvas, užrašai ir testai. Nustatymas: Nustatymai → WiFi ir paskyra → WiFi tinklas." },
-        { q: "Kas yra Panic klavišas?", a: "Klavišas (numatytasis MU), kuris IŠ KARTO iš bet kurio ekrano grąžina į skaičiuotuvo režimą. Praverčia, kai kas nors žiūri. Jį pakeisite Nustatymai → Sauga → Panikos klav." },
-        { q: "Kaip pridėti užrašų / testų?", a: "Tik per kliento panelę kalkmate.pl/panel. Skaičiuotuvas juos sinchronizuoja per WiFi (Pastabos → v = sync). Įrenginyje juos tik skaitote, neredaguojate." },
-        { q: "Ką daro „DI kodas\"?", a: "Keturženklis kodas (numatytasis 1111), kurį įvedate skaičiuotuvo režime, kad atrakintumėte DI meniu. Be jo skaičiuotuvas atrodo kaip paprastas Esperanza T8809-2." },
-        { q: "Kaip susieti skaičiuotuvą su paskyra?", a: "1) Susikurkite paskyrą kalkmate.pl. 2) Skirtuke AI aktyvuokite kodą iš dėžutės — jis prideda 2 mln. žetonų (perkant internetu priskiriamas automatiškai). 3) Skaičiuotuve: Nustatymai → WiFi ir paskyra → Irenginio ID + QR — užsiregistruoja serveryje. 4) Panelės skiltyje Skaičiuotuvas įveskite Device ID + DI kodą." },
-        { q: "Ekranas mirga / rodo baltas juostas — ką daryti?", a: "Dažniausiai zvimbia/nestabilus 12V keitiklis (MT3608). Susisiekite per formą — atsiųsime naują plokštę. Taikoma 24 mėnesių garantija." },
-        { q: "Neveikia klavišas — ar galima tai pataisyti programiškai?", a: "Jei tai priskyrimo problema (po perlitavimo) — taip, turime įrankį keymap_scan, kuris iš naujo priskiria klavišus. Parašykite per formą, atsiųsime failą." },
-        { q: "Kaip atnaujinti programinę įrangą?", a: "Nustatymai → Sistema → Atnaujinimas → OK. Skaičiuotuvas patikrina serverį, paprašo sutikimo, atsisiunčia + įrašo + paleidžia iš naujo. Visas procesas su WiFi trunka ~1 minutę." },
-        { q: "Pamiršau paskyros slaptažodį", a: "Eikite į kalkmate.pl/auth/forgot-password — atsiųsime slaptažodžio atkūrimo nuorodą nurodytu el. paštu (galioja 60 minučių)." },
-        { q: "Ar galiu grąžinti skaičiuotuvą?", a: "Taip, per 14 dienų nuo pristatymo be priežasties nurodymo (pagal ES vartotojų teisę). Pakanka el. laiško adresu kontakt@kalkmate.pl su užsakymo numeriu. Išimtis — jūsų pageidavimu personalizuoti egzemplioriai (savas DI kodas + vardas etiketėje)." },
-      ],
+      faqs: POMOC_FAQS.lt,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Programinės įrangos istorija.", accent: "istorija",
@@ -976,13 +900,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Батарэя", title: "Зарадка і батарэя.", accent: "Зарадка",
-      note: "Найбольш энергіі спажывае **OLED пры 12V** (пераўтваральнік MT3608). Скараціце аўтаматычны сон да 1–2 хвілін, і час працы павялічыцца ў 2–3 разы. Nalady → Ekran → Usyplennie.",
+      note: "Час працы залежыць ад выкарыстання (найбольш энергіі спажываюць **WiFi і камера**); узровень батарэі ў % відаць у Nalady → Bateryja. Карацейшы аўтаматычны сон экрана (напр. 1–2 хвіліны) таксама эканоміць батарэю — Nalady → Ekran → Usyplennie.",
       body: "**Зарадка**: USB-C (PD не патрабуецца, падыдзе любая зарадная прылада ≥5V/1A). Святлодыёд на плаце свеціцца падчас зарадкі і гасне пры 100 %. Батарэя абаронена ад перазарадкі (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Ёмістасць (LiPo)" },
         { val: "~2", unit: "г", label: "Поўная зарадка" },
-        { val: "2–3", unit: "дні", label: "Звычайнае выкарыстанне" },
-        { val: "5–7", unit: "дзён", label: "Рэжым чакання" },
+        { val: "3.7", unit: "V", label: "Намінальнае напружанне" },
+        { val: "USB-C", label: "Раздым зарадкі" },
       ],
     },
     s6: {
@@ -999,7 +923,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Праблемы", title: "Вырашэнне частых праблем.", accent: "праблем",
       problems: [
         { issue: "Экран не ўключаецца / застаецца чорным", fix: "1) Праверце перамыкач (павінен быць у становішчы ON). 2) Зараджайце 30+ хвілін — батарэя можа быць цалкам разраджаная. 3) Калі святлодыёд зарадкі не свеціцца пасля падключэння USB-C — пашкоджаны кабель/раздым." },
-        { issue: "WiFi не знаходзіць сеткі / пусты спіс", fix: "Nalady → WiFi i akaunt → Sietka WiFi → OK Posuk. Калі пуста — з v0.6.4 мы дадалі аўтаматычнае скіданне радыёмодуля. Паспрабуйце яшчэ раз праз 5 секунд. Сеткі 5 GHz не падтрымліваюцца (ESP32 = толькі 2,4 GHz)." },
+        { issue: "WiFi не знаходзіць сеткі / пусты спіс", fix: "Nalady → WiFi i akaunt → Sietka WiFi → OK Posuk. Калі пуста — калькулятар сам скідае радыёмодуль перад сканаваннем. Паспрабуйце яшчэ раз праз 5 секунд. Сеткі 5 GHz не падтрымліваюцца (ESP32 = толькі 2,4 GHz)." },
         { issue: "AI Chat: 'AI error 400' або тайм-аўт", fix: "1) Праверце WiFi (Nalady → WiFi i akaunt → Stan akaunta — павінна быць 'Stan: PRYVIAZANA'). 2) На ўліковым запісе павінны быць AI-токены — баланс праверыце і папоўніце ў панэлі, ва ўкладцы AI. 3) Паспрабуйце карацейшую задачу — ліміт ~2000 знакаў." },
         { issue: "Некаторыя клавішы не рэагуюць", fix: "Nalady → Diahnostyka → Test klavis. Калі клавіша пры націсканні падсвечваецца — яна працуе (праблема ў іншым месцы). Калі не — фізічная непаладка (халодная пайка, кабель FFC). Напішыце нам праз форму." },
         { issue: "Нататкі/тэсты не сінхранізуюцца", fix: "1) WiFi павінен працаваць. 2) Уліковы запіс павінен быць прывязаны (Nalady → WiFi i akaunt → Stan akaunta = 'Stan: PRYVIAZANA'). 3) Праверце на kalkmate.pl/panel, ці ёсць яны ва ўліковым запісе. 4) Калі даных зашмат (>50 тэстаў або разам >160 KB) — калькулятар спампуе не ўсё." },
@@ -1008,20 +932,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Частыя пытанні.", accent: "пытанні",
-      faqs: [
-        { q: "Як уключыць / выключыць калькулятар?", a: "Перавядзіце перамыкач збоку. Выключэнне не сцірае нататкі і гісторыю — усё захоўваецца ва ўнутранай памяці." },
-        { q: "Колькі трымае батарэя?", a: "Змешанае выкарыстанне (некалькі гадзін AI + астатні час у сне): ~2–3 дні. Рэжым чакання: 5–7 дзён. Поўная зарадка: ~2 гадзіны праз USB-C." },
-        { q: "Навошта AI Chat патрэбны WiFi?", a: "Самі адказы вылічвае сервер (мадэль Gemini). Без WiFi працуюць толькі калькулятар, нататкі і тэсты. Налада: Nalady → WiFi i akaunt → Sietka WiFi." },
-        { q: "Што такое клавіша Panic?", a: "Клавіша (па змаўчанні MU), якая НЕАДКЛАДНА вяртае ў рэжым калькулятара з любога экрана. Карысна, калі нехта глядзіць. Змяніць яе можна ў Nalady → Biaspieka → Klavisa panik." },
-        { q: "Як дадаць нататкі / тэсты?", a: "Толькі праз панэль кліента на kalkmate.pl/panel. Калькулятар сінхранізуе іх праз WiFi (Natatki → v = sync). На прыладзе іх можна толькі чытаць, не рэдагаваць." },
-        { q: "Для чаго „код AI\"?", a: "Чатырохзначны код (па змаўчанні 1111), які вы ўводзіце ў рэжыме калькулятара, каб разблакіраваць меню AI. Без яго калькулятар выглядае як звычайны Esperanza T8809-2." },
-        { q: "Як звязаць калькулятар з уліковым запісам?", a: "1) Стварыце ўліковы запіс на kalkmate.pl. 2) Ва ўкладцы AI актывуйце код са скрынкі — ён дадае 2 млн токенаў (пры пакупцы анлайн прызначаецца аўтаматычна). 3) На калькулятары: Nalady → WiFi i akaunt → ID prylady + QR — ён зарэгіструецца на серверы. 4) У панэлі ў раздзеле Калькулятар увядзіце Device ID + код AI." },
-        { q: "Экран мігае / паказвае белыя палосы — што рабіць?", a: "Часцей за ўсё гудзе/нестабільна працуе пераўтваральнік 12V (MT3608). Звяжыцеся праз форму — мы дашлём новую плату. Пакрываецца гарантыяй 24 месяцы." },
-        { q: "Клавіша не працуе — ці можна выправіць праграмна?", a: "Калі гэта праблема прывязкі клавіш (пасля перапайкі) — так, у нас ёсць інструмент keymap_scan, які пераназначае клавішы. Напішыце праз форму, і мы дашлём файл." },
-        { q: "Як абнавіць прашыўку?", a: "Nalady → Sistema → Abnaulennie → OK. Калькулятар правярае сервер, пытаецца згоды, спампоўвае + запісвае + перазапускаецца. Увесь працэс з WiFi займае ~1 хвіліну." },
-        { q: "Я забыў(-ла) пароль ад уліковага запісу", a: "Перайдзіце на kalkmate.pl/auth/forgot-password — мы дашлём спасылку для скідання пароля на ўказаны email (дзейнічае 60 хвілін)." },
-        { q: "Ці можна вярнуць калькулятар?", a: "Так, на працягу 14 дзён ад дастаўкі без указання прычыны (паводле права ЕС аб абароне спажыўцоў). Дастаткова напісаць на kontakt@kalkmate.pl з нумарам замовы. Выключэнне — экзэмпляры, персаналізаваныя па вашым жаданні (уласны код AI + імя на этыкетцы)." },
-      ],
+      faqs: POMOC_FAQS.be,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Гісторыя прашыўкі.", accent: "прашыўкі",
@@ -1116,13 +1027,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Batería", title: "Carga y batería.", accent: "Carga",
-      note: "Lo que más consume es el **OLED a 12V** (convertidor elevador MT3608). Reduce el apagado automático a 1–2 minutos para multiplicar la autonomía por 2–3. Ajustes → Pantalla → Reposo auto.",
+      note: "La autonomía depende del uso (lo que más consume es el **WiFi y la cámara**); el nivel de batería en % aparece en Ajustes → Bateria. Un reposo automático de la pantalla más corto (p. ej. 1–2 minutos) también ahorra batería — Ajustes → Pantalla → Reposo auto.",
       body: "**Carga**: USB-C (no requiere PD, sirve cualquier cargador de ≥5V/1A). El LED de la placa se enciende durante la carga y se apaga al 100 %. La batería está protegida contra sobrecarga (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Capacidad (LiPo)" },
         { val: "~2", unit: "h", label: "Carga completa" },
-        { val: "2–3", unit: "días", label: "Uso típico" },
-        { val: "5–7", unit: "días", label: "En reposo" },
+        { val: "3.7", unit: "V", label: "Tensión nominal" },
+        { val: "USB-C", label: "Conector de carga" },
       ],
     },
     s6: {
@@ -1139,7 +1050,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Problemas", title: "Solución de problemas habituales.", accent: "problemas",
       problems: [
         { issue: "La pantalla no se enciende / sigue en negro", fix: "1) Revisa el interruptor (debe estar en ON). 2) Carga 30+ minutos — la batería puede estar totalmente descargada. 3) Si el LED de carga no se enciende al conectar el USB-C — el cable o el puerto están dañados." },
-        { issue: "El WiFi no encuentra redes / lista vacía", fix: "Ajustes → WiFi y cuenta → Red WiFi → OK Buscar. Si sigue vacía — desde la v0.6.4 hay un reinicio automático de la radio. Vuelve a intentarlo tras 5 segundos. Las redes de 5 GHz no son compatibles (ESP32 = solo 2,4 GHz)." },
+        { issue: "El WiFi no encuentra redes / lista vacía", fix: "Ajustes → WiFi y cuenta → Red WiFi → OK Buscar. Si sigue vacía — la calculadora reinicia la radio automáticamente antes de buscar. Vuelve a intentarlo tras 5 segundos. Las redes de 5 GHz no son compatibles (ESP32 = solo 2,4 GHz)." },
         { issue: "AI Chat: 'AI error 400' o tiempo de espera agotado", fix: "1) Revisa el WiFi (Ajustes → WiFi y cuenta → Estado de cuenta — debe mostrar 'Estado: VINCULADO'). 2) La cuenta necesita tokens de IA — consulta y recarga el saldo en el panel, en la pestaña AI. 3) Prueba con un ejercicio más corto — el límite es de ~2000 caracteres." },
         { issue: "Algunas teclas no responden", fix: "Ajustes → Diagnostico → Prueba teclado. Si la tecla se ilumina al pulsarla — funciona (el problema está en otro sitio). Si no — es un fallo físico (soldadura fría, cable FFC). Escríbenos mediante el formulario." },
         { issue: "Las notas/exámenes no se sincronizan", fix: "1) El WiFi debe funcionar. 2) La cuenta debe estar vinculada (Ajustes → WiFi y cuenta → Estado de cuenta = 'Estado: VINCULADO'). 3) Comprueba en kalkmate.pl/panel que estén en tu cuenta. 4) Si hay demasiados datos (>50 exámenes o >160 KB en total) — la calculadora no descargará todo." },
@@ -1148,20 +1059,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Preguntas frecuentes.", accent: "frecuentes",
-      faqs: [
-        { q: "¿Cómo enciendo / apago la calculadora?", a: "Desliza el interruptor lateral. Apagarla no borra las notas ni el historial — todo se guarda en la memoria interna." },
-        { q: "¿Cuánto dura la batería?", a: "Uso mixto (unas horas de IA + el resto en reposo): ~2–3 días. En reposo: 5–7 días. Carga completa: ~2 horas por USB-C." },
-        { q: "¿Por qué AI Chat necesita WiFi?", a: "Las respuestas las calcula el servidor (modelo Gemini). Sin WiFi solo funcionan la calculadora, las notas y los exámenes. Configuración: Ajustes → WiFi y cuenta → Red WiFi." },
-        { q: "¿Qué es la tecla Panic?", a: "Una tecla (MU por defecto) que vuelve AL INSTANTE al modo calculadora desde cualquier pantalla. Útil cuando alguien está mirando. Puedes cambiarla en Ajustes → Seguridad → Tecla panico." },
-        { q: "¿Cómo añado notas / exámenes?", a: "Solo a través del panel de cliente en kalkmate.pl/panel. La calculadora los sincroniza por WiFi (Notas → v = sync). En el dispositivo solo se leen, no se editan." },
-        { q: "¿Para qué sirve el „código de IA\"?", a: "Un código de cuatro dígitos (por defecto 1111) que escribes en modo calculadora para desbloquear el menú de IA. Sin él, la calculadora parece una Esperanza T8809-2 normal." },
-        { q: "¿Cómo vinculo la calculadora con mi cuenta?", a: "1) Crea una cuenta en kalkmate.pl. 2) Activa el código de la caja en la pestaña AI — añade 2 millones de tokens (si compraste online, se asigna automáticamente). 3) En la calculadora: Ajustes → WiFi y cuenta → ID equipo + QR — se registra en el servidor. 4) En el panel, en la sección Calculadora, introduce el Device ID + el código de IA." },
-        { q: "La pantalla parpadea / muestra franjas blancas — ¿qué hago?", a: "Normalmente es el convertidor de 12V (MT3608) que zumba o es inestable. Contáctanos mediante el formulario — te enviaremos una placa nueva. Cubierto por la garantía de 24 meses." },
-        { q: "Una tecla no funciona — ¿se puede arreglar por software?", a: "Si es un problema de asignación (tras resoldar) — sí, tenemos la herramienta keymap_scan, que reasigna las teclas. Escríbenos mediante el formulario y te enviaremos el archivo." },
-        { q: "¿Cómo actualizo el firmware?", a: "Ajustes → Sistema → Actualizacion → OK. La calculadora consulta el servidor, pide confirmación, descarga + graba + reinicia. Todo el proceso dura ~1 minuto con WiFi." },
-        { q: "He olvidado la contraseña de mi cuenta", a: "Entra en kalkmate.pl/auth/forgot-password — te enviaremos un enlace para restablecerla a tu email (válido 60 minutos)." },
-        { q: "¿Puedo devolver la calculadora?", a: "Sí, en un plazo de 14 días desde la entrega sin necesidad de justificación (según la normativa de consumo de la UE). Basta con escribir a kontakt@kalkmate.pl con tu número de pedido. Quedan excluidas las unidades personalizadas a petición tuya (código de IA propio + nombre en la etiqueta)." },
-      ],
+      faqs: POMOC_FAQS.es,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Historial del firmware.", accent: "firmware",
@@ -1256,13 +1154,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Bateria", title: "Carregamento e bateria.", accent: "Carregamento",
-      note: "O que mais consome é o **OLED a 12V** (conversor elevador MT3608). Reduza a suspensão automática para 1–2 minutos e a autonomia aumenta 2–3×. Definicoes → Ecra → Suspensao.",
+      note: "A autonomia depende da utilização (o **WiFi e a câmara** são o que mais consome); o nível da bateria em % aparece em Definicoes → Bateria. Uma suspensão automática do ecrã mais curta (p. ex. 1–2 minutos) também poupa bateria — Definicoes → Ecra → Suspensao.",
       body: "**Carregamento**: USB-C (não requer PD, serve qualquer carregador de ≥5V/1A). O LED da placa acende durante o carregamento e apaga aos 100 %. A bateria está protegida contra sobrecarga (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Capacidade (LiPo)" },
         { val: "~2", unit: "h", label: "Carregamento completo" },
-        { val: "2–3", unit: "dias", label: "Utilização típica" },
-        { val: "5–7", unit: "dias", label: "Em espera" },
+        { val: "3.7", unit: "V", label: "Tensão nominal" },
+        { val: "USB-C", label: "Conector de carregamento" },
       ],
     },
     s6: {
@@ -1279,7 +1177,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Problemas", title: "Resolução de problemas comuns.", accent: "problemas",
       problems: [
         { issue: "O ecrã não liga / fica preto", fix: "1) Verifique o interruptor (deve estar em ON). 2) Carregue 30+ minutos — a bateria pode estar totalmente descarregada. 3) Se o LED de carregamento não acender ao ligar o USB-C — o cabo/porta está danificado." },
-        { issue: "O WiFi não encontra redes / lista vazia", fix: "Definicoes → WiFi e conta → Rede WiFi → OK Procurar. Se continuar vazia — desde a v0.6.4 existe um reinício automático do rádio. Tente novamente após 5 segundos. As redes de 5 GHz não são suportadas (ESP32 = apenas 2,4 GHz)." },
+        { issue: "O WiFi não encontra redes / lista vazia", fix: "Definicoes → WiFi e conta → Rede WiFi → OK Procurar. Se continuar vazia — a calculadora reinicia o rádio automaticamente antes de procurar. Tente novamente após 5 segundos. As redes de 5 GHz não são suportadas (ESP32 = apenas 2,4 GHz)." },
         { issue: "AI Chat: 'AI error 400' ou tempo esgotado", fix: "1) Verifique o WiFi (Definicoes → WiFi e conta → Estado da conta — deve mostrar 'Estado: ASSOCIADO'). 2) A conta precisa de tokens de IA — consulte e carregue o saldo no painel, no separador AI. 3) Experimente um exercício mais curto — o limite é ~2000 caracteres." },
         { issue: "Algumas teclas não respondem", fix: "Definicoes → Diagnostico → Teste teclado. Se a tecla acender quando a prime — funciona (o problema está noutro lado). Se não acender — é uma avaria física (soldadura fria, cabo FFC). Contacte-nos através do formulário." },
         { issue: "As notas/testes não sincronizam", fix: "1) O WiFi tem de funcionar. 2) A conta tem de estar associada (Definicoes → WiFi e conta → Estado da conta = 'Estado: ASSOCIADO'). 3) Verifique em kalkmate.pl/panel se estão na sua conta. 4) Se houver dados a mais (>50 testes ou >160 KB no total) — a calculadora não transfere tudo." },
@@ -1288,20 +1186,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Perguntas frequentes.", accent: "frequentes",
-      faqs: [
-        { q: "Como ligo / desligo a calculadora?", a: "Deslize o interruptor lateral. Desligar não apaga as notas nem o histórico — tudo fica guardado na memória interna." },
-        { q: "Quanto tempo dura a bateria?", a: "Utilização mista (algumas horas de IA + o resto em suspensão): ~2–3 dias. Em espera: 5–7 dias. Carregamento completo: ~2 horas por USB-C." },
-        { q: "Porque é que o AI Chat precisa de WiFi?", a: "As respostas são calculadas pelo servidor (modelo Gemini). Sem WiFi só funcionam a calculadora, as notas e os testes. Configuração: Definicoes → WiFi e conta → Rede WiFi." },
-        { q: "O que é a tecla Panic?", a: "Uma tecla (MU por predefinição) que regressa DE IMEDIATO ao modo calculadora a partir de qualquer ecrã. Útil quando alguém está a ver. Pode alterá-la em Definicoes → Seguranca → Tecla panico." },
-        { q: "Como adiciono notas / testes?", a: "Apenas através do painel de cliente em kalkmate.pl/panel. A calculadora sincroniza-os por WiFi (Notas → v = sync). No dispositivo só os lê, não os edita." },
-        { q: "Para que serve o „código de IA\"?", a: "Um código de quatro dígitos (predefinido 1111) que escreve no modo calculadora para desbloquear o menu de IA. Sem ele, a calculadora parece uma Esperanza T8809-2 comum." },
-        { q: "Como associo a calculadora à minha conta?", a: "1) Crie uma conta em kalkmate.pl. 2) Ative o código da caixa no separador AI — adiciona 2 milhões de tokens (em compras online é atribuído automaticamente). 3) Na calculadora: Definicoes → WiFi e conta → ID aparelho + QR — regista-se no servidor. 4) No painel, na secção Calculadora, introduza o Device ID + o código de IA." },
-        { q: "O ecrã pisca / mostra riscas brancas — o que faço?", a: "Normalmente é o conversor de 12V (MT3608) a zumbir/instável. Contacte-nos através do formulário — enviamos-lhe uma placa nova. Coberto pela garantia de 24 meses." },
-        { q: "Uma tecla não funciona — dá para resolver por software?", a: "Se for um problema de mapeamento (após ressoldar) — sim, temos a ferramenta keymap_scan, que remapeia as teclas. Escreva-nos através do formulário e enviamos o ficheiro." },
-        { q: "Como atualizo o firmware?", a: "Definicoes → Sistema → Atualizacao → OK. A calculadora consulta o servidor, pede confirmação, transfere + grava + reinicia. Todo o processo demora ~1 minuto com WiFi." },
-        { q: "Esqueci-me da palavra-passe da conta", a: "Aceda a kalkmate.pl/auth/forgot-password — enviamos uma ligação de reposição para o seu email (válida durante 60 minutos)." },
-        { q: "Posso devolver a calculadora?", a: "Sim, no prazo de 14 dias após a entrega, sem indicar o motivo (nos termos do direito do consumidor da UE). Basta enviar um email para kontakt@kalkmate.pl com o número da encomenda. Excetuam-se as unidades personalizadas a seu pedido (código de IA próprio + nome na etiqueta)." },
-      ],
+      faqs: POMOC_FAQS.pt,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Histórico do firmware.", accent: "firmware",
@@ -1396,13 +1281,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Batterie", title: "Recharge et batterie.", accent: "Recharge",
-      note: "C'est l'**OLED en 12V** (convertisseur élévateur MT3608) qui consomme le plus. Réduisez la mise en veille automatique à 1–2 minutes pour multiplier l'autonomie par 2–3. Parametres → Affichage → Veille auto.",
+      note: "L'autonomie dépend de l'utilisation (le **WiFi et la caméra** consomment le plus) ; le niveau de batterie en % s'affiche dans Parametres → Batterie. Une mise en veille automatique de l'écran plus courte (p. ex. 1–2 minutes) économise aussi la batterie — Parametres → Affichage → Veille auto.",
       body: "**Recharge** : USB-C (PD non requis, n'importe quel chargeur ≥5V/1A convient). La LED de la carte s'allume pendant la charge et s'éteint à 100 %. La batterie est protégée contre la surcharge (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Capacité (LiPo)" },
         { val: "~2", unit: "h", label: "Recharge complète" },
-        { val: "2–3", unit: "jours", label: "Usage typique" },
-        { val: "5–7", unit: "jours", label: "Veille" },
+        { val: "3.7", unit: "V", label: "Tension nominale" },
+        { val: "USB-C", label: "Connecteur de charge" },
       ],
     },
     s6: {
@@ -1419,7 +1304,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Problèmes", title: "Résoudre les problèmes courants.", accent: "problèmes",
       problems: [
         { issue: "L'écran ne s'allume pas / reste noir", fix: "1) Vérifiez l'interrupteur (il doit être sur ON). 2) Rechargez 30+ minutes — la batterie est peut-être complètement vide. 3) Si la LED de charge ne s'allume pas en branchant l'USB-C — le câble/port est endommagé." },
-        { issue: "Le WiFi ne trouve aucun réseau / liste vide", fix: "Parametres → WiFi et compte → Reseau WiFi → OK Scanner. Si elle reste vide — depuis la v0.6.4, la radio est réinitialisée automatiquement. Réessayez après 5 secondes. Les réseaux 5 GHz ne sont pas pris en charge (ESP32 = 2,4 GHz uniquement)." },
+        { issue: "Le WiFi ne trouve aucun réseau / liste vide", fix: "Parametres → WiFi et compte → Reseau WiFi → OK Scanner. Si elle reste vide — la calculatrice réinitialise automatiquement la radio avant le scan. Réessayez après 5 secondes. Les réseaux 5 GHz ne sont pas pris en charge (ESP32 = 2,4 GHz uniquement)." },
         { issue: "AI Chat : 'AI error 400' ou délai dépassé", fix: "1) Vérifiez le WiFi (Parametres → WiFi et compte → Etat du compte — doit afficher 'Statut: LIE'). 2) Le compte doit disposer de tokens IA — consultez et rechargez le solde dans l'espace client, onglet AI. 3) Essayez un exercice plus court — limite d'environ 2000 caractères." },
         { issue: "Certaines touches ne répondent pas", fix: "Parametres → Diagnostic → Test clavier. Si la touche s'allume quand vous appuyez — elle fonctionne (le problème est ailleurs). Sinon — c'est un défaut physique (soudure froide, câble FFC). Écrivez-nous via le formulaire." },
         { issue: "Les notes/contrôles ne se synchronisent pas", fix: "1) Le WiFi doit fonctionner. 2) Le compte doit être associé (Parametres → WiFi et compte → Etat du compte = 'Statut: LIE'). 3) Vérifiez sur kalkmate.pl/panel qu'ils sont bien sur votre compte. 4) S'il y a trop de données (>50 contrôles ou >160 Ko au total) — la calculatrice ne téléchargera pas tout." },
@@ -1428,20 +1313,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Questions fréquentes.", accent: "fréquentes",
-      faqs: [
-        { q: "Comment allumer / éteindre la calculatrice ?", a: "Faites glisser l'interrupteur latéral. L'extinction n'efface ni les notes ni l'historique — tout est enregistré dans la mémoire interne." },
-        { q: "Quelle est l'autonomie de la batterie ?", a: "Usage mixte (quelques heures d'IA + le reste en veille) : ~2–3 jours. Veille : 5–7 jours. Recharge complète : ~2 heures en USB-C." },
-        { q: "Pourquoi AI Chat a-t-il besoin du WiFi ?", a: "Les réponses sont calculées par le serveur (modèle Gemini). Sans WiFi, seuls la calculatrice, les notes et les contrôles fonctionnent. Configuration : Parametres → WiFi et compte → Reseau WiFi." },
-        { q: "Qu'est-ce que la touche Panic ?", a: "Une touche (MU par défaut) qui revient IMMÉDIATEMENT au mode calculatrice depuis n'importe quel écran. Pratique quand quelqu'un regarde. Vous pouvez la changer dans Parametres → Securite → Touche panic." },
-        { q: "Comment ajouter des notes / contrôles ?", a: "Uniquement via l'espace client sur kalkmate.pl/panel. La calculatrice les synchronise en WiFi (Notes → v = sync). Sur l'appareil, vous pouvez seulement les lire, pas les modifier." },
-        { q: "À quoi sert le „code IA\" ?", a: "Un code à quatre chiffres (par défaut 1111) que vous tapez en mode calculatrice pour déverrouiller le menu IA. Sans lui, la calculatrice ressemble à une Esperanza T8809-2 ordinaire." },
-        { q: "Comment associer la calculatrice à mon compte ?", a: "1) Créez un compte sur kalkmate.pl. 2) Activez le code de la boîte dans l'onglet AI — il ajoute 2 millions de tokens (attribué automatiquement en cas d'achat en ligne). 3) Sur la calculatrice : Parametres → WiFi et compte → ID appareil + QR — elle s'enregistre sur le serveur. 4) Dans l'espace client, rubrique Calculatrice, saisissez le Device ID + le code IA." },
-        { q: "L'écran clignote / affiche des bandes blanches — que faire ?", a: "Le plus souvent, c'est le convertisseur 12V (MT3608) qui bourdonne ou est instable. Contactez-nous via le formulaire — nous vous enverrons une nouvelle carte. Couvert par la garantie de 24 mois." },
-        { q: "Une touche ne fonctionne pas — peut-on corriger cela par logiciel ?", a: "S'il s'agit d'un problème d'affectation (après ressoudure) — oui, nous avons l'outil keymap_scan qui réaffecte les touches. Écrivez-nous via le formulaire, nous vous enverrons le fichier." },
-        { q: "Comment mettre à jour le firmware ?", a: "Parametres → Systeme → Mise a jour → OK. La calculatrice interroge le serveur, demande confirmation, télécharge + flashe + redémarre. L'ensemble prend ~1 minute avec le WiFi." },
-        { q: "J'ai oublié le mot de passe de mon compte", a: "Rendez-vous sur kalkmate.pl/auth/forgot-password — nous enverrons un lien de réinitialisation à votre e-mail (valable 60 minutes)." },
-        { q: "Puis-je retourner la calculatrice ?", a: "Oui, dans les 14 jours suivant la livraison, sans avoir à vous justifier (selon le droit de la consommation de l'UE). Il suffit d'écrire à kontakt@kalkmate.pl avec votre numéro de commande. Exception : les exemplaires personnalisés à votre demande (code IA personnel + prénom sur l'étiquette)." },
-      ],
+      faqs: POMOC_FAQS.fr,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Historique du firmware.", accent: "firmware",
@@ -1536,13 +1408,13 @@ const DICT: Record<Locale, Dict> = {
     },
     s5: {
       eyebrow: "05 · Batteria", title: "Ricarica e batteria.", accent: "Ricarica",
-      note: "A consumare di più è l'**OLED a 12V** (convertitore boost MT3608). Riduci lo spegnimento automatico a 1–2 minuti per un'autonomia 2–3 volte maggiore. Impostazioni → Schermo → Sospensione.",
+      note: "L'autonomia dipende dall'uso (**WiFi e fotocamera** sono ciò che consuma di più); il livello della batteria in % è visibile in Impostazioni → Batteria. Uno spegnimento automatico dello schermo più breve (ad es. 1–2 minuti) fa risparmiare batteria — Impostazioni → Schermo → Sospensione.",
       body: "**Ricarica**: USB-C (PD non necessario, va bene qualsiasi caricatore ≥5V/1A). Il LED sulla scheda si accende durante la ricarica e si spegne al 100%. La batteria è protetta dal sovraccarico (MCP73831 + DW01A).",
       stats: [
         { val: "1500", unit: "mAh", label: "Capacità (LiPo)" },
         { val: "~2", unit: "h", label: "Ricarica completa" },
-        { val: "2–3", unit: "giorni", label: "Uso tipico" },
-        { val: "5–7", unit: "giorni", label: "Standby" },
+        { val: "3.7", unit: "V", label: "Tensione nominale" },
+        { val: "USB-C", label: "Connettore di ricarica" },
       ],
     },
     s6: {
@@ -1559,7 +1431,7 @@ const DICT: Record<Locale, Dict> = {
       eyebrow: "07 · Problemi", title: "Risoluzione dei problemi comuni.", accent: "problemi",
       problems: [
         { issue: "Lo schermo non si accende / resta nero", fix: "1) Controlla l'interruttore (deve essere su ON). 2) Ricarica per 30+ minuti — la batteria potrebbe essere completamente scarica. 3) Se il LED di ricarica non si accende collegando l'USB-C — il cavo/la porta è danneggiato." },
-        { issue: "Il WiFi non trova reti / elenco vuoto", fix: "Impostazioni → WiFi e account → Rete WiFi → OK Cerca. Se resta vuoto — dalla v0.6.4 c'è un reset automatico della radio. Riprova dopo 5 secondi. Le reti a 5 GHz non sono supportate (ESP32 = solo 2,4 GHz)." },
+        { issue: "Il WiFi non trova reti / elenco vuoto", fix: "Impostazioni → WiFi e account → Rete WiFi → OK Cerca. Se resta vuoto — la calcolatrice resetta automaticamente la radio prima della ricerca. Riprova dopo 5 secondi. Le reti a 5 GHz non sono supportate (ESP32 = solo 2,4 GHz)." },
         { issue: "AI Chat: 'AI error 400' o timeout", fix: "1) Controlla il WiFi (Impostazioni → WiFi e account → Stato account — deve mostrare 'Stato: COLLEGATO'). 2) L'account deve avere token IA — controlla e ricarica il saldo nel pannello, scheda AI. 3) Prova un esercizio più breve — il limite è di ~2000 caratteri." },
         { issue: "Alcuni tasti non rispondono", fix: "Impostazioni → Diagnostica → Test tastiera. Se il tasto si illumina quando lo premi — funziona (il problema è altrove). Se non si illumina — è un guasto fisico (saldatura fredda, cavo FFC). Scrivici tramite il modulo." },
         { issue: "Le note/verifiche non si sincronizzano", fix: "1) Il WiFi deve funzionare. 2) L'account deve essere collegato (Impostazioni → WiFi e account → Stato account = 'Stato: COLLEGATO'). 3) Controlla su kalkmate.pl/panel che siano presenti nell'account. 4) Se i dati sono troppi (>50 verifiche o >160 KB in totale) — la calcolatrice non scaricherà tutto." },
@@ -1568,20 +1440,7 @@ const DICT: Record<Locale, Dict> = {
     },
     s8: {
       eyebrow: "08 · FAQ", title: "Domande frequenti.", accent: "frequenti",
-      faqs: [
-        { q: "Come accendo / spengo la calcolatrice?", a: "Sposta l'interruttore laterale. Lo spegnimento non cancella le note né la cronologia — tutto resta salvato nella memoria interna." },
-        { q: "Quanto dura la batteria?", a: "Uso misto (qualche ora di IA + il resto in standby): ~2–3 giorni. Standby: 5–7 giorni. Ricarica completa: ~2 ore via USB-C." },
-        { q: "Perché AI Chat ha bisogno del WiFi?", a: "Le risposte vengono calcolate dal server (modello Gemini). Senza WiFi funzionano solo calcolatrice, note e verifiche. Configurazione: Impostazioni → WiFi e account → Rete WiFi." },
-        { q: "Cos'è il tasto Panic?", a: "Un tasto (MU per impostazione predefinita) che riporta IMMEDIATAMENTE alla modalità calcolatrice da qualsiasi schermata. Utile quando qualcuno guarda. Puoi cambiarlo in Impostazioni → Sicurezza → Tasto panico." },
-        { q: "Come aggiungo note / verifiche?", a: "Solo tramite il pannello clienti su kalkmate.pl/panel. La calcolatrice le sincronizza via WiFi (Note → v = sync). Sul dispositivo puoi solo leggerle, non modificarle." },
-        { q: "A cosa serve il „codice IA\"?", a: "Un codice a quattro cifre (predefinito 1111) che digiti in modalità calcolatrice per sbloccare il menu IA. Senza di esso, la calcolatrice sembra una normale Esperanza T8809-2." },
-        { q: "Come collego la calcolatrice al mio account?", a: "1) Crea un account su kalkmate.pl. 2) Attiva il codice nella confezione nella scheda AI — aggiunge 2 milioni di token (con l'acquisto online viene assegnato automaticamente). 3) Sulla calcolatrice: Impostazioni → WiFi e account → ID disposit. + QR — si registra sul server. 4) Nel pannello, sezione Calcolatrice, inserisci il Device ID + il codice IA." },
-        { q: "Lo schermo sfarfalla / mostra righe bianche — cosa faccio?", a: "Di solito è il convertitore a 12V (MT3608) che ronza o è instabile. Contattaci tramite il modulo — ti invieremo una scheda nuova. Coperto dalla garanzia di 24 mesi." },
-        { q: "Un tasto non funziona — si può risolvere via software?", a: "Se è un problema di mappatura (dopo una risaldatura) — sì, abbiamo lo strumento keymap_scan che rimappa i tasti. Scrivici tramite il modulo e ti invieremo il file." },
-        { q: "Come aggiorno il firmware?", a: "Impostazioni → Sistema → Aggiornamento → OK. La calcolatrice interroga il server, chiede conferma, scarica + scrive + si riavvia. L'intero processo richiede ~1 minuto con il WiFi." },
-        { q: "Ho dimenticato la password dell'account", a: "Vai su kalkmate.pl/auth/forgot-password — invieremo un link per reimpostarla alla tua email (valido 60 minuti)." },
-        { q: "Posso restituire la calcolatrice?", a: "Sì, entro 14 giorni dalla consegna senza indicarne il motivo (secondo la normativa UE a tutela dei consumatori). Basta un'email a kontakt@kalkmate.pl con il numero d'ordine. Fanno eccezione gli esemplari personalizzati su tua richiesta (codice IA personale + nome sull'etichetta)." },
-      ],
+      faqs: POMOC_FAQS.it,
     },
     s9: {
       eyebrow: "09 · Changelog", title: "Cronologia del firmware.", accent: "firmware",
@@ -1633,6 +1492,25 @@ function linkify(s: string): React.ReactNode {
     const href = p.includes("@") ? `mailto:${p}` : p.slice("kalkmate.pl".length) || "/";
     return <a key={i} href={href} className="text-[#D8FF3D] hover:underline">{p}</a>;
   });
+}
+
+// Odpowiedz FAQ: [etykieta](/sciezka#kotwica) -> link w jezyku strony (localePath),
+// reszta przez linkify. Ten sam tekst (bez markupu) idzie do JSON-LD — pomocFaqData.ts.
+function faqText(s: string, lang: Locale): React.ReactNode {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of s.matchAll(FAQ_LINK_RE)) {
+    const idx = m.index ?? 0;
+    if (idx > last) out.push(<span key={`t${last}`}>{linkify(s.slice(last, idx))}</span>);
+    out.push(
+      <Link key={`l${idx}`} href={localePath(lang, m[2])} className="text-[#D8FF3D] hover:underline">
+        {m[1]}
+      </Link>,
+    );
+    last = idx + m[0].length;
+  }
+  if (last < s.length) out.push(<span key={`t${last}`}>{linkify(s.slice(last))}</span>);
+  return out;
 }
 
 function richParagraphs(s: string): React.ReactNode {
@@ -1694,7 +1572,6 @@ const inputClass =
 
 export default function PomocContent({ lang }: { lang: Locale }) {
   const t = DICT[lang];
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [selectedKey, setSelectedKey] = useState("5");
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -1819,7 +1696,7 @@ export default function PomocContent({ lang }: { lang: Locale }) {
               ))}
             </div>
 
-            <Note>{richText(t.s2.note)}</Note>
+            <Note lang={lang}>{richText(t.s2.note)}</Note>
 
             <AutoplayVideo src="/pokaz-klawiszy.mp4" label={t.s2.videoLabel} />
           </Section>
@@ -1855,7 +1732,7 @@ export default function PomocContent({ lang }: { lang: Locale }) {
               ))}
             </div>
 
-            <Note>{richText(t.s5.note)}</Note>
+            <Note lang={lang}>{richText(t.s5.note)}</Note>
 
             <p className="text-[15px] leading-[1.65] text-[#F2EDE3]/65 mt-6">{richText(t.s5.body)}</p>
           </Section>
@@ -1864,11 +1741,12 @@ export default function PomocContent({ lang }: { lang: Locale }) {
           <Section id="ota" eyebrow={t.s6.eyebrow} title={t.s6.title} accent={t.s6.accent}>
             <Step n={1} title={t.s6.step1Title}>{richText(t.s6.step1(serverVersion))}</Step>
             <Step n={2} title={t.s6.step2Title}>{richText(t.s6.step2)}</Step>
-            <Note>{richText(t.s6.note)}</Note>
+            <Note lang={lang}>{richText(t.s6.note)}</Note>
 
             <div className="mt-8">
               <p className="km-mono-eyebrow text-[#F2EDE3]/55 mb-3">{t.s6.versionLabel}</p>
-              <p className="km-display text-3xl text-[#D8FF3D]">v{serverVersion}</p>
+              {/* Duzy limonkowy numer wersji wygladal na link (martwe klikniecia) — prowadzi do changelogu. */}
+              <a href="#changelog" className="km-display text-3xl text-[#D8FF3D] inline-block hover:underline">v{serverVersion}</a>
               <p className="km-mono-eyebrow text-[#F2EDE3]/40 mt-1">{t.s6.versionHint}</p>
             </div>
           </Section>
@@ -1882,20 +1760,18 @@ export default function PomocContent({ lang }: { lang: Locale }) {
 
           {/* 08 FAQ */}
           <Section id="faq" eyebrow={t.s8.eyebrow} title={t.s8.title} accent={t.s8.accent}>
+            {/* Natywne <details>/<summary>: odpowiedzi sa w HTML z serwera (SEO, FAQPage
+                JSON-LD musi odpowiadac widocznej tresci), a rozwijanie dziala bez JS.
+                name="pomoc-faq" = otwarta tylko jedna naraz (jak wczesniej). */}
             <div className="border border-[rgba(242,237,227,0.18)] divide-y divide-[rgba(242,237,227,0.10)]">
               {t.s8.faqs.map((f, i) => (
-                <div key={i}>
-                  <button
-                    onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                    className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[#F2EDE3]/[0.02] transition-colors"
-                  >
+                <details key={i} name="pomoc-faq" className="group">
+                  <summary className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-[#F2EDE3]/[0.02] transition-colors">
                     <span className="text-[15px] font-medium text-[#F2EDE3]">{f.q}</span>
-                    <span className={`km-mono-eyebrow text-[#D8FF3D] transition-transform ${openFaq === i ? "rotate-45" : ""}`}>+</span>
-                  </button>
-                  {openFaq === i && (
-                    <div className="px-5 pb-5 text-[14.5px] leading-[1.65] text-[#F2EDE3]/65">{linkify(f.a)}</div>
-                  )}
-                </div>
+                    <span aria-hidden="true" className="km-mono-eyebrow text-[#D8FF3D] transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <div className="px-5 pb-5 text-[14.5px] leading-[1.65] text-[#F2EDE3]/65">{faqText(f.a, lang)}</div>
+                </details>
               ))}
             </div>
           </Section>
@@ -2058,7 +1934,8 @@ function Section({ id, eyebrow, title, accent, children }: {
     <section id={id} className="scroll-mt-24">
       <div className="border-b border-[rgba(242,237,227,0.10)] pb-3 mb-8 flex items-center gap-3">
         <span className="w-1.5 h-1.5 bg-[#D8FF3D] rounded-full" />
-        <span className="km-mono-eyebrow text-[#D8FF3D]">{eyebrow}</span>
+        {/* Limonkowa etykieta wygladala na link — teraz to kotwica do sekcji (link do udostepnienia). */}
+        <a href={`#${id}`} className="km-mono-eyebrow text-[#D8FF3D] hover:underline">{eyebrow}</a>
       </div>
       <h2 className="km-display text-[clamp(36px,4vw,56px)] leading-[1] mb-8">{titleHtml}</h2>
       <div className="space-y-6">{children}</div>
@@ -2078,10 +1955,16 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-function Note({ children }: { children: React.ReactNode }) {
+// Etykieta notki byla na sztywno "/ NOTKA" we wszystkich jezykach.
+const NOTE_LABEL: Record<Locale, string> = {
+  pl: "/ NOTKA", en: "/ NOTE", de: "/ HINWEIS", cs: "/ POZNÁMKA", sk: "/ POZNÁMKA", lt: "/ PASTABA",
+  be: "/ ЗАЎВАГА", es: "/ NOTA", pt: "/ NOTA", fr: "/ REMARQUE", it: "/ NOTA",
+};
+
+function Note({ lang, children }: { lang: Locale; children: React.ReactNode }) {
   return (
     <div className="border-l-2 border-[#D8FF3D] bg-[#D8FF3D]/[0.04] px-4 py-3 my-4">
-      <p className="km-mono-eyebrow text-[#D8FF3D] mb-1">/ NOTKA</p>
+      <p className="km-mono-eyebrow text-[#D8FF3D] mb-1">{NOTE_LABEL[lang]}</p>
       <p className="text-[14px] text-[#F2EDE3]/80 leading-[1.6]">{children}</p>
     </div>
   );
@@ -2166,7 +2049,7 @@ function KeyboardMap({
               type="button"
               onClick={() => onSelect(k)}
               aria-pressed={isSel}
-              className={`w-14 h-14 flex items-center justify-center font-bold text-[15px] border transition-transform active:scale-95 ${
+              className={`w-14 h-14 flex items-center justify-center font-bold text-[15px] border cursor-pointer transition-transform active:scale-95 ${
                 isNav
                   ? "bg-[#D8FF3D]/15 border-[#D8FF3D] text-[#D8FF3D]"
                   : isMu
@@ -2182,10 +2065,12 @@ function KeyboardMap({
       <p aria-live="polite" className="mt-4 min-h-[2.5em] max-w-[312px] text-[14px] text-[#F2EDE3]/80">
         <span className="font-bold text-[#F2EDE3]">{selected}</span> — {selectedDesc}
       </p>
-      <div className="mt-4 flex gap-4 text-[12px]">
-        <span className="km-mono-eyebrow text-[#D8FF3D]">■ {legend.nav}</span>
-        <span className="km-mono-eyebrow text-[#FF4D2E]">■ {legend.panic}</span>
-        <span className="km-mono-eyebrow text-[#F2EDE3]/55">■ {legend.standard}</span>
+      {/* Legenda tez reaguje na klik (wybiera przykladowy klawisz danej grupy) —
+          kolorowe etykiety wygladaly na przyciski i zbieraly martwe klikniecia. */}
+      <div className="mt-4 flex flex-wrap gap-4 text-[12px]">
+        <button type="button" onClick={() => onSelect("5")} className="km-mono-eyebrow text-[#D8FF3D] cursor-pointer hover:underline">■ {legend.nav}</button>
+        <button type="button" onClick={() => onSelect("MU")} className="km-mono-eyebrow text-[#FF4D2E] cursor-pointer hover:underline">■ {legend.panic}</button>
+        <button type="button" onClick={() => onSelect("7")} className="km-mono-eyebrow text-[#F2EDE3]/55 cursor-pointer hover:underline">■ {legend.standard}</button>
       </div>
     </div>
   );
@@ -2195,13 +2080,13 @@ function KeyRow({
   keyLabel, desc, accent, active, onSelect,
 }: { keyLabel: string; desc: string; accent?: boolean; active?: boolean; onSelect?: () => void }) {
   return (
-    <button type="button" onClick={onSelect} className="flex items-center gap-4 text-left">
+    <button type="button" onClick={onSelect} aria-pressed={!!active} className="flex items-center gap-4 text-left cursor-pointer group/key">
       <div className={`min-w-[60px] px-3 py-2 text-center font-bold border ${
         accent ? "bg-[#D8FF3D]/15 border-[#D8FF3D] text-[#D8FF3D]" : "border-[rgba(242,237,227,0.18)] text-[#F2EDE3]"
       } ${active ? "ring-2 ring-[#F2EDE3] ring-offset-2 ring-offset-[#0B0B0B]" : ""}`}>
         {keyLabel}
       </div>
-      <span className={active ? "text-[#F2EDE3]" : "text-[#F2EDE3]/70"}>{desc}</span>
+      <span className={active ? "text-[#F2EDE3]" : "text-[#F2EDE3]/70 group-hover/key:text-[#F2EDE3]"}>{desc}</span>
     </button>
   );
 }

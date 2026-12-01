@@ -89,7 +89,7 @@ export default function FAQ({ lang = "pl" }: { lang?: Locale }) {
           <div className="lg:col-span-8">
             <p className="km-mono-eyebrow text-[#D8FF3D]">{t.eyebrow}</p>
             <h2 className="km-display text-[clamp(40px,7vw,108px)] text-[#F2EDE3] mt-4">
-              {t.h2.before}<span className="italic">{t.h2.italic}</span><br />
+              {t.h2.before}<span className="italic">{t.h2.italic}</span>{" "}<br />
               {t.h2.after}
             </h2>
           </div>

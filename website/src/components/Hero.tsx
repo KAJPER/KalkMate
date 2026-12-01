@@ -1,20 +1,33 @@
 import { type ReactNode } from "react";
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import { type Locale } from "@/lib/i18n";
 import { RENTAL_FROM_PLN } from "@/lib/content/rentalPlans";
+import { PRODUCT_CENTS, formatMoney, type ShopCurrency } from "@/lib/content/shop";
 
+// Hero: na pierwszym ekranie telefonu (~390x700) ma byc widoczne H1, podtytul
+// z fraza (nauka / przedmioty), cena + "Kup teraz" (#kup-teraz) i linia zaufania.
+// Teksty tylko z faktow podanych gdzie indziej na stronie (gwarancja 24 mc,
+// wysylka InPost PL gratis / UE 20 EUR / swiat 35 EUR, 2 mln tokenow bez
+// abonamentu, kamera 2MP). Bez "ukryta kamera" / "wyglada jak zwykly kalkulator"
+// — pozycjonowanie: pomoc w nauce, alternatywa dla korepetycji.
+// UWAGA <br />: przed kazdym {" "} — inaczej tekst H1 skleja sie przy ekstrakcji
+// (Google / czytniki ekranu widzialy "Zróbzdjęcie.").
 type HeroContent = {
   eyebrow: string;
   section: string;
   h1: ReactNode;
-  para1: ReactNode;
+  /** Podtytul pod H1 — fraza kluczowa (kalkulator AI + nauka + przedmioty). */
+  subline: string;
+  para1: string;
   para2: string;
-  ctaOrder: string;
+  ctaBuy: string;
   ctaHow: string;
   // Tylko PL — wypozyczenie (lib/content/rentalPlans.ts).
   ctaRent?: string;
+  /** Linia zaufania pod CTA (3 krotkie fakty). */
+  trust: string[];
   specBattery: string;
-  specAnswer: string;
+  specCamera: string;
   specSubjects: string;
   imageAlt: string;
   labelCamera: string;
@@ -29,36 +42,34 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · Kalkulator. Z mózgiem.",
     h1: (
       <>
-        Zrób<br />
-        zdjęcie. <span className="italic text-[#D8FF3D]">Dostań</span><br />
+        Zrób{" "}<br />
+        zdjęcie. <span className="italic text-[#D8FF3D]">Dostań</span>{" "}<br />
         <span className="italic">odpowiedź.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate wygląda <em className="font-serif not-italic text-[#F2EDE3]">dokładnie</em>
-        {" "}jak zwykły kalkulator prosty. Ma jednak coś, czego nie ma żaden inny —
-        ukrytą kamerę i model AI trenowany na tysiącach zadań z ostatnich 10 lat.
-      </>
-    ),
+    subline:
+      "Kalkulator AI z kamerą do nauki matematyki, fizyki, chemii i biologii — rozwiązanie krok po kroku zamiast drogich korepetycji.",
+    para1:
+      "KalkMate to kalkulator z wbudowaną kamerą 2MP i AI przygotowanym pod zadania maturalne. Pokazuje cały tok rozumowania, nie tylko wynik — żebyś rozumiał(a), skąd bierze się odpowiedź.",
     para2:
-      "Nic nie wpisujesz. Nic nie wstukujesz. Kierujesz obiektyw na zadanie — i po 1.2 sekundy widzisz rozwiązanie krok po kroku na ekranie OLED.",
-    ctaOrder: "Zamów — 699 zł",
+      "Nic nie przepisujesz. Kierujesz obiektyw na zadanie z arkusza albo podręcznika — po kilku sekundach widzisz rozwiązanie krok po kroku na ekranie OLED.",
+    ctaBuy: "Kup teraz",
     ctaHow: "Zobacz jak działa",
     ctaRent: `Albo wypożycz od ${RENTAL_FROM_PLN} zł`,
+    trust: ["Gwarancja 24 miesiące", "Darmowa dostawa do Paczkomatu", "2 mln tokenów AI · bez abonamentu"],
     specBattery: "Bateria",
-    specAnswer: "Odpowiedź",
+    specCamera: "Kamera",
     specSubjects: "Przedmioty",
-    imageAlt: "KalkMate — kalkulator prosty z ukrytą kamerą i AI",
+    imageAlt: "KalkMate — kalkulator AI z wbudowaną kamerą do nauki do matury",
     labelCamera: "Kamera OV2640",
-    labelCameraSub: "UKRYTA · 2MP",
+    labelCameraSub: "WBUDOWANA · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATYKA · ROZSZ.",
       "FIZYKA",
       "CHEMIA · 2014–2025",
       "BIOLOGIA",
-      "OCR < 1.2s",
+      "KROK PO KROKU",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -69,36 +80,33 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · A calculator. With a brain.",
     h1: (
       <>
-        Snap<br />
-        the photo. <span className="italic text-[#D8FF3D]">Get</span><br />
+        Snap{" "}<br />
+        the photo. <span className="italic text-[#D8FF3D]">Get</span>{" "}<br />
         <span className="italic">the answer.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate looks <em className="font-serif not-italic text-[#F2EDE3]">exactly</em>
-        {" "}like an ordinary simple calculator. But it hides something no other one has —
-        a concealed camera and an AI model trained on thousands of problems
-        from the last decade.
-      </>
-    ),
+    subline:
+      "The AI camera calculator for studying maths, physics, chemistry and biology — step-by-step solutions, a cheaper alternative to private tutoring.",
+    para1:
+      "KalkMate is a calculator with a built-in 2MP camera and AI prepared for exam-style problems. It shows the full reasoning, not just the result — so you understand where the answer comes from.",
     para2:
-      "You type nothing. You key in nothing. Just point the lens at the problem — and 1.2 seconds later the step-by-step solution appears on the OLED screen.",
-    ctaOrder: "Order — 169 EUR",
+      "No retyping. Point the lens at a problem from your worksheet or textbook — within seconds the step-by-step solution appears on the OLED screen.",
+    ctaBuy: "Buy now",
     ctaHow: "See how it works",
+    trust: ["24-month warranty", "Shipping: EU €20 · world €35", "2M AI tokens · no subscription"],
     specBattery: "Battery",
-    specAnswer: "Answer",
+    specCamera: "Camera",
     specSubjects: "Subjects",
-    imageAlt: "KalkMate — a simple calculator with a hidden camera and AI",
+    imageAlt: "KalkMate — AI calculator with a built-in camera for studying",
     labelCamera: "OV2640 camera",
-    labelCameraSub: "HIDDEN · 2MP",
+    labelCameraSub: "BUILT-IN · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATHEMATICS · ADV.",
       "PHYSICS",
       "CHEMISTRY · 2014–2025",
       "BIOLOGY",
-      "OCR < 1.2s",
+      "STEP BY STEP",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -107,38 +115,36 @@ const content: Record<Locale, HeroContent> = {
   de: {
     eyebrow: "Edition 2026 · Polen",
     section: "[ 01 ] · Ein Taschenrechner. Mit Verstand.",
+    // Nutzen zuerst: Aufgabe fotografieren -> Loesungsweg verstehen -> Pruefung bestehen.
     h1: (
       <>
-        Foto<br />
-        machen. <span className="italic text-[#D8FF3D]">Antwort</span><br />
-        <span className="italic">erhalten.</span>
+        Fotografieren.{" "}<br />
+        <span className="italic text-[#D8FF3D]">Verstehen.</span>{" "}<br />
+        <span className="italic">Bestehen.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate sieht <em className="font-serif not-italic text-[#F2EDE3]">exakt</em>
-        {" "}wie ein gewöhnlicher einfacher Taschenrechner aus. Doch er hat etwas, das kein anderer besitzt —
-        eine versteckte Kamera und ein KI-Modell, trainiert auf Tausenden von Aufgaben
-        der letzten 10 Jahre.
-      </>
-    ),
+    subline:
+      "Der KI-Taschenrechner mit Kamera zum Lernen für Mathe, Physik, Chemie und Bio — Lösungswege Schritt für Schritt statt teurer Nachhilfe.",
+    para1:
+      "KalkMate ist ein Taschenrechner mit eingebauter 2-MP-Kamera und einer KI, die auf Prüfungsaufgaben ausgelegt ist. Er zeigt dir den kompletten Lösungsweg, nicht nur das Ergebnis — so verstehst du, wie man auf die Antwort kommt.",
     para2:
-      "Du tippst nichts. Du gibst nichts ein. Richte einfach das Objektiv auf die Aufgabe — und nach 1,2 Sekunden erscheint die Schritt-für-Schritt-Lösung auf dem OLED-Display.",
-    ctaOrder: "Bestellen — 169 EUR",
+      "Nichts abtippen. Richte die Kamera auf die Aufgabe im Arbeitsblatt oder Schulbuch — nach wenigen Sekunden steht die Lösung Schritt für Schritt auf dem OLED-Display.",
+    ctaBuy: "Jetzt kaufen",
     ctaHow: "So funktioniert's",
+    trust: ["24 Monate Garantie", "Versand EU 20 € · weltweit 35 €", "2 Mio. KI-Tokens inkl. · ohne Abo"],
     specBattery: "Akku",
-    specAnswer: "Antwort",
+    specCamera: "Kamera",
     specSubjects: "Fächer",
-    imageAlt: "KalkMate — ein einfacher Taschenrechner mit versteckter Kamera und KI",
+    imageAlt: "KalkMate — KI-Taschenrechner mit eingebauter Kamera zum Lernen",
     labelCamera: "Kamera OV2640",
-    labelCameraSub: "VERSTECKT · 2MP",
+    labelCameraSub: "EINGEBAUT · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATHEMATIK · ERW.",
       "PHYSIK",
       "CHEMIE · 2014–2025",
       "BIOLOGIE",
-      "OCR < 1.2s",
+      "SCHRITT FÜR SCHRITT",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -149,36 +155,33 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · Kalkulačka. S mozkem.",
     h1: (
       <>
-        Vyfoť<br />
-        úlohu. <span className="italic text-[#D8FF3D]">Získej</span><br />
+        Vyfoť{" "}<br />
+        úlohu. <span className="italic text-[#D8FF3D]">Získej</span>{" "}<br />
         <span className="italic">odpověď.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate vypadá <em className="font-serif not-italic text-[#F2EDE3]">přesně</em>
-        {" "}jako obyčejná jednoduchá kalkulačka. Skrývá ale něco, co žádná jiná nemá —
-        skrytou kameru a AI model natrénovaný na tisících úloh
-        z posledních 10 let.
-      </>
-    ),
+    subline:
+      "AI kalkulačka s kamerou pro učení matematiky, fyziky, chemie a biologie — řešení krok za krokem jako levnější alternativa k doučování.",
+    para1:
+      "KalkMate je kalkulačka s vestavěnou 2MP kamerou a AI připravenou na maturitní úlohy. Ukáže celý postup, ne jen výsledek — abys pochopil(a), odkud se odpověď bere.",
     para2:
-      "Nic nepíšeš. Nic neťukáš. Stačí namířit objektiv na úlohu — a za 1,2 sekundy uvidíš na OLED displeji řešení krok za krokem.",
-    ctaOrder: "Objednat — 169 EUR",
+      "Nic nepřepisuješ. Namíříš objektiv na úlohu z pracovního listu nebo učebnice — a za pár sekund uvidíš na OLED displeji řešení krok za krokem.",
+    ctaBuy: "Koupit nyní",
     ctaHow: "Jak to funguje",
+    trust: ["Záruka 24 měsíců", "Doprava EU 20 € · svět 35 €", "2 mil. AI tokenů · bez předplatného"],
     specBattery: "Baterie",
-    specAnswer: "Odpověď",
+    specCamera: "Kamera",
     specSubjects: "Předměty",
-    imageAlt: "KalkMate — jednoduchá kalkulačka se skrytou kamerou a AI",
+    imageAlt: "KalkMate — AI kalkulačka s vestavěnou kamerou pro učení",
     labelCamera: "Kamera OV2640",
-    labelCameraSub: "SKRYTÁ · 2MP",
+    labelCameraSub: "VESTAVĚNÁ · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATIKA",
       "FYZIKA",
       "CHEMIE · 2014–2025",
       "BIOLOGIE",
-      "OCR < 1.2s",
+      "KROK ZA KROKEM",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -189,36 +192,33 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · Kalkulačka. S mozgom.",
     h1: (
       <>
-        Odfoť<br />
-        úlohu. <span className="italic text-[#D8FF3D]">Získaj</span><br />
+        Odfoť{" "}<br />
+        úlohu. <span className="italic text-[#D8FF3D]">Získaj</span>{" "}<br />
         <span className="italic">odpoveď.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate vyzerá <em className="font-serif not-italic text-[#F2EDE3]">presne</em>
-        {" "}ako obyčajná jednoduchá kalkulačka. Skrýva však niečo, čo žiadna iná nemá —
-        skrytú kameru a AI model natrénovaný na tisíckach úloh
-        z posledných 10 rokov.
-      </>
-    ),
+    subline:
+      "AI kalkulačka s kamerou na učenie matematiky, fyziky, chémie a biológie — riešenie krok za krokom ako lacnejšia alternatíva k doučovaniu.",
+    para1:
+      "KalkMate je kalkulačka so zabudovanou 2MP kamerou a AI pripravenou na maturitné úlohy. Ukáže celý postup, nielen výsledok — aby si pochopil(a), odkiaľ sa odpoveď berie.",
     para2:
-      "Nič nepíšeš. Nič neťukáš. Stačí namieriť objektív na úlohu — a o 1,2 sekundy uvidíš na OLED displeji riešenie krok za krokom.",
-    ctaOrder: "Objednať — 169 EUR",
+      "Nič neprepisuješ. Namieriš objektív na úlohu z pracovného listu alebo učebnice — a o pár sekúnd uvidíš na OLED displeji riešenie krok za krokom.",
+    ctaBuy: "Kúpiť teraz",
     ctaHow: "Ako to funguje",
+    trust: ["Záruka 24 mesiacov", "Doprava EÚ 20 € · svet 35 €", "2 mil. AI tokenov · bez predplatného"],
     specBattery: "Batéria",
-    specAnswer: "Odpoveď",
+    specCamera: "Kamera",
     specSubjects: "Predmety",
-    imageAlt: "KalkMate — jednoduchá kalkulačka so skrytou kamerou a AI",
+    imageAlt: "KalkMate — AI kalkulačka so zabudovanou kamerou na učenie",
     labelCamera: "Kamera OV2640",
-    labelCameraSub: "SKRYTÁ · 2MP",
+    labelCameraSub: "ZABUDOVANÁ · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATIKA",
       "FYZIKA",
       "CHÉMIA · 2014–2025",
       "BIOLÓGIA",
-      "OCR < 1.2s",
+      "KROK ZA KROKOM",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -229,36 +229,33 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · Skaičiuotuvas. Su smegenimis.",
     h1: (
       <>
-        Fotografuok<br />
-        užduotį. <span className="italic text-[#D8FF3D]">Gauk</span><br />
+        Fotografuok{" "}<br />
+        užduotį. <span className="italic text-[#D8FF3D]">Gauk</span>{" "}<br />
         <span className="italic">atsakymą.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate atrodo <em className="font-serif not-italic text-[#F2EDE3]">lygiai</em>
-        {" "}kaip paprastas skaičiuotuvas. Tačiau jame slypi tai, ko neturi joks kitas —
-        paslėpta kamera ir DI modelis, apmokytas tūkstančiais užduočių
-        iš pastarųjų 10 metų.
-      </>
-    ),
+    subline:
+      "DI skaičiuotuvas su kamera matematikos, fizikos, chemijos ir biologijos mokymuisi — sprendimai žingsnis po žingsnio kaip pigesnė alternatyva korepetitoriui.",
+    para1:
+      "KalkMate — tai skaičiuotuvas su įmontuota 2MP kamera ir DI, paruoštu brandos egzaminų užduotims. Jis parodo visą sprendimo eigą, ne tik rezultatą, kad suprastum, iš kur gaunamas atsakymas.",
     para2:
-      "Nieko nerašai. Nieko nevedi. Tiesiog nukreipi objektyvą į užduotį — ir po 1,2 sekundės OLED ekrane matai sprendimą žingsnis po žingsnio.",
-    ctaOrder: "Užsakyti — 169 EUR",
+      "Nieko neperrašinėji. Nukreipi objektyvą į užduotį iš darbo lapo ar vadovėlio — ir po kelių sekundžių OLED ekrane matai sprendimą žingsnis po žingsnio.",
+    ctaBuy: "Pirkti dabar",
     ctaHow: "Kaip tai veikia",
+    trust: ["24 mėn. garantija", "Pristatymas ES 20 € · pasaulis 35 €", "2 mln. DI žetonų · be prenumeratos"],
     specBattery: "Baterija",
-    specAnswer: "Atsakymas",
+    specCamera: "Kamera",
     specSubjects: "Dalykai",
-    imageAlt: "KalkMate — paprastas skaičiuotuvas su paslėpta kamera ir DI",
+    imageAlt: "KalkMate — DI skaičiuotuvas su įmontuota kamera mokymuisi",
     labelCamera: "Kamera OV2640",
-    labelCameraSub: "PASLĖPTA · 2MP",
+    labelCameraSub: "ĮMONTUOTA · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATIKA",
       "FIZIKA",
       "CHEMIJA · 2014–2025",
       "BIOLOGIJA",
-      "OCR < 1.2s",
+      "ŽINGSNIS PO ŽINGSNIO",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -269,36 +266,33 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · Калькулятар. З розумам.",
     h1: (
       <>
-        Зрабі<br />
-        фота. <span className="italic text-[#D8FF3D]">Атрымай</span><br />
+        Зрабі{" "}<br />
+        фота. <span className="italic text-[#D8FF3D]">Атрымай</span>{" "}<br />
         <span className="italic">адказ.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate выглядае <em className="font-serif not-italic text-[#F2EDE3]">дакладна</em>
-        {" "}як звычайны просты калькулятар. Але ў ім ёсць тое, чаго няма ні ў воднага іншага —
-        схаваная камера і мадэль ШІ, навучаная на тысячах задач
-        за апошнія 10 гадоў.
-      </>
-    ),
+    subline:
+      "Калькулятар ШІ з камерай для вучобы па матэматыцы, фізіцы, хіміі і біялогіі — рашэнне крок за крокам як танейшая альтэрнатыва рэпетытару.",
+    para1:
+      "KalkMate — гэта калькулятар з убудаванай камерай 2 МП і ШІ, падрыхтаваным пад экзаменацыйныя задачы. Ён паказвае ўвесь ход рашэння, а не толькі вынік, — каб ты разумеў, адкуль бярэцца адказ.",
     para2:
-      "Нічога не ўпісваеш. Нічога не набіраеш. Наводзіш аб’ектыў на задачу — і праз 1,2 секунды бачыш на OLED-экране рашэнне крок за крокам.",
-    ctaOrder: "Замовіць — 699 zł",
+      "Нічога не перапісваеш. Наводзіш аб’ектыў на задачу з аркуша або падручніка — і праз некалькі секунд бачыш на OLED-экране рашэнне крок за крокам.",
+    ctaBuy: "Купіць зараз",
     ctaHow: "Як гэта працуе",
+    trust: ["Гарантыя 24 месяцы", "Бясплатная дастаўка ў пачкамат InPost", "2 млн AI-токенаў · без падпіскі"],
     specBattery: "Батарэя",
-    specAnswer: "Адказ",
+    specCamera: "Камера",
     specSubjects: "Прадметы",
-    imageAlt: "KalkMate — просты калькулятар са схаванай камерай і ШІ",
+    imageAlt: "KalkMate — калькулятар ШІ з убудаванай камерай для вучобы",
     labelCamera: "Камера OV2640",
-    labelCameraSub: "СХАВАНАЯ · 2MP",
+    labelCameraSub: "УБУДАВАНАЯ · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "МАТЭМАТЫКА",
       "ФІЗІКА",
       "ХІМІЯ · 2014–2025",
       "БІЯЛОГІЯ",
-      "OCR < 1.2s",
+      "КРОК ЗА КРОКАМ",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -309,36 +303,33 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · Una calculadora. Con cerebro.",
     h1: (
       <>
-        Haz<br />
-        la foto. <span className="italic text-[#D8FF3D]">Obtén</span><br />
+        Haz{" "}<br />
+        la foto. <span className="italic text-[#D8FF3D]">Obtén</span>{" "}<br />
         <span className="italic">la respuesta.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate parece <em className="font-serif not-italic text-[#F2EDE3]">exactamente</em>
-        {" "}una calculadora básica normal. Pero esconde algo que ninguna otra tiene:
-        una cámara oculta y un modelo de IA entrenado con miles de problemas
-        de los últimos 10 años.
-      </>
-    ),
+    subline:
+      "La calculadora con IA y cámara para estudiar matemáticas, física, química y biología: soluciones paso a paso, una alternativa más barata a las clases particulares.",
+    para1:
+      "KalkMate es una calculadora con cámara integrada de 2 MP e IA preparada para problemas de examen. Muestra todo el razonamiento, no solo el resultado, para que entiendas de dónde sale la respuesta.",
     para2:
-      "No escribes nada. No tecleas nada. Apuntas el objetivo al problema y, en 1,2 segundos, ves la solución paso a paso en la pantalla OLED.",
-    ctaOrder: "Comprar — 169 EUR",
+      "No copias nada a mano. Apuntas el objetivo al problema de la hoja o del libro y, en pocos segundos, ves la solución paso a paso en la pantalla OLED.",
+    ctaBuy: "Comprar ahora",
     ctaHow: "Ver cómo funciona",
+    trust: ["Garantía de 24 meses", "Envío UE 20 € · mundo 35 €", "2 M de tokens de IA · sin suscripción"],
     specBattery: "Batería",
-    specAnswer: "Respuesta",
+    specCamera: "Cámara",
     specSubjects: "Asignaturas",
-    imageAlt: "KalkMate — una calculadora básica con cámara oculta e IA",
+    imageAlt: "KalkMate — calculadora con IA y cámara integrada para estudiar",
     labelCamera: "Cámara OV2640",
-    labelCameraSub: "OCULTA · 2MP",
+    labelCameraSub: "INTEGRADA · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMÁTICAS",
       "FÍSICA",
       "QUÍMICA · 2014–2025",
       "BIOLOGÍA",
-      "OCR < 1.2s",
+      "PASO A PASO",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -349,36 +340,33 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · Uma calculadora. Com cérebro.",
     h1: (
       <>
-        Tira<br />
-        a foto. <span className="italic text-[#D8FF3D]">Recebe</span><br />
+        Tira{" "}<br />
+        a foto. <span className="italic text-[#D8FF3D]">Recebe</span>{" "}<br />
         <span className="italic">a resposta.</span>
       </>
     ),
-    para1: (
-      <>
-        O KalkMate parece <em className="font-serif not-italic text-[#F2EDE3]">exatamente</em>
-        {" "}uma calculadora simples comum. Mas esconde algo que nenhuma outra tem —
-        uma câmara oculta e um modelo de IA treinado com milhares de exercícios
-        dos últimos 10 anos.
-      </>
-    ),
+    subline:
+      "A calculadora com IA e câmara para estudar matemática, física, química e biologia — resoluções passo a passo, uma alternativa mais barata às explicações.",
+    para1:
+      "O KalkMate é uma calculadora com câmara integrada de 2 MP e IA preparada para exercícios de exame. Mostra todo o raciocínio, não só o resultado — para perceberes de onde vem a resposta.",
     para2:
-      "Não escreves nada. Não carregas em nada. Apontas a objetiva ao exercício — e, 1,2 segundos depois, vês a resolução passo a passo no ecrã OLED.",
-    ctaOrder: "Encomendar — 169 EUR",
+      "Não copias nada. Apontas a objetiva ao exercício da ficha ou do manual — e, em poucos segundos, vês a resolução passo a passo no ecrã OLED.",
+    ctaBuy: "Comprar agora",
     ctaHow: "Ver como funciona",
+    trust: ["Garantia de 24 meses", "Envio UE 20 € · mundo 35 €", "2 M de tokens de IA · sem subscrição"],
     specBattery: "Bateria",
-    specAnswer: "Resposta",
+    specCamera: "Câmara",
     specSubjects: "Disciplinas",
-    imageAlt: "KalkMate — uma calculadora simples com câmara oculta e IA",
+    imageAlt: "KalkMate — calculadora com IA e câmara integrada para estudar",
     labelCamera: "Câmara OV2640",
-    labelCameraSub: "OCULTA · 2MP",
+    labelCameraSub: "INTEGRADA · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMÁTICA",
       "FÍSICA",
       "QUÍMICA · 2014–2025",
       "BIOLOGIA",
-      "OCR < 1.2s",
+      "PASSO A PASSO",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -389,36 +377,33 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · Une calculatrice. Avec un cerveau.",
     h1: (
       <>
-        Prends<br />
-        la photo. <span className="italic text-[#D8FF3D]">Obtiens</span><br />
+        Prends{" "}<br />
+        la photo. <span className="italic text-[#D8FF3D]">Obtiens</span>{" "}<br />
         <span className="italic">la réponse.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate ressemble <em className="font-serif not-italic text-[#F2EDE3]">exactement</em>
-        {" "}à une calculatrice basique ordinaire. Mais elle cache ce qu’aucune autre ne possède —
-        une caméra dissimulée et un modèle d’IA entraîné sur des milliers d’exercices
-        des 10 dernières années.
-      </>
-    ),
+    subline:
+      "La calculatrice IA avec caméra pour réviser les maths, la physique, la chimie et la biologie — des solutions étape par étape, une alternative plus abordable aux cours particuliers.",
+    para1:
+      "KalkMate est une calculatrice avec caméra intégrée de 2 MP et une IA préparée pour les exercices d’examen. Elle montre tout le raisonnement, pas seulement le résultat — pour que tu comprennes d’où vient la réponse.",
     para2:
-      "Tu ne tapes rien. Tu ne saisis rien. Tu vises l’exercice avec l’objectif — et 1,2 seconde plus tard, la solution détaillée étape par étape s’affiche sur l’écran OLED.",
-    ctaOrder: "Commander — 169 EUR",
+      "Rien à recopier. Tu vises l’exercice de ta fiche ou de ton manuel — et en quelques secondes, la solution étape par étape s’affiche sur l’écran OLED.",
+    ctaBuy: "Acheter maintenant",
     ctaHow: "Voir comment ça marche",
+    trust: ["Garantie 24 mois", "Livraison UE 20 € · monde 35 €", "2 M de tokens IA · sans abonnement"],
     specBattery: "Batterie",
-    specAnswer: "Réponse",
+    specCamera: "Caméra",
     specSubjects: "Matières",
-    imageAlt: "KalkMate — une calculatrice basique avec caméra cachée et IA",
+    imageAlt: "KalkMate — calculatrice IA avec caméra intégrée pour réviser",
     labelCamera: "Caméra OV2640",
-    labelCameraSub: "CACHÉE · 2MP",
+    labelCameraSub: "INTÉGRÉE · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATHÉMATIQUES",
       "PHYSIQUE",
       "CHIMIE · 2014–2025",
       "BIOLOGIE",
-      "OCR < 1.2s",
+      "ÉTAPE PAR ÉTAPE",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -429,36 +414,33 @@ const content: Record<Locale, HeroContent> = {
     section: "[ 01 ] · Una calcolatrice. Con un cervello.",
     h1: (
       <>
-        Scatta<br />
-        la foto. <span className="italic text-[#D8FF3D]">Ottieni</span><br />
+        Scatta{" "}<br />
+        la foto. <span className="italic text-[#D8FF3D]">Ottieni</span>{" "}<br />
         <span className="italic">la risposta.</span>
       </>
     ),
-    para1: (
-      <>
-        KalkMate sembra <em className="font-serif not-italic text-[#F2EDE3]">esattamente</em>
-        {" "}una normale calcolatrice semplice. Ma nasconde qualcosa che nessun’altra ha —
-        una fotocamera nascosta e un modello di IA addestrato su migliaia di esercizi
-        degli ultimi 10 anni.
-      </>
-    ),
+    subline:
+      "La calcolatrice con IA e fotocamera per studiare matematica, fisica, chimica e biologia — soluzioni passo dopo passo, un’alternativa più economica alle ripetizioni.",
+    para1:
+      "KalkMate è una calcolatrice con fotocamera integrata da 2 MP e un’IA preparata per gli esercizi d’esame. Mostra tutto il ragionamento, non solo il risultato — così capisci da dove arriva la risposta.",
     para2:
-      "Non scrivi nulla. Non digiti nulla. Punti l’obiettivo sull’esercizio — e dopo 1,2 secondi vedi la soluzione passo dopo passo sul display OLED.",
-    ctaOrder: "Ordina — 169 EUR",
+      "Niente da ricopiare. Punti l’obiettivo sull’esercizio della scheda o del libro — e in pochi secondi vedi la soluzione passo dopo passo sul display OLED.",
+    ctaBuy: "Acquista ora",
     ctaHow: "Scopri come funziona",
+    trust: ["Garanzia 24 mesi", "Spedizione UE 20 € · mondo 35 €", "2 M di token IA · senza abbonamento"],
     specBattery: "Batteria",
-    specAnswer: "Risposta",
+    specCamera: "Fotocamera",
     specSubjects: "Materie",
-    imageAlt: "KalkMate — una calcolatrice semplice con fotocamera nascosta e IA",
+    imageAlt: "KalkMate — calcolatrice con IA e fotocamera integrata per studiare",
     labelCamera: "Fotocamera OV2640",
-    labelCameraSub: "NASCOSTA · 2MP",
+    labelCameraSub: "INTEGRATA · 2MP",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATICA",
       "FISICA",
       "CHIMICA · 2014–2025",
       "BIOLOGIA",
-      "OCR < 1.2s",
+      "PASSO DOPO PASSO",
       "OLED 256×64",
       "ESP32-S3",
       "MADE IN PL",
@@ -466,23 +448,50 @@ const content: Record<Locale, HeroContent> = {
   },
 };
 
+// Waluta ceny w Hero — jak domyslny kraj w BuyNow / StickyBuyBar (/ i /be = PL).
+const heroCurrency = (lang: Locale): ShopCurrency => (lang === "pl" || lang === "be" ? "PLN" : "EUR");
+
+const HERO_IMAGE = "/galeria/kalkulator-kalkmate-gotowy-egzemplarz.webp";
+// 1x1 przezroczysty GIF — <img> na mobile (zdjecie i tak jest display:none < lg),
+// zeby telefon nie pobieral ani nie preloadowal obrazka, ktorego nie pokazuje.
+const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+const DESKTOP_MQ = "(min-width: 1024px)";
+
 // promo: ceny Black Friday (lib/promo.ts) — strona glowna podaje je w czasie promocji.
 export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { pln: number; eur: number } | null }) {
-  const base = content[lang];
-  const t = promo
-    ? { ...base, ctaOrder: base.ctaOrder.replace("699", String(promo.pln / 100)).replace("169", String(promo.eur / 100)) }
-    : base;
+  const t = content[lang];
+  const currency = heroCurrency(lang);
+  const regularCents = PRODUCT_CENTS[currency];
+  const priceCents = promo ? (currency === "PLN" ? promo.pln : promo.eur) : regularCents;
+  const onPromo = priceCents !== regularCents;
+
+  // Zdjecie urzadzenia tylko na desktopie (lg+): <picture> z <source media> +
+  // preload z media — wczesniej next/image `priority` z sizes "..., 0px"
+  // preloadowal (najmniejszy) wariant takze na telefonach.
+  const {
+    props: { srcSet: heroSrcSet, sizes: heroSizes, src: _heroSrc, ...heroImg },
+  } = getImageProps({ src: HERO_IMAGE, alt: t.imageAlt, fill: true, sizes: "460px", loading: "eager" });
+  void _heroSrc;
 
   return (
-    <section id="top" className="relative pt-28 lg:pt-32 pb-16 lg:pb-24 overflow-hidden">
+    <section id="top" className="relative pt-28 lg:pt-32 pb-12 lg:pb-24 overflow-hidden">
+      {/* Preload zdjecia Hero tylko dla desktopu (React 19 przenosi <link> do <head>). */}
+      <link
+        rel="preload"
+        as="image"
+        imageSrcSet={heroSrcSet}
+        imageSizes={heroSizes}
+        media={DESKTOP_MQ}
+        fetchPriority="high"
+      />
       {/* Backdrop atmosphere — hidden on mobile (expensive GPU blur) */}
       <div className="hidden lg:block pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-40 right-[-10%] w-[680px] h-[680px] rounded-full bg-[#D8FF3D] opacity-[0.06] blur-[140px]" />
         <div className="absolute top-[40%] left-[-10%] w-[480px] h-[480px] rounded-full bg-[#FF4D2E] opacity-[0.05] blur-[140px]" />
       </div>
 
-      {/* Top eyebrow row */}
-      <div className="mx-auto max-w-[1400px] px-5 lg:px-10">
+      {/* Top eyebrow row — od sm (na telefonie zjadalby miejsce ceny/CTA) */}
+      <div className="hidden sm:block mx-auto max-w-[1400px] px-5 lg:px-10">
         <div className="flex items-center justify-between gap-6 border-b border-[rgba(242,237,227,0.10)] pb-5">
           <span className="km-mono-eyebrow text-[#F2EDE3]/55 flex items-center gap-2">
             <span className="w-1.5 h-1.5 bg-[#D8FF3D] rounded-full km-blink" />
@@ -495,34 +504,53 @@ export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { 
       </div>
 
       {/* Headline + device */}
-      <div className="mx-auto max-w-[1400px] px-5 lg:px-10 mt-10 lg:mt-16 grid lg:grid-cols-12 gap-10 items-start">
+      <div className="mx-auto max-w-[1400px] px-5 lg:px-10 mt-4 sm:mt-10 lg:mt-16 grid lg:grid-cols-12 gap-10 items-start">
         {/* Left: Headline */}
         <div className="lg:col-span-7 relative">
           <p className="km-mono-eyebrow text-[#D8FF3D]">
             {t.section}
           </p>
 
-          <h1 className="km-display text-[clamp(56px,9.4vw,148px)] text-[#F2EDE3] mt-6">
+          <h1 className="km-display text-[clamp(44px,9.4vw,148px)] text-[#F2EDE3] mt-4 lg:mt-6">
             {t.h1}
           </h1>
 
-          <div className="mt-8 grid sm:grid-cols-2 gap-6 max-w-2xl">
-            <p className="text-[15px] leading-[1.65] text-[#F2EDE3]/75">
-              {t.para1}
-            </p>
-            <p className="text-[15px] leading-[1.65] text-[#F2EDE3]/55">
-              {t.para2}
-            </p>
-          </div>
+          <p className="mt-5 lg:mt-7 max-w-2xl text-[16px] sm:text-[18px] leading-[1.5] text-[#F2EDE3]/85">
+            {t.subline}
+          </p>
 
-          <div className="mt-10 flex flex-wrap items-center gap-3">
+          {/* Cena + glowne CTA — na telefonie w pierwszym ekranie */}
+          <div className="mt-6 lg:mt-8 flex items-center gap-4 sm:gap-6">
+            <p className="flex items-baseline gap-2 shrink-0">
+              <span className="km-display text-[38px] sm:text-[44px] leading-none text-[#F2EDE3]">
+                {formatMoney(priceCents, currency, lang)}
+              </span>
+              {onPromo && (
+                <span className="km-display text-xl text-[#F2EDE3]/40 line-through decoration-2" aria-hidden>
+                  {formatMoney(regularCents, currency, lang)}
+                </span>
+              )}
+            </p>
             <a
               href="#kup-teraz"
-              className="group inline-flex items-center gap-3 bg-[#D8FF3D] text-[#0B0B0B] px-6 py-3.5 km-mono-eyebrow hover:bg-[#F2EDE3] transition-colors"
+              className="group flex-1 sm:flex-none inline-flex items-center justify-between sm:justify-start gap-3 bg-[#D8FF3D] text-[#0B0B0B] px-6 py-4 km-mono-eyebrow text-[13px] hover:bg-[#F2EDE3] transition-colors"
             >
-              {t.ctaOrder}
-              <span className="text-base">→</span>
+              {t.ctaBuy}
+              <span className="text-base" aria-hidden>→</span>
             </a>
+          </div>
+
+          {/* Linia zaufania */}
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5">
+            {t.trust.map((item) => (
+              <li key={item} className="km-mono-eyebrow text-[10.5px] text-[#F2EDE3]/65 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 bg-[#D8FF3D] rounded-full shrink-0" aria-hidden />
+                {item}
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href="#jak-dziala"
               className="inline-flex items-center gap-2 px-5 py-3.5 km-mono-eyebrow text-[#F2EDE3]/80 border border-[rgba(242,237,227,0.18)] hover:border-[#D8FF3D] hover:text-[#F2EDE3] transition-colors"
@@ -540,15 +568,24 @@ export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { 
             )}
           </div>
 
+          <div className="mt-10 grid sm:grid-cols-2 gap-6 max-w-2xl">
+            <p className="text-[15px] leading-[1.65] text-[#F2EDE3]/75">
+              {t.para1}
+            </p>
+            <p className="text-[15px] leading-[1.65] text-[#F2EDE3]/55">
+              {t.para2}
+            </p>
+          </div>
+
           {/* Footnote / spec */}
           <div className="mt-12 grid grid-cols-3 gap-6 max-w-xl border-t border-[rgba(242,237,227,0.10)] pt-6">
             <div>
               <p className="km-mono-eyebrow text-[#F2EDE3]/55">{t.specBattery}</p>
-              <p className="km-display text-3xl text-[#F2EDE3] mt-1">~6<span className="text-[#F2EDE3]/55 text-xl">h</span></p>
+              <p className="km-display text-3xl text-[#F2EDE3] mt-1">1500<span className="text-[#F2EDE3]/55 text-xl">mAh</span></p>
             </div>
             <div>
-              <p className="km-mono-eyebrow text-[#F2EDE3]/55">{t.specAnswer}</p>
-              <p className="km-display text-3xl text-[#F2EDE3] mt-1">1.2<span className="text-[#F2EDE3]/55 text-xl">s</span></p>
+              <p className="km-mono-eyebrow text-[#F2EDE3]/55">{t.specCamera}</p>
+              <p className="km-display text-3xl text-[#F2EDE3] mt-1">2<span className="text-[#F2EDE3]/55 text-xl">MP</span></p>
             </div>
             <div>
               <p className="km-mono-eyebrow text-[#F2EDE3]/55">{t.specSubjects}</p>
@@ -567,15 +604,18 @@ export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { 
             <div className="absolute -bottom-2 -right-2 w-5 h-5 border-r border-b border-[#D8FF3D]" />
 
             <div className="absolute inset-0 overflow-hidden bg-[#0B0B0B]">
-              <Image
-                src="/galeria/kalkulator-kalkmate-gotowy-egzemplarz.webp"
-                alt={t.imageAlt}
-                fill
-                priority
-                sizes="(min-width: 1024px) 460px, 0px"
-                className="object-cover"
-                style={{ objectPosition: "center 82%" }}
-              />
+              <picture>
+                <source media={DESKTOP_MQ} srcSet={heroSrcSet} sizes={heroSizes} />
+                {/* art direction (getImageProps) — patrz komentarz przy getImageProps */}
+                <img
+                  {...heroImg}
+                  src={BLANK_GIF}
+                  alt={t.imageAlt}
+                  fetchPriority="high"
+                  className="object-cover"
+                  style={{ ...heroImg.style, objectPosition: "center 82%" }}
+                />
+              </picture>
               <div className="hidden lg:block absolute inset-0 bg-gradient-to-b from-[#0B0B0B] via-transparent to-transparent" />
               <div className="hidden lg:block absolute inset-0 bg-gradient-to-t from-[#0B0B0B] via-transparent to-transparent" />
             </div>
@@ -602,7 +642,7 @@ export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { 
       </div>
 
       {/* Marquee ticker */}
-      <div className="mt-16 lg:mt-24 border-y border-[rgba(242,237,227,0.10)] py-4 overflow-hidden">
+      <div className="mt-12 lg:mt-24 border-y border-[rgba(242,237,227,0.10)] py-4 overflow-hidden">
         <div className="km-marquee flex gap-12 whitespace-nowrap">
           {[...t.ticker, ...t.ticker, ...t.ticker].map((tok, i) => (
             <span

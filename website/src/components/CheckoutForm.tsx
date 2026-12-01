@@ -8,11 +8,17 @@ import {
   useElements,
 } from "@stripe/react-stripe-js";
 import { motion } from "framer-motion";
-import type { PaymentIntent } from "@stripe/stripe-js";
+import type { PaymentIntent, StripePaymentElementOptions } from "@stripe/stripe-js";
 import { type Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/content/shop";
 
 export type ConfirmedPayment = { id: string; status: PaymentIntent.Status };
+
+/** Dane z formularza zamowienia — wstepnie wypelniaja pola Stripe (karta pyta
+ *  o kraj/kod pocztowy, Klarna o e-mail), zeby klient nie wpisywal ich drugi raz. */
+export type CheckoutBillingDetails = NonNullable<
+  NonNullable<StripePaymentElementOptions["defaultValues"]>["billingDetails"]
+>;
 
 interface CheckoutFormProps {
   /** Wynik bez przekierowania (karta/portfel) — status z API Stripe. */
@@ -22,6 +28,7 @@ interface CheckoutFormProps {
   /** Kwota do zaplaty w jednostkach minimalnych — z odpowiedzi serwera (K1). */
   amountCents: number;
   currency: string;
+  billingDetails?: CheckoutBillingDetails;
 }
 
 const content: Record<Locale, {
@@ -109,7 +116,7 @@ function returnUrl(): string {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
-export default function CheckoutForm({ onSuccess, onError, lang = "pl", amountCents, currency }: CheckoutFormProps) {
+export default function CheckoutForm({ onSuccess, onError, lang = "pl", amountCents, currency, billingDetails }: CheckoutFormProps) {
   const t = content[lang];
   const stripe = useStripe();
   const elements = useElements();
@@ -185,7 +192,7 @@ export default function CheckoutForm({ onSuccess, onError, lang = "pl", amountCe
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <PaymentElement options={{ layout: "tabs" }} />
+        <PaymentElement options={{ layout: "tabs", ...(billingDetails ? { defaultValues: { billingDetails } } : {}) }} />
 
         <motion.button
           type="submit"

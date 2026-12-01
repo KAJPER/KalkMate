@@ -18,25 +18,37 @@ const productName: Record<Locale, string> = {
 };
 
 const productDescription: Record<Locale, string> = {
-  pl: "Kalkulator z aparatem i AI do rozwiązywania zadań maturalnych. Zrób zdjęcie zadania z matematyki, fizyki, chemii lub biologii — pełne rozwiązanie krok po kroku pojawi się na ekranie OLED 256×64.",
-  en: "AI camera calculator for exams — photograph any math, physics, chemistry or biology problem and the full step-by-step solution appears on the 256×64 OLED screen. Smart, discreet, no phone needed.",
-  de: "KI Taschenrechner mit Kamera für Prüfungen. Fotografiere eine Aufgabe aus Mathematik, Physik, Chemie oder Biologie — die vollständige Schritt-für-Schritt-Lösung erscheint auf dem 256×64 OLED-Display.",
-  cs: "AI kalkulačka s kamerou na zkoušky. Vyfoť úlohu z matematiky, fyziky, chemie nebo biologie — kompletní řešení krok za krokem se zobrazí na OLED displeji 256×64. Chytrá, nenápadná, bez telefonu.",
-  sk: "AI kalkulačka s kamerou na skúšky. Odfoť úlohu z matematiky, fyziky, chémie alebo biológie — kompletné riešenie krok za krokom sa zobrazí na OLED displeji 256×64. Šikovná, nenápadná, bez telefónu.",
-  lt: "Dirbtinio intelekto skaičiuotuvas su kamera egzaminams. Nufotografuok matematikos, fizikos, chemijos ar biologijos užduotį — visas sprendimas žingsnis po žingsnio atsiras 256×64 OLED ekrane. Išmanus, nepastebimas, be telefono.",
-  be: "ШІ-калькулятар з камерай для экзаменаў. Сфатаграфуй задачу па матэматыцы, фізіцы, хіміі ці біялогіі — поўнае рашэнне крок за крокам з’явіцца на OLED-экране 256×64. Разумны, непрыкметны, без тэлефона.",
-  es: "Calculadora con IA y cámara para exámenes. Fotografía un problema de matemáticas, física, química o biología y la solución completa paso a paso aparece en la pantalla OLED de 256×64. Inteligente, discreta y sin móvil.",
-  pt: "Calculadora com IA e câmara para exames. Fotografa um exercício de matemática, física, química ou biologia e a resolução completa passo a passo aparece no ecrã OLED de 256×64. Inteligente, discreta e sem telemóvel.",
-  fr: "Calculatrice IA avec caméra pour les examens. Photographie un exercice de maths, physique, chimie ou biologie : la solution complète, étape par étape, s’affiche sur l’écran OLED 256×64. Intelligente, discrète, sans téléphone.",
-  it: "Calcolatrice con IA e fotocamera per gli esami. Fotografa un esercizio di matematica, fisica, chimica o biologia e la soluzione completa passo dopo passo compare sul display OLED 256×64. Intelligente, discreta, senza telefono.",
+  pl: "Kalkulator z wbudowaną kamerą i AI do nauki — przygotowanie do matury z matematyki, fizyki, chemii i biologii. Zrób zdjęcie zadania z podręcznika lub zbioru zadań, a pełne rozwiązanie krok po kroku pojawi się na ekranie OLED 256×64. Bez telefonu i rozpraszaczy.",
+  en: "AI calculator with a built-in camera for studying — photograph a math, physics, chemistry or biology problem from your textbook or workbook and the full step-by-step solution appears on the 256×64 OLED screen. Learn without a phone or distractions.",
+  de: "KI-Taschenrechner mit eingebauter Kamera zum Lernen. Fotografiere eine Aufgabe aus Mathematik, Physik, Chemie oder Biologie aus Schulbuch oder Arbeitsheft — die vollständige Schritt-für-Schritt-Lösung erscheint auf dem 256×64 OLED-Display. Lernen ohne Handy und Ablenkung.",
+  cs: "AI kalkulačka s vestavěnou kamerou pro učení. Vyfoť úlohu z matematiky, fyziky, chemie nebo biologie z učebnice či sbírky — kompletní řešení krok za krokem se zobrazí na OLED displeji 256×64. Učení bez telefonu a rozptylování.",
+  sk: "AI kalkulačka so vstavanou kamerou na učenie. Odfoť úlohu z matematiky, fyziky, chémie alebo biológie z učebnice či zbierky — kompletné riešenie krok za krokom sa zobrazí na OLED displeji 256×64. Učenie bez telefónu a rozptyľovania.",
+  lt: "Dirbtinio intelekto skaičiuotuvas su įmontuota kamera mokymuisi. Nufotografuok matematikos, fizikos, chemijos ar biologijos užduotį iš vadovėlio ar uždavinyno — visas sprendimas žingsnis po žingsnio atsiras 256×64 OLED ekrane. Mokymasis be telefono ir blaškymosi.",
+  be: "ШІ-калькулятар з убудаванай камерай для вучобы. Сфатаграфуй задачу па матэматыцы, фізіцы, хіміі ці біялогіі з падручніка або зборніка — поўнае рашэнне крок за крокам з’явіцца на OLED-экране 256×64. Вучоба без тэлефона і адцягненняў.",
+  es: "Calculadora con IA y cámara integrada para estudiar. Fotografía un problema de matemáticas, física, química o biología del libro o del cuaderno de ejercicios y la solución completa paso a paso aparece en la pantalla OLED de 256×64. Estudia sin móvil ni distracciones.",
+  pt: "Calculadora com IA e câmara integrada para estudar. Fotografa um exercício de matemática, física, química ou biologia do manual ou do caderno de exercícios e a resolução completa passo a passo aparece no ecrã OLED de 256×64. Estuda sem telemóvel nem distrações.",
+  fr: "Calculatrice IA avec caméra intégrée pour réviser. Photographie un exercice de maths, physique, chimie ou biologie tiré de ton manuel ou de ton cahier d’exercices : la solution complète, étape par étape, s’affiche sur l’écran OLED 256×64. Réviser sans téléphone ni distractions.",
+  it: "Calcolatrice con IA e fotocamera integrata per studiare. Fotografa un esercizio di matematica, fisica, chimica o biologia dal libro o dall’eserciziario e la soluzione completa passo dopo passo compare sul display OLED 256×64. Studia senza telefono né distrazioni.",
 };
 
 // Wysylka do danych strukturalnych — te same stawki co w koszyku
-// (components/BuyNow.tsx: PL 0 zl InPost, UE 20 EUR, reszta swiata 35 EUR)
-// i czas realizacji "do 4 tygodni" (reczne skladanie). Google pokazuje to
-// w wynikach produktowych i ostrzega w GSC, gdy brakuje.
+// (components/BuyNow.tsx: PL 0 zl InPost, UE 20 EUR, reszta swiata 35 EUR).
+// Czas obslugi = regulamin §4 / FAQ "Kiedy dostane zamowienie?": standardowo
+// 1–2 tygodnie od zaksiegowania platnosci, maksymalnie 4 tygodnie
+// (5–20 dni roboczych, pn–pt). Transit PL 1–2 dni robocze (FAQ).
 const EU_NON_PL = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PT","RO","SK","SI","ES","SE"];
 const WORLD_MAIN = ["GB","US","CA","AU","CH","NO","IL"];
+
+const BUSINESS_DAYS = {
+  "@type": "OpeningHoursSpecification",
+  dayOfWeek: [
+    "https://schema.org/Monday",
+    "https://schema.org/Tuesday",
+    "https://schema.org/Wednesday",
+    "https://schema.org/Thursday",
+    "https://schema.org/Friday",
+  ],
+};
 
 function shippingDetails(currency: "PLN" | "EUR", rate: string, countries: string[], transit: [number, number]) {
   return {
@@ -45,9 +57,28 @@ function shippingDetails(currency: "PLN" | "EUR", rate: string, countries: strin
     shippingDestination: { "@type": "DefinedRegion", addressCountry: countries },
     deliveryTime: {
       "@type": "ShippingDeliveryTime",
-      handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 20, unitCode: "DAY" },
+      businessDays: BUSINESS_DAYS,
+      handlingTime: { "@type": "QuantitativeValue", minValue: 5, maxValue: 20, unitCode: "DAY" },
       transitTime: { "@type": "QuantitativeValue", minValue: transit[0], maxValue: transit[1], unitCode: "DAY" },
     },
+  };
+}
+
+// Polityka zwrotow wg regulaminu §5 (zrodlo prawdy: content/legal/regulamin):
+// kazdy egzemplarz KalkMate jest personalizowany pod zamowienie (kod AI +
+// imie/nick na etykiecie), wiec zgodnie z art. 38 pkt 3 ustawy o prawach
+// konsumenta prawo odstapienia NIE obejmuje urzadzenia. 14 dni dotyczy
+// tylko pakietow tokenow AI (to nie jest ta oferta). Gwarancja/rekojmia
+// (§6) to nie "zwrot" w rozumieniu MerchantReturnPolicy.
+// Zmiana regulaminu = zmiana tutaj (np. MerchantReturnFiniteReturnWindow,
+// merchantReturnDays: 14).
+function returnPolicy(countries: string[], siteUrl: string, locale: Locale) {
+  return {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: countries,
+    returnPolicyCountry: "PL",
+    returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+    merchantReturnLink: `${siteUrl}${locale === "pl" ? "" : `/${locale}`}/regulamin#sek-5`,
   };
 }
 
@@ -90,8 +121,9 @@ export function productJsonLd(locale: Locale, siteUrl: string = SITE_URL, verifi
       // "nieaktualna" i Google przestaje pokazywac wynik z cena.
       priceValidUntil: promo ? promo.validUntil : `${new Date().getFullYear() + 1}-12-31`,
       shippingDetails: isPl
-        ? [shippingDetails("PLN", "0", ["PL"], [1, 3])]
+        ? [shippingDetails("PLN", "0", ["PL"], [1, 2])]
         : [shippingDetails("EUR", "20", EU_NON_PL, [3, 8]), shippingDetails("EUR", "35", WORLD_MAIN, [5, 15])],
+      hasMerchantReturnPolicy: returnPolicy(isPl ? ["PL"] : [...EU_NON_PL, ...WORLD_MAIN], siteUrl, locale),
       availability: "https://schema.org/InStock",
       seller: { "@type": "Organization", name: "KalkMate" },
     },
@@ -203,5 +235,5 @@ export function organizationJsonLd(siteUrl: string = SITE_URL): string {
  * twitter — strony jezykowe ustawiaja, wiec podaja go jawnie.
  */
 export const ogImages = [
-  { url: "/opengraph-image.jpg", width: 1200, height: 630, alt: "KalkMate — AI calculator with camera" },
+  { url: "/opengraph-image.jpg", width: 1200, height: 630, alt: "KalkMate — AI calculator with a built-in camera for studying" },
 ];

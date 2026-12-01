@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import type { InPostPoint } from "@/components/InPostGeowidget";
-import type { ConfirmedPayment } from "@/components/CheckoutForm";
+import type { CheckoutBillingDetails, ConfirmedPayment } from "@/components/CheckoutForm";
 import { useCart } from "@/components/CartContext";
 import { CONSENT_EVENT, hasAnalyticsConsent } from "@/components/consent";
 import { rememberCallback } from "@/app/auth/callback";
@@ -83,6 +83,20 @@ function otherCountries(lang: Locale) {
 
 type Stage = "form" | "map" | "payment" | "error" | "success" | "processing" | "pending";
 
+// Kraje bez kodow pocztowych (albo gdzie kurier ich nie wymaga) — tam pole jest
+// opcjonalne. Serwer i tak wymaga poza PL tylko ulicy i miasta.
+const NO_POSTCODE = new Set([
+  "AE", "AG", "AO", "AW", "BF", "BI", "BJ", "BO", "BS", "BW", "BZ", "CD", "CF", "CG", "CI", "CM", "DJ", "DM",
+  "ER", "FJ", "GD", "GH", "GM", "GQ", "GY", "HK", "IE", "KI", "KM", "KN", "LC", "ML", "MO", "MR", "MW", "NR",
+  "QA", "RW", "SB", "SC", "SL", "SR", "ST", "SY", "TG", "TL", "TO", "TT", "TV", "UG", "VU", "YE", "ZW",
+]);
+
+// "00950" / "00-950" / "00 950" -> "00-950" (PL; pole z klawiatura numeryczna).
+function formatPlPostcode(raw: string): string {
+  const d = raw.replace(/\D/g, "").slice(0, 5);
+  return d.length > 2 ? `${d.slice(0, 2)}-${d.slice(2)}` : d;
+}
+
 const content: Record<Locale, {
   eyebrow: string;
   h2a: string; h2italic: string; h2b: string; h2line2: string;
@@ -118,6 +132,7 @@ const content: Record<Locale, {
   intlDeliveryTitle: string; intlDeliveryNote1: string; intlDeliveryNote2: string;
   consent1: string; consentTerms: string; consent2: string;
   newsletterConsent: string;
+  couponToggle: string; optional: string;
   personalizeTitle: string;
   personalizeCodeLabel: string; personalizeCodePlaceholder: string; personalizeCodeHint: string;
   personalizeNameLabel: string; personalizeNamePlaceholder: string; personalizeNameHint: string;
@@ -190,6 +205,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ International delivery", intlDeliveryNote1: "Courier delivery to your address.", intlDeliveryNote2: "shipping fee · approx. 2–4 weeks",
     consent1: "Akceptuję ", consentTerms: "Regulamin Sklepu", consent2: " i wyrażam zgodę na przetwarzanie danych osobowych w celu realizacji zamówienia.",
     newsletterConsent: "Chcę dostawać e-mailem informacje o nowościach, promocjach i kuponach KalkMate (newsletter). Zgodę mogę wycofać w każdej chwili. (opcjonalnie)",
+    couponToggle: "Masz kod rabatowy?", optional: "opcjonalnie",
     personalizeTitle: "/ Personalizacja Twojego egzemplarza",
     personalizeCodeLabel: "Twój kod odblokowania AI (4 cyfry)", personalizeCodePlaceholder: "np. 4271",
     personalizeCodeHint: "Wgramy ten kod do Twojego egzemplarza przed wysyłką.",
@@ -272,6 +288,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ International delivery", intlDeliveryNote1: "Courier delivery to your address.", intlDeliveryNote2: "shipping fee · approx. 2–4 weeks",
     consent1: "I accept the ", consentTerms: "Terms and Conditions", consent2: " and consent to the processing of my personal data for order fulfillment.",
     newsletterConsent: "Send me KalkMate news, promotions and coupons by email (newsletter). I can withdraw this at any time. (optional)",
+    couponToggle: "Have a discount code?", optional: "optional",
     personalizeTitle: "/ Personalize your unit",
     personalizeCodeLabel: "Your AI unlock code (4 digits)", personalizeCodePlaceholder: "e.g. 4271",
     personalizeCodeHint: "We'll flash this code onto your specific unit before shipping.",
@@ -354,6 +371,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ Internationale Lieferung", intlDeliveryNote1: "Kurierlieferung an Ihre Adresse.", intlDeliveryNote2: "Versandkosten · ca. 2–4 Wochen",
     consent1: "Ich akzeptiere die ", consentTerms: "AGB", consent2: " und willige in die Verarbeitung meiner personenbezogenen Daten zur Auftragsabwicklung ein.",
     newsletterConsent: "Ich möchte Neuigkeiten, Aktionen und Gutscheine von KalkMate per E-Mail erhalten (Newsletter). Widerruf jederzeit möglich. (optional)",
+    couponToggle: "Hast du einen Gutscheincode?", optional: "optional",
     personalizeTitle: "/ Personalisiere dein Gerät",
     personalizeCodeLabel: "Dein KI-Freischaltcode (4 Ziffern)", personalizeCodePlaceholder: "z. B. 4271",
     personalizeCodeHint: "Wir spielen diesen Code vor dem Versand auf dein Gerät auf.",
@@ -436,6 +454,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ Mezinárodní doručení", intlDeliveryNote1: "Doručení kurýrem na vaši adresu.", intlDeliveryNote2: "poštovné · cca 2–4 týdny",
     consent1: "Souhlasím s ", consentTerms: "obchodními podmínkami", consent2: " a se zpracováním osobních údajů za účelem vyřízení objednávky.",
     newsletterConsent: "Chci e-mailem dostávat novinky, akce a slevové kupóny KalkMate (newsletter). Souhlas mohu kdykoli odvolat. (nepovinné)",
+    couponToggle: "Máte slevový kód?", optional: "nepovinné",
     personalizeTitle: "/ Personalizace tvého kusu",
     personalizeCodeLabel: "Tvůj kód pro odemčení AI (4 číslice)", personalizeCodePlaceholder: "např. 4271",
     personalizeCodeHint: "Tento kód nahrajeme do tvého kusu ještě před odesláním.",
@@ -522,6 +541,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ Medzinárodné doručenie", intlDeliveryNote1: "Doručenie kuriérom na vašu adresu.", intlDeliveryNote2: "poštovné · cca 2–4 týždne",
     consent1: "Súhlasím s ", consentTerms: "obchodnými podmienkami", consent2: " a so spracovaním osobných údajov na účely vybavenia objednávky.",
     newsletterConsent: "Chcem e-mailom dostávať novinky, akcie a zľavové kupóny KalkMate (newsletter). Súhlas môžem kedykoľvek odvolať. (nepovinné)",
+    couponToggle: "Máte zľavový kód?", optional: "nepovinné",
     personalizeTitle: "/ Personalizácia tvojho kusu",
     personalizeCodeLabel: "Tvoj kód na odomknutie AI (4 číslice)", personalizeCodePlaceholder: "napr. 4271",
     personalizeCodeHint: "Tento kód nahráme do tvojho kusu ešte pred odoslaním.",
@@ -604,6 +624,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ Tarptautinis pristatymas", intlDeliveryNote1: "Pristatymas kurjeriu jūsų adresu.", intlDeliveryNote2: "pristatymo mokestis · apie 2–4 savaites",
     consent1: "Sutinku su ", consentTerms: "parduotuvės taisyklėmis", consent2: " ir su asmens duomenų tvarkymu užsakymui įvykdyti.",
     newsletterConsent: "Noriu el. paštu gauti KalkMate naujienas, akcijas ir nuolaidų kuponus (naujienlaiškis). Sutikimą galiu bet kada atšaukti. (neprivaloma)",
+    couponToggle: "Turite nuolaidos kodą?", optional: "neprivaloma",
     personalizeTitle: "/ Jūsų egzemplioriaus personalizavimas",
     personalizeCodeLabel: "Jūsų DI atrakinimo kodas (4 skaitmenys)", personalizeCodePlaceholder: "pvz. 4271",
     personalizeCodeHint: "Šį kodą įrašysime į jūsų egzempliorių prieš išsiuntimą.",
@@ -686,6 +707,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ Міжнародная дастаўка", intlDeliveryNote1: "Дастаўка кур'ерам на ваш адрас.", intlDeliveryNote2: "кошт дастаўкі · каля 2–4 тыдняў",
     consent1: "Я прымаю ", consentTerms: "Правілы крамы", consent2: " і даю згоду на апрацоўку персанальных даных для выканання замовы.",
     newsletterConsent: "Хачу атрымліваць па email навіны, акцыі і купоны KalkMate (рассылка). Згоду можна адклікаць у любы момант. (неабавязкова)",
+    couponToggle: "Ёсць код зніжкі?", optional: "неабавязкова",
     personalizeTitle: "/ Персаналізацыя вашага экзэмпляра",
     personalizeCodeLabel: "Ваш код разблакіроўкі AI (4 лічбы)", personalizeCodePlaceholder: "напр. 4271",
     personalizeCodeHint: "Мы запішам гэты код у ваш экзэмпляр перад адпраўкай.",
@@ -768,6 +790,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ Envío internacional", intlDeliveryNote1: "Entrega por mensajería en tu dirección.", intlDeliveryNote2: "gastos de envío · aprox. 2–4 semanas",
     consent1: "Acepto las ", consentTerms: "Condiciones generales", consent2: " y consiento el tratamiento de mis datos personales para la gestión del pedido.",
     newsletterConsent: "Quiero recibir por email novedades, promociones y cupones de KalkMate (newsletter). Puedo retirar mi consentimiento en cualquier momento. (opcional)",
+    couponToggle: "¿Tienes un código de descuento?", optional: "opcional",
     personalizeTitle: "/ Personaliza tu unidad",
     personalizeCodeLabel: "Tu código de desbloqueo de IA (4 dígitos)", personalizeCodePlaceholder: "p. ej. 4271",
     personalizeCodeHint: "Grabaremos este código en tu unidad antes del envío.",
@@ -850,6 +873,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ Envio internacional", intlDeliveryNote1: "Entrega por estafeta na sua morada.", intlDeliveryNote2: "portes de envio · aprox. 2–4 semanas",
     consent1: "Aceito os ", consentTerms: "Termos e Condições", consent2: " e consinto o tratamento dos meus dados pessoais para processamento da encomenda.",
     newsletterConsent: "Quero receber por email novidades, promoções e cupões KalkMate (newsletter). Posso retirar o consentimento a qualquer momento. (opcional)",
+    couponToggle: "Tens um código de desconto?", optional: "opcional",
     personalizeTitle: "/ Personalize a sua unidade",
     personalizeCodeLabel: "O seu código de desbloqueio de IA (4 dígitos)", personalizeCodePlaceholder: "p. ex. 4271",
     personalizeCodeHint: "Vamos gravar este código na sua unidade antes do envio.",
@@ -932,6 +956,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ Livraison internationale", intlDeliveryNote1: "Livraison par coursier à votre adresse.", intlDeliveryNote2: "frais de port · env. 2–4 semaines",
     consent1: "J'accepte les ", consentTerms: "Conditions générales de vente", consent2: " et consens au traitement de mes données personnelles pour l'exécution de la commande.",
     newsletterConsent: "Je souhaite recevoir par e-mail les nouveautés, promotions et codes promo KalkMate (newsletter). Je peux retirer mon consentement à tout moment. (facultatif)",
+    couponToggle: "Vous avez un code promo ?", optional: "facultatif",
     personalizeTitle: "/ Personnalisez votre exemplaire",
     personalizeCodeLabel: "Votre code de déverrouillage IA (4 chiffres)", personalizeCodePlaceholder: "p. ex. 4271",
     personalizeCodeHint: "Nous enregistrerons ce code dans votre exemplaire avant l'expédition.",
@@ -1014,6 +1039,7 @@ const content: Record<Locale, {
     intlDeliveryTitle: "/ Spedizione internazionale", intlDeliveryNote1: "Consegna con corriere al tuo indirizzo.", intlDeliveryNote2: "costo di spedizione · circa 2–4 settimane",
     consent1: "Accetto i ", consentTerms: "Termini e condizioni", consent2: " e acconsento al trattamento dei miei dati personali per l'evasione dell'ordine.",
     newsletterConsent: "Voglio ricevere via email novità, promozioni e coupon KalkMate (newsletter). Posso revocare il consenso in qualsiasi momento. (facoltativo)",
+    couponToggle: "Hai un codice sconto?", optional: "facoltativo",
     personalizeTitle: "/ Personalizza il tuo esemplare",
     personalizeCodeLabel: "Il tuo codice di sblocco IA (4 cifre)", personalizeCodePlaceholder: "es. 4271",
     personalizeCodeHint: "Caricheremo questo codice sul tuo esemplare prima della spedizione.",
@@ -1225,6 +1251,8 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountCents: number; currency: ShopCurrency; quantity: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
   const [couponLoading, setCouponLoading] = useState(false);
+  // Pole kuponu rozwiniete (domyslnie zwiniete za linkiem "Masz kod rabatowy?").
+  const [couponOpen, setCouponOpen] = useState(false);
   // Licznik zapytan o kupon — odpowiedz, ktora przyszla po zmianie kraju/waluty
   // albo po usunieciu kuponu, jest ignorowana (inaczej ustawialaby rabat w starej walucie).
   const couponReqRef = useRef(0);
@@ -1235,6 +1263,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
   // Przelacznik PLN/EUR na karcie = kraj dostawy w formularzu (jedno zrodlo prawdy).
   const showEUR = !isPoland;
   const regionOptions = regionsFor(formData.country);
+  const postcodeOptional = NO_POSTCODE.has(formData.country);
   const worldCountries = useMemo(() => otherCountries(lang), [lang]);
   const regionLabel =
     formData.country === "US" ? t.regionUS : formData.country === "CA" ? t.regionCA : formData.country === "AU" ? t.regionAU : t.region;
@@ -1649,7 +1678,15 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
   const handlePointSelect = useCallback((point: InPostPoint) => {
     setSelectedPoint(point);
     setStage("form");
-  }, []);
+    setErrorMessage((m) => (m === t.errPickupPoint ? "" : m));
+  }, [t.errPickupPoint]);
+
+  // Imie na etykiete (personalizacja sztuki 1) — podpowiedz z imienia z pola
+  // "Imie i nazwisko", jesli klient jeszcze nic nie wpisal (moze zmienic).
+  const prefillLabelName = () => {
+    const first = formData.name.trim().split(/\s+/)[0] ?? "";
+    if (first && !unitAt(0).name.trim()) setUnit(0, { name: first.slice(0, 40) });
+  };
 
   // Zgody z formularza do API platnosci (dowod zgody przy zamowieniu). Checkbox
   // personalizacji jest jednoczesnie swiadoma rezygnacja z prawa odstapienia.
@@ -1784,6 +1821,20 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
     }
   };
 
+  // Prefill pol Stripe (PaymentElement) danymi z formularza.
+  const billingDetails: CheckoutBillingDetails = {
+    name: formData.name.trim(),
+    email: (sessionEmail || formData.email).trim(),
+    phone: formData.phone.trim(),
+    address: {
+      line1: formData.street.trim(),
+      postal_code: formData.postcode.trim(),
+      city: formData.city.trim(),
+      state: formData.region.trim(),
+      country: formData.country,
+    },
+  };
+
   const handlePaymentSuccess = (payment?: ConfirmedPayment) => {
     // Np. przelew/SEPA: Stripe przyjal platnosc, ale jeszcze jej nie potwierdzil.
     if (payment && payment.status !== "succeeded") {
@@ -1808,7 +1859,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
             <div className="lg:col-span-7">
               <p className="km-mono-eyebrow text-[#D8FF3D]">{t.eyebrow}</p>
               <h2 className="km-display text-[clamp(48px,8vw,128px)] text-[#F2EDE3] mt-4">
-                {t.h2a}<span className="italic text-[#D8FF3D]">{t.h2italic}</span>{t.h2b}<br />
+                {t.h2a}<span className="italic text-[#D8FF3D]">{t.h2italic}</span>{t.h2b}{" "}<br />
                 {t.h2line2}
               </h2>
               <p className="mt-8 text-[15px] leading-[1.65] text-[#F2EDE3]/65 max-w-md">
@@ -1898,6 +1949,15 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                   <p className="mt-3 km-mono-eyebrow text-[#D8FF3D]">
                     {showEUR ? t.shippingEur : t.discountPln}
                   </p>
+                  {/* Zagranica: konkretna wysylka do wykrytego kraju + suma JESZCZE PRZED
+                      otwarciem formularza (GB/US/CH widzieli 35 EUR dopiero w modalu). */}
+                  {showEUR && (
+                    <p className="mt-2 text-[13px] text-[#F2EDE3]/75">
+                      {t.shipping} · {countryName(formData.country, lang)}: {fmtMoney(shippingCents)}
+                      {" → "}
+                      <span className="text-[#F2EDE3] font-medium">{t.total} {fmtMoney(productCents + shippingCents)}</span>
+                    </p>
+                  )}
                   <p className="mt-2 km-mono-eyebrow text-[#F2EDE3]/55 text-[11px]">
                     {/* Omnibus: najnizsza cena z 30 dni PRZED obnizka = cena regularna. */}
                     {t.lowestPrice30d}: {fmtMoney(regularCents)}
@@ -2001,6 +2061,31 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                       {t.shippingDetails}
                     </h3>
 
+                    {/* Kraj dostawy NA GORZE — od niego zalezy wysylka i waluta w podsumowaniu ponizej */}
+                    <div>
+                      <label htmlFor="km-co-country" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
+                        {t.deliveryCountry}
+                      </label>
+                      <select
+                        id="km-co-country"
+                        autoComplete="country"
+                        value={formData.country}
+                        onChange={(e) => changeCountry(e.target.value)}
+                        className={inputClass + " cursor-pointer"}
+                      >
+                        <optgroup label={t.popularCountries}>
+                          {COUNTRIES.map((c) => (
+                            <option key={c.code} value={c.code}>{c.name}</option>
+                          ))}
+                        </optgroup>
+                        <optgroup label={t.allCountries}>
+                          {worldCountries.map((c) => (
+                            <option key={c.code} value={c.code}>{c.name}</option>
+                          ))}
+                        </optgroup>
+                      </select>
+                    </div>
+
                     {/* Ilosc — 1..maxQty (MAX_ORDER_QUANTITY / stan magazynu) */}
                     <div className="flex items-center justify-between gap-4 border border-[rgba(242,237,227,0.10)] p-4">
                       <div className="min-w-0">
@@ -2044,20 +2129,29 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                           <span className="text-right text-[#D8FF3D]">{couponCurrent ? `−${fmtMoney(discountCents)}` : "…"}</span>
                         </>
                       )}
-                      {(appliedCoupon || orderQty > 1 || shippingCents > 0) && (
-                        <>
-                          <span className="km-mono-eyebrow text-[#F2EDE3] pt-2 border-t border-[rgba(242,237,227,0.10)] mt-1">{t.total}</span>
-                          <span className="text-right km-display text-xl text-[#F2EDE3] pt-2 border-t border-[rgba(242,237,227,0.10)] mt-1">
-                            {appliedCoupon && !couponCurrent && couponLoading ? "…" : fmtMoney(totalCents)}
-                          </span>
-                        </>
-                      )}
+                      {/* Suma zawsze (takze PL z darmowa wysylka) + czas realizacji — klient
+                          widzi koszt i termin, zanim zacznie wypelniac pola. */}
+                      <span className="km-mono-eyebrow text-[#F2EDE3] pt-2 border-t border-[rgba(242,237,227,0.10)] mt-1">{t.total}</span>
+                      <span className="text-right km-display text-xl text-[#F2EDE3] pt-2 border-t border-[rgba(242,237,227,0.10)] mt-1">
+                        {appliedCoupon && !couponCurrent && couponLoading ? "…" : fmtMoney(totalCents)}
+                      </span>
+                      <p className="col-span-2 text-xs text-[#F2EDE3]/55 leading-relaxed">
+                        {t.productionNote1}{t.productionNoteHand}{t.productionNote2}<span className="text-[#F2EDE3]/80">{t.productionNoteWeeks}</span>.
+                      </p>
                     </div>
 
-                    {/* Coupon code */}
+                    {/* Kod rabatowy — zwiniety za linkiem (pelne pole na gorze formularza
+                        odsylalo ludzi na poszukiwanie kuponow); rozwiniety, gdy kod juz jest
+                        (np. z linku partnera ?ref=) albo jest komunikat bledu. */}
+                    {!appliedCoupon && !couponOpen && !couponInput && !couponMsg ? (
+                      <button type="button" onClick={() => setCouponOpen(true)}
+                        className="text-xs text-[#F2EDE3]/65 underline underline-offset-4 hover:text-[#D8FF3D]">
+                        {t.couponToggle}
+                      </button>
+                    ) : (
                     <div>
-                      <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
-                        {t.couponLabel}
+                      <label htmlFor="km-co-coupon" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
+                        {t.couponLabel} <span className="normal-case tracking-normal">({t.optional})</span>
                       </label>
                       {appliedCoupon ? (
                         <div className="flex items-center justify-between p-3 border border-[#D8FF3D]/50 bg-[#D8FF3D]/[0.05]">
@@ -2072,7 +2166,11 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                       ) : (
                         <div className="flex gap-2">
                           <input
+                            id="km-co-coupon"
                             type="text"
+                            autoComplete="off"
+                            autoCapitalize="characters"
+                            spellCheck={false}
                             value={couponInput}
                             onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } }}
@@ -2089,43 +2187,23 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                           </button>
                         </div>
                       )}
-                      {couponMsg && <p className="text-xs text-[#FF4D2E] mt-2">{couponMsg}</p>}
+                      {couponMsg && <p className="text-xs text-[#FF4D2E] mt-2" role="alert">{couponMsg}</p>}
                     </div>
-
-                    {/* Country selector */}
-                    <div>
-                      <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
-                        {t.deliveryCountry}
-                      </label>
-                      <select
-                        value={formData.country}
-                        onChange={(e) => changeCountry(e.target.value)}
-                        className={inputClass + " cursor-pointer"}
-                      >
-                        <optgroup label={t.popularCountries}>
-                          {COUNTRIES.map((c) => (
-                            <option key={c.code} value={c.code}>{c.name}</option>
-                          ))}
-                        </optgroup>
-                        <optgroup label={t.allCountries}>
-                          {worldCountries.map((c) => (
-                            <option key={c.code} value={c.code}>{c.name}</option>
-                          ))}
-                        </optgroup>
-                      </select>
-                    </div>
+                    )}
 
                     <div>
-                      <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
+                      <label htmlFor="km-co-name" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
                         {t.fullName}
                       </label>
-                      <input type="text" required value={formData.name}
+                      <input id="km-co-name" type="text" required autoComplete="name" autoCapitalize="words" value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        onBlur={prefillLabelName}
                         className={inputClass} />
                     </div>
                     <div>
-                      <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">{t.email}</label>
-                      <input type="email" required value={formData.email} autoComplete="email"
+                      <label htmlFor="km-co-email" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">{t.email}</label>
+                      <input id="km-co-email" type="email" inputMode="email" required value={formData.email} autoComplete="email"
+                        autoCapitalize="none" spellCheck={false}
                         readOnly={!!sessionEmail}
                         aria-readonly={!!sessionEmail}
                         onChange={(e) => { if (!sessionEmail) setFormData({ ...formData, email: e.target.value }); }}
@@ -2140,10 +2218,10 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                       )}
                     </div>
                     <div>
-                      <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
+                      <label htmlFor="km-co-phone" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
                         {t.phone}
                       </label>
-                      <input type="tel" required autoComplete="tel" value={formData.phone}
+                      <input id="km-co-phone" type="tel" inputMode="tel" required autoComplete="tel" value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         onFocus={() => {
                           if (!formData.phone.trim() && dialCode(formData.country)) {
@@ -2161,30 +2239,37 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                         {t.invoiceAddress}
                       </p>
                       <div>
-                        <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
+                        <label htmlFor="km-co-street" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
                           {t.street}
                         </label>
-                        <input type="text" required value={formData.street}
+                        <input id="km-co-street" type="text" required autoComplete="address-line1" value={formData.street}
                           onChange={(e) => setFormData({ ...formData, street: e.target.value })}
                           className={inputClass}
                           placeholder={t.streetPlaceholder} />
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
-                            {t.postcode}
+                          <label htmlFor="km-co-postcode" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
+                            {t.postcode}{postcodeOptional && <span className="normal-case tracking-normal"> ({t.optional})</span>}
                           </label>
-                          <input type="text" required value={formData.postcode}
-                            onChange={(e) => setFormData({ ...formData, postcode: e.target.value })}
+                          {/* PL: klawiatura numeryczna + automatyczny myslnik (iOS nie ma "-"
+                              na klawiaturze numerycznej). Inne kraje: dowolny format (GB, CA
+                              maja litery); opcjonalny tylko tam, gdzie kodow nie ma. */}
+                          <input id="km-co-postcode" type="text" required={!postcodeOptional} autoComplete="postal-code"
+                            inputMode={isPoland ? "numeric" : "text"}
+                            autoCapitalize={isPoland ? undefined : "characters"}
+                            value={formData.postcode}
+                            onChange={(e) => setFormData({ ...formData, postcode: isPoland ? formatPlPostcode(e.target.value) : e.target.value })}
                             className={inputClass}
                             placeholder={postcodeHint(formData.country) || t.postcodePlaceholder}
-                            pattern={isPoland ? "\\d{2}-\\d{3}" : undefined} />
+                            pattern={isPoland ? "\\d{2}-\\d{3}" : undefined}
+                            title={isPoland ? "00-000" : undefined} />
                         </div>
                         <div>
-                          <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
+                          <label htmlFor="km-co-city" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
                             {t.city}
                           </label>
-                          <input type="text" required value={formData.city}
+                          <input id="km-co-city" type="text" required autoComplete="address-level2" value={formData.city}
                             onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                             className={inputClass}
                             placeholder={t.cityPlaceholder} />
@@ -2192,8 +2277,8 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                       </div>
                       {regionOptions ? (
                         <div>
-                          <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">{regionLabel}</label>
-                          <select required value={formData.region}
+                          <label htmlFor="km-co-region" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">{regionLabel}</label>
+                          <select id="km-co-region" required autoComplete="address-level1" value={formData.region}
                             onChange={(e) => setFormData({ ...formData, region: e.target.value })}
                             className={inputClass + " cursor-pointer"}>
                             <option value="">{t.regionChoose}</option>
@@ -2204,8 +2289,8 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                         </div>
                       ) : showsOptionalRegion(formData.country) ? (
                         <div>
-                          <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">{t.regionOptional}</label>
-                          <input type="text" value={formData.region} maxLength={60}
+                          <label htmlFor="km-co-region" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">{t.regionOptional}</label>
+                          <input id="km-co-region" type="text" autoComplete="address-level1" value={formData.region} maxLength={60}
                             onChange={(e) => setFormData({ ...formData, region: e.target.value })}
                             className={inputClass} />
                         </div>
@@ -2230,9 +2315,15 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                           </div>
                         ) : (
                           <button type="button" onClick={() => setStage("map")}
-                            className="w-full px-4 py-3 border border-dashed border-[rgba(242,237,227,0.25)] text-[#F2EDE3]/60 hover:border-[#D8FF3D] hover:text-[#F2EDE3] km-mono-eyebrow transition-colors">
+                            className={`w-full px-4 py-3 border border-dashed hover:border-[#D8FF3D] hover:text-[#F2EDE3] km-mono-eyebrow transition-colors ${
+                              errorMessage === t.errPickupPoint ? "border-[#FF4D2E] text-[#F2EDE3]" : "border-[rgba(242,237,227,0.25)] text-[#F2EDE3]/60"
+                            }`}>
                             {t.selectParcel}
                           </button>
+                        )}
+                        {/* Blad przy polu (przycisk "dalej" nie jest juz wyszarzony bez paczkomatu). */}
+                        {!selectedPoint && errorMessage === t.errPickupPoint && (
+                          <p className="text-xs text-[#FF4D2E] mt-2">{t.errPickupPoint}</p>
                         )}
                       </div>
                     )}
@@ -2263,7 +2354,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                             <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
                               {t.personalizeCodeLabel}
                             </label>
-                            <input type="text" inputMode="numeric" pattern="\d{4}" maxLength={4} required
+                            <input type="text" inputMode="numeric" pattern="\d{4}" maxLength={4} required autoComplete="off"
                               value={unitAt(0).unlockCode}
                               onChange={(e) => setUnit(0, { unlockCode: e.target.value.replace(/\D/g, "").slice(0, 4) })}
                               className={inputClass}
@@ -2274,7 +2365,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                             <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
                               {t.personalizeNameLabel}
                             </label>
-                            <input type="text" required maxLength={40}
+                            <input type="text" required maxLength={40} autoComplete="off"
                               value={unitAt(0).name}
                               onChange={(e) => setUnit(0, { name: e.target.value })}
                               className={inputClass}
@@ -2295,7 +2386,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                               <label className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
                                 {t.personalizeCodeLabelAll}
                               </label>
-                              <input type="text" inputMode="numeric" pattern="\d{4}" maxLength={4} required
+                              <input type="text" inputMode="numeric" pattern="\d{4}" maxLength={4} required autoComplete="off"
                                 value={unitAt(0).unlockCode}
                                 onChange={(e) => setUnit(0, { unlockCode: e.target.value.replace(/\D/g, "").slice(0, 4) })}
                                 className={inputClass}
@@ -2311,14 +2402,14 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                                 </p>
                                 <div className={sameCode ? "" : "grid grid-cols-[84px_1fr] gap-2"}>
                                   {!sameCode && (
-                                    <input type="text" inputMode="numeric" pattern="\d{4}" maxLength={4} required
+                                    <input type="text" inputMode="numeric" pattern="\d{4}" maxLength={4} required autoComplete="off"
                                       aria-label={`${t.unitCode} — ${t.unitLabel(i + 1)}`}
                                       value={unitAt(i).unlockCode}
                                       onChange={(e) => setUnit(i, { unlockCode: e.target.value.replace(/\D/g, "").slice(0, 4) })}
                                       className={inputClass + " px-3 text-center tracking-[0.2em]"}
                                       placeholder="0000" />
                                   )}
-                                  <input type="text" required maxLength={40}
+                                  <input type="text" required maxLength={40} autoComplete="off"
                                     aria-label={`${t.unitName} — ${t.unitLabel(i + 1)}`}
                                     value={unitAt(i).name}
                                     onChange={(e) => setUnit(i, { name: e.target.value })}
@@ -2364,13 +2455,13 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                       <span className="text-xs text-[#F2EDE3]/55 leading-relaxed">{t.newsletterConsent}</span>
                     </label>
 
-                    {errorMessage && <p className="text-sm text-[#FF4D2E]">{errorMessage}</p>}
+                    {errorMessage && <p className="text-sm text-[#FF4D2E]" role="alert">{errorMessage}</p>}
 
                     <button
                       type="submit"
-                      disabled={isCreatingIntent || couponLoading || (isPoland && !selectedPoint)}
+                      disabled={isCreatingIntent || couponLoading}
                       className={`w-full py-4 km-mono-eyebrow transition-colors ${
-                        isCreatingIntent || couponLoading || (isPoland && !selectedPoint)
+                        isCreatingIntent || couponLoading
                           ? "bg-[#D8FF3D]/30 text-[#0B0B0B]/50 cursor-not-allowed"
                           : "bg-[#D8FF3D] text-[#0B0B0B] hover:bg-[#F2EDE3]"
                       }`}
@@ -2463,6 +2554,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                               lang={lang}
                               amountCents={(polandQuote ?? localQuote).amount}
                               currency={(polandQuote ?? localQuote).currency}
+                              billingDetails={billingDetails}
                             />
                           </StripeProvider>
                         )}
@@ -2533,6 +2625,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                         lang={lang}
                         amountCents={q.amount}
                         currency={q.currency}
+                        billingDetails={billingDetails}
                       />
                     </StripeProvider>
                   </div>

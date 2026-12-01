@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ogImages } from "@/lib/seo";
 import { headers } from "next/headers";
 import { locales, localePath, ogLocale, siteUrlFromHost } from "@/lib/i18n";
+import { pomocFaqJsonLd } from "@/components/pomocFaqData";
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = siteUrlFromHost((await headers()).get("host"));
@@ -38,5 +39,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function PomocLayoutEs({ children }: { children: React.ReactNode }) {
-  return children;
+  // FAQPage JSON-LD z tych samych danych co widoczne FAQ (pomocFaqData.ts).
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: pomocFaqJsonLd("es") }}
+      />
+      {children}
+    </>
+  );
 }

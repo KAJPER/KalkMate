@@ -5,7 +5,7 @@ import { A, B, Callout, CalloutP, CompanyBox, OL, P, TierTable, type LegalDoc } 
 const doc: LegalDoc = {
   metaTitle: "Conditions générales de vente : commandes, retours et garantie | KalkMate",
   metaDescription:
-    "CGV de la boutique KalkMate : commandes, paiements (Przelewy24, carte), livraison InPost gratuite, 14 jours pour le retour, garantie de 24 mois et chat avec l’assistant IA.",
+    "CGV de la boutique KalkMate : commandes, paiements (Przelewy24, carte), livraison (InPost gratuite en Pologne), droit de rétractation et exception pour l’appareil personnalisé, garantie de 24 mois et chat avec l’assistant IA.",
   badge: "Conforme à la loi polonaise relative aux droits des consommateurs",
   dateLabel: "En vigueur depuis · 2026-01-01",
   eyebrow: "[ cgv ] · 10 sections",

@@ -102,7 +102,7 @@ export default function Features() {
           transition={{ duration: 0.5, ease: "easeOut" }}
           className="text-3xl lg:text-4xl font-bold text-center text-[#1a1a1a] dark:text-[#E0E0E0]"
         >
-          Wszystko czego potrzebujesz.<br />Nic, czego nie powinno być.
+          Wszystko czego potrzebujesz.{" "}<br />Nic, czego nie powinno być.
         </motion.h2>
 
         <motion.div

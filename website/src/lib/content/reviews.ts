@@ -40,9 +40,14 @@ type SourceReview = {
 const sourceLang = (r: SourceReview): SourceLang =>
   r.jezyk.toUpperCase() === "EN" && !/[ąćęłńóśźż]/i.test(r.tresc_opinii) ? "en" : "pl";
 
-// Opinie o uzywaniu na sprawdzianie/w klasie — nie publikujemy
-// (KalkMate jest do nauki w domu, nie na egzaminy).
-const HIDDEN_REVIEW_IDS = new Set([7, 32, 50]);
+// Opinie o uzywaniu na sprawdzianie/zaliczeniu/maturze, w klasie lub "pod
+// lawka", o "ukrytej"/"niepozornej" kamerze albo o tym, ze "nikt nie zauwazy"
+// — nie publikujemy (KalkMate jest do nauki w domu, nie na egzaminy).
+// Audyt SEO 2026-11 (P0-3): 1, 5, 9, 22, 23, 31, 33, 36, 46, 54 dopisane.
+// 41 — odnosi sie do "obiecanej 1.2s" (tej obietnicy juz nie ma na stronie);
+// 31 dodatkowo chwali "autofocus", ktorego OV2640 nie ma.
+// Ukrycie dziala tez na tlumaczenia i na aggregateRating (liczone ponizej).
+const HIDDEN_REVIEW_IDS = new Set([1, 5, 7, 9, 22, 23, 31, 32, 33, 36, 41, 46, 50, 54]);
 
 const realPl = (source as SourceReview[])
   .filter((r) => r.zgoda_na_publikacje && !HIDDEN_REVIEW_IDS.has(r.id))

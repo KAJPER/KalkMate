@@ -9,7 +9,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   pl: [
     {
       q: "Czy KalkMate to kalkulator z kamerą i AI?",
-      a: "Tak — to kalkulator z aparatem (kamerą), który robi zdjęcie zadania i wyświetla pełne rozwiązanie krok po kroku na ekranie. Obudowa, klawiatura i ekran są identyczne ze standardowymi kalkulatorami prostymi. Tryb AI uruchamiasz ukrytą kombinacją klawiszy — nie ma żadnych ikon ani wskaźników.",
+      a: "Tak — to kalkulator z wbudowaną kamerą: robi zdjęcie zadania i wyświetla pełne rozwiązanie krok po kroku na ekranie OLED. Na co dzień działa jak zwykły kalkulator prosty. Tryb AI odblokowujesz własnym kodem wpisywanym na klawiaturze — ustawiasz go przy zamówieniu, a później możesz go zmienić w Ustawieniach.",
     },
     {
       q: "Czym różni się KalkMate od aplikacji jak Photomath czy Gauth?",
@@ -29,11 +29,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Jak długo działa na baterii?",
-      a: "Około 6 godzin w trybie mieszanym (AI + kalkulator). Sam tryb kalkulatora wytrzymuje znacznie dłużej. Ładowanie USB-C ~ 2 godziny.",
+      a: "Czas pracy zależy od użycia (najwięcej energii zużywa WiFi i kamera); poziom baterii w % widać w Ustawienia → Bateria. Pełne ładowanie trwa ok. 2 godziny przez USB-C.",
     },
     {
       q: "Czy moje dane są bezpieczne?",
-      a: "Zdjęcia i zapytania przesyłamy szyfrowanym HTTPS. Po przetworzeniu nie przechowujemy zdjęć — są usuwane z serwera natychmiast po wysłaniu odpowiedzi.",
+      a: "Zdjęcia i zapytania przesyłamy szyfrowanym połączeniem HTTPS. Zdjęcie zadania trafia do dostawcy modelu AI (domyślnie Google Gemini przez OpenRouter) wyłącznie po to, żeby wygenerować odpowiedź. Kopię zapisujemy na naszym serwerze — widzisz ją w historii w panelu na kalkmate.pl, a my korzystamy z niej przy diagnozie problemów i zgłoszeniach. Usuwamy ją automatycznie po 180 dniach, a wcześniej, jeśli usuniesz konto. Nie używamy Twoich zdjęć do trenowania modeli AI.",
     },
     {
       q: "Kiedy dostanę zamówienie?",
@@ -62,8 +62,8 @@ export const faqs: Record<Locale, FaqItem[]> = {
   ],
   en: [
     {
-      q: "Is KalkMate an AI camera calculator for exams?",
-      a: "Yes — KalkMate is an AI camera calculator: it photographs the problem and shows the full step-by-step solution on screen. The casing, keypad and screen are identical to standard simple calculators. You launch AI mode with a hidden key combination — there are no icons or indicators.",
+      q: "Is KalkMate an AI calculator with a camera?",
+      a: "Yes — KalkMate is a calculator with a built-in camera: it photographs the problem and shows the full step-by-step solution on its OLED screen. Day to day it works like an ordinary simple calculator. You unlock AI mode with your own code typed on the keypad — you set it when ordering and can change it later in Settings.",
     },
     {
       q: "How is KalkMate different from apps like Photomath or Gauth?",
@@ -83,11 +83,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "How long does the battery last?",
-      a: "Around 6 hours in mixed use (AI + calculator). Calculator mode alone lasts considerably longer. USB-C charging takes about 2 hours.",
+      a: "Runtime depends on usage (WiFi and the camera use the most power); the battery level in % is shown in Settings → Battery. A full charge takes about 2 hours via USB-C.",
     },
     {
       q: "Is my data secure?",
-      a: "Photos and queries are sent over encrypted HTTPS. We don't store photos after processing — they are deleted from the server immediately once the answer is sent.",
+      a: "Photos and queries are sent over encrypted HTTPS. The photo of your problem goes to the AI model provider (Google Gemini via OpenRouter by default) only to generate the answer. We keep a copy on our server — you can see it in the history in your panel on kalkmate.pl, and we use it to diagnose problems and handle support requests. It is deleted automatically after 180 days, or earlier if you delete your account. We don't use your photos to train AI models.",
     },
     {
       q: "When will I get my order?",
@@ -113,7 +113,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   de: [
     {
       q: "Ist KalkMate ein KI Taschenrechner mit Kamera?",
-      a: "Ja — KalkMate ist ein KI Taschenrechner mit Kamera: Du fotografierst die Aufgabe und siehst die vollständige Schritt-für-Schritt-Lösung auf dem Display. Gehäuse, Tastatur und Display sind identisch mit handelsüblichen einfachen Taschenrechnern. Den KI-Modus startest du mit einer versteckten Tastenkombination — es gibt keine Symbole oder Anzeigen.",
+      a: "Ja — KalkMate ist ein Taschenrechner mit eingebauter Kamera: Er fotografiert die Aufgabe und zeigt die vollständige Schritt-für-Schritt-Lösung auf dem OLED-Display. Im Alltag funktioniert er wie ein normaler einfacher Taschenrechner. Den KI-Modus entsperrst du mit deinem eigenen Code, den du über die Tastatur eingibst — du legst ihn bei der Bestellung fest und kannst ihn später in den Einstellungen ändern.",
     },
     {
       q: "Wie unterscheidet sich KalkMate von Apps wie Photomath oder Gauth?",
@@ -133,11 +133,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Wie lange hält der Akku?",
-      a: "Etwa 6 Stunden bei gemischter Nutzung (KI + Taschenrechner). Der reine Taschenrechner-Modus hält deutlich länger. Das Laden per USB-C dauert ca. 2 Stunden.",
+      a: "Die Laufzeit hängt von der Nutzung ab (am meisten Strom verbrauchen WLAN und Kamera); den Akkustand in % siehst du unter Einstellungen → Akku. Eine volle Ladung dauert ca. 2 Stunden über USB-C.",
     },
     {
       q: "Sind meine Daten sicher?",
-      a: "Fotos und Anfragen werden verschlüsselt über HTTPS übertragen. Nach der Verarbeitung speichern wir keine Fotos — sie werden sofort nach dem Senden der Antwort vom Server gelöscht.",
+      a: "Fotos und Anfragen werden verschlüsselt über HTTPS übertragen. Das Foto deiner Aufgabe geht an den Anbieter des KI-Modells (standardmäßig Google Gemini über OpenRouter) — ausschließlich, um die Antwort zu erzeugen. Eine Kopie speichern wir auf unserem Server: Du siehst sie im Verlauf in deinem Panel auf kalkmate.pl, und wir nutzen sie zur Fehlerdiagnose und für Support-Anfragen. Nach 180 Tagen wird sie automatisch gelöscht, früher, wenn du dein Konto löschst. Wir verwenden deine Fotos nicht zum Training von KI-Modellen.",
     },
     {
       q: "Wann erhalte ich meine Bestellung?",
@@ -163,7 +163,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   cs: [
     {
       q: "Je KalkMate AI kalkulačka s kamerou?",
-      a: "Ano — KalkMate je AI kalkulačka s kamerou: vyfotí úlohu a na displeji zobrazí kompletní řešení krok za krokem. Pouzdro, klávesnice i displej jsou stejné jako u běžných jednoduchých kalkulaček. Režim AI spustíš skrytou kombinací kláves — nejsou tu žádné ikony ani kontrolky.",
+      a: "Ano — KalkMate je kalkulačka s vestavěnou kamerou: vyfotí úlohu a na OLED displeji zobrazí kompletní řešení krok za krokem. Běžně funguje jako obyčejná jednoduchá kalkulačka. Režim AI odemkneš vlastním kódem zadaným na klávesnici — nastavíš ho při objednávce a později ho můžeš změnit v Nastavení.",
     },
     {
       q: "Čím se KalkMate liší od aplikací jako Photomath nebo Gauth?",
@@ -183,11 +183,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Jak dlouho vydrží baterie?",
-      a: "Zhruba 6 hodin při smíšeném používání (AI + kalkulačka). Samotný režim kalkulačky vydrží výrazně déle. Nabíjení přes USB-C trvá asi 2 hodiny.",
+      a: "Výdrž závisí na používání (nejvíc energie spotřebuje WiFi a kamera); stav baterie v % uvidíš v Nastaveni → Baterie. Plné nabití trvá asi 2 hodiny přes USB-C.",
     },
     {
       q: "Jsou moje data v bezpečí?",
-      a: "Fotky a dotazy posíláme šifrovaně přes HTTPS. Po zpracování fotky neukládáme — ze serveru se mažou hned po odeslání odpovědi.",
+      a: "Fotky a dotazy posíláme šifrovaně přes HTTPS. Fotka úlohy jde k poskytovateli AI modelu (ve výchozím nastavení Google Gemini přes OpenRouter) jen kvůli vytvoření odpovědi. Kopii ukládáme na našem serveru — uvidíš ji v historii ve svém panelu na kalkmate.pl a my ji používáme k diagnostice problémů a vyřizování požadavků podpory. Po 180 dnech se automaticky smaže, dříve, pokud smažeš účet. Tvoje fotky nepoužíváme k trénování AI modelů.",
     },
     {
       q: "Kdy dostanu objednávku?",
@@ -213,7 +213,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   sk: [
     {
       q: "Je KalkMate AI kalkulačka s kamerou?",
-      a: "Áno — KalkMate je AI kalkulačka s kamerou: odfotí úlohu a na displeji zobrazí kompletné riešenie krok za krokom. Puzdro, klávesnica aj displej sú rovnaké ako pri bežných jednoduchých kalkulačkách. Režim AI spustíš skrytou kombináciou klávesov — nie sú tu žiadne ikony ani kontrolky.",
+      a: "Áno — KalkMate je kalkulačka so vstavanou kamerou: odfotí úlohu a na OLED displeji zobrazí kompletné riešenie krok za krokom. Bežne funguje ako obyčajná jednoduchá kalkulačka. Režim AI odomkneš vlastným kódom zadaným na klávesnici — nastavíš ho pri objednávke a neskôr ho môžeš zmeniť v Nastaveniach.",
     },
     {
       q: "Čím sa KalkMate líši od aplikácií ako Photomath alebo Gauth?",
@@ -233,11 +233,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Ako dlho vydrží batéria?",
-      a: "Približne 6 hodín pri zmiešanom používaní (AI + kalkulačka). Samotný režim kalkulačky vydrží výrazne dlhšie. Nabíjanie cez USB-C trvá asi 2 hodiny.",
+      a: "Výdrž závisí od používania (najviac energie spotrebuje WiFi a kamera); stav batérie v % uvidíš v Nastavenia → Bateria. Úplné nabitie trvá asi 2 hodiny cez USB-C.",
     },
     {
       q: "Sú moje údaje v bezpečí?",
-      a: "Fotky a otázky posielame šifrovane cez HTTPS. Po spracovaní fotky neukladáme — zo servera sa mažú hneď po odoslaní odpovede.",
+      a: "Fotky a otázky posielame šifrovane cez HTTPS. Fotka úlohy ide k poskytovateľovi AI modelu (predvolene Google Gemini cez OpenRouter) len na vytvorenie odpovede. Kópiu ukladáme na našom serveri — uvidíš ju v histórii vo svojom paneli na kalkmate.pl a my ju používame na diagnostiku problémov a vybavovanie požiadaviek podpory. Po 180 dňoch sa automaticky vymaže, skôr, ak vymažeš účet. Tvoje fotky nepoužívame na trénovanie AI modelov.",
     },
     {
       q: "Kedy dostanem objednávku?",
@@ -263,7 +263,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   lt: [
     {
       q: "Ar KalkMate — dirbtinio intelekto skaičiuotuvas su kamera?",
-      a: "Taip — KalkMate yra DI skaičiuotuvas su kamera: jis nufotografuoja užduotį ir ekrane parodo visą sprendimą žingsnis po žingsnio. Korpusas, klaviatūra ir ekranas tokie pat kaip įprastų paprastų skaičiuotuvų. DI režimą įjungi slaptu klavišų deriniu — nėra jokių piktogramų ar indikatorių.",
+      a: "Taip — KalkMate yra skaičiuotuvas su įmontuota kamera: jis nufotografuoja užduotį ir OLED ekrane parodo visą sprendimą žingsnis po žingsnio. Kasdien jis veikia kaip įprastas paprastas skaičiuotuvas. DI režimą atrakini savo kodu, įvedamu klaviatūra — jį nustatai užsakydamas, o vėliau gali pakeisti nustatymuose.",
     },
     {
       q: "Kuo KalkMate skiriasi nuo programėlių, tokių kaip Photomath ar Gauth?",
@@ -283,11 +283,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Kiek laiko veikia baterija?",
-      a: "Apie 6 valandas mišriai naudojant (DI + skaičiuotuvas). Vien skaičiuotuvo režimu veikia gerokai ilgiau. Įkrovimas per USB-C trunka apie 2 valandas.",
+      a: "Veikimo laikas priklauso nuo naudojimo (daugiausia energijos naudoja WiFi ir kamera); baterijos lygį procentais matysite Nustatymai → Baterija. Visiškas įkrovimas per USB-C trunka apie 2 valandas.",
     },
     {
       q: "Ar mano duomenys saugūs?",
-      a: "Nuotraukas ir užklausas siunčiame šifruotu HTTPS ryšiu. Po apdorojimo nuotraukų nesaugome — jos ištrinamos iš serverio iš karto, kai išsiunčiamas atsakymas.",
+      a: "Nuotraukas ir užklausas siunčiame šifruotu HTTPS ryšiu. Užduoties nuotrauka perduodama DI modelio teikėjui (numatytai Google Gemini per OpenRouter) tik tam, kad būtų sugeneruotas atsakymas. Kopiją saugome savo serveryje — ją matai istorijoje savo paskyroje kalkmate.pl, o mes ja naudojamės diagnozuodami problemas ir tvarkydami pagalbos užklausas. Po 180 dienų ji ištrinama automatiškai, anksčiau — jei ištrini paskyrą. Tavo nuotraukų nenaudojame DI modeliams mokyti.",
     },
     {
       q: "Kada gausiu užsakymą?",
@@ -313,7 +313,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   be: [
     {
       q: "Ці з’яўляецца KalkMate ШІ-калькулятарам з камерай?",
-      a: "Так — KalkMate гэта ШІ-калькулятар з камерай: ён фатаграфуе задачу і паказвае на экране поўнае рашэнне крок за крокам. Корпус, клавіятура і экран такія ж, як у звычайных простых калькулятараў. Рэжым ШІ ўключаецца схаванай камбінацыяй клавіш — няма ніякіх значкоў ці індыкатараў.",
+      a: "Так — KalkMate гэта калькулятар з убудаванай камерай: ён фатаграфуе задачу і паказвае на OLED-экране поўнае рашэнне крок за крокам. Штодня ён працуе як звычайны просты калькулятар. Рэжым ШІ адмыкаецца тваім уласным кодам, які ўводзіцца з клавіятуры — ты задаеш яго пры замове і потым можаш змяніць у Наладах.",
     },
     {
       q: "Чым KalkMate адрозніваецца ад праграм накшталт Photomath ці Gauth?",
@@ -333,11 +333,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Колькі працуе батарэя?",
-      a: "Каля 6 гадзін у змешаным рэжыме (ШІ + калькулятар). У рэжыме самога калькулятара — значна даўжэй. Зарадка праз USB-C займае каля 2 гадзін.",
+      a: "Час працы залежыць ад выкарыстання (найбольш энергіі спажываюць WiFi і камера); узровень батарэі ў % відаць у Nalady → Bateryja. Поўная зарадка праз USB-C займае каля 2 гадзін.",
     },
     {
       q: "Ці ў бяспецы мае даныя?",
-      a: "Фота і запыты перадаюцца па зашыфраваным HTTPS. Пасля апрацоўкі мы не захоўваем фота — яны выдаляюцца з сервера адразу пасля адпраўкі адказу.",
+      a: "Фота і запыты перадаюцца па зашыфраваным HTTPS. Фота задачы трапляе да пастаўшчыка мадэлі ШІ (па змаўчанні Google Gemini праз OpenRouter) толькі для таго, каб стварыць адказ. Копію мы захоўваем на нашым серверы — ты бачыш яе ў гісторыі ў сваёй панэлі на kalkmate.pl, а мы выкарыстоўваем яе для дыягностыкі праблем і апрацоўкі зваротаў у падтрымку. Праз 180 дзён яна выдаляецца аўтаматычна, раней — калі ты выдаліш уліковы запіс. Мы не выкарыстоўваем твае фота для навучання мадэляў ШІ.",
     },
     {
       q: "Калі я атрымаю заказ?",
@@ -363,7 +363,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   es: [
     {
       q: "¿KalkMate es una calculadora con IA y cámara?",
-      a: "Sí: KalkMate es una calculadora con IA y cámara que fotografía el problema y muestra en pantalla la solución completa paso a paso. La carcasa, el teclado y la pantalla son idénticos a los de una calculadora básica normal. El modo IA se activa con una combinación de teclas oculta: no hay iconos ni indicadores.",
+      a: "Sí: KalkMate es una calculadora con cámara integrada que fotografía el problema y muestra en la pantalla OLED la solución completa paso a paso. En el día a día funciona como una calculadora básica normal. El modo IA se desbloquea con tu propio código, que introduces con el teclado: lo eliges al hacer el pedido y puedes cambiarlo después en Ajustes.",
     },
     {
       q: "¿En qué se diferencia KalkMate de apps como Photomath o Gauth?",
@@ -383,11 +383,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "¿Cuánto dura la batería?",
-      a: "Unas 6 horas en uso mixto (IA + calculadora). Solo en modo calculadora dura bastante más. La carga por USB-C tarda unas 2 horas.",
+      a: "La autonomía depende del uso (lo que más consume es el WiFi y la cámara); el nivel de batería en % aparece en Ajustes → Bateria. La carga completa tarda unas 2 horas por USB-C.",
     },
     {
       q: "¿Están seguros mis datos?",
-      a: "Las fotos y consultas se envían cifradas por HTTPS. No guardamos las fotos después de procesarlas: se eliminan del servidor en cuanto se envía la respuesta.",
+      a: "Las fotos y consultas se envían cifradas por HTTPS. La foto de tu problema se envía al proveedor del modelo de IA (por defecto Google Gemini a través de OpenRouter) solo para generar la respuesta. Guardamos una copia en nuestro servidor: la ves en el historial de tu panel en kalkmate.pl y la usamos para diagnosticar problemas y atender solicitudes de soporte. Se elimina automáticamente a los 180 días, o antes si eliminas tu cuenta. No usamos tus fotos para entrenar modelos de IA.",
     },
     {
       q: "¿Cuándo recibiré mi pedido?",
@@ -413,7 +413,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   pt: [
     {
       q: "O KalkMate é uma calculadora com IA e câmara?",
-      a: "Sim — o KalkMate é uma calculadora com IA e câmara: fotografa o exercício e mostra no ecrã a resolução completa passo a passo. A caixa, o teclado e o ecrã são idênticos aos de uma calculadora simples comum. O modo IA ativa-se com uma combinação de teclas escondida — não há ícones nem indicadores.",
+      a: "Sim — o KalkMate é uma calculadora com câmara integrada: fotografa o exercício e mostra no ecrã OLED a resolução completa passo a passo. No dia a dia funciona como uma calculadora simples comum. O modo IA desbloqueia-se com o teu próprio código, introduzido no teclado — defines-o na encomenda e podes alterá-lo depois nas Definições.",
     },
     {
       q: "Em que é que o KalkMate é diferente de apps como o Photomath ou o Gauth?",
@@ -433,11 +433,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Quanto tempo dura a bateria?",
-      a: "Cerca de 6 horas em uso misto (IA + calculadora). Só no modo calculadora dura bastante mais. O carregamento por USB-C demora cerca de 2 horas.",
+      a: "A autonomia depende da utilização (o WiFi e a câmara são o que mais consome); o nível da bateria em % aparece em Definicoes → Bateria. O carregamento completo demora cerca de 2 horas por USB-C.",
     },
     {
       q: "Os meus dados estão seguros?",
-      a: "As fotos e os pedidos são enviados de forma cifrada por HTTPS. Não guardamos as fotos depois de as processar — são apagadas do servidor logo após o envio da resposta.",
+      a: "As fotos e os pedidos são enviados de forma cifrada por HTTPS. A foto do teu exercício é enviada ao fornecedor do modelo de IA (por predefinição Google Gemini através do OpenRouter) apenas para gerar a resposta. Guardamos uma cópia no nosso servidor — vês essa cópia no histórico do teu painel em kalkmate.pl e usamo-la para diagnosticar problemas e tratar pedidos de suporte. É apagada automaticamente ao fim de 180 dias, ou antes se apagares a tua conta. Não usamos as tuas fotos para treinar modelos de IA.",
     },
     {
       q: "Quando recebo a minha encomenda?",
@@ -463,7 +463,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   fr: [
     {
       q: "KalkMate est-elle une calculatrice IA avec caméra ?",
-      a: "Oui — KalkMate est une calculatrice IA avec caméra : elle photographie l’exercice et affiche à l’écran la solution complète, étape par étape. Le boîtier, le clavier et l’écran sont identiques à ceux d’une calculatrice simple classique. Le mode IA se lance avec une combinaison de touches cachée — aucune icône ni aucun voyant.",
+      a: "Oui — KalkMate est une calculatrice avec caméra intégrée : elle photographie l’exercice et affiche sur l’écran OLED la solution complète, étape par étape. Au quotidien, elle fonctionne comme une calculatrice simple classique. Le mode IA se déverrouille avec ton propre code saisi au clavier — tu le choisis lors de la commande et tu peux le modifier ensuite dans les Paramètres.",
     },
     {
       q: "En quoi KalkMate diffère-t-elle d’applis comme Photomath ou Gauth ?",
@@ -483,11 +483,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Quelle est l’autonomie de la batterie ?",
-      a: "Environ 6 heures en usage mixte (IA + calculatrice). En mode calculatrice seul, elle tient nettement plus longtemps. La recharge en USB-C prend environ 2 heures.",
+      a: "L'autonomie dépend de l'utilisation (le WiFi et la caméra consomment le plus) ; le niveau de batterie en % s'affiche dans Parametres → Batterie. Une recharge complète prend environ 2 heures en USB-C.",
     },
     {
       q: "Mes données sont-elles en sécurité ?",
-      a: "Les photos et les requêtes sont envoyées de façon chiffrée via HTTPS. Nous ne conservons pas les photos après traitement : elles sont supprimées du serveur dès que la réponse est envoyée.",
+      a: "Les photos et les requêtes sont envoyées de façon chiffrée via HTTPS. La photo de ton exercice est transmise au fournisseur du modèle d’IA (par défaut Google Gemini via OpenRouter) uniquement pour générer la réponse. Nous en conservons une copie sur notre serveur : tu la vois dans l’historique de ton panneau sur kalkmate.pl, et nous l’utilisons pour diagnostiquer les problèmes et traiter les demandes d’assistance. Elle est supprimée automatiquement après 180 jours, ou plus tôt si tu supprimes ton compte. Nous n’utilisons pas tes photos pour entraîner des modèles d’IA.",
     },
     {
       q: "Quand vais-je recevoir ma commande ?",
@@ -513,7 +513,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
   it: [
     {
       q: "KalkMate è una calcolatrice con IA e fotocamera?",
-      a: "Sì — KalkMate è una calcolatrice con IA e fotocamera: fotografa l’esercizio e mostra sul display la soluzione completa passo dopo passo. Scocca, tastiera e display sono identici a quelli di una normale calcolatrice semplice. La modalità IA si attiva con una combinazione di tasti nascosta: non ci sono icone né spie.",
+      a: "Sì — KalkMate è una calcolatrice con fotocamera integrata: fotografa l’esercizio e mostra sul display OLED la soluzione completa passo dopo passo. Nell’uso quotidiano funziona come una normale calcolatrice semplice. La modalità IA si sblocca con il tuo codice personale digitato sulla tastiera: lo scegli al momento dell’ordine e puoi cambiarlo in seguito nelle Impostazioni.",
     },
     {
       q: "In cosa KalkMate è diversa da app come Photomath o Gauth?",
@@ -533,11 +533,11 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Quanto dura la batteria?",
-      a: "Circa 6 ore in uso misto (IA + calcolatrice). La sola modalità calcolatrice dura molto di più. La ricarica tramite USB-C richiede circa 2 ore.",
+      a: "L'autonomia dipende dall'uso (WiFi e fotocamera sono ciò che consuma di più); il livello della batteria in % è visibile in Impostazioni → Batteria. Una ricarica completa richiede circa 2 ore via USB-C.",
     },
     {
       q: "I miei dati sono al sicuro?",
-      a: "Foto e richieste vengono inviate in modo cifrato tramite HTTPS. Non conserviamo le foto dopo l’elaborazione: vengono eliminate dal server subito dopo l’invio della risposta.",
+      a: "Foto e richieste vengono inviate in modo cifrato tramite HTTPS. La foto del tuo esercizio viene inviata al fornitore del modello di IA (di default Google Gemini tramite OpenRouter) solo per generare la risposta. Ne conserviamo una copia sul nostro server: la vedi nella cronologia del tuo pannello su kalkmate.pl e la usiamo per diagnosticare problemi e gestire le richieste di assistenza. Viene eliminata automaticamente dopo 180 giorni, o prima se elimini il tuo account. Non usiamo le tue foto per addestrare modelli di IA.",
     },
     {
       q: "Quando riceverò il mio ordine?",

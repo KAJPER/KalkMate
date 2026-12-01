@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Fraunces, JetBrains_Mono, Geist } from "next/font/google";
 import "./globals.css";
 import SessionProvider from "@/components/SessionProvider";
@@ -6,6 +7,8 @@ import { CartProvider } from "@/components/CartContext";
 import { ClientCartDrawer, ClientCookieBanner, ClientClarityAnalytics, ClientSupportWidget } from "@/components/ClientShell";
 import PageTracker from "@/components/PageTracker";
 import { organizationJsonLd } from "@/lib/seo";
+import { isLocale, defaultLocale } from "@/lib/i18n";
+import { HtmlLangFromPath } from "@/components/HtmlLang";
 
 // Fonty: display "swap" + adjustFontFallback (domyslnie true w next/font/google
 // — fallback z dopasowanymi metrykami), wiec H1 Hero (element LCP) maluje sie
@@ -34,15 +37,10 @@ const jetbrains = JetBrains_Mono({
   display: "swap",
 });
 
-// UWAGA kalkmate.eu: metadataBase/organizationJsonLd tutaj CELOWO zostaja
-// statyczne (kalkmate.pl) — root layout owija KAZDA strone, wiec gdyby
-// czytal headers() tutaj, cala witryna stracilaby prerenderowanie statyczne
-// (kazda podstrona stalaby sie dynamiczna). To, co faktycznie decyduje czy
-// Google zaindeksuje .eu osobno, to canonical/hreflang NA KONKRETNYCH
-// stronach (page.tsx, en/de, pomoc, sitemap.ts) — te SA dynamiczne per-host,
-// patrz siteUrlFromHost() w src/lib/i18n.ts. metadataBase tutaj sluzy tylko
-// jako fallback dla ewentualnych wzglednych URLi, nie jest realnym sygnalem
-// kanonicznosci (kazda strona i tak podaje pelny, absolutny canonical).
+// metadataBase/organizationJsonLd zostaja statyczne (kalkmate.pl) — kalkmate.eu
+// i pnlabs.pl przekierowuja 301 na kalkmate.pl w src/middleware.ts.
+// metadataBase sluzy tylko jako fallback dla wzglednych URLi; kazda strona
+// podaje pelny, absolutny canonical.
 export const metadata: Metadata = {
   // GSC 2026-10: "inteligentny kalkulator" (poz. 7.7), "kalkulator z aparatem/ze zdjecia"
   // (poz. 7.4) — frazy w tytule, marka na koncu ("kalkulator ai" i tak poz. 1.2).
@@ -104,7 +102,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "KalkMate — Kalkulator AI",
     description:
-      "Kalkulator z wbudowaną sztuczną inteligencją. Zrób zdjęcie zadania — AI rozwiąże je za Ciebie.",
+      "Kalkulator z wbudowaną sztuczną inteligencją. Zrób zdjęcie zadania — AI pokaże rozwiązanie krok po kroku.",
     type: "website",
     locale: "pl_PL",
     url: "https://kalkmate.pl",
@@ -133,11 +131,19 @@ export const viewport: Viewport = {
   themeColor: "#0B0B0B",
 };
 
-export default function RootLayout({
+// <html lang> z serwera: middleware ustawia x-kalkmate-lang wg prefiksu sciezki
+// (/en -> "en" ... ; reszta, w tym /admin, /panel, /api -> brak = "pl").
+// Odczyt headers() robi root layout dynamicznym — swiadomie: wszystkie publiczne
+// strony marketingowe i tak byly juz dynamiczne (headers() w generateMetadata,
+// Cache-Control: no-store), statyczne byly tylko lekkie strony klienckie
+// (/koszyk, /auth/*), ktore teraz renderuja sie per-request.
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const headerLang = (await headers()).get("x-kalkmate-lang");
+  const lang = isLocale(headerLang) ? headerLang : defaultLocale;
   return (
-    <html lang="pl" className="dark">
+    <html lang={lang} className="dark">
       <head>
         <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -151,6 +157,9 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: organizationJsonLd() }}
         />
+        {/* PRZED {children}: efekty rodzenstwa ida w kolejnosci, wiec HtmlLang
+            konkretnej strony (np. /koszyk z jezykiem z parametru) moze to nadpisac. */}
+        <HtmlLangFromPath />
         <SessionProvider>
           <CartProvider>
             {children}

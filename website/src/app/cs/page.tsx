@@ -26,21 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "KalkMate — AI kalkulačka s kamerou | Vyfoť úlohu, získej řešení",
     description:
-      "KalkMate je AI kalkulačka s kamerou na zkoušky a maturitu. Vyfoť úlohu — AI ukáže kompletní řešení krok za krokem na OLED displeji. Matematika, fyzika, chemie, biologie. 169 EUR včetně 2 mil. AI tokenů — bez předplatného.",
-    keywords: [
-      "AI kalkulačka",
-      "ai kalkulačka",
-      "kalkulačka s AI",
-      "kalkulačka s kamerou",
-      "AI kalkulačka s kamerou",
-      "chytrá kalkulačka",
-      "kalkulačka na maturitu",
-      "kalkulačka na zkoušky",
-      "AI řešení příkladů",
-      "kalkulačka umělá inteligence",
-      "foto kalkulačka",
-      "KalkMate",
-    ],
+      "KalkMate je AI kalkulačka s kamerou pro učení a přípravu k maturitě. Vyfoť úlohu — AI ukáže kompletní řešení krok za krokem na OLED displeji. Matematika, fyzika, chemie, biologie. 169 EUR včetně 2 mil. AI tokenů — bez předplatného.",
     authors: [{ name: "KalkMate" }],
     creator: "KalkMate",
     publisher: "KalkMate",

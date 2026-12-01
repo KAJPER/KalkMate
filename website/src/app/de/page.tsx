@@ -26,21 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "KalkMate — KI-Taschenrechner | Foto-Rechner mit KI",
     description:
-      "KalkMate ist der KI Taschenrechner mit Kamera für Prüfungen. Fotografiere die Aufgabe — die KI zeigt die vollständige Lösung Schritt für Schritt auf dem OLED-Display. Mathe, Physik, Chemie, Biologie. 169 EUR inkl. 2 Mio. KI-Tokens — ohne Abo.",
-    keywords: [
-      "KI Taschenrechner",
-      "ki taschenrechner",
-      "ki taschenrechner mit kamera",
-      "AI Taschenrechner",
-      "KI Taschenrechner mit Kamera",
-      "KI Rechner Prüfung",
-      "intelligenter Taschenrechner",
-      "AI Rechner Schule",
-      "KI Mathe Aufgaben",
-      "Taschenrechner mit KI",
-      "AI Prüfungsrechner",
-      "KalkMate",
-    ],
+      "KalkMate ist der KI Taschenrechner mit Kamera zum Lernen. Fotografiere die Aufgabe — die KI zeigt die vollständige Lösung Schritt für Schritt auf dem OLED-Display. Mathe, Physik, Chemie, Biologie. 169 EUR inkl. 2 Mio. KI-Tokens — ohne Abo.",
     authors: [{ name: "KalkMate" }],
     creator: "KalkMate",
     publisher: "KalkMate",

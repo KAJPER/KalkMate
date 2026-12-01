@@ -31,6 +31,13 @@ const lang = "pl" as const;
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = siteUrlFromHost((await headers()).get("host"));
   return {
+    // Tylko strona glowna PL (layout.tsx ma ogolny tytul dla podstron). Fraza
+    // "nauka / matura" + "kamera" w tytule; opis ~152 zn. z "rozwiazanie krok po
+    // kroku" i "alternatywa dla korepetycji" (pozycjonowanie: pomoc w nauce).
+    // GSC 2026-10: "inteligentny kalkulator" / "kalkulator z aparatem" ~poz. 7 — frazy zostaja
+    title: "Inteligentny kalkulator AI z aparatem do matury | KalkMate",
+    description:
+      "Zrób zdjęcie zadania z matematyki, fizyki, chemii lub biologii, a KalkMate pokaże rozwiązanie krok po kroku. Tańsza alternatywa dla korepetycji. 699 zł.",
     alternates: {
       canonical: `${siteUrl}/`,
       languages: languageAlternates(siteUrl),
@@ -40,9 +47,9 @@ export async function generateMetadata(): Promise<Metadata> {
     // per-host i alternateLocale. Obrazek OG idzie z pliku opengraph-image (nie ustawiac images).
     openGraph: {
       images: ogImages,
-      title: "KalkMate — Kalkulator AI",
+      title: "KalkMate — kalkulator AI z kamerą do nauki do matury",
       description:
-        "Kalkulator z wbudowaną sztuczną inteligencją. Zrób zdjęcie zadania — AI rozwiąże je za Ciebie.",
+        "Zrób zdjęcie zadania i zobacz rozwiązanie krok po kroku. Matematyka, fizyka, chemia, biologia — tańsza alternatywa dla korepetycji.",
       type: "website",
       locale: "pl_PL",
       alternateLocale: locales.filter((l) => l !== lang).map((l) => ogLocale[l]),

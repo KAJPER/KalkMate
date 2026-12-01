@@ -30,17 +30,6 @@ export async function generateMetadata(): Promise<Metadata> {
     title: "AI Calculator with Camera — Step-by-Step Solutions | KalkMate",
     description:
       "Calculator with camera and AI built in: snap any math, physics, chemistry or biology problem and get the full step-by-step solution on its OLED screen. 169 EUR with 2M AI tokens included — no subscription.",
-    keywords: [
-      "AI calculator",
-      "AI calculator with camera",
-      "calculator with camera",
-      "photo calculator AI",
-      "calculator with AI",
-      "AI math solver",
-      "camera calculator",
-      "calculator that solves problems",
-      "KalkMate",
-    ],
     authors: [{ name: "KalkMate" }],
     creator: "KalkMate",
     publisher: "KalkMate",

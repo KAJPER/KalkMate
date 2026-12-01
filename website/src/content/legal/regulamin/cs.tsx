@@ -4,7 +4,7 @@ import { A, B, Callout, CalloutP, CompanyBox, OL, P, TierTable, type LegalDoc } 
 const doc: LegalDoc = {
   metaTitle: "Obchodní podmínky: objednávky, vrácení a záruka | KalkMate",
   metaDescription:
-    "Obchodní podmínky obchodu KalkMate: objednávky, platby (Przelewy24, karta), doručení InPost zdarma, 14 dní na vrácení, záruka 24 měsíců a chat s AI asistentem.",
+    "Obchodní podmínky obchodu KalkMate: objednávky, platby (Przelewy24, karta), doručení (InPost v Polsku zdarma), právo na odstoupení a výjimka pro personalizované zařízení, záruka 24 měsíců a chat s AI asistentem.",
   badge: "V souladu s polským zákonem o právech spotřebitelů",
   dateLabel: "Platné od · 2026-01-01",
   eyebrow: "[ obchodní podmínky ] · 10 sekcí",

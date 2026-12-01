@@ -24,23 +24,9 @@ const lang = "sk" as const;
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = siteUrlFromHost((await headers()).get("host"));
   return {
-    title: "AI kalkulačka s kamerou na maturitu a písomky | KalkMate",
+    title: "AI kalkulačka s kamerou na učenie a prípravu na maturitu | KalkMate",
     description:
       "Odfoť príklad a KalkMate ti ukáže riešenie krok za krokom. Matematika, fyzika, chémia, biológia. 169 EUR vrátane 2 mil. AI tokenov, bez predplatného.",
-    keywords: [
-      "AI kalkulačka",
-      "kalkulačka s kamerou",
-      "AI kalkulačka s kamerou",
-      "kalkulačka s umelou inteligenciou",
-      "kalkulačka na maturitu",
-      "príprava na maturitu z matematiky",
-      "príklady na písomku z matematiky",
-      "riešenie príkladov z fotky",
-      "riešenie príkladov krok za krokom",
-      "AI riešenie úloh z fyziky a chémie",
-      "inteligentná kalkulačka",
-      "KalkMate",
-    ],
     authors: [{ name: "KalkMate" }],
     creator: "KalkMate",
     publisher: "KalkMate",

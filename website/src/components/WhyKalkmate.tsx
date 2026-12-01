@@ -2,34 +2,36 @@
 
 import { motion } from "framer-motion";
 
+// UWAGA: komponent nieuzywany (audyt SEO P2: martwy kod). Tresci
+// zneutralizowane — KalkMate to narzedzie do nauki w domu, nie na egzaminy.
 const phoneCons = [
-  "Nauczyciel widzi telefon = zabierany",
+  "Powiadomienia i social media rozpraszają w trakcie nauki",
   "Odblokuj, otwórz apkę, zrób zdjęcie... za dużo kroków",
-  "Telefony często zakazane na egzaminach",
-  "Ekran telefonu rzuca się w oczy",
+  "Łatwo zamiast liczyć, skończyć na scrollowaniu",
+  "Mały ekran pełen innych aplikacji",
 ];
 
 const aliCons = [
   "Plastikowa zabawka, która się psuje po tygodniu",
   "Brak aktualizacji, brak wsparcia",
   "Nie rozpoznaje polskich zadań",
-  "Widać z daleka, że to nie kalkulator",
+  "Brak gwarancji i serwisu w Polsce",
 ];
 
 const tiktokCons = [
   "Brak kamery, musisz wpisywać ręcznie",
-  "Nie wygląda jak kalkulator, od razu widać",
-  "Dziwna obudowa, rzuca się w oczy",
+  "Brak rozwiązań krok po kroku",
+  "Nieprzygotowany pod zadania maturalne",
   "Brak polskiego wsparcia i aktualizacji",
 ];
 
 const kalkmateProps = [
-  "Wygląda jak zwykły kalkulator, nikt nie zwraca uwagi",
-  "Jeden przycisk = zdjęcie → odpowiedź",
-  "Kalkulatory dozwolone na większości egzaminów",
-  "Dyskretny ekran OLED, widoczny tylko dla Ciebie",
-  "6h pracy na baterii, ładowanie USB-C",
-  "Polska produkcja, regularne aktualizacje AI",
+  "Urządzenie tylko do nauki — bez powiadomień i rozpraszaczy",
+  "Jeden przycisk = zdjęcie → rozwiązanie krok po kroku",
+  "Przygotowany pod zadania maturalne i standardy CKE",
+  "Czytelny ekran OLED 256×64",
+  "Akumulator 1500 mAh, ładowanie USB-C",
+  "Polska produkcja, regularne aktualizacje",
 ];
 
 export default function WhyKalkmate() {

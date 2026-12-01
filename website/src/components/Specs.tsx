@@ -39,8 +39,7 @@ const content: Record<Locale, Content> = {
         label: "Optyka",
         rows: [
           ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Pole widzenia", "78°"],
-          ["Autofocus", "Tak · 10–∞ cm"],
+          ["Ostrość", "Stała"],
         ],
       },
       {
@@ -48,14 +47,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Ekran", "OLED SSD1322"],
           ["Rozdzielczość", "256 × 64 px"],
-          ["Kontrast", "10000:1"],
         ],
       },
       {
         label: "Zasilanie",
         rows: [
           ["Bateria", "LiPo 3.7 V · 1500 mAh"],
-          ["Praca", "~8 h tryb mieszany"],
           ["Ładowanie", "USB-C · ~2 h"],
         ],
       },
@@ -85,8 +82,7 @@ const content: Record<Locale, Content> = {
         label: "Optics",
         rows: [
           ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Field of view", "78°"],
-          ["Autofocus", "Yes · 10–∞ cm"],
+          ["Focus", "Fixed"],
         ],
       },
       {
@@ -94,14 +90,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Screen", "OLED SSD1322"],
           ["Resolution", "256 × 64 px"],
-          ["Contrast", "10000:1"],
         ],
       },
       {
         label: "Power",
         rows: [
           ["Battery", "LiPo 3.7 V · 1500 mAh"],
-          ["Runtime", "~8 h mixed use"],
           ["Charging", "USB-C · ~2 h"],
         ],
       },
@@ -131,8 +125,7 @@ const content: Record<Locale, Content> = {
         label: "Optik",
         rows: [
           ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Sichtfeld", "78°"],
-          ["Autofokus", "Ja · 10–∞ cm"],
+          ["Fokus", "Fixfokus"],
         ],
       },
       {
@@ -140,14 +133,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Bildschirm", "OLED SSD1322"],
           ["Auflösung", "256 × 64 px"],
-          ["Kontrast", "10000:1"],
         ],
       },
       {
         label: "Stromversorgung",
         rows: [
           ["Akku", "LiPo 3.7 V · 1500 mAh"],
-          ["Laufzeit", "~8 h gemischt"],
           ["Laden", "USB-C · ~2 h"],
         ],
       },
@@ -177,8 +168,7 @@ const content: Record<Locale, Content> = {
         label: "Optika",
         rows: [
           ["Snímač", "OmniVision OV2640 · 2 MP"],
-          ["Zorné pole", "78°"],
-          ["Autofokus", "Ano · 10–∞ cm"],
+          ["Ostření", "Pevné"],
         ],
       },
       {
@@ -186,14 +176,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Obrazovka", "OLED SSD1322"],
           ["Rozlišení", "256 × 64 px"],
-          ["Kontrast", "10000:1"],
         ],
       },
       {
         label: "Napájení",
         rows: [
           ["Baterie", "LiPo 3,7 V · 1500 mAh"],
-          ["Výdrž", "~8 h smíšený provoz"],
           ["Nabíjení", "USB-C · ~2 h"],
         ],
       },
@@ -223,8 +211,7 @@ const content: Record<Locale, Content> = {
         label: "Optika",
         rows: [
           ["Snímač", "OmniVision OV2640 · 2 MP"],
-          ["Zorné pole", "78°"],
-          ["Autofokus", "Áno · 10–∞ cm"],
+          ["Ostrenie", "Pevné"],
         ],
       },
       {
@@ -232,14 +219,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Obrazovka", "OLED SSD1322"],
           ["Rozlíšenie", "256 × 64 px"],
-          ["Kontrast", "10000:1"],
         ],
       },
       {
         label: "Napájanie",
         rows: [
           ["Batéria", "LiPo 3,7 V · 1500 mAh"],
-          ["Výdrž", "~8 h zmiešaná prevádzka"],
           ["Nabíjanie", "USB-C · ~2 h"],
         ],
       },
@@ -269,8 +254,7 @@ const content: Record<Locale, Content> = {
         label: "Optika",
         rows: [
           ["Jutiklis", "OmniVision OV2640 · 2 MP"],
-          ["Matymo laukas", "78°"],
-          ["Autofokusas", "Taip · 10–∞ cm"],
+          ["Fokusas", "Fiksuotas"],
         ],
       },
       {
@@ -278,14 +262,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Tipas", "OLED SSD1322"],
           ["Raiška", "256 × 64 px"],
-          ["Kontrastas", "10000:1"],
         ],
       },
       {
         label: "Maitinimas",
         rows: [
           ["Baterija", "LiPo 3,7 V · 1500 mAh"],
-          ["Veikimo laikas", "~8 h mišriu režimu"],
           ["Įkrovimas", "USB-C · ~2 h"],
         ],
       },
@@ -315,8 +297,7 @@ const content: Record<Locale, Content> = {
         label: "Оптыка",
         rows: [
           ["Сэнсар", "OmniVision OV2640 · 2 MP"],
-          ["Поле зроку", "78°"],
-          ["Аўтафокус", "Так · 10–∞ см"],
+          ["Фокус", "Фіксаваны"],
         ],
       },
       {
@@ -324,14 +305,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Экран", "OLED SSD1322"],
           ["Раздзяляльнасць", "256 × 64 px"],
-          ["Кантраснасць", "10000:1"],
         ],
       },
       {
         label: "Сілкаванне",
         rows: [
           ["Батарэя", "LiPo 3,7 V · 1500 mAh"],
-          ["Праца", "~8 гадз. у змешаным рэжыме"],
           ["Зарадка", "USB-C · ~2 гадз."],
         ],
       },
@@ -361,8 +340,7 @@ const content: Record<Locale, Content> = {
         label: "Óptica",
         rows: [
           ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Campo de visión", "78°"],
-          ["Autoenfoque", "Sí · 10–∞ cm"],
+          ["Enfoque", "Fijo"],
         ],
       },
       {
@@ -370,14 +348,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Tipo", "OLED SSD1322"],
           ["Resolución", "256 × 64 px"],
-          ["Contraste", "10000:1"],
         ],
       },
       {
         label: "Alimentación",
         rows: [
           ["Batería", "LiPo 3,7 V · 1500 mAh"],
-          ["Autonomía", "~8 h en uso mixto"],
           ["Carga", "USB-C · ~2 h"],
         ],
       },
@@ -407,8 +383,7 @@ const content: Record<Locale, Content> = {
         label: "Ótica",
         rows: [
           ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Campo de visão", "78°"],
-          ["Autofoco", "Sim · 10–∞ cm"],
+          ["Foco", "Fixo"],
         ],
       },
       {
@@ -416,14 +391,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Tipo", "OLED SSD1322"],
           ["Resolução", "256 × 64 px"],
-          ["Contraste", "10000:1"],
         ],
       },
       {
         label: "Alimentação",
         rows: [
           ["Bateria", "LiPo 3,7 V · 1500 mAh"],
-          ["Autonomia", "~8 h em uso misto"],
           ["Carregamento", "USB-C · ~2 h"],
         ],
       },
@@ -453,8 +426,7 @@ const content: Record<Locale, Content> = {
         label: "Optique",
         rows: [
           ["Capteur", "OmniVision OV2640 · 2 MP"],
-          ["Champ de vision", "78°"],
-          ["Autofocus", "Oui · 10–∞ cm"],
+          ["Mise au point", "Fixe"],
         ],
       },
       {
@@ -462,14 +434,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Écran", "OLED SSD1322"],
           ["Résolution", "256 × 64 px"],
-          ["Contraste", "10000:1"],
         ],
       },
       {
         label: "Alimentation",
         rows: [
           ["Batterie", "LiPo 3,7 V · 1500 mAh"],
-          ["Autonomie", "~8 h en usage mixte"],
           ["Recharge", "USB-C · ~2 h"],
         ],
       },
@@ -499,8 +469,7 @@ const content: Record<Locale, Content> = {
         label: "Ottica",
         rows: [
           ["Sensore", "OmniVision OV2640 · 2 MP"],
-          ["Campo visivo", "78°"],
-          ["Autofocus", "Sì · 10–∞ cm"],
+          ["Messa a fuoco", "Fissa"],
         ],
       },
       {
@@ -508,14 +477,12 @@ const content: Record<Locale, Content> = {
         rows: [
           ["Schermo", "OLED SSD1322"],
           ["Risoluzione", "256 × 64 px"],
-          ["Contrasto", "10000:1"],
         ],
       },
       {
         label: "Alimentazione",
         rows: [
           ["Batteria", "LiPo 3,7 V · 1500 mAh"],
-          ["Autonomia", "~8 h uso misto"],
           ["Ricarica", "USB-C · ~2 h"],
         ],
       },
@@ -583,15 +550,15 @@ export default function Specs({ lang = "pl" }: { lang?: Locale }) {
                 kalkmate@firmware ~ % esptool --port COM4 read_mac
               </span>
             </div>
-            <span className="km-mono-eyebrow text-[#F2EDE3]/55 hidden md:inline">FW 0.6.4</span>
+            <span className="km-mono-eyebrow text-[#F2EDE3]/55 hidden md:inline">FW 2.1.8</span>
           </div>
           <div className="p-5 lg:p-6 font-mono text-[12.5px] leading-[1.7] text-[#F2EDE3]/65 overflow-x-auto km-no-scrollbar">
-            <p><span className="text-[#F2EDE3]/55">[boot]</span> Chip is ESP32-D0WD-V3 (revision 3)</p>
-            <p><span className="text-[#F2EDE3]/55">[boot]</span> Features: WiFi, BT, Dual Core, PSRAM 8 MB</p>
+            <p><span className="text-[#F2EDE3]/55">[boot]</span> Chip is ESP32-S3 (QFN56)</p>
+            <p><span className="text-[#F2EDE3]/55">[boot]</span> Features: WiFi, BLE, Dual Core, PSRAM 8 MB</p>
             <p><span className="text-[#F2EDE3]/55">[boot]</span> MAC: 24:62:ab:f1:9c:4a</p>
             <p><span className="text-[#D8FF3D]">[ok]</span> Camera OV2640 · 2 MP · ready</p>
             <p><span className="text-[#D8FF3D]">[ok]</span> Display SSD1322 256×64 · ready</p>
-            <p><span className="text-[#D8FF3D]">[ok]</span> Keypad MCP23017 · 25 keys · ready</p>
+            <p><span className="text-[#D8FF3D]">[ok]</span> Keypad MCP23017 · 27 keys · ready</p>
             <p><span className="text-[#F2EDE3]/55">[ok]</span> Boost MT3608 @12.04 V · in regulation</p>
             <p className="mt-2">
               <span className="text-[#D8FF3D]">$</span> {t.systemReady}{" "}

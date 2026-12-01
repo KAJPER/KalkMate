@@ -4,7 +4,7 @@ import { A, B, Callout, CalloutP, CompanyBox, OL, P, TierTable, type LegalDoc } 
 const doc: LegalDoc = {
   metaTitle: "Termos e condições: encomendas, devoluções e garantia | KalkMate",
   metaDescription:
-    "Termos e condições da loja KalkMate: encomendas, pagamentos (Przelewy24, cartão), envio gratuito com InPost, 14 dias para devolução, 24 meses de garantia e chat com assistente de IA.",
+    "Termos e condições da loja KalkMate: encomendas, pagamentos (Przelewy24, cartão), envio (InPost grátis na Polónia), direito de livre resolução e a exceção para o dispositivo personalizado, 24 meses de garantia e chat com assistente de IA.",
   badge: "Em conformidade com a Lei polaca dos direitos do consumidor",
   dateLabel: "Em vigor desde · 2026-01-01",
   eyebrow: "[ termos ] · 10 secções",

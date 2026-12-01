@@ -1,11 +1,12 @@
 import { type Locale } from "@/lib/i18n";
 import { reviews, aggregateRating, type Review, type SourceLang } from "@/lib/content/reviews";
-import { getApprovedReviews } from "@/lib/reviews";
+import { getApprovedReviews, getVerifiedAggregateRating } from "@/lib/reviews";
 
 type Dict = {
   eyebrow: string;
   heading: string;
-  sub: string;
+  /** Naglowek oceny: srednia + liczba opinii (te same liczby co w JSON-LD). */
+  sub: (value: string, count: string) => string;
   verified: string;
   /** Etykieta przy opinii przetlumaczonej maszynowo, wg jezyka oryginalu. */
   translatedFrom: Record<SourceLang, string>;
@@ -17,7 +18,7 @@ const dict: Record<Locale, Dict> = {
   pl: {
     eyebrow: "/ OPINIE UŻYTKOWNIKÓW",
     heading: "Co mówią użytkownicy.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} opinii`,
+    sub: (v, n) => `${v}/5 · ${n} opinii`,
     verified: "Zweryfikowany zakup",
     translatedFrom: { pl: "Przetłumaczono z polskiego", en: "Przetłumaczono z angielskiego" },
     original: "Pokaż oryginał",
@@ -25,7 +26,7 @@ const dict: Record<Locale, Dict> = {
   en: {
     eyebrow: "/ USER REVIEWS",
     heading: "What students say.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} reviews`,
+    sub: (v, n) => `${v}/5 · ${n} reviews`,
     verified: "Verified purchase",
     translatedFrom: { pl: "Translated from Polish", en: "Translated from English" },
     original: "Show original",
@@ -33,7 +34,7 @@ const dict: Record<Locale, Dict> = {
   de: {
     eyebrow: "/ NUTZERBEWERTUNGEN",
     heading: "Was Schüler sagen.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} Bewertungen`,
+    sub: (v, n) => `${v}/5 · ${n} Bewertungen`,
     verified: "Verifizierter Kauf",
     translatedFrom: { pl: "Aus dem Polnischen übersetzt", en: "Aus dem Englischen übersetzt" },
     original: "Original anzeigen",
@@ -41,7 +42,7 @@ const dict: Record<Locale, Dict> = {
   cs: {
     eyebrow: "/ RECENZE UŽIVATELŮ",
     heading: "Co říkají studenti.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} recenzí`,
+    sub: (v, n) => `${v}/5 · ${n} recenzí`,
     verified: "Ověřený nákup",
     translatedFrom: { pl: "Přeloženo z polštiny", en: "Přeloženo z angličtiny" },
     original: "Zobrazit originál",
@@ -49,7 +50,7 @@ const dict: Record<Locale, Dict> = {
   sk: {
     eyebrow: "/ RECENZIE POUŽÍVATEĽOV",
     heading: "Čo hovoria študenti.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} recenzií`,
+    sub: (v, n) => `${v}/5 · ${n} recenzií`,
     verified: "Overený nákup",
     translatedFrom: { pl: "Preložené z poľštiny", en: "Preložené z angličtiny" },
     original: "Zobraziť originál",
@@ -57,7 +58,7 @@ const dict: Record<Locale, Dict> = {
   lt: {
     eyebrow: "/ NAUDOTOJŲ ATSILIEPIMAI",
     heading: "Ką sako mokiniai.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} atsiliepimų`,
+    sub: (v, n) => `${v}/5 · ${n} atsiliepimų`,
     verified: "Patvirtintas pirkimas",
     translatedFrom: { pl: "Išversta iš lenkų kalbos", en: "Išversta iš anglų kalbos" },
     original: "Rodyti originalą",
@@ -65,7 +66,7 @@ const dict: Record<Locale, Dict> = {
   be: {
     eyebrow: "/ ВОДГУКІ КАРЫСТАЛЬНІКАЎ",
     heading: "Што кажуць вучні.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} водгукаў`,
+    sub: (v, n) => `${v}/5 · ${n} водгукаў`,
     verified: "Пацверджаная пакупка",
     translatedFrom: { pl: "Перакладзена з польскай", en: "Перакладзена з англійскай" },
     original: "Паказаць арыгінал",
@@ -73,7 +74,7 @@ const dict: Record<Locale, Dict> = {
   es: {
     eyebrow: "/ OPINIONES DE USUARIOS",
     heading: "Lo que dicen los estudiantes.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} opiniones`,
+    sub: (v, n) => `${v}/5 · ${n} opiniones`,
     verified: "Compra verificada",
     translatedFrom: { pl: "Traducido del polaco", en: "Traducido del inglés" },
     original: "Ver original",
@@ -81,7 +82,7 @@ const dict: Record<Locale, Dict> = {
   pt: {
     eyebrow: "/ OPINIÕES DE UTILIZADORES",
     heading: "O que dizem os estudantes.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} opiniões`,
+    sub: (v, n) => `${v}/5 · ${n} opiniões`,
     verified: "Compra verificada",
     translatedFrom: { pl: "Traduzido do polaco", en: "Traduzido do inglês" },
     original: "Ver original",
@@ -89,7 +90,7 @@ const dict: Record<Locale, Dict> = {
   fr: {
     eyebrow: "/ AVIS DES UTILISATEURS",
     heading: "Ce qu’en disent les élèves.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} avis`,
+    sub: (v, n) => `${v}/5 · ${n} avis`,
     verified: "Achat vérifié",
     translatedFrom: { pl: "Traduit du polonais", en: "Traduit de l’anglais" },
     original: "Voir l’original",
@@ -97,7 +98,7 @@ const dict: Record<Locale, Dict> = {
   it: {
     eyebrow: "/ RECENSIONI DEGLI UTENTI",
     heading: "Cosa dicono gli studenti.",
-    sub: `${aggregateRating.ratingValue}/5 · ${aggregateRating.reviewCount} recensioni`,
+    sub: (v, n) => `${v}/5 · ${n} recensioni`,
     verified: "Acquisto verificato",
     translatedFrom: { pl: "Tradotto dal polacco", en: "Tradotto dall’inglese" },
     original: "Mostra originale",
@@ -150,6 +151,10 @@ export default async function Reviews({ lang = "pl" }: { lang?: Locale }) {
   // Najpierw zweryfikowane (z bazy), potem prawdziwe opinie z content/reviews.ts
   // (na wersjach jezykowych: tlumaczenie + oryginal).
   const list = [...(await verifiedReviews(lang)), ...reviews[lang]];
+  // Ta sama ocena zbiorcza co w JSON-LD Product (lib/seo.ts productJsonLd):
+  // z zatwierdzonych opinii w bazie, gdy jest ich >= 5, inaczej z content/reviews.ts.
+  // Google wymaga zgodnosci aggregateRating z tym, co widzi uzytkownik.
+  const rating = (await getVerifiedAggregateRating().catch(() => null)) ?? aggregateRating;
 
   return (
     <section id="opinie" className="relative bg-[#0D0D0D] py-20 lg:py-28 border-t border-[rgba(242,237,227,0.08)]">
@@ -163,8 +168,8 @@ export default async function Reviews({ lang = "pl" }: { lang?: Locale }) {
               {t.heading}
             </h2>
             <div className="flex items-center gap-2 pb-1">
-              <Stars rating={5} />
-              <span className="km-mono-eyebrow text-[#F2EDE3]/55 text-[10px]">{t.sub}</span>
+              <Stars rating={Math.round(Number(rating.ratingValue))} />
+              <span className="km-mono-eyebrow text-[#F2EDE3]/55 text-[10px]">{t.sub(rating.ratingValue, rating.reviewCount)}</span>
             </div>
           </div>
         </div>

@@ -49,6 +49,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Bez naglowka "X-Powered-By: Next.js" (zbedna informacja o stosie).
+  poweredByHeader: false,
   // NIE wlaczac experimental.inlineCss — sprawdzone na produkcji 2026-10-27:
   // Lighthouse mobile 0.83 -> 0.79 (LCP 4.0 -> 4.4 s, wiekszy HTML), a
   // "render delay" H1 ~2.3 s zostal (to klatkowanie headless Chrome co ~1 s,
@@ -87,9 +89,13 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      // Root layout renderuje <html lang="pl"> (HtmlLang poprawia to dopiero
-      // w JS), wiec jezyk wersji /xx podajemy tez naglowkiem — Bing/Yandex
-      // biora go pod uwage przy przypisaniu strony do jezyka.
+      // Jezyk wersji /xx podajemy tez naglowkiem (obok <html lang> z serwera,
+      // patrz middleware.ts + app/layout.tsx) — Bing/Yandex biora go pod uwage
+      // przy przypisaniu strony do jezyka.
+      // Cache-Control HTML NIE jest tu ustawiany: "private, no-cache, no-store"
+      // na stronach publicznych pochodzi z renderowania dynamicznego (headers()
+      // w generateMetadata/layoucie, zapytania do bazy), a Next i tak nadpisuje
+      // Cache-Control stron ustawiony w next.config.
       ...["en", "de", "cs", "sk", "lt", "be", "es", "pt", "fr", "it"].flatMap((l) => [
         { source: `/${l}`, headers: [{ key: "Content-Language", value: l }] },
         { source: `/${l}/:path*`, headers: [{ key: "Content-Language", value: l }] },

@@ -169,7 +169,7 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
               Kalk<span className="italic text-[#D8FF3D]">Mate</span>
             </span>
             <span className="km-mono-eyebrow text-[#F2EDE3]/55 hidden sm:inline">
-              /v0.6.4
+              /v2.1.8
             </span>
           </a>
 

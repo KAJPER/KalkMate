@@ -4,7 +4,7 @@ import { A, B, Callout, CalloutP, CompanyBox, OL, P, TierTable, type LegalDoc } 
 const doc: LegalDoc = {
   metaTitle: "Parduotuvės taisyklės: užsakymai, grąžinimai ir garantija | KalkMate",
   metaDescription:
-    "KalkMate parduotuvės taisyklės: užsakymai, mokėjimai (Przelewy24, kortelė), nemokamas InPost pristatymas, 14 dienų grąžinimui, 24 mėnesių garantija ir pokalbis su DI asistentu.",
+    "KalkMate parduotuvės taisyklės: užsakymai, mokėjimai (Przelewy24, kortelė), pristatymas (InPost Lenkijoje nemokamai), teisė atsisakyti sutarties ir išimtis personalizuotam įrenginiui, 24 mėnesių garantija ir pokalbis su DI asistentu.",
   badge: "Atitinka Lenkijos vartotojų teisių įstatymą",
   dateLabel: "Galioja nuo · 2026-01-01",
   eyebrow: "[ taisyklės ] · 10 skyrių",

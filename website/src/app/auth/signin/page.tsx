@@ -764,7 +764,7 @@ function SignInForm() {
           <Link href="/" className="km-display text-[28px] leading-none">
             Kalk<span className="italic text-[#D8FF3D]">Mate</span>
           </Link>
-          <span className="km-mono-eyebrow text-[#F2EDE3]/40">v0.6.4</span>
+          <span className="km-mono-eyebrow text-[#F2EDE3]/40">v2.1.8</span>
         </div>
 
         <div className="relative z-10">
@@ -821,7 +821,7 @@ function SignInForm() {
                 {isLogin ? t.badgeLogin : t.badgeRegister}
               </span>
               <span className="km-mono-eyebrow text-[#F2EDE3]/40">
-                /AUTH · v0.6.4
+                /AUTH · v2.1.8
               </span>
             </div>
 

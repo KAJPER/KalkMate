@@ -30,12 +30,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Pokrycie przedmiotów",
     heading: (
       <>
-        Cztery <span className="italic">kierunki</span><br />
+        Cztery <span className="italic">kierunki</span>{" "}<br />
         naukowe.
       </>
     ),
     side:
-      "Trenowany na tysiącach zadań z ostatnich 10 lat. Rozpoznaje typ zadania, dobiera metodę rozwiązania, pokazuje pełne rozumowanie.",
+      "Przygotowany pod zadania maturalne i standardy oceniania CKE. Rozpoznaje typ zadania, dobiera metodę rozwiązania, pokazuje pełne rozumowanie.",
     exampleLabel: "Przykład",
     subjects: [
       {
@@ -72,26 +72,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> lat
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "lat danych treningowych",
+        label: "Przedmioty maturalne",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Trafność rozwiązywania zadań",
+        label: "Języków menu i odpowiedzi AI",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1.2</span>s
+            <span className="text-[#D8FF3D]">2</span> mln
           </>
         ),
-        label: "Średni czas odpowiedzi",
+        label: "Tokenów AI w zestawie",
       },
     ],
   },
@@ -99,12 +99,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Subject coverage",
     heading: (
       <>
-        Four <span className="italic">science</span><br />
+        Four <span className="italic">science</span>{" "}<br />
         subjects.
       </>
     ),
     side:
-      "Trained on thousands of problems from the last 10 years. It recognises the task type, picks the right method and shows the full reasoning.",
+      "Prepared for matura-style problems and the Polish CKE marking standards. It recognises the task type, picks the right method and shows the full reasoning.",
     exampleLabel: "Example",
     subjects: [
       {
@@ -141,26 +141,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> years
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "years of training data",
+        label: "Matura subjects",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Accuracy on exam problems",
+        label: "Languages for menu and AI answers",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1.2</span>s
+            <span className="text-[#D8FF3D]">2</span> M
           </>
         ),
-        label: "Average response time",
+        label: "AI tokens included",
       },
     ],
   },
@@ -173,7 +173,7 @@ const content: Record<Locale, Content> = {
       </>
     ),
     side:
-      "Trainiert auf Tausenden von Aufgaben der letzten 10 Jahre. Er erkennt den Aufgabentyp, wählt die passende Methode und zeigt den vollständigen Lösungsweg.",
+      "Abgestimmt auf Matura-Aufgaben und die Bewertungsstandards der polnischen CKE. Er erkennt den Aufgabentyp, wählt die passende Methode und zeigt den vollständigen Lösungsweg.",
     exampleLabel: "Beispiel",
     subjects: [
       {
@@ -210,26 +210,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> Jahre
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "Jahre Trainingsdaten",
+        label: "Matura-Fächer",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Trefferquote bei Aufgaben",
+        label: "Sprachen für Menü und KI-Antworten",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1.2</span>s
+            <span className="text-[#D8FF3D]">2</span> Mio.
           </>
         ),
-        label: "Durchschnittliche Antwortzeit",
+        label: "KI-Tokens inklusive",
       },
     ],
   },
@@ -237,12 +237,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Pokrytí předmětů",
     heading: (
       <>
-        Čtyři <span className="italic">přírodovědné</span><br />
+        Čtyři <span className="italic">přírodovědné</span>{" "}<br />
         předměty.
       </>
     ),
     side:
-      "Natrénováno na tisících úloh z posledních 10 let. Rozpozná typ úlohy, zvolí správnou metodu a ukáže celý postup řešení.",
+      "Připravený na maturitní úlohy a polské standardy hodnocení CKE. Rozpozná typ úlohy, zvolí správnou metodu a ukáže celý postup řešení.",
     exampleLabel: "Příklad",
     subjects: [
       {
@@ -279,26 +279,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> let
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "let trénovacích dat",
+        label: "Maturitní předměty",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Přesnost řešení úloh",
+        label: "Jazyků menu a odpovědí AI",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1,2</span>s
+            <span className="text-[#D8FF3D]">2</span> mil.
           </>
         ),
-        label: "Průměrná doba odpovědi",
+        label: "AI tokenů v balení",
       },
     ],
   },
@@ -306,12 +306,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Pokrytie predmetov",
     heading: (
       <>
-        Štyri <span className="italic">prírodovedné</span><br />
+        Štyri <span className="italic">prírodovedné</span>{" "}<br />
         predmety.
       </>
     ),
     side:
-      "Natrénovaný na tisíckach úloh z posledných 10 rokov. Rozpozná typ úlohy, zvolí správnu metódu a ukáže celý postup riešenia.",
+      "Pripravený na maturitné úlohy a poľské štandardy hodnotenia CKE. Rozpozná typ úlohy, zvolí správnu metódu a ukáže celý postup riešenia.",
     exampleLabel: "Príklad",
     subjects: [
       {
@@ -348,26 +348,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> rokov
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "rokov tréningových dát",
+        label: "Maturitné predmety",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Presnosť riešenia úloh",
+        label: "Jazykov menu a odpovedí AI",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1,2</span>s
+            <span className="text-[#D8FF3D]">2</span> mil.
           </>
         ),
-        label: "Priemerný čas odpovede",
+        label: "AI tokenov v balení",
       },
     ],
   },
@@ -375,12 +375,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Dalykų aprėptis",
     heading: (
       <>
-        Keturi <span className="italic">mokslo</span><br />
+        Keturi <span className="italic">mokslo</span>{" "}<br />
         dalykai.
       </>
     ),
     side:
-      "Apmokytas tūkstančiais užduočių iš pastarųjų 10 metų. Atpažįsta užduoties tipą, parenka tinkamą metodą ir parodo visą sprendimo eigą.",
+      "Pritaikytas brandos egzamino užduotims ir Lenkijos CKE vertinimo standartams. Atpažįsta užduoties tipą, parenka tinkamą metodą ir parodo visą sprendimo eigą.",
     exampleLabel: "Pavyzdys",
     subjects: [
       {
@@ -417,26 +417,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> metų
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "metų mokymo duomenų",
+        label: "Brandos egzamino dalykai",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Užduočių sprendimo tikslumas",
+        label: "Meniu ir DI atsakymų kalbų",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1,2</span>s
+            <span className="text-[#D8FF3D]">2</span> mln.
           </>
         ),
-        label: "Vidutinis atsakymo laikas",
+        label: "DI žetonų rinkinyje",
       },
     ],
   },
@@ -444,12 +444,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Ахоп прадметаў",
     heading: (
       <>
-        Чатыры <span className="italic">навуковыя</span><br />
+        Чатыры <span className="italic">навуковыя</span>{" "}<br />
         прадметы.
       </>
     ),
     side:
-      "Навучаны на тысячах задач за апошнія 10 гадоў. Распазнае тып задачы, падбірае метад рашэння і паказвае ўвесь ход разважанняў.",
+      "Падрыхтаваны пад задачы матуры і польскія стандарты ацэньвання CKE. Распазнае тып задачы, падбірае метад рашэння і паказвае ўвесь ход разважанняў.",
     exampleLabel: "Прыклад",
     subjects: [
       {
@@ -486,26 +486,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> гадоў
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "гадоў навучальных даных",
+        label: "Прадметы матуры",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Дакладнасць рашэння задач",
+        label: "Моў меню і адказаў ШІ",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1,2</span>с
+            <span className="text-[#D8FF3D]">2</span> млн
           </>
         ),
-        label: "Сярэдні час адказу",
+        label: "Токенаў ШІ ў камплекце",
       },
     ],
   },
@@ -513,12 +513,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Asignaturas",
     heading: (
       <>
-        Cuatro <span className="italic">asignaturas</span><br />
+        Cuatro <span className="italic">asignaturas</span>{" "}<br />
         de ciencias.
       </>
     ),
     side:
-      "Entrenado con miles de problemas de los últimos 10 años. Reconoce el tipo de ejercicio, elige el método adecuado y muestra todo el razonamiento.",
+      "Preparado para problemas tipo matura (la selectividad polaca) y los criterios de corrección de la CKE. Reconoce el tipo de ejercicio, elige el método adecuado y muestra todo el razonamiento.",
     exampleLabel: "Ejemplo",
     subjects: [
       {
@@ -555,26 +555,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> años
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "años de datos de entrenamiento",
+        label: "Asignaturas de la matura",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Precisión en problemas de examen",
+        label: "Idiomas del menú y de las respuestas",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1,2</span>s
+            <span className="text-[#D8FF3D]">2</span> M
           </>
         ),
-        label: "Tiempo medio de respuesta",
+        label: "Tokens de IA incluidos",
       },
     ],
   },
@@ -582,12 +582,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Disciplinas",
     heading: (
       <>
-        Quatro <span className="italic">disciplinas</span><br />
+        Quatro <span className="italic">disciplinas</span>{" "}<br />
         de ciências.
       </>
     ),
     side:
-      "Treinado com milhares de exercícios dos últimos 10 anos. Reconhece o tipo de exercício, escolhe o método certo e mostra todo o raciocínio.",
+      "Preparado para exercícios do tipo matura (o exame nacional polaco) e os critérios de correção da CKE. Reconhece o tipo de exercício, escolhe o método certo e mostra todo o raciocínio.",
     exampleLabel: "Exemplo",
     subjects: [
       {
@@ -624,26 +624,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> anos
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "anos de dados de treino",
+        label: "Disciplinas da matura",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Precisão na resolução de exercícios",
+        label: "Línguas do menu e das respostas",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1,2</span>s
+            <span className="text-[#D8FF3D]">2</span> M
           </>
         ),
-        label: "Tempo médio de resposta",
+        label: "Tokens de IA incluídos",
       },
     ],
   },
@@ -651,12 +651,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Matières couvertes",
     heading: (
       <>
-        Quatre <span className="italic">matières</span><br />
+        Quatre <span className="italic">matières</span>{" "}<br />
         scientifiques.
       </>
     ),
     side:
-      "Entraîné sur des milliers d’exercices des 10 dernières années. Il reconnaît le type d’exercice, choisit la bonne méthode et détaille tout le raisonnement.",
+      "Préparé pour les exercices de type « matura » (le bac polonais) et les barèmes de la CKE. Il reconnaît le type d’exercice, choisit la bonne méthode et détaille tout le raisonnement.",
     exampleLabel: "Exemple",
     subjects: [
       {
@@ -693,26 +693,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> ans
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "ans de données d’entraînement",
+        label: "Matières de la matura",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Précision sur les exercices d’examen",
+        label: "Langues du menu et des réponses IA",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1,2</span>s
+            <span className="text-[#D8FF3D]">2</span> M
           </>
         ),
-        label: "Temps de réponse moyen",
+        label: "Tokens IA inclus",
       },
     ],
   },
@@ -720,12 +720,12 @@ const content: Record<Locale, Content> = {
     eyebrow: "[ 03 ] · Materie coperte",
     heading: (
       <>
-        Quattro <span className="italic">materie</span><br />
+        Quattro <span className="italic">materie</span>{" "}<br />
         scientifiche.
       </>
     ),
     side:
-      "Addestrato su migliaia di esercizi degli ultimi 10 anni. Riconosce il tipo di esercizio, sceglie il metodo giusto e mostra tutto il ragionamento.",
+      "Preparato per gli esercizi della maturità polacca e i criteri di valutazione della CKE. Riconosce il tipo di esercizio, sceglie il metodo giusto e mostra tutto il ragionamento.",
     exampleLabel: "Esempio",
     subjects: [
       {
@@ -762,26 +762,26 @@ const content: Record<Locale, Content> = {
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">10</span> anni
+            <span className="text-[#D8FF3D]">4</span>
           </>
         ),
-        label: "anni di dati di addestramento",
+        label: "Materie della maturità",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">94</span>%
+            <span className="text-[#D8FF3D]">11</span>
           </>
         ),
-        label: "Precisione sugli esercizi d’esame",
+        label: "Lingue del menu e delle risposte IA",
       },
       {
         value: (
           <>
-            <span className="text-[#D8FF3D]">1,2</span>s
+            <span className="text-[#D8FF3D]">2</span> mln
           </>
         ),
-        label: "Tempo medio di risposta",
+        label: "Token IA inclusi",
       },
     ],
   },

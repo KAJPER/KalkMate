@@ -4,7 +4,7 @@ import { A, B, Callout, CalloutP, CompanyBox, OL, P, TierTable, type LegalDoc } 
 const doc: LegalDoc = {
   metaTitle: "AGB: Bestellungen, Rücksendungen und Garantie | KalkMate",
   metaDescription:
-    "AGB des KalkMate-Shops: Bestellungen, Zahlungen (Przelewy24, Karte), kostenloser Versand mit InPost, 14 Tage für die Rücksendung, 24 Monate Garantie und Chat mit einem KI-Assistenten.",
+    "AGB des KalkMate-Shops: Bestellungen, Zahlungen (Przelewy24, Karte), Versand (InPost in Polen kostenlos), Widerrufsrecht und Ausnahme für das personalisierte Gerät, 24 Monate Garantie und Chat mit einem KI-Assistenten.",
   badge: "Konform mit dem polnischen Verbraucherrechtegesetz",
   dateLabel: "Gültig ab · 2026-01-01",
   eyebrow: "[ agb ] · 10 Abschnitte",

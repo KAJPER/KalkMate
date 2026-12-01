@@ -24,21 +24,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Workflow",
     h2: (
       <>
-        Trzy ruchy. <span className="italic">Zero</span><br />
+        Trzy ruchy. <span className="italic">Zero</span>{" "}<br />
         wpisywania.
       </>
     ),
     side:
       "Cała interakcja zamyka się w jednym geście. Nie tłumaczysz zadania, nie literujesz wzoru, nie szukasz przycisku.",
-    avg: "[ Avg. czas użycia: 5.4 sek ]",
+    avg: "[ Matematyka · Fizyka · Chemia · Biologia ]",
     stepLabel: "STEP",
     steps: [
       {
         n: "01",
         title: "Wyceluj",
         head: "Kierujesz kamerę.",
-        desc: "Ukryta kamera 2MP ostrzy automatycznie. Wszystko od jednego polecenia: zadanie z arkusza, zeszytu, ekranu — wystarczy że widać tekst.",
-        tag: "OV2640 · AF",
+        desc: "Wbudowana kamera 2 MP robi zdjęcie zadania — z podręcznika, zbioru zadań, zeszytu albo ekranu. Wystarczy, że tekst jest wyraźnie widoczny.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -51,7 +51,7 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "03",
         title: "Odpowiedź",
         head: "Rozwiązanie na OLED.",
-        desc: "Kompletne rozwiązanie krok po kroku z wzorami w formacie LaTeX. Wynik w mniej niż 1.2 sekundy.",
+        desc: "Kompletne rozwiązanie krok po kroku, z czytelnie zapisanymi wzorami. Wyświetla się na ekranie OLED — możesz je spokojnie przewijać.",
         tag: "256×64 OLED",
       },
     ],
@@ -60,21 +60,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Workflow",
     h2: (
       <>
-        Three moves. <span className="italic">Zero</span><br />
+        Three moves. <span className="italic">Zero</span>{" "}<br />
         typing.
       </>
     ),
     side:
       "The whole interaction fits into a single gesture. No spelling out the problem, no keying in the formula, no hunting for a button.",
-    avg: "[ Avg. time in use: 5.4 sec ]",
+    avg: "[ Maths · Physics · Chemistry · Biology ]",
     stepLabel: "STEP",
     steps: [
       {
         n: "01",
         title: "Aim",
         head: "Point the camera.",
-        desc: "The hidden 2MP camera focuses automatically. One command handles it all: a problem from an exam paper, a notebook or a screen — as long as the text is visible.",
-        tag: "OV2640 · AF",
+        desc: "The built-in 2 MP camera takes a photo of the problem — from a textbook, workbook, notebook or screen. All it needs is clearly visible text.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -87,7 +87,7 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "03",
         title: "Answer",
         head: "Solution on OLED.",
-        desc: "A complete step-by-step solution with formulas in LaTeX format. The result in under 1.2 seconds.",
+        desc: "A complete step-by-step solution with clearly laid-out formulas. It appears on the OLED screen and you can scroll through it at your own pace.",
         tag: "256×64 OLED",
       },
     ],
@@ -96,21 +96,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Workflow",
     h2: (
       <>
-        Drei Gesten. <span className="italic">Null</span><br />
+        Drei Gesten. <span className="italic">Null</span>{" "}<br />
         Tippen.
       </>
     ),
     side:
       "Die gesamte Interaktion passt in eine einzige Geste. Kein Abtippen der Aufgabe, kein Buchstabieren der Formel, kein Suchen nach einer Taste.",
-    avg: "[ Durchschn. Nutzungsdauer: 5,4 Sek ]",
+    avg: "[ Mathe · Physik · Chemie · Biologie ]",
     stepLabel: "STEP",
     steps: [
       {
         n: "01",
         title: "Zielen",
         head: "Kamera draufhalten.",
-        desc: "Die versteckte 2-MP-Kamera fokussiert automatisch. Ein Befehl genügt: eine Aufgabe aus dem Prüfungsbogen, dem Heft oder vom Bildschirm — Hauptsache, der Text ist sichtbar.",
-        tag: "OV2640 · AF",
+        desc: "Die eingebaute 2-MP-Kamera fotografiert die Aufgabe — aus dem Schulbuch, dem Übungsheft, deinem Heft oder vom Bildschirm. Hauptsache, der Text ist gut lesbar.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -123,7 +123,7 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "03",
         title: "Antwort",
         head: "Lösung auf OLED.",
-        desc: "Eine vollständige Schritt-für-Schritt-Lösung mit Formeln im LaTeX-Format. Das Ergebnis in unter 1,2 Sekunden.",
+        desc: "Eine vollständige Schritt-für-Schritt-Lösung mit gut lesbaren Formeln. Sie erscheint auf dem OLED-Display, und du kannst in Ruhe darin scrollen.",
         tag: "256×64 OLED",
       },
     ],
@@ -132,21 +132,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Workflow",
     h2: (
       <>
-        Tři pohyby. <span className="italic">Nula</span><br />
+        Tři pohyby. <span className="italic">Nula</span>{" "}<br />
         psaní.
       </>
     ),
     side:
       "Celá interakce se vejde do jediného gesta. Nepřepisuješ zadání, nevyťukáváš vzorec, nehledáš tlačítko.",
-    avg: "[ Prům. doba použití: 5,4 s ]",
+    avg: "[ Matematika · Fyzika · Chemie · Biologie ]",
     stepLabel: "STEP",
     steps: [
       {
         n: "01",
         title: "Zamiř",
         head: "Namíříš kameru.",
-        desc: "Skrytá 2MP kamera zaostří automaticky. Jeden příkaz zvládne vše: úlohu z testu, sešitu nebo obrazovky — stačí, když je vidět text.",
-        tag: "OV2640 · AF",
+        desc: "Vestavěná 2MP kamera vyfotí úlohu — z učebnice, sbírky úloh, sešitu nebo obrazovky. Stačí, když je text dobře vidět.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -159,7 +159,7 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "03",
         title: "Odpověď",
         head: "Řešení na OLED.",
-        desc: "Kompletní řešení krok za krokem se vzorci ve formátu LaTeX. Výsledek za méně než 1,2 sekundy.",
+        desc: "Kompletní řešení krok za krokem s přehledně zapsanými vzorci. Zobrazí se na OLED displeji a můžeš si ho v klidu procházet.",
         tag: "256×64 OLED",
       },
     ],
@@ -168,21 +168,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Workflow",
     h2: (
       <>
-        Tri pohyby. <span className="italic">Nula</span><br />
+        Tri pohyby. <span className="italic">Nula</span>{" "}<br />
         písania.
       </>
     ),
     side:
       "Celá interakcia sa zmestí do jediného gesta. Neprepisuješ zadanie, nevyťukávaš vzorec, nehľadáš tlačidlo.",
-    avg: "[ Priem. doba použitia: 5,4 s ]",
+    avg: "[ Matematika · Fyzika · Chémia · Biológia ]",
     stepLabel: "KROK",
     steps: [
       {
         n: "01",
         title: "Zamier",
         head: "Namieriš kameru.",
-        desc: "Skrytá 2MP kamera zaostrí automaticky. Jeden príkaz zvládne všetko: úlohu z testu, zošita či obrazovky — stačí, aby bolo vidieť text.",
-        tag: "OV2640 · AF",
+        desc: "Vstavaná 2MP kamera odfotí úlohu — z učebnice, zbierky úloh, zošita alebo obrazovky. Stačí, aby bol text dobre viditeľný.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -195,7 +195,7 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "03",
         title: "Odpoveď",
         head: "Riešenie na OLED.",
-        desc: "Kompletné riešenie krok za krokom so vzorcami vo formáte LaTeX. Výsledok za menej ako 1,2 sekundy.",
+        desc: "Kompletné riešenie krok za krokom s prehľadne zapísanými vzorcami. Zobrazí sa na OLED displeji a môžeš si ho v pokoji prechádzať.",
         tag: "256×64 OLED",
       },
     ],
@@ -204,21 +204,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Eiga",
     h2: (
       <>
-        Trys judesiai. <span className="italic">Jokio</span><br />
+        Trys judesiai. <span className="italic">Jokio</span>{" "}<br />
         rašymo.
       </>
     ),
     side:
       "Visa sąveika telpa į vieną gestą. Nereikia perrašinėti užduoties, vesti formulės ar ieškoti mygtuko.",
-    avg: "[ Vid. naudojimo laikas: 5,4 s ]",
+    avg: "[ Matematika · Fizika · Chemija · Biologija ]",
     stepLabel: "ŽINGSNIS",
     steps: [
       {
         n: "01",
         title: "Nusitaikyk",
         head: "Nukreipi kamerą.",
-        desc: "Paslėpta 2MP kamera fokusuoja automatiškai. Viena komanda tinka viskam: užduočiai iš egzamino lapo, sąsiuvinio ar ekrano — svarbu, kad matytųsi tekstas.",
-        tag: "OV2640 · AF",
+        desc: "Įmontuota 2 MP kamera nufotografuoja užduotį — iš vadovėlio, uždavinyno, sąsiuvinio ar ekrano. Svarbu, kad tekstas būtų aiškiai matomas.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -231,7 +231,7 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "03",
         title: "Atsakymas",
         head: "Sprendimas OLED ekrane.",
-        desc: "Išsamus sprendimas žingsnis po žingsnio su formulėmis LaTeX formatu. Rezultatas greičiau nei per 1,2 sekundės.",
+        desc: "Išsamus sprendimas žingsnis po žingsnio su aiškiai užrašytomis formulėmis. Jis rodomas OLED ekrane, jį galima ramiai slinkti.",
         tag: "256×64 OLED",
       },
     ],
@@ -240,21 +240,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Працэс",
     h2: (
       <>
-        Тры рухі. <span className="italic">Ніякага</span><br />
+        Тры рухі. <span className="italic">Ніякага</span>{" "}<br />
         набору.
       </>
     ),
     side:
       "Уся ўзаемадзея змяшчаецца ў адзін жэст. Не перапісваеш задачу, не набіраеш формулу, не шукаеш кнопку.",
-    avg: "[ Сяр. час выкарыстання: 5,4 с ]",
+    avg: "[ Матэматыка · Фізіка · Хімія · Біялогія ]",
     stepLabel: "КРОК",
     steps: [
       {
         n: "01",
         title: "Навядзі",
         head: "Наводзіш камеру.",
-        desc: "Схаваная камера 2MP факусуецца аўтаматычна. Адна каманда для ўсяго: задача з экзаменацыйнага ліста, сшытка ці экрана — галоўнае, каб быў бачны тэкст.",
-        tag: "OV2640 · AF",
+        desc: "Убудаваная камера 2 MP фатаграфуе задачу — з падручніка, зборніка задач, сшытка ці экрана. Галоўнае, каб тэкст быў выразна бачны.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -267,7 +267,7 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "03",
         title: "Адказ",
         head: "Рашэнне на OLED.",
-        desc: "Поўнае рашэнне крок за крокам з формуламі ў фармаце LaTeX. Вынік менш чым за 1,2 секунды.",
+        desc: "Поўнае рашэнне крок за крокам з выразна запісанымі формуламі. Яно з’яўляецца на экране OLED, і яго можна спакойна пракручваць.",
         tag: "256×64 OLED",
       },
     ],
@@ -276,21 +276,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Proceso",
     h2: (
       <>
-        Tres gestos. <span className="italic">Cero</span><br />
+        Tres gestos. <span className="italic">Cero</span>{" "}<br />
         tecleo.
       </>
     ),
     side:
       "Toda la interacción cabe en un solo gesto. No transcribes el enunciado, no tecleas la fórmula, no buscas ningún botón.",
-    avg: "[ Tiempo medio de uso: 5,4 s ]",
+    avg: "[ Matemáticas · Física · Química · Biología ]",
     stepLabel: "PASO",
     steps: [
       {
         n: "01",
         title: "Apunta",
         head: "Apunta, dispara.",
-        desc: "La cámara oculta de 2MP enfoca automáticamente. Un solo comando sirve para todo: un problema del examen, del cuaderno o de una pantalla — basta con que se vea el texto.",
-        tag: "OV2640 · AF",
+        desc: "La cámara integrada de 2 MP fotografía el problema — de un libro de texto, un cuaderno de ejercicios, tus apuntes o una pantalla. Basta con que el texto se vea con claridad.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -302,8 +302,8 @@ const content: Record<Locale, HowItWorksContent> = {
       {
         n: "03",
         title: "Respuesta",
-        head: "Solución inmediata en OLED.",
-        desc: "Una solución completa paso a paso con fórmulas en formato LaTeX. El resultado, en menos de 1,2 segundos.",
+        head: "Solución en pantalla OLED.",
+        desc: "Una solución completa paso a paso, con fórmulas fáciles de leer. Aparece en la pantalla OLED y puedes desplazarte por ella a tu ritmo.",
         tag: "256×64 OLED",
       },
     ],
@@ -312,21 +312,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Processo",
     h2: (
       <>
-        Três gestos. <span className="italic">Zero</span><br />
+        Três gestos. <span className="italic">Zero</span>{" "}<br />
         escrita.
       </>
     ),
     side:
       "Toda a interação cabe num único gesto. Não transcreves o enunciado, não escreves a fórmula, não procuras nenhum botão.",
-    avg: "[ Tempo médio de utilização: 5,4 s ]",
+    avg: "[ Matemática · Física · Química · Biologia ]",
     stepLabel: "PASSO",
     steps: [
       {
         n: "01",
         title: "Aponta",
         head: "Aponta, dispara.",
-        desc: "A câmara oculta de 2MP foca automaticamente. Um só comando serve para tudo: um exercício do exame, do caderno ou de um ecrã — basta que o texto se veja.",
-        tag: "OV2640 · AF",
+        desc: "A câmara integrada de 2 MP fotografa o exercício — de um manual, de um caderno de exercícios, dos teus apontamentos ou de um ecrã. Basta que o texto se veja com nitidez.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -338,8 +338,8 @@ const content: Record<Locale, HowItWorksContent> = {
       {
         n: "03",
         title: "Resposta",
-        head: "Resolução imediata no OLED.",
-        desc: "Uma resolução completa passo a passo, com fórmulas em formato LaTeX. O resultado em menos de 1,2 segundos.",
+        head: "Resolução no ecrã OLED.",
+        desc: "Uma resolução completa passo a passo, com fórmulas fáceis de ler. Aparece no ecrã OLED e podes percorrê-la ao teu ritmo.",
         tag: "256×64 OLED",
       },
     ],
@@ -348,21 +348,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Workflow",
     h2: (
       <>
-        Trois gestes. <span className="italic">Zéro</span><br />
+        Trois gestes. <span className="italic">Zéro</span>{" "}<br />
         saisie.
       </>
     ),
     side:
       "Toute l’interaction tient en un seul geste. Pas besoin de recopier l’énoncé, de taper la formule ni de chercher un bouton.",
-    avg: "[ Durée moy. d’utilisation : 5,4 s ]",
+    avg: "[ Maths · Physique · Chimie · Biologie ]",
     stepLabel: "ÉTAPE",
     steps: [
       {
         n: "01",
         title: "Vise",
         head: "Vise, déclenche.",
-        desc: "La caméra cachée de 2 MP fait la mise au point toute seule. Une seule commande pour tout : un exercice d’examen, un cahier ou un écran — il suffit que le texte soit lisible.",
-        tag: "OV2640 · AF",
+        desc: "La caméra intégrée de 2 MP photographie l’exercice — dans un manuel, un cahier d’exercices, ton cahier ou sur un écran. Il suffit que le texte soit bien lisible.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -375,7 +375,7 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "03",
         title: "Réponse",
         head: "Solution affichée sur OLED.",
-        desc: "Une solution complète, étape par étape, avec des formules au format LaTeX. Le résultat en moins de 1,2 seconde.",
+        desc: "Une solution complète, étape par étape, avec des formules faciles à lire. Elle s’affiche sur l’écran OLED et tu peux la faire défiler à ton rythme.",
         tag: "256×64 OLED",
       },
     ],
@@ -384,21 +384,21 @@ const content: Record<Locale, HowItWorksContent> = {
     eyebrow: "[ 02 ] · Workflow",
     h2: (
       <>
-        Tre gesti. <span className="italic">Zero</span><br />
+        Tre gesti. <span className="italic">Zero</span>{" "}<br />
         digitazione.
       </>
     ),
     side:
       "L’intera interazione sta in un solo gesto. Non ricopi il testo, non digiti la formula, non cerchi nessun tasto.",
-    avg: "[ Tempo medio d’uso: 5,4 s ]",
+    avg: "[ Matematica · Fisica · Chimica · Biologia ]",
     stepLabel: "PASSO",
     steps: [
       {
         n: "01",
         title: "Inquadra",
         head: "Inquadra, scatta.",
-        desc: "La fotocamera nascosta da 2 MP mette a fuoco da sola. Un solo comando per tutto: un esercizio dal compito, dal quaderno o da uno schermo — basta che il testo sia visibile.",
-        tag: "OV2640 · AF",
+        desc: "La fotocamera integrata da 2 MP fotografa l’esercizio — dal libro di testo, dall’eserciziario, dal quaderno o da uno schermo. Basta che il testo sia ben visibile.",
+        tag: "OV2640 · 2 MP",
       },
       {
         n: "02",
@@ -410,8 +410,8 @@ const content: Record<Locale, HowItWorksContent> = {
       {
         n: "03",
         title: "Risposta",
-        head: "Soluzione immediata su OLED.",
-        desc: "Una soluzione completa passo dopo passo, con formule in formato LaTeX. Il risultato in meno di 1,2 secondi.",
+        head: "Soluzione su schermo OLED.",
+        desc: "Una soluzione completa passo dopo passo, con formule facili da leggere. Compare sullo schermo OLED e puoi scorrerla con calma.",
         tag: "256×64 OLED",
       },
     ],
@@ -484,9 +484,9 @@ export default function HowItWorks({ lang = "pl" }: { lang?: Locale }) {
             <span className="text-[#F2EDE3]/55">$</span>{" "}
             <span className="text-[#D8FF3D]">kalkmate</span> --capture --solve
           </p>
-          <p className="text-[#F2EDE3]/55">[ok] zdjęcie · 1632×1232 · 218 KB</p>
+          <p className="text-[#F2EDE3]/55">[ok] zdjęcie · 1600×1200 · 218 KB</p>
           <p className="text-[#F2EDE3]/55">[ok] klasyfikator: matematyka / całki / oznaczone</p>
-          <p className="text-[#F2EDE3]/55">[ok] model: kalkmate-r1</p>
+          <p className="text-[#F2EDE3]/55">[ok] model: Gemini (OpenRouter) · prompt maturalny</p>
           <p>
             <span className="text-[#D8FF3D]">→</span> ∫₀¹ (3x² + 2x) dx ={" "}
             <span className="text-[#D8FF3D]">2</span>

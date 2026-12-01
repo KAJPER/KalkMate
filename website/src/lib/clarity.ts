@@ -1,3 +1,4 @@
+import https from "node:https";
 import { prisma } from "@/lib/db";
 
 // Microsoft Clarity — dzienne snapshoty z Data Export API.
@@ -5,7 +6,7 @@ import { prisma } from "@/lib/db";
 // API (project-live-insights) zwraca tylko ostatnie 1-3 dni, wiec trendy
 // budujemy sami: raz na dobe zapisujemy snapshot do ClaritySnapshot.
 //
-// Limit API: 10 zapytan / dobe / projekt. Snapshot = 3 zapytania
+// Limit API: 10 zapytan / dobe / projekt. Snapshot = 3 zapytania (+ max 1 ponowienie)
 // (bez wymiaru, Device, URL). Kazde zapytanie liczymy w ClarityFetchLog
 // i pilnujemy budzetu w oknie 24h (nie wiemy, kiedy Clarity resetuje limit):
 //   - automat (cron): max AUTO_BUDGET zapytan / 24h, odstep miedzy probami
@@ -20,7 +21,13 @@ import { prisma } from "@/lib/db";
 // (INTEGER Prisma czyta jako 32-bit i wywala sie na ms).
 
 const API_URL = "https://www.clarity.ms/export-data/api/v1/project-live-insights";
-const FETCH_TIMEOUT_MS = 30_000;
+// Od 2026-11-25 kazde pobranie z serwera konczylo sie po 30 s timeoutem
+// (z PC dev 1-2 s). 15 s na zapytanie (DNS + connect + TLS + odpowiedz) i
+// najwyzej 1 ponowienie na przebieg — patrz runSnapshot().
+const FETCH_TIMEOUT_MS = 15_000;
+const RETRY_BACKOFF_MS = 3_000;
+const MAX_RETRIES_PER_RUN = 1;
+const MAX_BODY_BYTES = 20 * 1024 * 1024;
 const TOP_URLS = 30;
 export const CLARITY_CALLS_PER_SNAPSHOT = 3;
 export const CLARITY_AUTO_BUDGET = 6;  // automat: max 2 proby / 24h
@@ -264,22 +271,131 @@ export function clarityConfigured(): boolean {
   return !!process.env.CLARITY_API_TOKEN;
 }
 
-async function callClarity(dimension: ClarityDimension): Promise<unknown> {
-  const token = process.env.CLARITY_API_TOKEN;
-  if (!token) throw new Error("CLARITY_API_TOKEN nie ustawiony");
+// Blad zapytania z informacja, czy warto ponowic (timeout / siec / 5xx — tak;
+// 4xx, w tym 429 = limit Clarity, i zla odpowiedz — nie).
+class ClarityCallError extends Error {
+  constructor(message: string, readonly retryable: boolean) {
+    super(message);
+    this.name = "ClarityCallError";
+  }
+}
+
+function dimLabel(dimension: ClarityDimension): string {
+  return dimension || "overall";
+}
+
+// Zapytanie przez node:https z family: 4 (tylko rekord A, polaczenie IPv4)
+// zamiast globalnego fetch. Powod: z serwera (VPS Mediolan) zapytanie wisialo
+// do timeoutu, a z PC odpowiada w 1-2 s — typowy objaw zepsutej trasy IPv6
+// (www.clarity.ms ma AAAA) albo wolnego rozwiazywania AAAA. family: 4 dziala
+// tylko na TO zapytanie (w przeciwienstwie do dns.setDefaultResultOrder, ktore
+// zmienia caly proces Next), a undici (Agent z connect.family) nie jest
+// zaleznoscia projektu. Do logu idzie faza, w ktorej zapytanie utknelo
+// (dns/connect/tls/response/body) i adres IP — przy kolejnym timeoucie od razu
+// widac, czy to siec, czy Clarity wolno odpowiada.
+function callClarityOnce(dimension: ClarityDimension, token: string): Promise<unknown> {
   const qs = new URLSearchParams({ numOfDays: "1" });
   if (dimension) qs.set("dimension1", dimension);
-  const res = await fetch(`${API_URL}?${qs}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    cache: "no-store",
+  const url = new URL(`${API_URL}?${qs}`);
+  const label = dimLabel(dimension);
+  const t0 = Date.now();
+  const marks: string[] = [];
+  let phase = "dns";
+  let remote = "?";
+  const mark = (name: string, next: string) => {
+    marks.push(`${name}=${Date.now() - t0}ms`);
+    phase = next;
+  };
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const fail = (err: ClarityCallError) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      req.destroy();
+      reject(err);
+    };
+
+    const req = https.request(
+      url,
+      {
+        method: "GET",
+        family: 4,
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      },
+      (res) => {
+        mark("ttfb", "body");
+        const status = res.statusCode ?? 0;
+        const chunks: Buffer[] = [];
+        let size = 0;
+        res.on("data", (c: Buffer) => {
+          size += c.length;
+          if (size > MAX_BODY_BYTES) {
+            fail(new ClarityCallError(`Clarity (${label}): odpowiedz > ${MAX_BODY_BYTES} B`, false));
+            return;
+          }
+          chunks.push(c);
+        });
+        res.on("error", (e) =>
+          fail(new ClarityCallError(`Clarity (${label}): blad odczytu odpowiedzi: ${e.message}`, true)),
+        );
+        res.on("end", () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          const ms = Date.now() - t0;
+          const text = Buffer.concat(chunks).toString("utf8");
+          const info = `${ms}ms ip=${remote} [${marks.join(" ")}]`;
+          if (status < 200 || status >= 300) {
+            // Tresc bledu Clarity (bez naglowkow — token nie trafia do logow).
+            const body = text.replace(/\s+/g, " ").slice(0, 200);
+            reject(new ClarityCallError(
+              `Clarity HTTP ${status} (${label}) po ${info}${body ? `: ${body}` : ""}`,
+              status >= 500,
+            ));
+            return;
+          }
+          try {
+            const data: unknown = JSON.parse(text);
+            console.log(`[clarity] ${label}: HTTP ${status}, ${size} B, ${info}`);
+            resolve(data);
+          } catch {
+            reject(new ClarityCallError(`Clarity (${label}): odpowiedz nie jest JSON-em (${size} B, ${info})`, false));
+          }
+        });
+      },
+    );
+
+    const timer = setTimeout(() => {
+      fail(new ClarityCallError(
+        `Clarity (${label}): timeout ${FETCH_TIMEOUT_MS}ms w fazie "${phase}" ip=${remote} [${marks.join(" ")}]`,
+        true,
+      ));
+    }, FETCH_TIMEOUT_MS);
+
+    req.on("socket", (socket) => {
+      // Socket z puli keep-alive jest juz polaczony — wtedy od razu "response".
+      if (!socket.connecting) {
+        remote = socket.remoteAddress ?? "?";
+        phase = "response";
+        return;
+      }
+      socket.once("lookup", (_err: Error | null, address: string) => {
+        remote = address || "?";
+        mark("dns", "connect");
+      });
+      socket.once("connect", () => mark("connect", "tls"));
+      socket.once("secureConnect", () => mark("tls", "response"));
+    });
+    req.on("error", (e: NodeJS.ErrnoException) => {
+      fail(new ClarityCallError(
+        `Clarity (${label}): blad sieci w fazie "${phase}" ip=${remote}: ${e.code ?? ""} ${e.message}`.trim(),
+        true,
+      ));
+    });
+    req.end();
   });
-  if (!res.ok) {
-    // Tresc bledu Clarity (bez naglowkow — token nie trafia do logow).
-    const body = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
-    throw new Error(`Clarity HTTP ${res.status}${dimension ? ` (${dimension})` : ""}${body ? `: ${body}` : ""}`);
-  }
-  return res.json();
 }
 
 // ----------------------------------------------------------------
@@ -394,17 +510,44 @@ async function runSnapshot(opts: ClaritySnapshotOptions): Promise<ClaritySnapsho
   const errors: string[] = [];
   let calls = 0;
   const responses: Partial<Record<"overall" | "device" | "url", unknown>> = {};
+  const token = process.env.CLARITY_API_TOKEN as string; // clarityConfigured() wyzej
 
-  // Kolejno; blad pierwszego (bez wymiaru) = koniec, zeby nie palic limitu.
+  // Budzet zapytan: ponowienie (max MAX_RETRIES_PER_RUN na przebieg) tylko gdy
+  // zmiesci sie w tym samym 24h budzecie co dotad (cron 6, panel 9 — oba < 10)
+  // RAZEM z pozostalymi zaplanowanymi wymiarami. Kazda proba, tez nieudana /
+  // przerwana timeoutem, liczy sie jako zapytanie (nie wiemy, czy Clarity ja
+  // policzylo). Dzienny sufit naszych zapytan sie wiec nie zmienia.
+  const allowed = budget - quota.callsLast24h;
+  let retriesLeft = MAX_RETRIES_PER_RUN;
+  const t0 = Date.now();
+  console.log(`[clarity] snapshot ${day} (${trigger}) start: ${quota.callsLast24h} zapytan w 24h, budzet ${budget}`);
+
+  // Kolejno (nie rownolegle); blad pierwszego (bez wymiaru) = koniec, zeby nie palic limitu.
   const plan: ["overall" | "device" | "url", ClarityDimension][] = [["overall", ""], ["device", "Device"], ["url", "URL"]];
-  for (const [key, dim] of plan) {
-    calls++;
-    try {
-      responses[key] = await callClarity(dim);
-    } catch (e) {
-      errors.push((e as Error).message);
-      if (key === "overall") break;
+  for (let i = 0; i < plan.length; i++) {
+    const [key, dim] = plan[i];
+    const stillPlanned = plan.length - i - 1;
+    for (let attempt = 1; ; attempt++) {
+      calls++;
+      try {
+        responses[key] = await callClarityOnce(dim, token);
+        break;
+      } catch (e) {
+        const err = e instanceof ClarityCallError ? e : new ClarityCallError(String((e as Error)?.message ?? e), false);
+        const canRetry = err.retryable && retriesLeft > 0 && calls + 1 + stillPlanned <= allowed;
+        console.warn(
+          `[clarity] ${dimLabel(dim)} proba ${attempt}: ${err.message}` +
+            (canRetry ? ` — ponawiam za ${RETRY_BACKOFF_MS}ms` : err.retryable ? " — bez ponowienia (limit ponowien/budzetu)" : ""),
+        );
+        if (!canRetry) {
+          errors.push(err.message);
+          break;
+        }
+        retriesLeft--;
+        await new Promise((r) => setTimeout(r, RETRY_BACKOFF_MS));
+      }
     }
+    if (key === "overall" && responses.overall === undefined) break;
   }
 
   const overall = responses.overall !== undefined ? parseClarityResponse(responses.overall, "") : [];
@@ -438,8 +581,9 @@ async function runSnapshot(opts: ClaritySnapshotOptions): Promise<ClaritySnapsho
     INSERT INTO "ClarityFetchLog" ("day", "trigger", "calls", "ok", "error", "createdAt")
     VALUES (${day}, ${trigger}, ${calls}, ${ok ? 1 : 0}, ${errText}, ${BigInt(now)})
   `;
-  if (errors.length) console.error(`[clarity] snapshot ${day} (${trigger}) bledy: ${errText}`);
-  else console.log(`[clarity] snapshot ${day} (${trigger}) devices=${devices.length} urls=${urls.length}`);
+  const summary = `[clarity] snapshot ${day} (${trigger}) ${ok ? "OK" : "NIEUDANY"} w ${Date.now() - t0}ms, zapytan=${calls}, devices=${devices.length} urls=${urls.length}`;
+  if (errors.length) console.error(`${summary}; bledy: ${errText}`);
+  else console.log(summary);
 
   return {
     ok,

@@ -1,5 +1,11 @@
 import { localePath, type Locale } from "@/lib/i18n";
 
+// Wersja firmware w stopce — RECZNIE, razem z FW_VERSION w src/main.cpp przy
+// kazdym wydaniu OTA. Nie z env FIRMWARE_LATEST_VERSION: to zmienna tylko
+// serwerowa, a Footer renderuje sie tez w stronach "use client" (reklamacja,
+// wypozyczenie) — w przegladarce bylaby undefined (blad hydratacji).
+const FOOTER_FW_VERSION = "2.1.8";
+
 const content: Record<Locale, {
   tagline: string;
   product: string;
@@ -482,7 +488,7 @@ export default function Footer({ lang = "pl" }: { lang?: Locale }) {
             {t.copyright}
           </p>
           <p className="km-mono-eyebrow text-[#F2EDE3]/55">
-            FW 0.6.4 · LAT 50.0647 LON 19.9450
+            FW {FOOTER_FW_VERSION}
           </p>
         </div>
       </div>
