@@ -23,7 +23,7 @@ const LAST_MODIFIED = {
   home: "2026-12-01",        // strony glowne 11 jezykow (Hero, HowItWorks, Specs, FAQ, BuyNow, JSON-LD)
   pomoc: "2026-12-01",       // PomocContent + /xx/pomoc
   regulamin: "2026-11-18",   // src/content/legal/regulamin
-  polityka: "2026-11-04",    // src/content/legal/polityka
+  polityka: "2026-12-02",    // src/content/legal/polityka
   wypozyczenie: "2026-11-18",
   reklamacja: "2026-10-17",
   blackFriday: "2026-11-15",

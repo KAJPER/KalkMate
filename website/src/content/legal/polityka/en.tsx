@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "How KalkMate protects your data: what we collect and why, how long we keep it, cookies and Microsoft Clarity, the AI chat and your rights under the GDPR.",
   badge: "GDPR · compliant with EU 2016/679",
-  dateLabel: "Updated · 2026-10-28",
+  dateLabel: "Updated · 2026-12-02",
   eyebrow: "[ privacy ] · 14 sections",
   h1: "Privacy",
   h1Accent: "Policy",
@@ -113,6 +113,40 @@ const doc: LegalDoc = {
             of external companies and does not store cookies. The content of messages is transmitted to the AI model provider
             (see section 6) solely for the purpose of generating a reply.
           </P>
+
+          <SubH>3.5. Task photos and solutions from the KalkMate calculator</SubH>
+          <P>
+            When you solve a task with a KalkMate calculator linked to your account, the calculator sends to our
+            server a photo of the task taken with its built-in camera (a JPEG file) or the task text typed on
+            the keypad. In this connection we process:
+          </P>
+          <UL>
+            <li>the photo of the task or the typed task text and the generated solution, with date and time,</li>
+            <li>the calculator settings used for solving (answer language, level of detail),</li>
+            <li>the link to your account — the photo and the solution are assigned to the account to which the calculator was linked when the task was sent,</li>
+            <li>the calculator identifier (Device ID), its firmware version, the last IP address from which the calculator connected to the server and a technical event log of the device (e.g. restarts, Wi-Fi errors).</li>
+          </UL>
+          <P>
+            The photo is used to solve the task, but it may incidentally contain personal data — e.g. your
+            handwriting, a name on a worksheet or data of other people. <B>Please photograph only the content of
+            the task</B> — without names, signatures, documents or other personal data.
+          </P>
+          <P>
+            We transmit the photo (or the task text) via OpenRouter, Inc. (USA) to the AI model provider — by
+            default Google (Gemini) or, if another model has been selected in the user panel, the provider of
+            that model (see sections 6 and 7) — solely in order to generate the solution. We do not attach your
+            e-mail address, your name or the calculator identifier to the request. This is done to provide the
+            service you request (Art. 6(1)(b) GDPR). We do not use task photos or solutions to train AI models.
+          </P>
+          <P>
+            We store the photos on our server. You can view them together with your task history in the user
+            panel, and authorised persons on our side can view them in the administration panel — solely to
+            diagnose errors, handle your requests and prevent abuse (legitimate interest, Art. 6(1)(f) GDPR).
+            Photos are deleted automatically 180 days after they were taken, or earlier when the account is
+            deleted. We keep the task and solution history for as long as the account exists and delete it
+            together with the account. You can request the deletion of photos or history before these dates by
+            writing to <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
         </>
       ),
     },
@@ -127,6 +161,8 @@ const doc: LegalDoc = {
               ["Performance of the sales contract", "Art. 6(1)(b) GDPR"],
               ["Payment handling", "Art. 6(1)(b) GDPR"],
               ["Provision of the AI Chat service", "Art. 6(1)(b) GDPR"],
+              ["Solving tasks with the KalkMate calculator (sending the task photo or text to the AI model, task and photo history in the user panel)", "Art. 6(1)(b) GDPR"],
+              ["Storing and viewing task photos to diagnose errors, handle requests and prevent abuse", "Art. 6(1)(f) GDPR (legitimate interest)"],
               ["AI assistant chat on the website (conversation, e-mail, reply by e-mail)", "Art. 6(1)(b) GDPR (service provided at your request)"],
               ["Review of chat conversations to improve customer service and the assistant", "Art. 6(1)(f) GDPR (legitimate interest)"],
               ["Linking the course of the visit and the Clarity recording to the conversation", "Art. 6(1)(a) GDPR (consent to analytics cookies)"],
@@ -154,6 +190,8 @@ const doc: LegalDoc = {
             <li><B>Contract data:</B> for the term of the contract and for the period required by law (e.g. 6 years in connection with the limitation period for claims).</li>
             <li><B>Data related to AI tokens</B> (balance, package purchases, activated codes)<B>:</B> for as long as the account exists and for 3 years after its deletion.</li>
             <li><B>AI Chat history:</B> for as long as the account exists (until the user deletes the conversation or the account) and for up to 30 days after the account is deleted.</li>
+            <li><B>Task photos from the calculator:</B> 180 days from when the photo was taken, after which they are deleted automatically; earlier — when the account is deleted or at your request.</li>
+            <li><B>Calculator task and solution history</B> (typed task text, solution, date)<B>:</B> for as long as the account exists; deleted together with the account or earlier at your request.</li>
             <li><B>Marketing data (consent):</B> until consent is withdrawn or an objection is raised.</li>
             <li><B>Analytics data:</B> up to 25 months from the last activity.</li>
             <li><B>Website chat conversations</B> (e-mail, content, course of the visit)<B>:</B> 12 months from the last message in the conversation, after which they are deleted automatically; earlier — at your request.</li>
@@ -171,7 +209,8 @@ const doc: LegalDoc = {
             <li><B>InPost</B> – courier company (delivery of products to Paczkomat parcel lockers).</li>
             <li><B>Resend</B> – e-mail service (sending transactional messages and magic links).</li>
             <li><B>Google AI (Gemini)</B> – provider of the AI Chat service (processing of chatbot queries).</li>
-            <li><B>OpenRouter, Inc.</B> (USA) – intermediary providing access to AI models (including Google Gemini); receives the content of messages from the website chat and AI Chat in order to generate replies. We do not share your e-mail address with it.</li>
+            <li><B>OpenRouter, Inc.</B> (USA) – intermediary providing access to AI models (including Google Gemini); receives the content of messages from the website chat and AI Chat, as well as task photos and task texts sent from the KalkMate calculator (section 3.5), in order to generate replies. We do not share your e-mail address with it.</li>
+            <li><B>AI model providers</B> (via OpenRouter) – by default Google (Gemini); if another model has been selected in the user panel, its provider (the models currently available include those of Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI and Perplexity) or an entity that makes that model available on behalf of OpenRouter. They receive the content of the request, including the task photo or text from the calculator, solely in order to generate a reply.</li>
             <li><B>Microsoft Clarity</B> – analytics tool (heatmaps, session recordings) used only after consent to analytics cookies has been given — see section 9.</li>
             <li><B>Hosting provider</B> – storage of data on VPS servers.</li>
             <li><B>PostgreSQL database provider</B> – storage of user data.</li>
@@ -192,7 +231,7 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Some service providers (e.g. Stripe, Google AI, OpenRouter, Microsoft Clarity) may process
+            Some service providers (e.g. Stripe, Google AI, OpenRouter, AI model providers, Microsoft Clarity) may process
             data outside the European Economic Area (EEA). In such cases:
           </P>
           <UL>
@@ -429,7 +468,7 @@ const doc: LegalDoc = {
       to protecting your privacy and the security of your personal data.
     </>
   ),
-  footerNote: "Last updated · 2026-10-28 (AI assistant chat on the website)",
+  footerNote: "Last updated · 2026-12-02 (task photos from the calculator)",
   otherDocLabel: "→ Terms of Service",
   homeLabel: "← Home page",
 };

@@ -20,6 +20,7 @@ import {
   PRODUCT_CENTS,
 } from "@/lib/checkoutPricing";
 import { randomUUID } from "crypto";
+import { markCheckoutCompleted } from "@/lib/abandonedCheckouts";
 
 // Idempotencja na poziomie zdarzenia: tabela poza Prisma schema, tworzona
 // leniwie. Event oznaczamy jako przetworzony DOPIERO po udanej obsludze —
@@ -84,6 +85,9 @@ export async function POST(request: NextRequest) {
       case "payment_intent.succeeded": {
         const pi = event.data.object as Stripe.PaymentIntent;
         await handlePaymentIntentSucceeded(pi);
+        // Porzucone platnosci (lib/abandonedCheckouts.ts): ta proba i inne
+        // otwarte tego adresu = zakonczone. Nigdy nie rzuca (wlasny try/catch).
+        await markCheckoutCompleted(pi.id, pi.metadata?.customer_email).catch(() => {});
         break;
       }
 

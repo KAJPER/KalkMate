@@ -8,7 +8,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Jak KalkMate chroni Twoje dane: co zbieramy i po co, jak długo przechowujemy, cookies i Microsoft Clarity, czat z AI oraz Twoje prawa wynikające z RODO.",
   badge: "RODO · zgodne z UE 2016/679",
-  dateLabel: "Aktualizacja · 2026-10-28",
+  dateLabel: "Aktualizacja · 2026-12-02",
   eyebrow: "[ prywatność ] · 14 sekcji",
   h1: "Polityka",
   h1Accent: "prywatności",
@@ -134,6 +134,41 @@ const doc: LegalDoc = {
             z danymi najemcy) i informację, czy masz ukończone 18 lat. Zdjęć dokumentu ani twarzy nie przechowujemy
             u siebie — przechowuje je Didit zgodnie ze swoją polityką prywatności i umową powierzenia.
           </P>
+
+          <SubH>3.7. Zdjęcia zadań i rozwiązania z kalkulatora KalkMate</SubH>
+          <P>
+            Gdy rozwiązujesz zadanie kalkulatorem KalkMate powiązanym z Twoim kontem, kalkulator przesyła na
+            nasz serwer zdjęcie zadania zrobione wbudowaną kamerą (plik JPEG) albo treść zadania wpisaną z
+            klawiatury. W związku z tym przetwarzamy:
+          </P>
+          <UL>
+            <li>zdjęcie zadania lub wpisaną treść zadania oraz wygenerowane rozwiązanie, z datą i godziną,</li>
+            <li>ustawienia kalkulatora użyte przy rozwiązywaniu (język odpowiedzi, poziom szczegółowości),</li>
+            <li>powiązanie z Twoim kontem — zdjęcie i rozwiązanie przypisujemy do konta, z którym kalkulator był powiązany w chwili wysłania zadania,</li>
+            <li>identyfikator kalkulatora (Device ID), wersję jego oprogramowania, ostatni adres IP, z którego kalkulator łączył się z serwerem, oraz techniczny dziennik zdarzeń urządzenia (np. restarty, błędy Wi-Fi).</li>
+          </UL>
+          <P>
+            Zdjęcie służy do rozwiązania zadania, ale może przypadkowo obejmować dane osobowe — np. Twoje pismo
+            odręczne, imię i nazwisko na karcie pracy lub dane innych osób. <B>Prosimy, fotografuj wyłącznie
+            treść zadania</B> — bez imion, nazwisk, podpisów, dokumentów i innych danych osobowych.
+          </P>
+          <P>
+            Zdjęcie (lub treść zadania) przekazujemy za pośrednictwem OpenRouter, Inc. (USA) do dostawcy modelu
+            AI — domyślnie Google (Gemini), a jeśli w panelu użytkownika wybrano inny model, do dostawcy tego
+            modelu (zob. sekcje 6 i 7) — wyłącznie w celu wygenerowania rozwiązania. Do zapytania nie dołączamy
+            Twojego adresu e-mail, imienia i nazwiska ani identyfikatora kalkulatora. Odbywa się to w ramach
+            świadczenia usługi, o którą prosisz (art. 6 ust. 1 lit. b RODO). Nie wykorzystujemy zdjęć zadań ani
+            rozwiązań do trenowania modeli AI.
+          </P>
+          <P>
+            Zdjęcia przechowujemy na naszym serwerze. Możesz je przeglądać razem z historią zadań w panelu
+            użytkownika, a upoważnione osoby po stronie Administratora mogą je przeglądać w panelu
+            administracyjnym — wyłącznie w celu diagnozowania błędów, obsługi Twoich zgłoszeń i zapobiegania
+            nadużyciom (prawnie uzasadniony interes, art. 6 ust. 1 lit. f RODO). Zdjęcia są usuwane
+            automatycznie po 180 dniach od ich wykonania, a wcześniej — wraz z usunięciem konta. Historię zadań
+            i rozwiązań przechowujemy przez czas prowadzenia konta i usuwamy razem z nim. Usunięcia zdjęć lub
+            historii przed tymi terminami możesz zażądać, pisząc na <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
         </>
       ),
     },
@@ -148,6 +183,8 @@ const doc: LegalDoc = {
               ["Realizacja umowy sprzedaży", "Art. 6 ust. 1 lit. b) RODO"],
               ["Obsługa płatności", "Art. 6 ust. 1 lit. b) RODO"],
               ["Świadczenie usługi AI Chat", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Rozwiązywanie zadań kalkulatorem KalkMate (przesłanie zdjęcia lub treści zadania do modelu AI, historia zadań i zdjęć w panelu użytkownika)", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Przechowywanie i przeglądanie zdjęć zadań w celu diagnozowania błędów, obsługi zgłoszeń i zapobiegania nadużyciom", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
               ["Czat z asystentem AI na stronie (rozmowa, e-mail, odpowiedź mailem)", "Art. 6 ust. 1 lit. b) RODO (usługa na Twoje żądanie)"],
               ["Przegląd rozmów z czatu w celu ulepszania obsługi i asystenta", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
               ["Przypisanie przebiegu wizyty i nagrania Clarity do rozmowy", "Art. 6 ust. 1 lit. a) RODO (zgoda na cookies analityczne)"],
@@ -178,6 +215,8 @@ const doc: LegalDoc = {
             <li><B>Dane dotyczące umowy:</B> przez okres obowiązywania umowy oraz przez czas wymagany przepisami prawa (np. 6 lat w związku z przedawnieniem roszczeń).</li>
             <li><B>Dane związane z tokenami AI</B> (saldo, zakupy pakietów, aktywowane kody)<B>:</B> przez czas prowadzenia konta oraz 3 lata po jego usunięciu.</li>
             <li><B>Historia AI Chat:</B> przez czas prowadzenia konta (do usunięcia rozmowy lub konta przez użytkownika) oraz do 30 dni po usunięciu konta.</li>
+            <li><B>Zdjęcia zadań z kalkulatora:</B> 180 dni od wykonania zdjęcia, potem usuwane automatycznie; wcześniej — po usunięciu konta lub na Twoje żądanie.</li>
+            <li><B>Historia zadań i rozwiązań z kalkulatora</B> (wpisana treść zadania, rozwiązanie, data)<B>:</B> przez czas prowadzenia konta; usuwana razem z kontem lub wcześniej — na Twoje żądanie.</li>
             <li><B>Dane marketingowe (zgoda):</B> do momentu wycofania zgody lub wniesienia sprzeciwu.</li>
             <li><B>Dane analityczne:</B> do 25 miesięcy od ostatniej aktywności.</li>
             <li><B>Wynik weryfikacji tożsamości</B> (imię i nazwisko z dokumentu, wynik)<B>:</B> razem z danymi wypożyczenia; zdjęcia przechowuje wyłącznie Didit, zgodnie z umową powierzenia.</li>
@@ -198,7 +237,8 @@ const doc: LegalDoc = {
             <li><B>Resend</B> – usługa email (wysyłka wiadomości transakcyjnych i magic links).</li>
             <li><B>Google AI (Gemini)</B> – dostawca usługi AI Chat (przetwarzanie zapytań w chatbocie).</li>
             <li><B>Didit</B> – dostawca weryfikacji tożsamości (dokument + selfie) przy wypożyczeniu bez kaucji, tylko za Twoją wyraźną zgodą (pkt 3.6).</li>
-            <li><B>OpenRouter, Inc.</B> (USA) – pośrednik w dostępie do modeli AI (m.in. Google Gemini); otrzymuje treść wiadomości z czatu na stronie i AI Chat w celu wygenerowania odpowiedzi. Nie przekazujemy mu adresu e-mail.</li>
+            <li><B>OpenRouter, Inc.</B> (USA) – pośrednik w dostępie do modeli AI (m.in. Google Gemini); otrzymuje treść wiadomości z czatu na stronie i AI Chat oraz zdjęcia i treść zadań przesłane z kalkulatora KalkMate (pkt 3.7) w celu wygenerowania odpowiedzi. Nie przekazujemy mu adresu e-mail.</li>
+            <li><B>Dostawcy modeli AI</B> (za pośrednictwem OpenRouter) – domyślnie Google (Gemini); jeśli w panelu użytkownika wybrano inny model — jego dostawca (obecnie do wyboru są m.in. modele Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI i Perplexity) lub podmiot udostępniający ten model na zlecenie OpenRouter. Otrzymują treść zapytania, w tym zdjęcie lub treść zadania z kalkulatora, wyłącznie w celu wygenerowania odpowiedzi.</li>
             <li><B>Microsoft Clarity</B> – narzędzie analityczne (mapy ciepła, nagrania sesji) wykorzystywane wyłącznie po wyrażeniu zgody na cookies analityczne — zob. sekcja 9.</li>
             <li><B>Dostawca hostingu</B> – przechowywanie danych na serwerach VPS.</li>
             <li><B>Dostawca bazy danych PostgreSQL</B> – przechowywanie danych użytkowników.</li>
@@ -219,7 +259,7 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Niektórzy dostawcy usług (np. Stripe, Google AI, OpenRouter, Microsoft Clarity) mogą przetwarzać
+            Niektórzy dostawcy usług (np. Stripe, Google AI, OpenRouter, dostawcy modeli AI, Microsoft Clarity) mogą przetwarzać
             dane poza Europejskim Obszarem Gospodarczym (EOG). W takich przypadkach:
           </P>
           <UL>
@@ -456,7 +496,7 @@ const doc: LegalDoc = {
       do ochrony Państwa prywatności i bezpieczeństwa danych osobowych.
     </>
   ),
-  footerNote: "Ostatnia aktualizacja · 2026-10-28 (czat z asystentem AI na stronie)",
+  footerNote: "Ostatnia aktualizacja · 2026-12-02 (zdjęcia zadań z kalkulatora)",
   otherDocLabel: "→ Regulamin",
   homeLabel: "← Strona główna",
 };

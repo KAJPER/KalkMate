@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Kaip KalkMate saugo jūsų duomenis: ką renkame ir kodėl, kiek laiko saugome, slapukai ir Microsoft Clarity, pokalbis su DI ir jūsų teisės pagal BDAR.",
   badge: "BDAR · atitinka ES 2016/679",
-  dateLabel: "Atnaujinta · 2026-10-28",
+  dateLabel: "Atnaujinta · 2026-12-02",
   eyebrow: "[ privatumas ] · 14 skyrių",
   h1: "Privatumo",
   h1Accent: "politika",
@@ -113,6 +113,41 @@ const doc: LegalDoc = {
             įmonių paslaugomis ir neįrašo slapukų. Žinučių turinys perduodamas DI modelio teikėjui
             (žr. 6 skyrių) tik atsakymui sugeneruoti.
           </P>
+
+          <SubH>3.5. Užduočių nuotraukos ir sprendimai iš KalkMate skaičiuotuvo</SubH>
+          <P>
+            Kai sprendžiate užduotį KalkMate skaičiuotuvu, susietu su jūsų paskyra, skaičiuotuvas į mūsų serverį
+            siunčia įmontuota kamera padarytą užduoties nuotrauką (JPEG failą) arba klaviatūra įvestą užduoties
+            tekstą. Šiuo tikslu tvarkome:
+          </P>
+          <UL>
+            <li>užduoties nuotrauką arba įvestą užduoties tekstą ir sugeneruotą sprendimą, su data ir laiku,</li>
+            <li>sprendžiant naudotus skaičiuotuvo nustatymus (atsakymo kalbą, detalumo lygį),</li>
+            <li>susiejimą su jūsų paskyra — nuotrauką ir sprendimą priskiriame paskyrai, su kuria skaičiuotuvas buvo susietas užduoties išsiuntimo metu,</li>
+            <li>skaičiuotuvo identifikatorių (Device ID), jo programinės įrangos versiją, paskutinį IP adresą, iš kurio skaičiuotuvas jungėsi prie serverio, ir techninį įrenginio įvykių žurnalą (pvz., paleidimai iš naujo, Wi-Fi klaidos).</li>
+          </UL>
+          <P>
+            Nuotrauka naudojama užduočiai išspręsti, tačiau joje atsitiktinai gali būti asmens duomenų — pvz.,
+            jūsų rašysena, vardas ir pavardė darbo lape ar kitų asmenų duomenys. <B>Prašome fotografuoti tik
+            užduoties turinį</B> — be vardų, pavardžių, parašų, dokumentų ir kitų asmens duomenų.
+          </P>
+          <P>
+            Nuotrauką (arba užduoties tekstą) per OpenRouter, Inc. (JAV) perduodame DI modelio teikėjui —
+            numatytuoju atveju Google (Gemini), o jei naudotojo skydelyje pasirinktas kitas modelis, to modelio
+            teikėjui (žr. 6 ir 7 skyrius) — tik sprendimui sugeneruoti. Prie užklausos nepridedame jūsų el.
+            pašto adreso, vardo ir pavardės ar skaičiuotuvo identifikatoriaus. Tai daroma teikiant jūsų prašomą
+            paslaugą (BDAR 6 straipsnio 1 dalies b punktas). Užduočių nuotraukų ir sprendimų nenaudojame DI
+            modeliams mokyti.
+          </P>
+          <P>
+            Nuotraukas saugome savo serveryje. Kartu su užduočių istorija galite jas peržiūrėti naudotojo
+            skydelyje, o mūsų įgalioti asmenys gali jas peržiūrėti administravimo skydelyje — tik klaidoms
+            diagnozuoti, jūsų užklausoms nagrinėti ir piktnaudžiavimui užkirsti (teisėtas interesas, BDAR 6
+            straipsnio 1 dalies f punktas). Nuotraukos automatiškai ištrinamos praėjus 180 dienų nuo jų
+            padarymo, o anksčiau — ištrynus paskyrą. Užduočių ir sprendimų istoriją saugome visą paskyros
+            naudojimo laiką ir ištriname kartu su paskyra. Ištrinti nuotraukas ar istoriją anksčiau galite
+            paprašyti parašę adresu <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
         </>
       ),
     },
@@ -127,6 +162,8 @@ const doc: LegalDoc = {
               ["Pirkimo–pardavimo sutarties vykdymas", "BDAR 6 straipsnio 1 dalies b punktas"],
               ["Mokėjimų aptarnavimas", "BDAR 6 straipsnio 1 dalies b punktas"],
               ["AI Chat paslaugos teikimas", "BDAR 6 straipsnio 1 dalies b punktas"],
+              ["Užduočių sprendimas KalkMate skaičiuotuvu (užduoties nuotraukos ar teksto perdavimas DI modeliui, užduočių ir nuotraukų istorija naudotojo skydelyje)", "BDAR 6 straipsnio 1 dalies b punktas"],
+              ["Užduočių nuotraukų saugojimas ir peržiūra klaidoms diagnozuoti, užklausoms nagrinėti ir piktnaudžiavimui užkirsti", "BDAR 6 straipsnio 1 dalies f punktas (teisėtas interesas)"],
               ["Pokalbis su DI asistentu svetainėje (pokalbis, el. paštas, atsakymas el. laišku)", "BDAR 6 straipsnio 1 dalies b punktas (paslauga jūsų prašymu)"],
               ["Pokalbių peržiūra siekiant gerinti aptarnavimą ir asistentą", "BDAR 6 straipsnio 1 dalies f punktas (teisėtas interesas)"],
               ["Apsilankymo eigos ir Clarity įrašo priskyrimas pokalbiui", "BDAR 6 straipsnio 1 dalies a punktas (sutikimas su analitiniais slapukais)"],
@@ -154,6 +191,8 @@ const doc: LegalDoc = {
             <li><B>Su sutartimi susiję duomenys:</B> sutarties galiojimo laikotarpiu ir teisės aktų reikalaujamą laiką (pvz., 6 metus dėl reikalavimų senaties).</li>
             <li><B>Su DI žetonais susiję duomenys</B> (balansas, paketų pirkimai, aktyvuoti kodai)<B>:</B> visą paskyros naudojimo laiką ir 3 metus po jos ištrynimo.</li>
             <li><B>AI Chat istorija:</B> visą paskyros naudojimo laiką (kol naudotojas ištrina pokalbį ar paskyrą) ir iki 30 dienų po paskyros ištrynimo.</li>
+            <li><B>Užduočių nuotraukos iš skaičiuotuvo:</B> 180 dienų nuo nuotraukos padarymo, vėliau ištrinamos automatiškai; anksčiau — ištrynus paskyrą arba jūsų prašymu.</li>
+            <li><B>Skaičiuotuvo užduočių ir sprendimų istorija</B> (įvestas užduoties tekstas, sprendimas, data)<B>:</B> visą paskyros naudojimo laiką; ištrinama kartu su paskyra arba anksčiau jūsų prašymu.</li>
             <li><B>Rinkodaros duomenys (sutikimas):</B> iki sutikimo atšaukimo arba prieštaravimo pateikimo.</li>
             <li><B>Analitiniai duomenys:</B> iki 25 mėnesių nuo paskutinės veiklos.</li>
             <li><B>Svetainės pokalbiai</B> (el. paštas, turinys, apsilankymo eiga)<B>:</B> 12 mėnesių nuo paskutinės pokalbio žinutės, vėliau ištrinami automatiškai; anksčiau — jūsų prašymu.</li>
@@ -171,7 +210,8 @@ const doc: LegalDoc = {
             <li><B>InPost</B> – kurjerių įmonė (produktų pristatymas į paštomatus Paczkomat).</li>
             <li><B>Resend</B> – el. pašto paslauga (sandorių pranešimų ir prisijungimo nuorodų (magic links) siuntimas).</li>
             <li><B>Google AI (Gemini)</B> – AI Chat paslaugos teikėjas (užklausų pokalbių robote tvarkymas).</li>
-            <li><B>OpenRouter, Inc.</B> (JAV) – tarpininkas, suteikiantis prieigą prie DI modelių (be kita ko, Google Gemini); gauna svetainės pokalbio ir AI Chat žinučių turinį atsakymui sugeneruoti. Jam neperduodame el. pašto adreso.</li>
+            <li><B>OpenRouter, Inc.</B> (JAV) – tarpininkas, suteikiantis prieigą prie DI modelių (be kita ko, Google Gemini); gauna svetainės pokalbio ir AI Chat žinučių turinį, taip pat iš KalkMate skaičiuotuvo siunčiamas užduočių nuotraukas ir tekstus (3.5 punktas), atsakymui sugeneruoti. Jam neperduodame el. pašto adreso.</li>
+            <li><B>DI modelių teikėjai</B> (per OpenRouter) – numatytuoju atveju Google (Gemini); jei naudotojo skydelyje pasirinktas kitas modelis, – jo teikėjas (šiuo metu galima rinktis, be kita ko, Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI ir Perplexity modelius) arba subjektas, OpenRouter pavedimu teikiantis tą modelį. Jie gauna užklausos turinį, įskaitant užduoties nuotrauką ar tekstą iš skaičiuotuvo, tik atsakymui sugeneruoti.</li>
             <li><B>Microsoft Clarity</B> – analitikos įrankis (šilumos žemėlapiai, sesijų įrašai), naudojamas tik davus sutikimą su analitiniais slapukais — žr. 9 skyrių.</li>
             <li><B>Prieglobos paslaugų teikėjas</B> – duomenų saugojimas VPS serveriuose.</li>
             <li><B>PostgreSQL duomenų bazės paslaugų teikėjas</B> – naudotojų duomenų saugojimas.</li>
@@ -192,7 +232,7 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Kai kurie paslaugų teikėjai (pvz., Stripe, Google AI, OpenRouter, Microsoft Clarity) gali tvarkyti
+            Kai kurie paslaugų teikėjai (pvz., Stripe, Google AI, OpenRouter, DI modelių teikėjai, Microsoft Clarity) gali tvarkyti
             duomenis už Europos ekonominės erdvės (EEE) ribų. Tokiais atvejais:
           </P>
           <UL>
@@ -429,7 +469,7 @@ const doc: LegalDoc = {
       jūsų privatumo ir asmens duomenų saugumo apsaugai.
     </>
   ),
-  footerNote: "Paskutinis atnaujinimas · 2026-10-28 (pokalbis su DI asistentu svetainėje)",
+  footerNote: "Paskutinis atnaujinimas · 2026-12-02 (užduočių nuotraukos iš skaičiuotuvo)",
   otherDocLabel: "→ Taisyklės",
   homeLabel: "← Pagrindinis puslapis",
 };

@@ -3,7 +3,8 @@
 // cancelStaleUnpaidOrders (ktore anuluje po STALE_DAYS).
 //
 // Stripe (karty, zagranica) tu nie wystepuje: zamowienie Stripe powstaje w
-// bazie dopiero w webhooku po udanej platnosci, wiec nie ma czego przypominac.
+// bazie dopiero w webhooku po udanej platnosci — porzucone platnosci Stripe
+// obsluguje osobno lib/abandonedCheckouts.ts (bez zamowienia w bazie).
 //
 // Link w mailu prowadzi do /api/p24/resume, ktory rejestruje NOWA transakcje
 // P24 dla tego samego zamowienia (stary token P24 mogl juz wygasnac). Dodatkowe

@@ -4,6 +4,7 @@ import { syncAllPendingOrders } from "@/lib/inpostTracking";
 import { syncAllPendingBaseCourierOrders } from "@/lib/basecourierTracking";
 import { cancelStaleUnpaidOrders, STALE_DAYS } from "@/lib/orderCleanup";
 import { sendPaymentReminders, type ReminderResult } from "@/lib/paymentReminders";
+import { sendAbandonedCheckoutReminders, type AbandonedReminderResult } from "@/lib/abandonedCheckouts";
 import { ensureDailyBackup } from "@/lib/dbBackup";
 import { purgeOldSupportChats } from "@/lib/supportChat";
 import { claimRentalReminders, formatPln, syncRentalPickups } from "@/lib/rentals";
@@ -18,7 +19,8 @@ import { runFwUpdateNotices, type FwNoticeResult } from "@/lib/fwUpdateNotice";
 // Sledzi InPost (Paczkomat, w tym Paczkomat nadany przez Base Courier) ORAZ
 // przesylki zagraniczne nadane przez Base Courier innym kurierem (DPD, GLS,
 // UPS...) — src/lib/basecourierTracking.ts. Oprocz tego wysyla przypomnienia
-// "dokoncz platnosc" (src/lib/paymentReminders.ts) i anuluje porzucone
+// "dokoncz platnosc" (src/lib/paymentReminders.ts), jedno przypomnienie o
+// porzuconej platnosci Stripe (src/lib/abandonedCheckouts.ts) i anuluje porzucone
 // zamowienia (platnosc pending starsza niz STALE_DAYS) — src/lib/orderCleanup.ts.
 // Raz na dobe (od 06:00 Warsaw) snapshot Microsoft Clarity — src/lib/clarity.ts.
 // Przypomnienia "zaktualizuj firmware" (tylko gdy admin wystartowal kampanie
@@ -144,6 +146,16 @@ export async function GET(req: NextRequest) {
       errors.push(`paymentReminders: ${(e as Error).message}`);
     }
 
+    // Porzucone platnosci Stripe — jedno przypomnienie (lib/abandonedCheckouts.ts, max 20 na przebieg).
+    let abandonedCheckouts: AbandonedReminderResult | null = null;
+    try {
+      abandonedCheckouts = await sendAbandonedCheckoutReminders();
+      if (abandonedCheckouts.failed.length) errors.push(`abandonedCheckouts: ${abandonedCheckouts.failed.length} failed`);
+    } catch (e) {
+      console.error("[cron/tracking] abandoned checkout reminders failed:", e);
+      errors.push(`abandonedCheckouts: ${(e as Error).message}`);
+    }
+
     // Prosby o opinie 5-14 dni po dostawie (lib/reviews.ts, max 30 na przebieg).
     let reviewRequests: ReviewRequestResult = { sent: [], failed: [], skipped: 0 };
     try {
@@ -223,6 +235,7 @@ export async function GET(req: NextRequest) {
         })),
       },
       paymentReminders: reminders,
+      abandonedCheckouts,
       reviewRequests,
       fwUpdateNotices,
       backup,
@@ -237,7 +250,7 @@ export async function GET(req: NextRequest) {
     };
     console.log(
       `[cron/tracking] checked=${summary.checked} changed=${summary.changed} emails=${summary.emailsSent} unavailable=${summary.unavailable} ` +
-      `bcChecked=${summary.basecourier.checked} bcChanged=${summary.basecourier.changed} staleCancelled=${stale.cancelled.length} reminders=${reminders.sent.length} reviewRequests=${reviewRequests.sent.length}` +
+      `bcChecked=${summary.basecourier.checked} bcChanged=${summary.basecourier.changed} staleCancelled=${stale.cancelled.length} reminders=${reminders.sent.length} abandonedReminders=${abandonedCheckouts?.sent.length ?? 0} reviewRequests=${reviewRequests.sent.length}` +
       (fwUpdateNotices?.campaignId ? ` fwNotices=${fwUpdateNotices.sent.length}` : "") +
       (errors.length ? ` errors=${errors.length}` : "")
     );

@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Ako KalkMate chráni vaše údaje: čo zbierame a prečo, ako dlho ich uchovávame, cookies a Microsoft Clarity, chat s AI a vaše práva podľa GDPR.",
   badge: "GDPR · v súlade s nariadením EÚ 2016/679",
-  dateLabel: "Aktualizácia · 2026-10-28",
+  dateLabel: "Aktualizácia · 2026-12-02",
   eyebrow: "[ súkromie ] · 14 sekcií",
   h1: "Ochrana",
   h1Accent: "osobných údajov",
@@ -113,6 +113,41 @@ const doc: LegalDoc = {
             externých firiem a neukladá cookies. Obsah správ sa odovzdáva poskytovateľovi modelu AI
             (pozri sekciu 6) výlučne na účel vygenerovania odpovede.
           </P>
+
+          <SubH>3.5. Fotografie úloh a riešenia z kalkulačky KalkMate</SubH>
+          <P>
+            Keď riešite úlohu kalkulačkou KalkMate prepojenou s vaším účtom, kalkulačka odošle na náš server
+            fotografiu úlohy zhotovenú vstavanou kamerou (súbor JPEG) alebo text úlohy zadaný z klávesnice. V
+            tejto súvislosti spracúvame:
+          </P>
+          <UL>
+            <li>fotografiu úlohy alebo zadaný text úlohy a vygenerované riešenie, s dátumom a časom,</li>
+            <li>nastavenia kalkulačky použité pri riešení (jazyk odpovede, úroveň podrobnosti),</li>
+            <li>prepojenie s vaším účtom — fotografiu a riešenie priraďujeme k účtu, s ktorým bola kalkulačka prepojená v čase odoslania úlohy,</li>
+            <li>identifikátor kalkulačky (Device ID), verziu jej firmvéru, poslednú IP adresu, z ktorej sa kalkulačka pripojila k serveru, a technický záznam udalostí zariadenia (napr. reštarty, chyby Wi-Fi).</li>
+          </UL>
+          <P>
+            Fotografia slúži na vyriešenie úlohy, môže však náhodne obsahovať osobné údaje — napr. váš rukopis,
+            meno na pracovnom liste alebo údaje iných osôb. <B>Fotografujte, prosím, iba zadanie úlohy</B> — bez
+            mien, podpisov, dokladov a iných osobných údajov.
+          </P>
+          <P>
+            Fotografiu (alebo text úlohy) odovzdávame prostredníctvom OpenRouter, Inc. (USA) poskytovateľovi
+            modelu AI — predvolene Google (Gemini), a ak bol v používateľskom paneli zvolený iný model,
+            poskytovateľovi tohto modelu (pozri sekcie 6 a 7) — výlučne na účel vygenerovania riešenia. K
+            požiadavke neprikladáme vašu e-mailovú adresu, meno ani identifikátor kalkulačky. Deje sa tak v
+            rámci poskytovania služby, o ktorú žiadate (čl. 6 ods. 1 písm. b) GDPR). Fotografie úloh ani
+            riešenia nepoužívame na trénovanie modelov AI.
+          </P>
+          <P>
+            Fotografie uchovávame na našom serveri. Spolu s históriou úloh si ich môžete prezerať v
+            používateľskom paneli a poverené osoby na našej strane si ich môžu prezerať v administračnom paneli
+            — výlučne na účel diagnostiky chýb, vybavovania vašich požiadaviek a predchádzania zneužitiu
+            (oprávnený záujem, čl. 6 ods. 1 písm. f) GDPR). Fotografie sa automaticky vymazávajú po 180 dňoch od
+            zhotovenia, skôr pri zrušení účtu. Históriu úloh a riešení uchovávame počas existencie účtu a
+            vymažeme ju spolu s ním. Vymazanie fotografií alebo histórie pred uplynutím týchto lehôt môžete
+            požadovať e-mailom na <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
         </>
       ),
     },
@@ -127,6 +162,8 @@ const doc: LegalDoc = {
               ["Plnenie kúpnej zmluvy", "Čl. 6 ods. 1 písm. b) GDPR"],
               ["Spracovanie platieb", "Čl. 6 ods. 1 písm. b) GDPR"],
               ["Poskytovanie služby AI Chat", "Čl. 6 ods. 1 písm. b) GDPR"],
+              ["Riešenie úloh kalkulačkou KalkMate (odoslanie fotografie alebo textu úlohy modelu AI, história úloh a fotografií v používateľskom paneli)", "Čl. 6 ods. 1 písm. b) GDPR"],
+              ["Uchovávanie a prezeranie fotografií úloh na účel diagnostiky chýb, vybavovania požiadaviek a predchádzania zneužitiu", "Čl. 6 ods. 1 písm. f) GDPR (oprávnený záujem)"],
               ["Chat s AI asistentom na stránke (konverzácia, e-mail, odpoveď e-mailom)", "Čl. 6 ods. 1 písm. b) GDPR (služba na vašu žiadosť)"],
               ["Kontrola konverzácií z chatu na účel zlepšovania podpory a asistenta", "Čl. 6 ods. 1 písm. f) GDPR (oprávnený záujem)"],
               ["Priradenie priebehu návštevy a záznamu Clarity ku konverzácii", "Čl. 6 ods. 1 písm. a) GDPR (súhlas s analytickými cookies)"],
@@ -154,6 +191,8 @@ const doc: LegalDoc = {
             <li><B>Údaje týkajúce sa zmluvy:</B> počas trvania zmluvy a počas doby vyžadovanej právnymi predpismi (napr. 6 rokov v súvislosti s premlčaním nárokov).</li>
             <li><B>Údaje súvisiace s AI tokenmi</B> (zostatok, nákupy balíkov, aktivované kódy)<B>:</B> počas existencie účtu a 3 roky po jeho zrušení.</li>
             <li><B>História AI Chat:</B> počas existencie účtu (do vymazania konverzácie alebo účtu používateľom) a do 30 dní po zrušení účtu.</li>
+            <li><B>Fotografie úloh z kalkulačky:</B> 180 dní od zhotovenia, potom sa automaticky vymažú; skôr — pri zrušení účtu alebo na vašu žiadosť.</li>
+            <li><B>História úloh a riešení z kalkulačky</B> (zadaný text úlohy, riešenie, dátum)<B>:</B> počas existencie účtu; vymaže sa spolu s účtom alebo skôr na vašu žiadosť.</li>
             <li><B>Marketingové údaje (súhlas):</B> do odvolania súhlasu alebo podania námietky.</li>
             <li><B>Analytické údaje:</B> do 25 mesiacov od poslednej aktivity.</li>
             <li><B>Konverzácie z chatu na stránke</B> (e-mail, obsah, priebeh návštevy)<B>:</B> 12 mesiacov od poslednej správy v konverzácii, potom sa automaticky vymažú; skôr — na vašu žiadosť.</li>
@@ -171,7 +210,8 @@ const doc: LegalDoc = {
             <li><B>InPost</B> – kuriérska spoločnosť (doručovanie produktov do výdajných boxov Paczkomat).</li>
             <li><B>Resend</B> – e-mailová služba (odosielanie transakčných správ a prihlasovacích odkazov typu magic link).</li>
             <li><B>Google AI (Gemini)</B> – poskytovateľ služby AI Chat (spracovanie otázok v chatbote).</li>
-            <li><B>OpenRouter, Inc.</B> (USA) – sprostredkovateľ prístupu k modelom AI (okrem iného Google Gemini); dostáva obsah správ z chatu na stránke a z AI Chat na účel vygenerovania odpovede. E-mailovú adresu mu neodovzdávame.</li>
+            <li><B>OpenRouter, Inc.</B> (USA) – sprostredkovateľ prístupu k modelom AI (okrem iného Google Gemini); dostáva obsah správ z chatu na stránke a z AI Chat, ako aj fotografie a texty úloh odoslané z kalkulačky KalkMate (bod 3.5), na účel vygenerovania odpovede. E-mailovú adresu mu neodovzdávame.</li>
+            <li><B>Poskytovatelia modelov AI</B> (prostredníctvom OpenRouter) – predvolene Google (Gemini); ak bol v používateľskom paneli zvolený iný model, jeho poskytovateľ (aktuálne sú na výber okrem iného modely Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI a Perplexity) alebo subjekt, ktorý daný model sprístupňuje na pokyn OpenRouter. Dostávajú obsah požiadavky vrátane fotografie alebo textu úlohy z kalkulačky výlučne na účel vygenerovania odpovede.</li>
             <li><B>Microsoft Clarity</B> – analytický nástroj (teplotné mapy, záznamy relácií) používaný výlučne po udelení súhlasu s analytickými cookies — pozri sekciu 9.</li>
             <li><B>Poskytovateľ hostingu</B> – ukladanie údajov na serveroch VPS.</li>
             <li><B>Poskytovateľ databázy PostgreSQL</B> – ukladanie údajov používateľov.</li>
@@ -192,7 +232,7 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Niektorí poskytovatelia služieb (napr. Stripe, Google AI, OpenRouter, Microsoft Clarity) môžu spracúvať
+            Niektorí poskytovatelia služieb (napr. Stripe, Google AI, OpenRouter, poskytovatelia modelov AI, Microsoft Clarity) môžu spracúvať
             údaje mimo Európskeho hospodárskeho priestoru (EHP). V takých prípadoch:
           </P>
           <UL>
@@ -429,7 +469,7 @@ const doc: LegalDoc = {
       a bezpečnosti vašich osobných údajov venujeme osobitnú pozornosť.
     </>
   ),
-  footerNote: "Posledná aktualizácia · 2026-10-28 (chat s AI asistentom na stránke)",
+  footerNote: "Posledná aktualizácia · 2026-12-02 (fotografie úloh z kalkulačky)",
   otherDocLabel: "→ Obchodné podmienky",
   homeLabel: "← Hlavná stránka",
 };

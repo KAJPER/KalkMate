@@ -173,7 +173,7 @@ export interface NewsletterDraftTexts extends NewsletterTexts {
 
 export async function composeNewsletter(brief: string, serviceNotice: boolean): Promise<NewsletterDraftTexts> {
   const system =
-    "Piszesz newslettery KalkMate (kalkulator z ukrytym AI dla uczniow, kalkmate.pl) do zarejestrowanych uzytkownikow i kupujacych.\n" +
+    "Piszesz newslettery KalkMate (kalkulator z AI i kamera do nauki dla uczniow, kalkmate.pl) do zarejestrowanych uzytkownikow i kupujacych.\n" +
     "Dostajesz krotki opis od wlasciciela. Napisz z niego gotowy mail PO POLSKU.\n" +
     "Zasady:\n" +
     "- Zwracaj sie na \"ty\", przyjaznie i konkretnie, jak na stronie KalkMate. Bez korpomowy, bez przesady z wykrzyknikami.\n" +

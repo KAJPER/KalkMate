@@ -12,6 +12,7 @@ import { validateOrderUnits, stripePersonalizationMetadata } from "@/lib/orderPe
 import { quoteCheckout } from "@/lib/checkoutPricing";
 import { randomUUID } from "crypto";
 import { funnelContextFromHeaders, recordFunnelEvent } from "@/lib/funnel";
+import { recordCheckoutStart } from "@/lib/abandonedCheckouts";
 
 export async function POST(request: NextRequest) {
   try {
@@ -159,6 +160,20 @@ export async function POST(request: NextRequest) {
     // Lejek (lib/funnel.ts) — blad nie blokuje platnosci.
     recordFunnelEvent({ event: "payment_start", provider: "stripe", country: resolvedCountry, ...funnelContextFromHeaders(request.headers) })
       .catch((e) => console.error("[checkout] funnel event failed:", e));
+
+    // Porzucone platnosci (lib/abandonedCheckouts.ts) — jedno przypomnienie,
+    // gdy klient nie dokonczy. Bez await i z wlasnym try/catch: blad tu nigdy
+    // nie blokuje odpowiedzi z platnoscia.
+    recordCheckoutStart({
+      paymentIntentId: paymentIntent.id,
+      email,
+      name: String(name || ""),
+      lang: typeof body?.lang === "string" ? body.lang : null,
+      country: resolvedCountry,
+      amount: quote.amount,
+      currency: quote.currency,
+      quantity: quote.quantity,
+    }).catch((e) => console.error("[checkout] abandoned checkout record failed:", e));
 
     // amount/currency/shippingCents/discountCents — front pokazuje te liczby
     // na przycisku platnosci (zrodlo prawdy = serwer).

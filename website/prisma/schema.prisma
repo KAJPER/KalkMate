@@ -17,7 +17,8 @@
 //   Capture, DeviceDailyUsage, RemoteSession, Coupon, OrderCoupon,
 //   TokenPurchase, AdminSession, OrderAttribution, FiscalJob, FiscalAgent,
 //   Newsletter*, MarketingConsent, UserLanguage, PaymentReminder,
-//   OrderPaymentSession; EmailVerification i PasswordReset (utworzone
+//   OrderPaymentSession, AbandonedCheckout, AbandonedCheckoutOptOut
+//   (lib/abandonedCheckouts.ts); EmailVerification i PasswordReset (utworzone
 //   recznie na produkcji — brak lazy CREATE w kodzie).
 // Indeksy tworzone leniwie (deklarowane nizej przez @@index z ta sama nazwa):
 //   DeviceSolve_createdAt_idx, ChatMessage_role_createdAt_idx, Visit_createdAt_idx

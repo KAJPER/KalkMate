@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Wie KalkMate Ihre Daten schützt: was wir erheben und wozu, wie lange wir sie speichern, Cookies und Microsoft Clarity, der KI-Chat sowie Ihre Rechte nach der DSGVO.",
   badge: "DSGVO · konform mit EU 2016/679",
-  dateLabel: "Aktualisierung · 2026-10-28",
+  dateLabel: "Aktualisierung · 2026-12-02",
   eyebrow: "[ datenschutz ] · 14 Abschnitte",
   h1: "Datenschutz-",
   h1Accent: "erklärung",
@@ -113,6 +113,42 @@ const doc: LegalDoc = {
             externer Unternehmen und speichert keine Cookies. Der Inhalt der Nachrichten wird an den Anbieter des KI-Modells
             (siehe Abschnitt 6) ausschließlich zur Generierung einer Antwort übermittelt.
           </P>
+
+          <SubH>3.5. Aufgabenfotos und Lösungen aus dem KalkMate-Rechner</SubH>
+          <P>
+            Wenn Sie eine Aufgabe mit einem KalkMate-Rechner lösen, der mit Ihrem Konto verknüpft ist, sendet
+            der Rechner ein mit der eingebauten Kamera aufgenommenes Foto der Aufgabe (JPEG-Datei) oder den über
+            die Tastatur eingegebenen Aufgabentext an unseren Server. Dabei verarbeiten wir:
+          </P>
+          <UL>
+            <li>das Foto der Aufgabe bzw. den eingegebenen Aufgabentext sowie die generierte Lösung, mit Datum und Uhrzeit,</li>
+            <li>die beim Lösen verwendeten Einstellungen des Rechners (Antwortsprache, Detailgrad),</li>
+            <li>die Zuordnung zu Ihrem Konto — Foto und Lösung werden dem Konto zugeordnet, mit dem der Rechner beim Senden der Aufgabe verknüpft war,</li>
+            <li>die Kennung des Rechners (Device ID), seine Firmware-Version, die letzte IP-Adresse, von der aus sich der Rechner mit dem Server verbunden hat, sowie ein technisches Ereignisprotokoll des Geräts (z. B. Neustarts, WLAN-Fehler).</li>
+          </UL>
+          <P>
+            Das Foto dient der Lösung der Aufgabe, kann aber zufällig personenbezogene Daten enthalten — z. B.
+            Ihre Handschrift, einen Namen auf einem Arbeitsblatt oder Daten anderer Personen. <B>Bitte fotografieren
+            Sie nur den Inhalt der Aufgabe</B> — ohne Namen, Unterschriften, Dokumente oder andere
+            personenbezogene Daten.
+          </P>
+          <P>
+            Das Foto (bzw. den Aufgabentext) übermitteln wir über OpenRouter, Inc. (USA) an den Anbieter des
+            KI-Modells — standardmäßig Google (Gemini) oder, wenn im Nutzerpanel ein anderes Modell gewählt
+            wurde, an den Anbieter dieses Modells (siehe Abschnitte 6 und 7) — ausschließlich, um die Lösung zu
+            generieren. Ihre E-Mail-Adresse, Ihren Namen und die Kennung des Rechners fügen wir der Anfrage
+            nicht bei. Dies erfolgt zur Erbringung des von Ihnen angeforderten Dienstes (Art. 6 Abs. 1 lit. b
+            DSGVO). Wir verwenden Aufgabenfotos und Lösungen nicht zum Training von KI-Modellen.
+          </P>
+          <P>
+            Die Fotos speichern wir auf unserem Server. Sie können sie zusammen mit Ihrem Aufgabenverlauf im
+            Nutzerpanel einsehen; befugte Personen auf unserer Seite können sie im Administrationspanel einsehen
+            — ausschließlich zur Fehlerdiagnose, zur Bearbeitung Ihrer Anfragen und zur Verhinderung von
+            Missbrauch (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Fotos werden 180 Tage nach der
+            Aufnahme automatisch gelöscht, bei Löschung des Kontos bereits früher. Den Verlauf der Aufgaben und
+            Lösungen speichern wir für die Dauer des Bestehens des Kontos und löschen ihn zusammen mit diesem.
+            Die Löschung von Fotos oder Verlauf vor Ablauf dieser Fristen können Sie per E-Mail an <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A> verlangen.
+          </P>
         </>
       ),
     },
@@ -127,6 +163,8 @@ const doc: LegalDoc = {
               ["Erfüllung des Kaufvertrags", "Art. 6 Abs. 1 lit. b DSGVO"],
               ["Zahlungsabwicklung", "Art. 6 Abs. 1 lit. b DSGVO"],
               ["Bereitstellung des Dienstes AI Chat", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Lösen von Aufgaben mit dem KalkMate-Rechner (Übermittlung des Aufgabenfotos oder -textes an das KI-Modell, Verlauf der Aufgaben und Fotos im Nutzerpanel)", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Speicherung und Einsicht in Aufgabenfotos zur Fehlerdiagnose, Bearbeitung von Anfragen und Verhinderung von Missbrauch", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
               ["Chat mit dem KI-Assistenten auf der Website (Gespräch, E-Mail, Antwort per E-Mail)", "Art. 6 Abs. 1 lit. b DSGVO (Dienst auf Ihre Anfrage)"],
               ["Auswertung von Chatgesprächen zur Verbesserung des Kundenservice und des Assistenten", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
               ["Zuordnung des Besuchsverlaufs und der Clarity-Aufzeichnung zum Gespräch", "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung in Analyse-Cookies)"],
@@ -154,6 +192,8 @@ const doc: LegalDoc = {
             <li><B>Vertragsdaten:</B> für die Dauer des Vertrags sowie für den gesetzlich vorgeschriebenen Zeitraum (z. B. 6 Jahre im Zusammenhang mit der Verjährung von Ansprüchen).</li>
             <li><B>Daten im Zusammenhang mit KI-Tokens</B> (Guthaben, Paketkäufe, aktivierte Codes)<B>:</B> für die Dauer des Bestehens des Kontos sowie 3 Jahre nach dessen Löschung.</li>
             <li><B>AI-Chat-Verlauf:</B> für die Dauer des Bestehens des Kontos (bis zur Löschung des Gesprächs oder des Kontos durch den Nutzer) sowie bis zu 30 Tage nach Löschung des Kontos.</li>
+            <li><B>Aufgabenfotos aus dem Rechner:</B> 180 Tage ab der Aufnahme, danach automatische Löschung; früher — bei Löschung des Kontos oder auf Ihre Anfrage.</li>
+            <li><B>Verlauf der Aufgaben und Lösungen aus dem Rechner</B> (eingegebener Aufgabentext, Lösung, Datum)<B>:</B> für die Dauer des Bestehens des Kontos; Löschung zusammen mit dem Konto oder früher auf Ihre Anfrage.</li>
             <li><B>Marketingdaten (Einwilligung):</B> bis zum Widerruf der Einwilligung oder bis zur Einlegung eines Widerspruchs.</li>
             <li><B>Analysedaten:</B> bis zu 25 Monate ab der letzten Aktivität.</li>
             <li><B>Gespräche im Website-Chat</B> (E-Mail, Inhalt, Besuchsverlauf)<B>:</B> 12 Monate ab der letzten Nachricht im Gespräch, danach automatische Löschung; früher — auf Ihren Wunsch.</li>
@@ -171,7 +211,8 @@ const doc: LegalDoc = {
             <li><B>InPost</B> – Kurierunternehmen (Lieferung der Produkte an Paczkomat-Paketautomaten).</li>
             <li><B>Resend</B> – E-Mail-Dienst (Versand von Transaktionsnachrichten und Magic Links).</li>
             <li><B>Google AI (Gemini)</B> – Anbieter des Dienstes AI Chat (Verarbeitung von Anfragen im Chatbot).</li>
-            <li><B>OpenRouter, Inc.</B> (USA) – Vermittler für den Zugang zu KI-Modellen (u. a. Google Gemini); erhält den Inhalt der Nachrichten aus dem Website-Chat und dem AI Chat, um Antworten zu generieren. Die E-Mail-Adresse übermitteln wir an diesen Anbieter nicht.</li>
+            <li><B>OpenRouter, Inc.</B> (USA) – Vermittler für den Zugang zu KI-Modellen (u. a. Google Gemini); erhält den Inhalt der Nachrichten aus dem Website-Chat und dem AI Chat sowie Aufgabenfotos und Aufgabentexte aus dem KalkMate-Rechner (Punkt 3.5), um Antworten zu generieren. Die E-Mail-Adresse übermitteln wir an diesen Anbieter nicht.</li>
+            <li><B>Anbieter von KI-Modellen</B> (über OpenRouter) – standardmäßig Google (Gemini); wenn im Nutzerpanel ein anderes Modell gewählt wurde, dessen Anbieter (derzeit stehen u. a. Modelle von Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI und Perplexity zur Auswahl) oder ein Unternehmen, das dieses Modell im Auftrag von OpenRouter bereitstellt. Sie erhalten den Inhalt der Anfrage, einschließlich des Aufgabenfotos bzw. -textes aus dem Rechner, ausschließlich zur Generierung einer Antwort.</li>
             <li><B>Microsoft Clarity</B> – Analysetool (Heatmaps, Sitzungsaufzeichnungen), das ausschließlich nach Einwilligung in Analyse-Cookies eingesetzt wird — siehe Abschnitt 9.</li>
             <li><B>Hosting-Anbieter</B> – Speicherung der Daten auf VPS-Servern.</li>
             <li><B>Anbieter der PostgreSQL-Datenbank</B> – Speicherung der Nutzerdaten.</li>
@@ -192,7 +233,7 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Einige Dienstleister (z. B. Stripe, Google AI, OpenRouter, Microsoft Clarity) können Daten
+            Einige Dienstleister (z. B. Stripe, Google AI, OpenRouter, Anbieter von KI-Modellen, Microsoft Clarity) können Daten
             außerhalb des Europäischen Wirtschaftsraums (EWR) verarbeiten. In solchen Fällen gilt:
           </P>
           <UL>
@@ -430,7 +471,7 @@ const doc: LegalDoc = {
       und die Sicherheit Ihrer personenbezogenen Daten liegen uns besonders am Herzen.
     </>
   ),
-  footerNote: "Letzte Aktualisierung · 2026-10-28 (Chat mit dem KI-Assistenten auf der Website)",
+  footerNote: "Letzte Aktualisierung · 2026-12-02 (Aufgabenfotos aus dem Rechner)",
   otherDocLabel: "→ AGB",
   homeLabel: "← Startseite",
 };

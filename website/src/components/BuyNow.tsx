@@ -150,6 +150,7 @@ const content: Record<Locale, {
   couponInvalid: string; couponRejected: (reason?: string) => string; connectionError: string;
   total: string; free: string; or: string;
   emailFromAccount: string; emailGuest: string; haveAccount: string;
+  paymentReminderNote: string; customsNote: string;
   klarnaTitle: string; klarnaSub: string;
   processingTitle: string; processingBody: string;
   pendingTitle: string; pendingBody1: string; pendingBody2: string; pendingBody3: string; pendingRetry: string;
@@ -228,6 +229,7 @@ const content: Record<Locale, {
     total: "RAZEM", free: "GRATIS", or: "LUB",
     emailFromAccount: "Adres z Twojego konta — na niego wyślemy potwierdzenie zamówienia.",
     emailGuest: "Na ten adres wyślemy potwierdzenie i numer przesyłki. Konto nie jest potrzebne — możesz je założyć później, zamówienie samo się podepnie.", haveAccount: "Masz konto? Zaloguj się",
+    paymentReminderNote: "Jeśli nie dokończysz płatności, możemy wysłać jedno przypomnienie na ten e-mail.", customsNote: "Przesyłki poza UE mogą podlegać cłu i podatkom importowym płatnym przez odbiorcę.",
     klarnaTitle: "Klarna — zapłać później lub w ratach", klarnaSub: "Odroczona płatność · przez Stripe",
     processingTitle: "Sprawdzamy płatność…", processingBody: "Poczekaj chwilę — weryfikujemy potwierdzenie płatności.",
     pendingTitle: "Płatność nie potwierdzona", pendingBody1: "Nie otrzymaliśmy jeszcze potwierdzenia płatności.",
@@ -311,6 +313,7 @@ const content: Record<Locale, {
     total: "TOTAL", free: "FREE", or: "OR",
     emailFromAccount: "Your account email — we'll send the order confirmation here.",
     emailGuest: "We'll send the confirmation and tracking number to this address. No account needed — create one later and the order links up automatically.", haveAccount: "Have an account? Sign in",
+    paymentReminderNote: "If you don't complete the payment, we may send one reminder to this email.", customsNote: "Shipments outside the EU may be subject to customs duties and import taxes paid by the recipient.",
     klarnaTitle: "Klarna — pay later or in instalments", klarnaSub: "Deferred payment · via Stripe",
     processingTitle: "Checking your payment…", processingBody: "One moment — we're verifying the payment confirmation.",
     pendingTitle: "Payment not confirmed yet", pendingBody1: "We haven't received the payment confirmation yet.",
@@ -394,6 +397,7 @@ const content: Record<Locale, {
     total: "GESAMT", free: "GRATIS", or: "ODER",
     emailFromAccount: "E-Mail aus deinem Konto — hierhin senden wir die Bestellbestätigung.",
     emailGuest: "An diese Adresse senden wir die Bestätigung und die Sendungsnummer. Kein Konto nötig — wenn du später eins erstellst, wird die Bestellung automatisch verknüpft.", haveAccount: "Schon ein Konto? Anmelden",
+    paymentReminderNote: "Wenn du die Zahlung nicht abschließt, senden wir dir ggf. eine einzige Erinnerung an diese E-Mail-Adresse.", customsNote: "Sendungen außerhalb der EU können Zöllen und Einfuhrabgaben unterliegen, die vom Empfänger zu zahlen sind.",
     klarnaTitle: "Klarna — später oder in Raten bezahlen", klarnaSub: "Spätere Zahlung · über Stripe",
     processingTitle: "Zahlung wird geprüft…", processingBody: "Einen Moment — wir prüfen die Zahlungsbestätigung.",
     pendingTitle: "Zahlung noch nicht bestätigt", pendingBody1: "Wir haben noch keine Zahlungsbestätigung erhalten.",
@@ -477,6 +481,7 @@ const content: Record<Locale, {
     total: "CELKEM", free: "ZDARMA", or: "NEBO",
     emailFromAccount: "E-mail z vašeho účtu — sem pošleme potvrzení objednávky.",
     emailGuest: "Na tuto adresu pošleme potvrzení a číslo zásilky. Účet není potřeba — můžeš si ho založit později, objednávka se k němu sama připojí.", haveAccount: "Máš účet? Přihlas se",
+    paymentReminderNote: "Pokud nedokončíš platbu, můžeme ti na tento e-mail poslat jedno připomenutí.", customsNote: "Zásilky mimo EU mohou podléhat clu a dovozním daním, které hradí příjemce.",
     klarnaTitle: "Klarna — zaplaťte později nebo na splátky", klarnaSub: "Odložená platba · přes Stripe",
     processingTitle: "Ověřujeme platbu…", processingBody: "Chvilku strpení — ověřujeme potvrzení platby.",
     pendingTitle: "Platba zatím nebyla potvrzena", pendingBody1: "Potvrzení platby jsme zatím neobdrželi.",
@@ -564,6 +569,7 @@ const content: Record<Locale, {
     total: "SPOLU", free: "ZADARMO", or: "ALEBO",
     emailFromAccount: "E-mail z vášho účtu — sem pošleme potvrdenie objednávky.",
     emailGuest: "Na túto adresu pošleme potvrdenie a číslo zásielky. Účet nie je potrebný — môžeš si ho založiť neskôr, objednávka sa k nemu sama pripojí.", haveAccount: "Máš účet? Prihlás sa",
+    paymentReminderNote: "Ak nedokončíš platbu, môžeme ti na tento e-mail poslať jedno pripomenutie.", customsNote: "Zásielky mimo EÚ môžu podliehať clu a dovozným daniam, ktoré platí príjemca.",
     klarnaTitle: "Klarna — zaplaťte neskôr alebo na splátky", klarnaSub: "Odložená platba · cez Stripe",
     processingTitle: "Overujeme platbu…", processingBody: "Chvíľku strpenia — overujeme potvrdenie platby.",
     pendingTitle: "Platba zatiaľ nebola potvrdená", pendingBody1: "Potvrdenie platby sme zatiaľ nedostali.",
@@ -647,6 +653,7 @@ const content: Record<Locale, {
     total: "IŠ VISO", free: "NEMOKAMAI", or: "ARBA",
     emailFromAccount: "Jūsų paskyros el. paštas — čia išsiųsime užsakymo patvirtinimą.",
     emailGuest: "Šiuo adresu atsiųsime patvirtinimą ir siuntos numerį. Paskyros nereikia — galėsi ją susikurti vėliau, užsakymas prisijungs automatiškai.", haveAccount: "Turi paskyrą? Prisijunk",
+    paymentReminderNote: "Jei neužbaigsi mokėjimo, šiuo el. pašto adresu galime atsiųsti vieną priminimą.", customsNote: "Siuntoms už ES ribų gali būti taikomi muitai ir importo mokesčiai, kuriuos moka gavėjas.",
     klarnaTitle: "Klarna — mokėkite vėliau arba dalimis", klarnaSub: "Atidėtas mokėjimas · per Stripe",
     processingTitle: "Tikriname mokėjimą…", processingBody: "Akimirką — tikriname mokėjimo patvirtinimą.",
     pendingTitle: "Mokėjimas dar nepatvirtintas", pendingBody1: "Dar negavome mokėjimo patvirtinimo.",
@@ -730,6 +737,7 @@ const content: Record<Locale, {
     total: "РАЗАМ", free: "БЯСПЛАТНА", or: "АБО",
     emailFromAccount: "Email з вашага ўліковага запісу — сюды мы адправім пацвярджэнне замовы.",
     emailGuest: "На гэты адрас мы дашлём пацвярджэнне і нумар пасылкі. Акаўнт не патрэбны — можаш стварыць яго пазней, замова прывяжацца сама.", haveAccount: "Ёсць акаўнт? Увайдзі",
+    paymentReminderNote: "Калі ты не завершыш аплату, мы можам даслаць адно напамінанне на гэты email.", customsNote: "Пасылкі за межы ЕС могуць абкладацца мытам і імпартнымі падаткамі, якія плаціць атрымальнік.",
     klarnaTitle: "Klarna — аплаціце пазней або ў растэрміноўку", klarnaSub: "Адкладзеная аплата · праз Stripe",
     processingTitle: "Правяраем аплату…", processingBody: "Хвілінку — правяраем пацвярджэнне аплаты.",
     pendingTitle: "Аплата яшчэ не пацверджана", pendingBody1: "Мы яшчэ не атрымалі пацвярджэння аплаты.",
@@ -813,6 +821,7 @@ const content: Record<Locale, {
     total: "TOTAL", free: "GRATIS", or: "O",
     emailFromAccount: "Email de tu cuenta — te enviaremos aquí la confirmación del pedido.",
     emailGuest: "Enviaremos la confirmación y el número de seguimiento a esta dirección. No necesitas cuenta — si la creas más tarde, el pedido se vinculará solo.", haveAccount: "¿Tienes cuenta? Inicia sesión",
+    paymentReminderNote: "Si no completas el pago, podemos enviarte un único recordatorio a este email.", customsNote: "Los envíos fuera de la UE pueden estar sujetos a aranceles e impuestos de importación a cargo del destinatario.",
     klarnaTitle: "Klarna — paga más tarde o a plazos", klarnaSub: "Pago aplazado · a través de Stripe",
     processingTitle: "Comprobando el pago…", processingBody: "Un momento — estamos verificando la confirmación del pago.",
     pendingTitle: "Pago aún no confirmado", pendingBody1: "Todavía no hemos recibido la confirmación del pago.",
@@ -896,6 +905,7 @@ const content: Record<Locale, {
     total: "TOTAL", free: "GRÁTIS", or: "OU",
     emailFromAccount: "Email da sua conta — enviaremos para aqui a confirmação da encomenda.",
     emailGuest: "Enviaremos a confirmação e o número de seguimento para este endereço. Não precisas de conta — se a criares mais tarde, a encomenda fica associada automaticamente.", haveAccount: "Já tens conta? Inicia sessão",
+    paymentReminderNote: "Se não concluíres o pagamento, podemos enviar-te um único lembrete para este email.", customsNote: "Os envios para fora da UE podem estar sujeitos a direitos aduaneiros e impostos de importação pagos pelo destinatário.",
     klarnaTitle: "Klarna — pague mais tarde ou em prestações", klarnaSub: "Pagamento diferido · via Stripe",
     processingTitle: "A verificar o pagamento…", processingBody: "Um momento — estamos a verificar a confirmação do pagamento.",
     pendingTitle: "Pagamento ainda não confirmado", pendingBody1: "Ainda não recebemos a confirmação do pagamento.",
@@ -979,6 +989,7 @@ const content: Record<Locale, {
     total: "TOTAL", free: "GRATUIT", or: "OU",
     emailFromAccount: "E-mail de votre compte — nous y enverrons la confirmation de commande.",
     emailGuest: "Nous enverrons la confirmation et le numéro de suivi à cette adresse. Pas besoin de compte — si tu en crées un plus tard, la commande y sera liée automatiquement.", haveAccount: "Tu as un compte ? Connecte-toi",
+    paymentReminderNote: "Si tu ne finalises pas le paiement, nous pourrons t'envoyer un seul rappel à cette adresse e-mail.", customsNote: "Les envois hors UE peuvent être soumis à des droits de douane et taxes d'importation à la charge du destinataire.",
     klarnaTitle: "Klarna — payez plus tard ou en plusieurs fois", klarnaSub: "Paiement différé · via Stripe",
     processingTitle: "Vérification du paiement…", processingBody: "Un instant — nous vérifions la confirmation du paiement.",
     pendingTitle: "Paiement pas encore confirmé", pendingBody1: "Nous n'avons pas encore reçu la confirmation du paiement.",
@@ -1062,6 +1073,7 @@ const content: Record<Locale, {
     total: "TOTALE", free: "GRATIS", or: "OPPURE",
     emailFromAccount: "Email del tuo account — invieremo qui la conferma dell'ordine.",
     emailGuest: "Invieremo la conferma e il numero di tracciamento a questo indirizzo. Non serve un account — se lo crei più tardi, l'ordine verrà collegato automaticamente.", haveAccount: "Hai un account? Accedi",
+    paymentReminderNote: "Se non completi il pagamento, potremmo inviarti un solo promemoria a questa email.", customsNote: "Le spedizioni fuori dall'UE possono essere soggette a dazi doganali e imposte di importazione a carico del destinatario.",
     klarnaTitle: "Klarna — paga dopo o a rate", klarnaSub: "Pagamento posticipato · tramite Stripe",
     processingTitle: "Verifica del pagamento…", processingBody: "Un attimo — stiamo verificando la conferma del pagamento.",
     pendingTitle: "Pagamento non ancora confermato", pendingBody1: "Non abbiamo ancora ricevuto la conferma del pagamento.",
@@ -1756,6 +1768,8 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
           // Order nie ma kolumny na stan — "Austin, TX" (patrz lib/countries.ts).
           city: cityWithRegion(formData.city, formData.region),
           attribution: readClientAttribution(),
+          // Jezyk formularza — przypomnienie o porzuconej platnosci (lib/abandonedCheckouts.ts).
+          lang,
           currency,
           shippingCents,
           couponCode: appliedCoupon?.code || null,
@@ -1797,6 +1811,8 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
           // Order nie ma kolumny na stan — "Austin, TX" (patrz lib/countries.ts).
           city: cityWithRegion(formData.city, formData.region),
           attribution: readClientAttribution(),
+          // Jezyk formularza — przypomnienie o porzuconej platnosci (lib/abandonedCheckouts.ts).
+          lang,
           currency,
           shippingCents,
           couponCode: appliedCoupon?.code || null,
@@ -2216,6 +2232,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                           <button type="button" onClick={goSignIn} className="text-[#D8FF3D] hover:underline">{t.haveAccount}</button>
                         </p>
                       )}
+                      <p className="text-xs text-[#F2EDE3]/55 mt-1.5">{t.paymentReminderNote}</p>
                     </div>
                     <div>
                       <label htmlFor="km-co-phone" className="km-mono-eyebrow text-[#F2EDE3]/55 block mb-2">
@@ -2337,6 +2354,10 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                           <strong className="text-[#F2EDE3]">{fmtMoney(shippingCents)}</strong>{" "}
                           {t.intlDeliveryNote2}
                         </p>
+                        {/* Poza UE (EU_COUNTRIES z lib/content/shop, bez PL) — clo/VAT importowy po stronie odbiorcy. */}
+                        {!isEU && (
+                          <p className="text-xs text-[#F2EDE3]/55 leading-relaxed mt-1.5">{t.customsNote}</p>
+                        )}
                       </div>
                     )}
 

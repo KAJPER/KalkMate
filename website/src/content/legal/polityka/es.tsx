@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Cómo protege KalkMate sus datos: qué recopilamos y para qué, cuánto tiempo los conservamos, cookies y Microsoft Clarity, chat con IA y sus derechos en virtud del RGPD.",
   badge: "RGPD · conforme al Reglamento (UE) 2016/679",
-  dateLabel: "Actualización · 2026-10-28",
+  dateLabel: "Actualización · 2026-12-02",
   eyebrow: "[ privacidad ] · 14 secciones",
   h1: "Política",
   h1Accent: "de privacidad",
@@ -113,6 +113,43 @@ const doc: LegalDoc = {
             empresas externas ni guarda cookies. El contenido de los mensajes se transmite al proveedor del modelo de IA
             (véase la sección 6) únicamente para generar la respuesta.
           </P>
+
+          <SubH>3.5. Fotos de ejercicios y soluciones de la calculadora KalkMate</SubH>
+          <P>
+            Cuando resuelve un ejercicio con una calculadora KalkMate vinculada a su cuenta, la calculadora
+            envía a nuestro servidor una foto del ejercicio tomada con la cámara integrada (archivo JPEG) o el
+            texto del ejercicio introducido con el teclado. En relación con ello, tratamos:
+          </P>
+          <UL>
+            <li>la foto del ejercicio o el texto introducido y la solución generada, con fecha y hora,</li>
+            <li>los ajustes de la calculadora utilizados para resolverlo (idioma de la respuesta, nivel de detalle),</li>
+            <li>la vinculación con su cuenta: la foto y la solución se asignan a la cuenta a la que estaba vinculada la calculadora en el momento de enviar el ejercicio,</li>
+            <li>el identificador de la calculadora (Device ID), la versión de su firmware, la última dirección IP desde la que la calculadora se conectó al servidor y un registro técnico de eventos del dispositivo (p. ej., reinicios, errores de Wi-Fi).</li>
+          </UL>
+          <P>
+            La foto sirve para resolver el ejercicio, pero puede contener de forma accidental datos personales,
+            p. ej., su letra, un nombre en una hoja de ejercicios o datos de otras personas. <B>Le rogamos que
+            fotografíe únicamente el enunciado del ejercicio</B>, sin nombres, firmas, documentos ni otros datos
+            personales.
+          </P>
+          <P>
+            Transmitimos la foto (o el texto del ejercicio) a través de OpenRouter, Inc. (EE. UU.) al proveedor
+            del modelo de IA —por defecto, Google (Gemini) o, si en el panel de usuario se ha elegido otro
+            modelo, el proveedor de dicho modelo (véanse las secciones 6 y 7)— únicamente para generar la
+            solución. No adjuntamos a la consulta su dirección de correo electrónico, su nombre ni el
+            identificador de la calculadora. Ello se hace para prestar el servicio que usted solicita (art. 6,
+            apdo. 1, letra b), del RGPD). No utilizamos las fotos de ejercicios ni las soluciones para entrenar
+            modelos de IA.
+          </P>
+          <P>
+            Conservamos las fotos en nuestro servidor. Puede consultarlas junto con el historial de ejercicios
+            en el panel de usuario, y las personas autorizadas por nuestra parte pueden consultarlas en el panel
+            de administración, únicamente para diagnosticar errores, atender sus solicitudes y prevenir abusos
+            (interés legítimo, art. 6, apdo. 1, letra f), del RGPD). Las fotos se eliminan automáticamente 180
+            días después de haberse tomado o antes, al eliminarse la cuenta. Conservamos el historial de
+            ejercicios y soluciones mientras se mantenga la cuenta y lo eliminamos junto con ella. Puede
+            solicitar la eliminación de las fotos o del historial antes de dichos plazos escribiendo a <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
         </>
       ),
     },
@@ -127,6 +164,8 @@ const doc: LegalDoc = {
               ["Ejecución del contrato de compraventa", "Art. 6, apdo. 1, letra b), del RGPD"],
               ["Gestión de pagos", "Art. 6, apdo. 1, letra b), del RGPD"],
               ["Prestación del servicio AI Chat", "Art. 6, apdo. 1, letra b), del RGPD"],
+              ["Resolución de ejercicios con la calculadora KalkMate (envío de la foto o del texto del ejercicio al modelo de IA, historial de ejercicios y fotos en el panel de usuario)", "Art. 6, apdo. 1, letra b), del RGPD"],
+              ["Conservación y consulta de las fotos de ejercicios para diagnosticar errores, atender solicitudes y prevenir abusos", "Art. 6, apdo. 1, letra f), del RGPD (interés legítimo)"],
               ["Chat con el asistente de IA en el sitio web (conversación, correo electrónico, respuesta por correo)", "Art. 6, apdo. 1, letra b), del RGPD (servicio prestado a petición suya)"],
               ["Revisión de las conversaciones del chat para mejorar la atención y el asistente", "Art. 6, apdo. 1, letra f), del RGPD (interés legítimo)"],
               ["Asociación del recorrido de la visita y de la grabación de Clarity a la conversación", "Art. 6, apdo. 1, letra a), del RGPD (consentimiento a las cookies analíticas)"],
@@ -154,6 +193,8 @@ const doc: LegalDoc = {
             <li><B>Datos relativos al contrato:</B> durante la vigencia del contrato y durante el tiempo exigido por la ley (p. ej., 6 años en relación con la prescripción de las acciones).</li>
             <li><B>Datos relacionados con los tokens de IA</B> (saldo, compras de paquetes, códigos activados)<B>:</B> mientras se mantenga la cuenta y durante 3 años tras su eliminación.</li>
             <li><B>Historial de AI Chat:</B> mientras se mantenga la cuenta (hasta que el usuario elimine la conversación o la cuenta) y hasta 30 días después de la eliminación de la cuenta.</li>
+            <li><B>Fotos de ejercicios de la calculadora:</B> 180 días desde que se tomó la foto; después se eliminan automáticamente; antes, al eliminarse la cuenta o a petición suya.</li>
+            <li><B>Historial de ejercicios y soluciones de la calculadora</B> (texto introducido del ejercicio, solución, fecha)<B>:</B> mientras se mantenga la cuenta; se elimina junto con la cuenta o antes, a petición suya.</li>
             <li><B>Datos de marketing (consentimiento):</B> hasta la retirada del consentimiento o la presentación de una oposición.</li>
             <li><B>Datos analíticos:</B> hasta 25 meses desde la última actividad.</li>
             <li><B>Conversaciones del chat del sitio web</B> (correo electrónico, contenido, recorrido de la visita)<B>:</B> 12 meses desde el último mensaje de la conversación; después se eliminan automáticamente; antes, a petición suya.</li>
@@ -171,7 +212,8 @@ const doc: LegalDoc = {
             <li><B>InPost</B> – empresa de mensajería (entrega de productos en taquillas automáticas Paczkomat).</li>
             <li><B>Resend</B> – servicio de correo electrónico (envío de mensajes transaccionales y magic links).</li>
             <li><B>Google AI (Gemini)</B> – proveedor del servicio AI Chat (procesamiento de consultas en el chatbot).</li>
-            <li><B>OpenRouter, Inc.</B> (EE. UU.) – intermediario en el acceso a modelos de IA (entre otros, Google Gemini); recibe el contenido de los mensajes del chat del sitio web y de AI Chat para generar la respuesta. No le transmitimos la dirección de correo electrónico.</li>
+            <li><B>OpenRouter, Inc.</B> (EE. UU.) – intermediario en el acceso a modelos de IA (entre otros, Google Gemini); recibe el contenido de los mensajes del chat del sitio web y de AI Chat, así como las fotos y los textos de ejercicios enviados desde la calculadora KalkMate (punto 3.5), para generar la respuesta. No le transmitimos la dirección de correo electrónico.</li>
+            <li><B>Proveedores de modelos de IA</B> (a través de OpenRouter) – por defecto, Google (Gemini); si en el panel de usuario se ha elegido otro modelo, su proveedor (actualmente pueden elegirse, entre otros, modelos de Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI y Perplexity) o la entidad que pone dicho modelo a disposición por encargo de OpenRouter. Reciben el contenido de la consulta, incluida la foto o el texto del ejercicio de la calculadora, únicamente para generar la respuesta.</li>
             <li><B>Microsoft Clarity</B> – herramienta analítica (mapas de calor, grabaciones de sesiones) utilizada únicamente tras el consentimiento a las cookies analíticas; véase la sección 9.</li>
             <li><B>Proveedor de alojamiento</B> – almacenamiento de datos en servidores VPS.</li>
             <li><B>Proveedor de la base de datos PostgreSQL</B> – almacenamiento de los datos de los usuarios.</li>
@@ -192,7 +234,7 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Algunos proveedores de servicios (p. ej., Stripe, Google AI, OpenRouter, Microsoft Clarity) pueden tratar
+            Algunos proveedores de servicios (p. ej., Stripe, Google AI, OpenRouter, proveedores de modelos de IA, Microsoft Clarity) pueden tratar
             datos fuera del Espacio Económico Europeo (EEE). En tales casos:
           </P>
           <UL>
@@ -430,7 +472,7 @@ const doc: LegalDoc = {
       a la protección de su privacidad y a la seguridad de sus datos personales.
     </>
   ),
-  footerNote: "Última actualización · 2026-10-28 (chat con el asistente de IA en el sitio web)",
+  footerNote: "Última actualización · 2026-12-02 (fotos de ejercicios de la calculadora)",
   otherDocLabel: "→ Términos y condiciones",
   homeLabel: "← Página principal",
 };

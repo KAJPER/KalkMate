@@ -305,7 +305,7 @@ const LANG_NAMES: Record<string, string> = {
 
 const SECTION_NAMES: Record<string, string> = {
   "kup-teraz": "cennik / kup teraz", faq: "FAQ", funkcje: "funkcje", galeria: "galeria", hardware: "hardware",
-  "jak-dziala": "jak to działa", opinie: "opinie", prototyp: "prototyp", przedmioty: "przedmioty", "ukryta-kamera": "ukryta kamera",
+  "jak-dziala": "jak to działa", opinie: "opinie", prototyp: "prototyp", przedmioty: "przedmioty", "ukryta-kamera": "kamera",
 };
 
 function journeySummary(journey: JourneyEntry[]): string {
