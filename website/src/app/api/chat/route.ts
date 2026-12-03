@@ -16,7 +16,7 @@ import { MIN_TOKENS_FOR_AI } from "@/lib/tokenGrants";
 import { rateLimit } from "@/lib/rate-limit";
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_DEFAULT_MODEL = process.env.OPENROUTER_DEFAULT_MODEL || "google/gemini-2.5-pro";
+const OPENROUTER_DEFAULT_MODEL = process.env.OPENROUTER_DEFAULT_MODEL || "google/gemini-3.1-pro-preview";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 const SYSTEM_PROMPT_RAW = `Jesteś pomocnym asystentem AI. Odpowiadaj po polsku, chyba że użytkownik pisze w innym języku.

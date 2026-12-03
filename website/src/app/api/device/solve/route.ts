@@ -36,7 +36,7 @@ import { saveCapture } from "@/lib/captures";
 //   W trybie x-resp-stream: " " ... " " { ...to samo..., status: <kod HTTP> }
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_DEFAULT_MODEL = process.env.OPENROUTER_DEFAULT_MODEL || "google/gemini-2.5-pro";
+const OPENROUTER_DEFAULT_MODEL = process.env.OPENROUTER_DEFAULT_MODEL || "google/gemini-3.1-pro-preview";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 // UWAGA: OpenRouter rezerwuje srodki pod max_tokens PRZED policzeniem

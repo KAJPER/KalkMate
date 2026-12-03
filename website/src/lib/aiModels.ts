@@ -26,7 +26,7 @@ export const AI_MODELS: AiModelOption[] = [
   // (ceny i dostepnosc modeli sprawdzone bezposrednio w API OpenRoutera — poprzednia
   // wersja listy mial mistralai/mistral-large-2512 bez wersji real-time (tylko
   // ":batch"), wiec wybor tego modelu konczyl sie bledem 404 przy zwyklym czacie).
-  { id: "default",                       label: "Domyślny (Gemini 2.5 Pro)",  provider: "KalkMate",   note: "Domyślny model serwera",                    costMultiplier: 4,    vision: true  },
+  { id: "default",                       label: "Domyślny (Gemini 3.1 Pro)",  provider: "KalkMate",   note: "Domyślny model serwera",                    costMultiplier: 4,    vision: true  },
   { id: "google/gemini-3.1-pro-preview", label: "Gemini 3.1 Pro",             provider: "Google",     note: "Multimodal, nauki ścisłe",                   costMultiplier: 5,    vision: true  },
   { id: "google/gemini-3.8-flash",       label: "Gemini 3.8 Flash",           provider: "Google",     note: "Najnowszy, szybki i tani",                   costMultiplier: 1.6,  vision: true  },
   { id: "anthropic/claude-opus-5",       label: "Claude Opus 5",              provider: "Anthropic",  note: "Najlepszy do rozumowania i pisania",         costMultiplier: 10.7, vision: true  },
