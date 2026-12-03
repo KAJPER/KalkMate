@@ -5,7 +5,8 @@
 //  Rysowane prymitywami u8g2 (bez fontu): kazda cyfra to 7 segmentow
 //  o scietych koncach. Segmenty wylaczone ("duchy", jak na prawdziwym
 //  LCD) rysowane rzadkim ditheringiem 25% — na OLED wygladaja jak
-//  przygaszone. SEG7_GHOST 0 wylacza duchy.
+//  przygaszone. Domyslnie WYLACZONE (SEG7_GHOST 0) — kropkowane duchy
+//  wygladaly jak smieci (np. "pałka" na srodku zera). SEG7_GHOST 1 wlacza.
 //
 //  Obslugiwane znaki: 0-9 . - E e r o (spacja = pusta komorka).
 //  Kropka zajmuje waska komorke (jak w zapisie "3.14" na kalkulatorze).
@@ -14,7 +15,7 @@
 #include <U8g2lib.h>
 
 #ifndef SEG7_GHOST
-#define SEG7_GHOST 1
+#define SEG7_GHOST 0
 #endif
 
 struct Seg7Size {

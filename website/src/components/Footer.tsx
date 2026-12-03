@@ -4,7 +4,7 @@ import { localePath, type Locale } from "@/lib/i18n";
 // kazdym wydaniu OTA. Nie z env FIRMWARE_LATEST_VERSION: to zmienna tylko
 // serwerowa, a Footer renderuje sie tez w stronach "use client" (reklamacja,
 // wypozyczenie) — w przegladarce bylaby undefined (blad hydratacji).
-const FOOTER_FW_VERSION = "2.1.8";
+const FOOTER_FW_VERSION = "2.1.9";
 
 const content: Record<Locale, {
   tagline: string;

@@ -5,6 +5,14 @@ import { prisma } from "@/lib/db";
 import { checkDeviceApiKey, normalizeDeviceId } from "@/lib/device-auth";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
+// UWAGA (2026-12-03): na produkcji ten route NIE jest juz wolany dla
+// pobierania — edge-nginx (/opt/edge-nginx/conf/kalkmate-fw.inc) podaje
+// v<X.Y.Z>.bin prosto z firmware-private (zamontowany ro), po autoryzacji
+// auth_request -> /api/device/firmware/check. Powod: Next.js >= 16.4.5
+// wycina Content-Length z odpowiedzi route handlerow (send-response.js,
+// FORBIDDEN_HEADERS) -> chunked -> firmware http.getSize() = -1 ->
+// "Blad: rozmiar 0". Route zostaje jako zapas (np. lokalnie / bez nginx).
+//
 // GET /api/device/firmware/download/<version>
 // Headers wymagane:
 //   x-api-key:   KALK_API_KEY (taki sam jak inne endpointy device)

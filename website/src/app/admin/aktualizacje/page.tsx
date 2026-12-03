@@ -198,13 +198,13 @@ export default function FwUpdatePage() {
   const campaign = data?.campaign ?? null;
   const stats = data?.stats ?? null;
   // Ta sama wersja odniesienia co lista nieaktualnych z serwera.
-  const refTarget = campaign?.targetVersion || data?.defaults.targetVersion || "2.1.0";
+  const refTarget = (campaign?.active ? campaign.targetVersion : data?.defaults.targetVersion) || "2.1.8";
 
   const startCampaign = async () => {
     if (!data) return;
     const tv = targetVersion.trim();
     if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(tv)) {
-      toast("Wersja docelowa w formacie X.Y.Z (np. 2.1.0)", "error");
+      toast("Wersja docelowa w formacie X.Y.Z (np. 2.1.8)", "error");
       return;
     }
     const dl = new Date(deadline).getTime();

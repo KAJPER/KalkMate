@@ -6,7 +6,7 @@ import {
   stopFwCampaign,
   runFwUpdateNotices,
   isValidTargetVersion,
-  FW_DEFAULT_TARGET,
+  fwDefaultTarget,
   FW_DEFAULT_DURATION_DAYS,
   FW_DEFAULT_INTERVAL_DAYS,
 } from "@/lib/fwUpdateNotice";
@@ -49,10 +49,10 @@ export async function POST(req: NextRequest) {
 
     if (action === "start") {
       const targetVersion = body?.targetVersion == null || body.targetVersion === ""
-        ? FW_DEFAULT_TARGET
+        ? fwDefaultTarget()
         : String(body.targetVersion).trim();
       if (!isValidTargetVersion(targetVersion)) {
-        return NextResponse.json({ ok: false, error: "Wersja docelowa w formacie X.Y.Z (np. 2.1.0)." }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "Wersja docelowa w formacie X.Y.Z (np. 2.1.8)." }, { status: 400 });
       }
 
       const now = Date.now();

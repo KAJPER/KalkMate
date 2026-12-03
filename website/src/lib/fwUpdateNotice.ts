@@ -24,7 +24,14 @@ import { fwUpdateNoticeEmail, fwUpdateNoticeSubject, type EmailLocale } from "@/
 import { langForCountry, langForEmail, isNlLang } from "@/lib/newsletter";
 import { localePath, SITE_URL } from "@/lib/i18n";
 
-export const FW_DEFAULT_TARGET = "2.1.0";
+// Domyslna wersja docelowa = najnowsze wydanie OTA (env FIRMWARE_LATEST_VERSION,
+// ustawiany przy kazdym wydaniu — ten sam co /api/device/firmware/check).
+// Stala tylko jako zapas, gdy env brak / nieczytelny.
+const FW_FALLBACK_TARGET = "2.1.8";
+export function fwDefaultTarget(): string {
+  const v = (process.env.FIRMWARE_LATEST_VERSION || "").trim().replace(/^v/, "");
+  return /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(v) ? v : FW_FALLBACK_TARGET;
+}
 export const FW_DEFAULT_DURATION_DAYS = 14;
 export const FW_DEFAULT_INTERVAL_DAYS = 2;
 export const FW_MAX_PER_RUN = 50;
@@ -432,7 +439,9 @@ export async function fwAdminOverview(): Promise<FwAdminOverview> {
   }
   const versions = Array.from(buckets.values()).sort((a, b) => compareSemver(b.version, a.version));
 
-  const target = campaign?.targetVersion || FW_DEFAULT_TARGET;
+  // Trwajaca kampania -> jej wersja; inaczej najnowsze wydanie (stara, zakonczona
+  // kampania nie zawęża listy do swojej dawnej wersji).
+  const target = campaign?.active ? campaign.targetVersion : fwDefaultTarget();
   const notices = campaign
     ? await prisma.$queryRaw<{ userId: string; sentAt: bigint | number; count: bigint | number }[]>`
         SELECT "userId", "sentAt", "count" FROM "FwUpdateNotice" WHERE "campaignId" = ${campaign.id}`
@@ -477,7 +486,7 @@ export async function fwAdminOverview(): Promise<FwAdminOverview> {
   }
 
   return {
-    defaults: { targetVersion: FW_DEFAULT_TARGET, durationDays: FW_DEFAULT_DURATION_DAYS, intervalDays: FW_DEFAULT_INTERVAL_DAYS },
+    defaults: { targetVersion: fwDefaultTarget(),durationDays: FW_DEFAULT_DURATION_DAYS, intervalDays: FW_DEFAULT_INTERVAL_DAYS },
     totalDevices: fleet.length,
     versions,
     outdated,
