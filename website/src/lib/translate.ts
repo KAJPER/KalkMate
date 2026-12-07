@@ -1,58 +1,27 @@
-// Tlumaczenie maili w panelu Poczta (/admin/mailbox) — przez OpenRouter,
-// niezaleznie od mechanizmu tokenow userow (to koszt operacyjny firmy, nie
-// zuzycie klienta, wiec woalmy OpenRouter bezposrednio, tak jak /api/device/solve).
-//
-// Model celowo tani/szybki — tlumaczenie to prosta, deterministyczna operacja,
-// nie potrzeba tu drogiego modelu rozumowania.
+// Tlumaczenie maili w panelu Poczta (/admin/mailbox) i newslettera — przez
+// lib/claude.ts (Claude, a bez ANTHROPIC_API_KEY OpenRouter), niezaleznie od
+// mechanizmu tokenow userow (to koszt operacyjny firmy, nie zuzycie klienta).
 
 import { KALKMATE_KNOWLEDGE } from "@/lib/mailReply";
-
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const TRANSLATE_MODEL = process.env.MAILBOX_TRANSLATE_MODEL || "google/gemini-3.8-flash";
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+import { aiText } from "@/lib/claude";
 
 // Limit dlugosci tekstu wysylanego do tlumaczenia — ochrona przed
 // pojedynczym gigantycznym mailem zjadajacym cala odpowiedz/koszt.
 const MAX_CHARS = 12000;
 
-async function callTranslate(system: string, user: string, maxTokens = 4000, temperature = 0.2): Promise<string> {
-  if (!OPENROUTER_API_KEY) throw new Error("OpenRouter API key not configured");
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://kalkmate.pl",
-      "X-Title": "KalkMate",
-    },
-    // Bez limitu zawieszony OpenRouter trzymal request panelu w nieskonczonosc.
+// temperature zostaje w sygnaturze dla zgodnosci wywolan, ale nie jest juz
+// wysylana: Claude Opus 5.5 nie przyjmuje parametrow samplingu (400).
+async function callTranslate(system: string, user: string, maxTokens = 4000, _temperature = 0.2): Promise<string> {
+  void _temperature;
+  return aiText({
+    system,
+    messages: [{ role: "user", content: user }],
+    maxTokens,
+    // Tlumaczenie to prosta operacja — niski effort = szybciej i taniej.
+    effort: "low",
     // Newsletter (do 12k tokenow wyjscia) dostaje wiecej czasu niz zwykly mail.
-    signal: AbortSignal.timeout(maxTokens > 4000 ? 90_000 : 60_000),
-    body: JSON.stringify({
-      model: TRANSLATE_MODEL,
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      temperature,
-      max_tokens: maxTokens,
-      // gemini-3.8-flash ma OBOWIAZKOWY reasoning (OpenRouter odrzuca
-      // "effort":"none" bledem 400 dla tego modelu) i przy dluzszych mailach
-      // potrafilo zjesc caly max_tokens na wewnetrzne rozumowanie, zwracajac
-      // pusta tresc (obserwowane na zywo: "Pusta odpowiedz modelu"). "minimal"
-      // to najnizszy dopuszczalny poziom — zweryfikowane ze zwraca
-      // reasoning_tokens=0 i pelne, poprawne tlumaczenie.
-      reasoning: { effort: "minimal" },
-    }),
+    timeoutMs: maxTokens > 4000 ? 180_000 : 90_000,
   });
-  if (!res.ok) {
-    const t = await res.text();
-    throw new Error(`OpenRouter ${res.status}: ${t.slice(0, 300)}`);
-  }
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new Error("Pusta odpowiedz modelu");
-  return content.trim();
 }
 
 // Tlumaczy dowolna wiadomosc (mail przychodzacy) na polski, do czytania.

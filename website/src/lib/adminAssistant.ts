@@ -9,15 +9,11 @@
 // maili ani niczego nie zmienia w bazie — tylko odczyt.
 
 import { prisma } from "@/lib/db";
-import { KALKMATE_KNOWLEDGE } from "@/lib/mailReply";
+import { aiKnowledge } from "@/lib/mailReply";
 import { faqs } from "@/lib/content/faq";
 import { TOKEN_PACKS } from "@/lib/tokenPacks";
 import { readTokenBalance } from "@/lib/aiCost";
-
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const ASSISTANT_MODEL =
-  process.env.ADMIN_ASSISTANT_MODEL || process.env.MAILBOX_REPLY_MODEL || "google/gemini-3.8-flash";
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+import { aiText, historyForModel } from "@/lib/claude";
 
 export interface AssistantMessage {
   role: "user" | "assistant";
@@ -195,9 +191,7 @@ function systemPrompt(dbBlock: string): string {
   return `Jesteś wewnętrznym asystentem zespołu KalkMate (kalkulator edukacyjny z AI, kalkmate.pl). Rozmawiasz z właścicielem sklepu, NIE z klientem.
 Pomagasz mu szybko odpowiadać na maile, które przychodzą na różne adresy (poza panelem Poczta), i odpowiadasz na jego pytania o produkt, sklep i konkretnych klientów.
 
-${KALKMATE_KNOWLEDGE}
-
-${SHOP_FACTS}
+(Baza wiedzy — produkt, treść strony z regulaminem i polityką prywatności, sklep i FAQ — jest na początku.)
 
 === DANE Z BAZY KALKMATE (odczytane teraz, aktualne) ===
 ${dbBlock || "(w rozmowie nie ma adresu e-mail, numeru zamówienia KM-… ani Device ID — nic nie sprawdzano w bazie)"}
@@ -205,7 +199,7 @@ ${dbBlock || "(w rozmowie nie ma adresu e-mail, numeru zamówienia KM-… ani De
 Zasady:
 - Gdy właściciel wkleja maila od klienta (albo prosi „odpisz”, „napisz odpowiedź”): napisz gotową odpowiedź do wysłania W JĘZYKU KLIENTA, ton ciepły i rzeczowy, bez emoji, z podpisem „Zespół KalkMate” w języku odpowiedzi. Odpowiedź umieść w bloku między liniami \`---\` (na początku i na końcu), żeby dało się ją skopiować — sam czysty tekst maila, bez Markdown (bez gwiazdek, nagłówków). Pod blokiem, po polsku, krótko (max 3 punkty): czego brakuje / co sprawdzić / co obiecujesz, jeśli to istotne. Bez tych uwag, jeśli nie ma nic ważnego.
 - Gdy właściciel pyta o coś (np. „ile kosztuje wysyłka do Niemiec?”, „co z zamówieniem KM-…?”) — odpowiadaj po polsku, krótko i konkretnie.
-- Opieraj się WYŁĄCZNIE na bazie wiedzy i danych z bazy powyżej. Nie wymyślaj statusów, dat, numerów przesyłek, kwot, funkcji ani terminów. Jeśli czegoś nie wiesz — powiedz to wprost i zaproponuj, co sprawdzić.
+- Opieraj się WYŁĄCZNIE na bazie wiedzy i danych z bazy. Nie wymyślaj statusów, dat, numerów przesyłek, kwot, funkcji ani terminów. Jeśli czegoś nie wiesz — powiedz to wprost i zaproponuj, co sprawdzić.
 - Jeśli klient pyta o swoje zamówienie, a w danych z bazy go nie ma — w odpowiedzi poproś o numer zamówienia albo e-mail użyty przy zakupie, a właścicielowi zasugeruj wklejenie adresu nadawcy.
 - Nie pisz w odpowiedzi do klienta, że coś zostało już załatwione (zwrot, wymiana, anulowanie), jeśli właściciel tego nie potwierdził — pisz, że zespół się tym zajmie.
 - O prawie do zwrotu w 14 dni wspominaj tylko, gdy klient wprost o to pyta.
@@ -213,37 +207,19 @@ Zasady:
 }
 
 export async function askAssistant(messages: AssistantMessage[]): Promise<{ reply: string; lookups: AssistantLookup[] }> {
-  if (!OPENROUTER_API_KEY) throw new Error("OpenRouter API key not configured");
-
   // Ostatnie 20 wiadomosci, kazda przycieta — dlugie watki mailowe potrafia
   // miec dziesiatki tysiecy znakow cytatow.
-  const history = messages.slice(-20).map((m) => ({ role: m.role, content: m.content.slice(0, 12_000) }));
+  const history = historyForModel(messages.slice(-20).map((m) => ({ role: m.role, content: m.content.slice(0, 12_000) })));
+  if (!history.length) throw new Error("Brak wiadomosci");
   const { block, lookups } = await lookupContext(history.filter((m) => m.role === "user").map((m) => m.content).join("\n"));
 
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://kalkmate.pl",
-      "X-Title": "KalkMate",
-    },
-    signal: AbortSignal.timeout(90_000),
-    body: JSON.stringify({
-      model: ASSISTANT_MODEL,
-      messages: [{ role: "system", content: systemPrompt(block) }, ...history],
-      temperature: 0.4,
-      max_tokens: 4000,
-      // patrz lib/mailReply.ts — bez tego model potrafi zjesc max_tokens na reasoning.
-      reasoning: { effort: "minimal" },
-    }),
+  const reply = await aiText({
+    knowledge: `${await aiKnowledge()}\n\n${SHOP_FACTS}`,
+    system: systemPrompt(block),
+    messages: history,
+    maxTokens: 6000,
+    effort: "medium",
+    timeoutMs: 120_000,
   });
-  if (!res.ok) {
-    const t = await res.text();
-    throw new Error(`OpenRouter ${res.status}: ${t.slice(0, 300)}`);
-  }
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new Error("Pusta odpowiedz modelu");
-  return { reply: content.trim(), lookups };
+  return { reply, lookups };
 }

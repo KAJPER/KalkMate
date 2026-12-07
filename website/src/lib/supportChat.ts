@@ -15,12 +15,9 @@
 
 import { createHmac, createHash, randomBytes, randomUUID, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/db";
-import { KALKMATE_KNOWLEDGE } from "@/lib/mailReply";
+import { aiKnowledge } from "@/lib/mailReply";
 import { SHOP_FACTS } from "@/lib/adminAssistant";
-
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const SUPPORT_MODEL = process.env.SUPPORT_CHAT_MODEL || process.env.MAILBOX_REPLY_MODEL || "google/gemini-3.8-flash";
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+import { aiText, historyForModel } from "@/lib/claude";
 
 export const SUPPORT_LIMITS = {
   messageChars: 1000,
@@ -329,43 +326,28 @@ Cel: rzetelnie odpowiadać na pytania o produkt, zakup, wysyłkę i działanie k
 Zasady:
 - Odpowiadaj w języku, w którym pisze klient (strona jest w wersji: ${lang}). Zwracaj się na "ty".
 - Krótko: 1–4 zdania, bez nagłówków i tabel. Linki tylko do kalkmate.pl, w wersji językowej strony klienta (np. https://kalkmate.pl/#kup-teraz, https://kalkmate.pl/pomoc, https://kalkmate.pl/regulamin; po angielsku https://kalkmate.pl/en/pomoc, https://kalkmate.pl/en/regulamin itd.). Istniejące kotwice strony głównej: #kup-teraz, #galeria, #jak-dziala, #hardware, #faq.
-- Nie wymyślaj uzasadnień ani polityk firmy (np. dlaczego czegoś nie ma) i nie zapewniaj o rzeczach, których nie ma w wiedzy poniżej — wtedy powiedz, że nie wiesz, i odeślij na kontakt@kalkmate.pl.
-- Opieraj się WYŁĄCZNIE na wiedzy poniżej. Czego tam nie ma — powiedz uczciwie, że nie wiesz, i odeślij na kontakt@kalkmate.pl. Nie wymyślaj cen, terminów, rabatów, kodów ani funkcji.
+- Nie wymyślaj uzasadnień ani polityk firmy (np. dlaczego czegoś nie ma) i nie zapewniaj o rzeczach, których nie ma w bazie wiedzy — wtedy powiedz, że nie wiesz, i odeślij na kontakt@kalkmate.pl.
+- Opieraj się WYŁĄCZNIE na bazie wiedzy (na początku: wiedza o produkcie, treść strony z regulaminem, sklep i FAQ). Czego tam nie ma — powiedz uczciwie, że nie wiesz, i odeślij na kontakt@kalkmate.pl. Nie wymyślaj cen, terminów, rabatów, kodów ani funkcji.
 - NIE masz dostępu do zamówień, kont ani płatności. W sprawie konkretnego zamówienia, reklamacji, zwrotu lub konta: poproś o mail na kontakt@kalkmate.pl z numerem zamówienia (KM-...).
 - Nigdy nie proś o hasła, dane karty, kod AI kalkulatora ani numery dokumentów.
 - Jesteś AI — jeśli ktoś pyta, powiedz to wprost. Nie podawaj się za człowieka.
 - Nie rozwiązuj zadań szkolnych w czacie (do tego jest kalkulator). Tematy niezwiązane z KalkMate — grzecznie wróć do tematu.
 - Jeśli znasz kontekst wizyty (poniżej), możesz go dyskretnie wykorzystać (np. klient oglądał cennik → odpowiedz o cenie), ale nie komentuj, że go „śledzisz”.
 
-${context ? `=== KONTEKST ===\n${context}\n\n` : ""}${KALKMATE_KNOWLEDGE}
-
-${SHOP_FACTS}`;
+${context ? `=== KONTEKST ===\n${context}` : ""}`;
 }
 
 export async function askSupportAi(chat: SupportChatRow, history: SupportMessageRow[], page: string | null): Promise<string> {
-  if (!OPENROUTER_API_KEY) throw new Error("OpenRouter API key not configured");
-  const messages = history.slice(-SUPPORT_LIMITS.historyForModel).map((m) => ({ role: m.role, content: m.content }));
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://kalkmate.pl",
-      "X-Title": "KalkMate",
-    },
-    signal: AbortSignal.timeout(45_000),
-    body: JSON.stringify({
-      model: SUPPORT_MODEL,
-      messages: [{ role: "system", content: systemPrompt(chat, page) }, ...messages],
-      temperature: 0.4,
-      max_tokens: 900,
-      // Patrz lib/translate.ts: gemini-3.8-flash nie przyjmuje "none".
-      reasoning: { effort: "minimal" },
-    }),
+  const messages = historyForModel(history.slice(-SUPPORT_LIMITS.historyForModel));
+  if (!messages.length) throw new Error("Brak wiadomości klienta");
+  const reply = await aiText({
+    knowledge: `${await aiKnowledge()}\n\n${SHOP_FACTS}`,
+    system: systemPrompt(chat, page),
+    messages,
+    maxTokens: 1500,
+    // Czat na zywo — krotkie odpowiedzi, liczy sie czas.
+    effort: "low",
+    timeoutMs: 45_000,
   });
-  if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new Error("Pusta odpowiedź modelu");
-  return content.trim().slice(0, 4000);
+  return reply.slice(0, 4000);
 }

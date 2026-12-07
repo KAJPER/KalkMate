@@ -107,8 +107,16 @@ export function moderatorApiAllowed(path: string, method: string, perms: readonl
   return (m === "GET" || m === "HEAD") && !!rule.read?.some((s) => perms.includes(s));
 }
 
+// Dodatkowe strony nalezace do istniejacej sekcji (ta sama decyzja o dostepie,
+// bez nowego klucza uprawnien dla moderatorow).
+const PAGE_ALIASES: { page: string; section: AdminSection }[] = [
+  { page: "/admin/pocztamaster", section: "mailbox" },
+];
+
 // Sekcja, do ktorej nalezy strona panelu (null = strona spoza listy).
 export function sectionForPage(path: string): AdminSection | null {
+  const alias = PAGE_ALIASES.find((a) => matchesPrefix(path, a.page));
+  if (alias) return alias.section;
   // Najdluzsze dopasowanie — "/admin" pasuje do wszystkiego.
   let best: { key: AdminSection; len: number } | null = null;
   for (const s of ADMIN_SECTIONS) {

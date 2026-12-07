@@ -79,6 +79,9 @@ export interface MailboxMessageSummary {
   seen: boolean;
   flagged: boolean;
   answered: boolean;
+  // Message-ID z koperty (stabilny klucz maila — UID moze sie zmienic po
+  // przeniesieniu/odbudowie skrzynki). Uzywa go /admin/pocztamaster.
+  messageId: string | null;
 }
 
 export interface MailboxListResult {
@@ -110,6 +113,7 @@ export async function listMessages(folder = "INBOX", limit = 100): Promise<Mailb
           seen: msg.flags?.has("\\Seen") ?? false,
           flagged: msg.flags?.has("\\Flagged") ?? false,
           answered: msg.flags?.has("\\Answered") ?? false,
+          messageId: msg.envelope?.messageId || null,
         });
       }
       out.sort((a, b) => (b.date || "").localeCompare(a.date || ""));

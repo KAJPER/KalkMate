@@ -1,14 +1,13 @@
 // Generowanie SZKICU odpowiedzi na maila do kontakt@kalkmate.pl przez AI
-// (OpenRouter) — patrz /admin/mailbox. Celowo NIE wysyla automatycznie:
+// (Claude, a bez ANTHROPIC_API_KEY OpenRouter — lib/claude.ts) — patrz /admin/mailbox. Celowo NIE wysyla automatycznie:
 // admin przegląda/edytuje przed kliknieciem "Wyslij" (ten sam formularz co
 // zwykla reczna odpowiedz). Model dostaje realne dane o zamowieniach klienta
 // z naszej bazy, zeby nie zmyslal statusow/numerow.
 
 import { prisma } from "@/lib/db";
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const REPLY_MODEL = process.env.MAILBOX_REPLY_MODEL || "google/gemini-3.8-flash";
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+import { aiText } from "@/lib/claude";
+import { siteKnowledge } from "@/lib/knowledgeBase";
 
 // Baza wiedzy o produkcie dla AI — skondensowane z publicznej strony pomocy
 // (src/components/PomocContent.tsx) i realnych zgloszen, zeby AI odpowiadalo
@@ -122,41 +121,31 @@ function describeOrder(o: OrderContext): string {
   return `- Zamówienie ${o.orderNumber} (złożone ${o.createdAt.slice(0, 10)}): płatność ${payment}, realizacja ${fulfillment}${tracking}`;
 }
 
-async function callOpenRouter(system: string, user: string): Promise<string> {
-  if (!OPENROUTER_API_KEY) throw new Error("OpenRouter API key not configured");
+// Pelna baza wiedzy dla AI: recznie pisane zasady/fakty (KALKMATE_KNOWLEDGE)
+// + aktualna tresc strony (regulamin, polityka prywatnosci, pomoc, oferta) —
+// patrz lib/knowledgeBase.ts. Uzywana tez przez czat pomocy i asystenta admina.
+export async function aiKnowledge(): Promise<string> {
+  const site = await siteKnowledge();
+  return `${KALKMATE_KNOWLEDGE}${
+    site
+      ? `
 
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://kalkmate.pl",
-      "X-Title": "KalkMate",
-    },
-    // Bez limitu zawieszony OpenRouter trzymal request panelu w nieskonczonosc.
-    signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({
-      model: REPLY_MODEL,
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      temperature: 0.4,
-      max_tokens: 4000,
-      // patrz src/lib/translate.ts — ten model ma obowiazkowy reasoning i przy
-      // dluzszych promptach potrafi zjesc caly max_tokens na "mysli", zwracajac
-      // pusta tresc. "minimal" = reasoning_tokens=0, zweryfikowane na zywo.
-      reasoning: { effort: "minimal" },
-    }),
+${site}
+
+(Gdy fakty z tresci strony roznia sie od wiedzy recznej powyzej — np. cena, termin, zapis regulaminu — pierwszenstwo ma TRESC STRONY, bo jest aktualna i wiazaca.)`
+      : ""
+  }`;
+}
+
+async function callAi(system: string, user: string): Promise<string> {
+  return aiText({
+    knowledge: await aiKnowledge(),
+    system,
+    messages: [{ role: "user", content: user }],
+    maxTokens: 6000,
+    effort: "medium",
+    timeoutMs: 120_000,
   });
-  if (!res.ok) {
-    const t = await res.text();
-    throw new Error(`OpenRouter ${res.status}: ${t.slice(0, 300)}`);
-  }
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new Error("Pusta odpowiedz modelu");
-  return content.trim();
 }
 
 export async function generateReplyDraft(params: {
@@ -174,11 +163,9 @@ export async function generateReplyDraft(params: {
   const system = `Jestes pomocnym, uprzejmym asystentem obslugi klienta sklepu KalkMate (kalkulator edukacyjny z AI dla maturzystow, kalkmate.pl).
 Dostajesz mail od klienta, dane o jego zamowieniach z naszej bazy oraz baze wiedzy o produkcie. Napisz zwiezla, uprzejma odpowiedz.
 
-${KALKMATE_KNOWLEDGE}
-
 Zasady (waznie przestrzegaj):
 - JEZYK: napisz odpowiedz W TYM SAMYM JEZYKU, w ktorym napisany jest mail klienta (np. mail po niemiecku -> odpowiedz po niemiecku, mail po angielsku -> po angielsku). Jesli jezyka nie da sie jednoznacznie rozpoznac, uzyj polskiego.
-- Pytania techniczne/o produkt (bateria, WiFi, kod AI, notatki, aktualizacje, zwrot, gwarancja itp.) odpowiadaj na podstawie bazy wiedzy powyzej — nie zmyslaj specyfikacji ani procedur.
+- Pytania techniczne/o produkt (bateria, WiFi, kod AI, notatki, aktualizacje, zwrot, gwarancja itp.) odpowiadaj na podstawie bazy wiedzy (tresc strony + wiedza o produkcie) — nie zmyslaj specyfikacji ani procedur.
 - Uzywaj WYLACZNIE podanych danych o zamowieniu — nie wymyslaj statusow, dat, numerow przesylek ani kwot, ktorych nie masz w danych.
 - Jesli klient prosi o cos, czego nie mozesz sam zalatwic z tego miejsca (np. anulowanie zamowienia, zwrot pieniedzy, wymiana, reklamacja sprzetowa) — NIE pisz ze to juz zrobiles/zalatwiles. Napisz ze zespol zajmie sie sprawa i wroci z odpowiedzia/potwierdzeniem.
 - Jesli w bazie nie ma zadnego pasujacego zamowienia, a klient pyta o konkretne zamowienie — napisz ze nie mozesz go znalezc po tym adresie e-mail i popros o numer zamowienia.
@@ -193,7 +180,7 @@ Zasady (waznie przestrzegaj):
     instruction ? `\n\n[WSKAZOWKI OD ADMINA — co ma byc w odpowiedzi]\n${instruction.slice(0, 4000)}` : ""
   }`;
 
-  return callOpenRouter(system, user);
+  return callAi(system, user);
 }
 
 // Szkic NOWEGO maila do klienta wysylanego z inicjatywy admina ze strony
@@ -213,8 +200,6 @@ export async function generateOrderEmailDraft(params: {
   const system = `Jestes pomocnym, uprzejmym asystentem obslugi klienta sklepu KalkMate (kalkulator edukacyjny z AI dla maturzystow, kalkmate.pl).
 Piszesz NOWEGO maila DO klienta z inicjatywy zespolu — to NIE jest odpowiedz na wiadomosc od klienta. Dotyczy zamowienia ${params.focusOrderNumber}. Dostajesz dane o zamowieniach tego klienta z naszej bazy oraz baze wiedzy o produkcie.
 
-${KALKMATE_KNOWLEDGE}
-
 Zasady (waznie przestrzegaj):
 - JEZYK: pisz po polsku, chyba ze instrukcja ponizej jest w innym jezyku — wtedy uzyj tego jezyka.
 - Skup sie GLOWNIE na zamowieniu ${params.focusOrderNumber}, chyba ze instrukcja mowi inaczej.
@@ -230,7 +215,7 @@ Zasady (waznie przestrzegaj):
     params.instruction?.trim() || `(brak — napisz ogolna wiadomosc o statusie zamowienia ${params.focusOrderNumber})`
   }`;
 
-  return callOpenRouter(system, user);
+  return callAi(system, user);
 }
 
 // Szkic NOWEJ wiadomosci z /admin/mailbox ("Nowa wiadomosc") — do dowolnego
@@ -249,8 +234,6 @@ export async function generateNewMailDraft(params: {
   const system = `Jestes pomocnym, uprzejmym asystentem sklepu KalkMate (kalkulator edukacyjny z AI dla maturzystow, kalkmate.pl).
 Piszesz NOWEGO maila z adresu kontakt@kalkmate.pl z inicjatywy zespolu — to NIE jest odpowiedz na wiadomosc. Odbiorca moze byc klientem, szkola, firma, dostawca itp.
 
-${KALKMATE_KNOWLEDGE}
-
 Zasady (waznie przestrzegaj):
 - Tresc maila buduj na podstawie [NOTATKI OD ADMINA] i [TEMAT] — przekaz dokladnie to, co tam jest, rozwin luzne notatki w porzadny mail. Nie dodawaj obietnic ani faktow, ktorych tam nie ma.
 - JEZYK: pisz w jezyku notatek/tematu (notatki po angielsku -> mail po angielsku). Jesli nie da sie rozpoznac, pisz po polsku.
@@ -264,5 +247,5 @@ Zasady (waznie przestrzegaj):
     params.instruction?.trim().slice(0, 6000) || "(brak — napisz krotki mail na podstawie tematu)"
   }`;
 
-  return callOpenRouter(system, user);
+  return callAi(system, user);
 }
