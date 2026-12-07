@@ -14,7 +14,7 @@
 
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { aiJson, aiProviderLabel } from "@/lib/claude";
+import { aiJson, aiProviderLabel, MAIL_MODEL } from "@/lib/claude";
 import { aiKnowledge, findOrdersByEmail, type OrderContext } from "@/lib/mailReply";
 import {
   getMessage,
@@ -109,7 +109,7 @@ export async function listQueue(): Promise<{ items: QueueItem[]; skipped: number
   }
   // Najstarsze najpierw — te czekaja najdluzej.
   items.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-  return { items, skipped: skippedCount, provider: aiProviderLabel() };
+  return { items, skipped: skippedCount, provider: aiProviderLabel(MAIL_MODEL) };
 }
 
 // ===== AI =====
@@ -242,6 +242,7 @@ async function runAi(params: {
   if (params.instruction) parts.push(`[WSKAZOWKI OD ADMINA]\n${params.instruction}`);
 
   return aiJson({
+    model: MAIL_MODEL,
     knowledge: await aiKnowledge(),
     system: CARD_SYSTEM,
     messages: [{ role: "user", content: parts.join("\n\n") }],
@@ -347,7 +348,7 @@ export async function getCard(
 
   const ai = await runAi({ original, body, reply, orders, thread, previousDraft, instruction: instruction || undefined });
   const now = Date.now();
-  const provider = aiProviderLabel();
+  const provider = aiProviderLabel(MAIL_MODEL);
   await prisma.$executeRaw`
     INSERT INTO "PocztaCard" ("key", "uid", "subject", "fromName", "fromAddress", "replyName", "replyAddress", "date",
       "bodyText", "ordersJson", "aiJson", "instruction", "provider", "createdAt", "updatedAt", "sentAt")

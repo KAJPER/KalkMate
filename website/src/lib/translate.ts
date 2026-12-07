@@ -3,7 +3,7 @@
 // mechanizmu tokenow userow (to koszt operacyjny firmy, nie zuzycie klienta).
 
 import { KALKMATE_KNOWLEDGE } from "@/lib/mailReply";
-import { aiText } from "@/lib/claude";
+import { aiText, MAIL_MODEL } from "@/lib/claude";
 
 // Limit dlugosci tekstu wysylanego do tlumaczenia — ochrona przed
 // pojedynczym gigantycznym mailem zjadajacym cala odpowiedz/koszt.
@@ -14,6 +14,7 @@ const MAX_CHARS = 12000;
 async function callTranslate(system: string, user: string, maxTokens = 4000, _temperature = 0.2): Promise<string> {
   void _temperature;
   return aiText({
+    model: MAIL_MODEL,
     system,
     messages: [{ role: "user", content: user }],
     maxTokens,

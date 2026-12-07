@@ -6,7 +6,7 @@
 
 import { prisma } from "@/lib/db";
 
-import { aiText } from "@/lib/claude";
+import { aiText, MAIL_MODEL } from "@/lib/claude";
 import { siteKnowledge } from "@/lib/knowledgeBase";
 
 // Baza wiedzy o produkcie dla AI — skondensowane z publicznej strony pomocy
@@ -139,6 +139,7 @@ ${site}
 
 async function callAi(system: string, user: string): Promise<string> {
   return aiText({
+    model: MAIL_MODEL,
     knowledge: await aiKnowledge(),
     system,
     messages: [{ role: "user", content: user }],

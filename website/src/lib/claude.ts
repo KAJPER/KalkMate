@@ -18,6 +18,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { z } from "zod";
 
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
+// Maile (Pocztamaster, szkice w Poczcie/zamowieniach, tlumaczenia, newsletter)
+// — tanszy Sonnet (decyzja wlasciciela 2026-12-07: ~polowa ceny Opusa).
+// Czat pomocy i asystent admina zostaja na CLAUDE_MODEL.
+export const MAIL_MODEL = process.env.CLAUDE_MAIL_MODEL || "claude-sonnet-5-5";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -39,8 +43,8 @@ export function claudeConfigured(): boolean {
 }
 
 // Nazwa dostawcy/modelu do pokazania w panelu admina.
-export function aiProviderLabel(): string {
-  return claudeConfigured() ? `Claude (${CLAUDE_MODEL})` : `OpenRouter (${OPENROUTER_MODEL})`;
+export function aiProviderLabel(model?: string): string {
+  return claudeConfigured() ? `Claude (${model || CLAUDE_MODEL})` : `OpenRouter (${OPENROUTER_MODEL})`;
 }
 
 export interface AiMessage {
@@ -56,6 +60,8 @@ export interface AiTextOptions {
   knowledge?: string;
   // Zasady/rola dla tego wywolania.
   system: string;
+  // Model Claude dla tego wywolania (domyslnie CLAUDE_MODEL); maile: MAIL_MODEL.
+  model?: string;
   messages: AiMessage[];
   maxTokens?: number;
   effort?: AiEffort;
@@ -73,7 +79,7 @@ function textOf(content: Anthropic.Beta.BetaContentBlock[]): string {
 async function claudeCreate(opts: AiTextOptions, format?: Anthropic.Beta.BetaJSONOutputFormat) {
   const res = await client().beta.messages.create(
     {
-      model: CLAUDE_MODEL,
+      model: opts.model || CLAUDE_MODEL,
       max_tokens: opts.maxTokens ?? 8000,
       betas: [FALLBACK_BETA],
       fallbacks: "default",
