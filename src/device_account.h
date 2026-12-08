@@ -67,16 +67,36 @@ struct AccountStatus {
 // POST /api/device/register — kalkulator zglasza swoj unlockCode i fwVersion.
 // Przy pierwszej rejestracji serwer zwraca deviceToken, ktory zapisujemy w NVS
 // i wysylamy przy kazdej kolejnej probie (weryfikacja tozsamosci urzadzenia).
-inline bool accountRegister() {
+//
+// Wspolne ustawienia klienta TLS dla device_account (fw 2.2.0):
+//  - setTimeout przyjmuje SEKUNDY (wczesniej 8000 = 8000 s; nieszkodliwe, bo
+//    HTTPClient i tak nadpisywal, ale mylace),
+//  - setHandshakeTimeout: domyslnie 120 s — na slabym lacu urzadzenie wisialo
+//    do 2 minut na jednym handshake'u.
+static inline void _accSetupClient(WiFiClientSecure& c) {
+    c.setCACert(KALKMATE_CA_CERT);
+    c.setTimeout(8);
+    c.setHandshakeTimeout(15);
+}
+
+// Kod HTTP ostatniego POST /register (<=0 = brak odpowiedzi serwera).
+static int _accLastRegCode = 0;
+
+// sc/sh (opcjonalne): wspolny klient + HTTPClient z keep-alive — register i
+// account-status ida wtedy jednym polaczeniem TLS (accountRegisterOnce),
+// zamiast dwoch pelnych handshake'ow (~0.5-1.5 s mniej na slabym lacu).
+inline bool accountRegister(WiFiClientSecure* sc = nullptr, HTTPClient* sh = nullptr) {
+    _accLastRegCode = 0;
     if (WiFi.status() != WL_CONNECTED) return false;
     if (!wifiEnsureDns()) return false;   // realny DNS (3 strategie) zamiast czekac na timeout w HTTPClient
 
-    WiFiClientSecure client;
-    client.setCACert(KALKMATE_CA_CERT);
-    client.setTimeout(8000);
+    WiFiClientSecure localClient;
+    HTTPClient localHttp;
+    WiFiClientSecure& client = sc ? *sc : localClient;
+    HTTPClient& http = sh ? *sh : localHttp;
+    if (!sc) _accSetupClient(client);
 
-    HTTPClient http;
-    http.setReuse(false);
+    http.setReuse(sh != nullptr);
     http.setTimeout(8000);
     http.setConnectTimeout(12000);   // domyslnie 5000 ms zrywalo polaczenie na slabym lacu (RSSI -60..-70)
 
@@ -118,6 +138,7 @@ inline bool accountRegister() {
                 + "\"}";
 
     int code = http.POST(body);
+    _accLastRegCode = code;
     String resp = http.getString();
     http.end();
 
@@ -153,7 +174,7 @@ inline bool accountRegister() {
 
 // GET /api/device/account-status — pobierz status sparowania.
 // Wypelnia AccountStatus. Zwraca false przy bledzie sieci.
-inline bool accountFetchStatus(AccountStatus& out) {
+inline bool accountFetchStatus(AccountStatus& out, WiFiClientSecure* sc = nullptr, HTTPClient* sh = nullptr) {
     out.ok = false;
     out.paired = false;
     out.hasLicense = false;
@@ -169,12 +190,13 @@ inline bool accountFetchStatus(AccountStatus& out) {
         return false;
     }
 
-    WiFiClientSecure client;
-    client.setCACert(KALKMATE_CA_CERT);
-    client.setTimeout(8000);
+    WiFiClientSecure localClient;
+    HTTPClient localHttp;
+    WiFiClientSecure& client = sc ? *sc : localClient;
+    HTTPClient& http = sh ? *sh : localHttp;
+    if (!sc) _accSetupClient(client);
 
-    HTTPClient http;
-    http.setReuse(false);
+    http.setReuse(false);   // ostatnie zadanie w sesji — zamknij polaczenie po odpowiedzi
     http.setTimeout(8000);
     http.setConnectTimeout(12000);   // domyslnie 5000 ms zrywalo polaczenie na slabym lacu (RSSI -60..-70)
 
@@ -253,16 +275,61 @@ inline bool accountFetchStatus(AccountStatus& out) {
 // Wygodny helper: rejestruj raz na power-up + pobierz licencje z serwera
 // do NVS, zeby solve_screen mogl ja wyslac w x-license-key headerze.
 // Wolac zewszad gdzie WiFi jest aktywne.
+//
+// fw 2.2.0:
+//  - jedno polaczenie TLS na register + account-status (keep-alive),
+//  - blokada: moze ja wolac zadanie w tle (accountRegisterAsync) i watek UI
+//    jednoczesnie — drugi czeka na wynik pierwszego zamiast robic drugi raz,
+//  - po odpowiedzi serwera innej niz sukces (np. 4xx/5xx) kolejna proba
+//    najwczesniej po 10 min — wczesniej KAZDE "Rozwiaz" robilo pelna
+//    rejestracje od nowa (2 handshake'i). Bledy transportu (brak odpowiedzi,
+//    WiFi wylaczone w trybie zdjecia) nie wlaczaja tej przerwy.
+static volatile bool     _accDone = false;
+static volatile uint32_t _accLock = 0;
+static uint32_t          _accServerFailAt = 0;
+
+inline bool accountRegisterDone() { return _accDone; }
+inline bool accountRegisterBusy() { return _accLock != 0; }
+
 inline bool accountRegisterOnce() {
-    static bool _accDone = false;
     if (_accDone) return true;
-    if (accountRegister()) {
-        _accDone = true;
-        // Po rejestracji - pobierz licencje z serwera. accountFetchStatus
-        // robi wifiSaveLicense() automatycznie jezeli nie ma w NVS.
-        AccountStatus st;
-        accountFetchStatus(st);
-        return true;
+    while (__sync_lock_test_and_set(&_accLock, 1)) {
+        delay(50);
+        if (_accDone) return true;
     }
-    return false;
+    bool ok = _accDone;
+    if (!ok && !(_accServerFailAt && millis() - _accServerFailAt < 10UL * 60UL * 1000UL)) {
+        WiFiClientSecure client;
+        _accSetupClient(client);
+        HTTPClient http;
+        uint32_t t0 = millis();
+        if (accountRegister(&client, &http)) {
+            _accDone = true;
+            _accServerFailAt = 0;
+            ok = true;
+            // Po rejestracji - pobierz licencje z serwera (to samo polaczenie).
+            // accountFetchStatus robi wifiSaveLicense() automatycznie.
+            AccountStatus st;
+            accountFetchStatus(st, &client, &http);
+            Serial.printf("[account] register+status %lu ms\n", (unsigned long)(millis() - t0));
+        } else if (_accLastRegCode > 0) {
+            // Serwer odpowiedzial, ale nie sukcesem — nie powtarzaj co solve.
+            _accServerFailAt = millis() | 1;
+        }
+        http.end();
+        client.stop();
+    }
+    __sync_lock_release(&_accLock);
+    return ok;
+}
+
+// Rejestracja w tle (osobne zadanie, Core 0) — np. w menu AI po polaczeniu
+// albo zaraz po wyswietleniu odpowiedzi. No-op gdy zrobione albo juz trwa.
+static void _accAsyncTask(void*) {
+    accountRegisterOnce();
+    vTaskDelete(nullptr);
+}
+inline void accountRegisterAsync() {
+    if (_accDone || _accLock || WiFi.status() != WL_CONNECTED) return;
+    xTaskCreatePinnedToCore(_accAsyncTask, "accReg", 16384, nullptr, 1, nullptr, 0);
 }

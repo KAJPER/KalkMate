@@ -28,6 +28,11 @@ server {
     ssl_certificate     /etc/letsencrypt/live/__EDGE_HOST__/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/__EDGE_HOST__/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    # Kalkulator (mbedTLS 2.28, Arduino core 2.0.17) proponuje krzywe od
+    # "najsilniejszej": P-521, P-384... — bez tej linii nginx bierze kolejnosc
+    # klienta i handshake liczy ECDHE na P-521 w software (wolno na ESP32-S3).
+    # X25519/P-256 sa szybkie i obslugiwane przez kazdy firmware i przegladarke.
+    ssl_ecdh_curve X25519:prime256v1;
     ssl_session_cache shared:SSL:10m;
     ssl_session_timeout 1d;
 

@@ -206,7 +206,7 @@ static void _drawWifiStatus(U8G2 &d) {
     snprintf(sav, sizeof(sav), _wifiT("v Zapisane(%d)", "v Saved(%d)", "v Gespeichert(%d)", "v Ulozene(%d)"), wifiSavedCount());
     uiFooter(d, _wifiT("OK Skanuj", "OK Scan", "OK Suchen", "OK Hledat"), sav);
 
-    d.sendBuffer();
+    uiSendIfChanged(d);
 }
 
 // ---------------------------------------------------------------------------
@@ -288,7 +288,7 @@ static void _drawNetworkList(U8G2 &d, int networks, int scroll, int selected) {
     d.setBitmapMode(0);
     uiScrollbar(d, scroll, networks);
 
-    d.sendBuffer();
+    uiSendIfChanged(d);
 }
 
 // Reset radia WiFi przed skanowaniem. Gdy radio probuje sie laczyc ze stara
@@ -483,7 +483,7 @@ static void _drawKeyboard(U8G2 &d,
     }
     d.setFont(UI_FONT);
 
-    d.sendBuffer();
+    uiSendIfChanged(d);
 }
 
 // ---------------------------------------------------------------------------
@@ -681,7 +681,7 @@ static bool _runSavedNetworks(U8G2 &d) {
                            "OK connect  > forget  < back",
                            "OK verbind.  > loeschen  < zurueck",
                            "OK pripojit  > zapomenout  < zpet"));
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         if (_wifiBtn(BTN_UP)) {
             if (sel > 0) { sel--; if (sel < scroll) scroll = sel; }

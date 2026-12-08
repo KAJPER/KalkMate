@@ -77,13 +77,22 @@ static String _remoteDeviceId() {
 // Domalowuje 6x6 kwadracik w prawym gornym rogu (x:246..251, y:0..5)
 // BEZPOSREDNIO w buforze u8g2 — nie przez d.drawBox(), zeby dzialalo
 // niezaleznie od tego jaki ekran/funkcja aktualnie rysuje.
+//
+// fw 2.2.0: bufor u8g2 jest w orientacji PANELU, a obrot (U8G2_R2 domyslnie —
+// OLED zamontowany do gory nogami, U8G2_R0 przy "Obrot 180") dziala dopiero
+// przy rysowaniu. Wspolrzedne 246..251 / 0..5 w buforze trafialy wiec przy
+// domyslnym R2 w LEWY DOLNY rog ekranu. Przy R2 wizualny prawy gorny rog to
+// w buforze x = 255-251..255-246 = 4..9, y = 63-5..63 = 58..63.
 static void _remoteStampIndicator() {
     uint8_t* buf = remoteGetScreenBuffer();
     if (!buf) return;
-    for (int y = 0; y < 6; y++) {
+    const bool r2 = !kalkSettings.rotate180;
+    const int x0 = r2 ? 4 : 246;
+    const int y0 = r2 ? 58 : 0;
+    for (int y = y0; y < y0 + 6; y++) {
         uint8_t bit = (uint8_t)(1 << (y & 7));
-        int page = y >> 3;  // zawsze 0 dla y<8
-        for (int x = 246; x < 252; x++) {
+        int page = y >> 3;
+        for (int x = x0; x < x0 + 6; x++) {
             buf[page * 256 + x] |= bit;
         }
     }
@@ -158,6 +167,7 @@ static void _remoteTaskFn(void* /*arg*/) {
         if (!clientReady) {
             client.setCACert(KALKMATE_CA_CERT);
             client.setTimeout(10);
+            client.setHandshakeTimeout(15);   // domyslnie 120 s (fw 2.2.0)
             clientReady = true;
         }
         http.begin(client, _REMOTE_CHECKIN_ENDPOINT);

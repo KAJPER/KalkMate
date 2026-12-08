@@ -486,10 +486,16 @@ inline int notesSync(const char* licenseCode, const char* apiKey) {
     if (!_notesEnsureFs()) return -1;
     if (WiFi.status() != WL_CONNECTED) return -1;
 
+    // fw 2.2.0: te same zabezpieczenia co solve — realny DNS (3 strategie),
+    // connect 12 s (domyslne 5 s dawalo "start_ssl_client: -1" na slabym
+    // lacu), handshake max 20 s (domyslnie 120 s).
+    if (!wifiEnsureDns()) return -1;
     WiFiClientSecure client;
     client.setCACert(KALKMATE_CA_CERT);
     client.setTimeout(30);
+    client.setHandshakeTimeout(20);
     HTTPClient http;
+    http.setConnectTimeout(12000);
     http.begin(client, _NOTES_ENDPOINT);
     http.addHeader("x-api-key", apiKey);
     if (licenseCode && licenseCode[0])
@@ -765,11 +771,16 @@ inline void showNotesScreen(U8G2 &d) {
                 wifiConnectStart(ssid, pass);   // STA + TxPower; nie restartuje trwajacego laczenia
                 uint32_t t0 = millis();
                 while (WiFi.status() != WL_CONNECTED && millis() - t0 < 10000) {
+                    // fw 2.2.0: panic dziala tez w trakcie laczenia (bylo 10 s gluchej petli)
+                    inputScan();
+                    panicCheck();
+                    if (panicTriggered()) break;
                     delay(100);
                     drawSyncing();   // animacja kropek
                 }
             }
             memset(pass, 0, sizeof(pass));
+            if (panicTriggered()) return -1;
         }
         if (WiFi.status() != WL_CONNECTED) {
             uiMessage(d, screenTitle, UI_ICO_WIFI,

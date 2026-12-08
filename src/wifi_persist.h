@@ -72,6 +72,34 @@ static void wifiStaOnLimited() {
 static uint32_t _wifiBeginAt = 0;
 static bool _wifiHintUsed = false;   // czy ostatni begin mial hint BSSID+kanal
 
+// Powody rozlaczen WiFi (fw 2.2.0). Wczesniej nigdzie nie bylo WiFi.onEvent, a
+// przy CORE_DEBUG_LEVEL=1 core nie drukuje "Reason: ..." — panel admina nie
+// widzial NO_AP_FOUND / AUTH_EXPIRE / 4WAY_HANDSHAKE_TIMEOUT. Handler dziala
+// w tasku zdarzen (maly stos), wiec TYLKO zapisuje stan; do event_log trafia
+// z normalnego kontekstu (wifiDiscReasonLog()).
+static volatile uint8_t  _wifiLastDiscReason = 0;
+static volatile uint16_t _wifiDiscCount = 0;
+// Hint BSSID+kanal okazal sie nieaktualny (AP nie znaleziony na tym kanale) —
+// petla laczenia przechodzi od razu na begin bez hinta zamiast czekac 6 s.
+static volatile bool _wifiHintStale = false;
+
+static void _wifiOnDisconnect(arduino_event_id_t, arduino_event_info_t info) {
+    const uint8_t r = info.wifi_sta_disconnected.reason;
+    _wifiLastDiscReason = r;
+    _wifiDiscCount = _wifiDiscCount + 1;
+    if (_wifiHintUsed && r == WIFI_REASON_NO_AP_FOUND) _wifiHintStale = true;
+}
+
+static void wifiInstallEventLog() {
+    static bool installed = false;
+    if (installed) return;
+    installed = true;
+    WiFi.onEvent(_wifiOnDisconnect, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+}
+
+// Ostatni powod rozlaczenia (0 = brak) — do logow przy timeoucie laczenia.
+static uint8_t wifiLastDiscReason() { return _wifiLastDiscReason; }
+
 static bool wifiJoinInProgress(uint32_t windowMs = 20000) {
     if (_wifiBeginAt == 0) return false;
     if ((WiFi.getMode() & WIFI_MODE_STA) == 0) return false;
@@ -457,6 +485,10 @@ static bool _wifiEnsureDnsImpl(const char* host, volatile bool* abortFlag) {
     wifiApplyDnsFallback();   // drugi serwer (8.8.8.8) zawsze obecny — idempotentne, DHCP nietkniete
     for (int attempt = 0; attempt < 3; attempt++) {
         if (abortFlag && *abortFlag) return false;
+        // Radio wylaczone w miedzyczasie (tryb zdjecia robi WIFI_OFF) albo
+        // zerwane skojarzenie — kolejne strategie to tylko 13-15 s timeoutow
+        // na martwym interfejsie, a inni czekaja na blokade (fw 2.2.0).
+        if (WiFi.getMode() == WIFI_OFF || WiFi.status() != WL_CONNECTED) return false;
         // Log 2026-10-18 (hotspot iPhone, RSSI -71): DHCP/brama 172.20.10.1
         // padla 2x po 13 s, publiczne 8.8.8.8 odpowiedzialo za 6 s — publiczne
         // idzie przed brama.
@@ -485,7 +517,9 @@ static volatile uint32_t _wifiDnsBusy = 0;
 static bool wifiEnsureDns(const char* host = KALKMATE_HOST, volatile bool* abortFlag = nullptr) {
     uint32_t w0 = millis();
     while (__sync_lock_test_and_set(&_wifiDnsBusy, 1)) {
-        if ((abortFlag && *abortFlag) || millis() - w0 > 50000) return false;
+        // Rozgrzewka w tle moze trzymac blokade 8 s (IP) + 3x ~15 s (strategie);
+        // 50 s dawalo falszywy blad DNS i zbedny reconnect (fw 2.2.0: 65 s).
+        if ((abortFlag && *abortFlag) || millis() - w0 > 65000) return false;
         delay(50);
     }
     bool ok = _wifiEnsureDnsImpl(host, abortFlag);
@@ -501,6 +535,7 @@ static void wifiFastBegin(const char* ssid, const char* pass) {
     if (wifiLoadBssidChannel(ssid, bssid, ch)) {
         // Bez BSSID w logu (M9) — identyfikuje konkretny router/lokalizacje.
         Serial.printf("[WiFi] fast begin ch=%d (hint BSSID)\n", (int)ch);
+        _wifiHintStale = false;
         WiFi.begin(ssid, pass, ch, bssid);
         _wifiHintUsed = true;
     } else {

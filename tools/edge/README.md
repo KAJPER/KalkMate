@@ -74,3 +74,24 @@ Tylko `POST /api/device/solve` (do 2 MB). Wszystko inne przekierowuje na
 `https://kalkmate.pl`: strona, panel i admin działają tylko przez Mediolan.
 Połączenie Kanada → Mediolan jest szyfrowane, a certyfikat Mediolanu sprawdzany
 (`proxy_ssl_verify on`), więc nikt po drodze nie podstawi się za Mediolan.
+
+## Szybszy handshake TLS dla kalkulatorów (też serwer główny)
+
+Kalkulator (mbedTLS w Arduino core 2.0.17) proponuje krzywe ECDHE od
+„najsilniejszej” (P-521, P-384, …). Jeśli nginx nie ma własnej listy, wybiera
+pierwszą wspólną z listy klienta, a ESP32-S3 liczy P-521 w software, co wydłuża
+każde połączenie. Szablon serwera pośredniczącego ma już
+`ssl_ecdh_curve X25519:prime256v1;`. Na serwerze głównym (Mediolan) dodaj tę
+samą linię w bloku `server` dla `api.kalkmate.pl` i `kalkmate.pl`, potem
+`sudo nginx -t && sudo systemctl reload nginx`.
+
+Sprawdzenie (z dowolnego komputera z OpenSSL), przed i po zmianie:
+
+```bash
+openssl s_client -connect api.kalkmate.pl:443 -servername api.kalkmate.pl \
+  -tls1_2 -curves P-521:P-384:prime256v1 </dev/null 2>/dev/null | grep "Server Temp Key"
+```
+
+Jeśli wychodzi `ECDH, P-521, 521 bits` (albo P-384), zmiana przyspieszy kalkulatory.
+Po zmianie ma być `ECDH, prime256v1, 256 bits`.
+Działa od razu dla wszystkich urządzeń, bez aktualizacji firmware.

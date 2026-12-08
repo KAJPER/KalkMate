@@ -123,6 +123,16 @@ static void kalkApplyRotation(U8G2 &d) {
     d.setDisplayRotation(kalkSettings.rotate180 ? U8G2_R0 : U8G2_R2);
 }
 
+// Kontrast OLED dla ustawienia jasnosci 0-15. PCB v4: cap 105 (anty-brownout
+// pod szczytem WiFi, boost ssie z VBAT), minimum 25 zeby ekran byl czytelny.
+// Jedna funkcja dla startu i podgladu w Ustawieniach — wczesniej podglad
+// pozwalal zejsc do 0, a po restarcie bylo i tak 25 (fw 2.2.0).
+static uint8_t kalkContrastFor(uint8_t val) {
+    uint16_t c = (uint16_t)val * 7;   // max 15*7 = 105
+    if (c < 25) c = 25;
+    return (uint8_t)c;
+}
+
 // Tablica wartosci czasu uśpienia (indeks 0-10)
 static const char* _SET_SLEEP_LABELS[11] = {
     "30s", "1min", "2min", "3min", "4min",
@@ -546,7 +556,7 @@ static void _drawSettingsCategories(U8G2 &d, int cursor, int scroll) {
     }
     _setDrawScrollbar(d, scroll, _SET_CAT_COUNT);
     d.setBitmapMode(0);
-    d.sendBuffer();
+    uiSendIfChanged(d);
 }
 
 static void _drawSettingsItems(U8G2 &d, int cat, int cursor, int scroll) {
@@ -564,7 +574,7 @@ static void _drawSettingsItems(U8G2 &d, int cat, int cursor, int scroll) {
                     bar ? (int)kalkSettings.brightness : -1);
     }
     _setDrawScrollbar(d, scroll, C.count);
-    d.sendBuffer();
+    uiSendIfChanged(d);
 }
 
 // ---------------------------------------------------------------------------
@@ -601,7 +611,7 @@ static void _setDrawPicker(U8G2 &d, const char* title, int count, int cursor, in
     }
     uiScrollbar(d, scroll, count, UI_ROWS_FOOTER);
     uiFooter(d, footL, footR);
-    d.sendBuffer();
+    uiSendIfChanged(d);
 }
 
 // Tekst z ikona 8x8, wysrodkowany razem (aktualna czcionka).
@@ -621,7 +631,7 @@ static void _setBusy(U8G2 &d, const char* title, const char* text) {
     d.setFont(UI_FONT);
     uiCenter(d, 33, text);
     uiSpinner(d, UI_W / 2, 44);
-    d.sendBuffer();
+    uiSendIfChanged(d);
 }
 
 // ---------------------------------------------------------------------------
@@ -654,18 +664,18 @@ static void _editBrightness(U8G2 &d) {
         uiProgress(d, 38, 42, 180, (int)val * 100 / 15);
 
         uiFooter(d, T("</> zmien", "</> change", "</> aendern", "</> zmenit"), _setTxtSave());
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         // PCB v4 cap 0-105 (anty-brownout), nie 0-255
         if (_setBtn(BTN_LEFT)) {
             if (val > 0) val--;
-            d.setContrast(val * 7); // podglad na zywo (cap S3)
+            d.setContrast(kalkContrastFor(val)); // podglad na zywo (cap S3)
         } else if (_setBtn(BTN_RIGHT)) {
             if (val < 15) val++;
-            d.setContrast(val * 7);
+            d.setContrast(kalkContrastFor(val));
         } else if (_setBtn(BTN_OK)) {
             kalkSettings.brightness = val;
-            d.setContrast(val * 7);
+            d.setContrast(kalkContrastFor(val));
             kalkSaveSettings();   // persist
             _setWaitRelease();
             return;
@@ -846,7 +856,7 @@ static void _editCameraTuning(U8G2 &d) {
         }
 
         _setPanelHints(d, PX, _setTxtCancel(), _setTxtSave());
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         if (_setBtn(BTN_OK)) {
             kalkSettings.camWbMode     = wbVal;
@@ -1120,7 +1130,7 @@ static void _editAiCode(U8G2 &d) {
         d.drawTriangle(cx - 3, BY + BH + 1, cx + 3, BY + BH + 1, cx, BY + BH + 4);
 
         uiFooter(d, _setTxtCancel(), _setTxtSave());
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         if (_setBtn(BTN_OK)) {
             strncpy(kalkSettings.aiUnlockCode, buf, sizeof(kalkSettings.aiUnlockCode) - 1);
@@ -1214,7 +1224,7 @@ static void _editPanicKey(U8G2 &d) {
         }
 
         uiFooter(d, _setTxtCancel(), nullptr);
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         // Anulowanie przez C/CE — ale tylko jeśli aktualny panic to nie C/CE
         // (stary zapis sprzed walidacji mogl go tak ustawic)
@@ -1304,7 +1314,7 @@ static void _editUpdate(U8G2 &d) {
                 break;
             }
         }
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         // Klawisze
         if (inputKeyConsume(KEY_CCE)) {
@@ -1421,7 +1431,7 @@ static void _editKeyTest(U8G2 &d) {
         const char* ex = _setTxtExit();
         if (d.getStrWidth(ex) > CELL_W - 2) ex = "C/CE";
         d.drawStr(4 * CELL_W + (CELL_W - d.getStrWidth(ex)) / 2, 5 * CELL_H + CELL_H - 3, ex);
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         // Wyjscie: dluzsze przytrzymanie LEFT (BTN_LEFT to KEY_4 / KEY_PLUSMINUS,
         // co jest klawiszem testowanym) — uzywamy CCE jako exit.
@@ -1487,7 +1497,7 @@ static void _editPinDriver(U8G2 &d) {
             uiCenter(d, 51, T("Multimetr na ten pin MCP -> 0V", "Multimeter on this MCP pin -> 0V",
                               "Multimeter an diesen MCP-Pin -> 0V", "Multimetr na tento pin MCP -> 0V"));
             uiFooter(d, T("^/v zmien", "^/v change", "^/v aendern", "^/v zmenit"), _setTxtExit());
-            d.sendBuffer();
+            uiSendIfChanged(d);
             dirty = false;
         }
 
@@ -1564,7 +1574,7 @@ static void _editKeyScan(U8G2 &d) {
         }
 
         uiFooter(d, _setTxtExit(), nullptr);
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         if (inputKeyConsume(KEY_CCE)) {
             _setWaitRelease();
@@ -1611,7 +1621,7 @@ static void _editOfflineQueue(U8G2 &d) {
         _setIconLine(d, 33, UI_ICO_CHECK, T("Kolejka jest pusta.", "Queue is empty.", "Warteschlange ist leer.", "Fronta je prazdna."));
         uiFooter(d, _setTxtBack(), nullptr);
     }
-    d.sendBuffer();
+    uiSendIfChanged(d);
 
     while (true) {
         if (_panicRequested) return;
@@ -1711,7 +1721,7 @@ static int _setCamPreviewLoop(U8G2 &d, uint32_t shotCount, uint32_t lastSize, in
             d.drawStr(PX + 2, 39, T("Brak zdjec", "No shots", "Kein Foto", "Zadne foto"));
         }
         _setPanelHints(d, PX, _setTxtExit(), T("OK zdjecie", "OK photo", "OK Foto", "OK foto"));
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         for (int k = 0; k < 3; k++) {
             if (inputBtn(BTN_OK)   == LOW) { _setWaitRelease(); return 1; }
@@ -1846,7 +1856,7 @@ static void _editBattery(U8G2 &d) {
             // Zrodlo pomiaru: "MAX17048" (fuel gauge) albo "ADC" (dzielnik).
             _setBatRow(d, 60, T("Pomiar", "Gauge", "Messung", "Mereni"), batterySourceName());
         }
-        d.sendBuffer();
+        uiSendIfChanged(d);
 
         // Wyjscie
         uint32_t t0 = millis();
@@ -1942,7 +1952,7 @@ static void _editDeviceInfo(U8G2 &d) {
                 _setDrawRow(d, r, i == cursor, nullptr, label, v, false, -1);
             }
             _setDrawScrollbar(d, scroll, _SET_DI_ROWS);
-            d.sendBuffer();
+            uiSendIfChanged(d);
             lastDraw = millis();
             dirty = false;
         }

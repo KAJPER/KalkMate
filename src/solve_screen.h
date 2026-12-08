@@ -16,6 +16,7 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
+#include <lwip/sockets.h>   // shutdown() — przerwanie polaczenia TLS przy panic (fw 2.2.0)
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include "esp_heap_caps.h"
@@ -986,26 +987,49 @@ extern bool accountRegisterOnce();
 // sekund przy slabym lacu) biegnie w osobnym zadaniu na Core 0, a watek UI
 // w tym czasie odswieza animacje. Wczesniej accountRegisterOnce() blokowalo
 // petle UI i znaczek stal w miejscu (zgloszenie wlasciciela 2026-10-18).
-struct _SolRegCtx { volatile bool done; };
-static void _solRegTaskFn(void* arg) {
+//
+// fw 2.2.0:
+//  - stan zadania w zmiennej statycznej (nie na stosie), wiec panic moze wyjsc
+//    OD RAZU — wczesniej petla czekala do konca rejestracji (do 2x pelny
+//    timeout TLS), a ekran dalej pokazywal "Lacze z serwerem...",
+//  - gdy urzadzenie ma juz token i licencje z poprzednich sesji, zadanie NIE
+//    czeka na rejestracje (2 handshake'i TLS na pierwszym "Rozwiaz" po
+//    starcie) — rejestracja idzie w tle po wyswietleniu odpowiedzi
+//    (accountRegisterAsync w _solPostSolve). Gdy rejestracja w tle akurat
+//    trwa, czekamy na nia, zeby nie robic dwoch sesji TLS naraz (RAM).
+static volatile bool _solRegRunning = false;
+static void _solRegTaskFn(void*) {
     accountRegisterOnce();
-    ((_SolRegCtx*)arg)->done = true;
+    _solRegRunning = false;
     vTaskDelete(nullptr);
 }
+static bool _solRegisterCanDefer() {
+    if (wifiFactoryUnpairPending()) return false;   // serwer ma najpierw odpiac urzadzenie
+    char tok[68] = "", lic[40] = "";
+    wifiLoadDeviceToken(tok, sizeof(tok));
+    wifiLoadLicense(lic, sizeof(lic));
+    const bool have = tok[0] && lic[0];
+    memset(tok, 0, sizeof(tok));
+    return have;
+}
 static void _solRegisterWithSpinner(U8G2 &d) {
+    if (accountRegisterDone()) return;
+    if (!_solRegRunning && !accountRegisterBusy() && _solRegisterCanDefer()) return;
     const char* msg = _solT("Lacze z serwerem...", "Contacting server...", "Verbinde mit Server...", "Pripojuji k serveru...");
-    _SolRegCtx ctx;
-    ctx.done = false;
-    TaskHandle_t t = nullptr;
-    if (xTaskCreatePinnedToCore(_solRegTaskFn, "solReg", 16384, &ctx, 1, &t, 0) != pdPASS) {
-        _solDrawLoading(d, msg, 0, UI_ICO_CLOUD);
-        accountRegisterOnce();   // brak pamieci na zadanie — po staremu (blokujaco)
-        return;
+    if (!_solRegRunning) {
+        _solRegRunning = true;
+        if (xTaskCreatePinnedToCore(_solRegTaskFn, "solReg", 16384, nullptr, 1, nullptr, 0) != pdPASS) {
+            _solRegRunning = false;
+            _solDrawLoading(d, msg, 0, UI_ICO_CLOUD);
+            accountRegisterOnce();   // brak pamieci na zadanie — po staremu (blokujaco)
+            return;
+        }
     }
     int frame = 0;
     uint32_t last = 0;
-    while (!ctx.done) {
+    while (_solRegRunning) {
         panicCheck();
+        if (panicTriggered()) return;   // zadanie dokonczy sie samo w tle
         if (last == 0 || millis() - last >= 150) {
             last = millis();
             _solDrawLoading(d, msg, frame++, UI_ICO_CLOUD);
@@ -1023,7 +1047,7 @@ static bool _solEnsureWifi(U8G2 &d) {
         const bool hasIp = WiFi.localIP() != IPAddress(0, 0, 0, 0);
         if (hasIp && !_solLinkSuspect) {
             _solRegisterWithSpinner(d);
-            return true;
+            return !panicTriggered();
         }
         // WL_CONNECTED, ale brak IP albo poprzednia wysylka padla na transporcie:
         // zerwij skojarzenie i polacz od nowa (nizej, normalna sciezka).
@@ -1083,9 +1107,11 @@ static bool _solEnsureWifi(U8G2 &d) {
         // oddawac "zle haslo" mimo poprawnych danych.
         // Tylko gdy hint faktycznie byl uzyty — bez niego fallback to tylko
         // zbedny disconnect+begin, ktory drazni AP.
-        if (!fellBack && _wifiHintUsed && elapsed > 6000) {
+        // fw 2.2.0: od razu, gdy sterownik zglosi NO_AP_FOUND (AP zmienil kanal) —
+        // bez czekania pelnych 6 s.
+        if (!fellBack && _wifiHintUsed && (elapsed > 6000 || _wifiHintStale)) {
             fellBack = true;
-            Serial.println("[WiFi] fast begin nie polaczyl w 6s, fallback bez hinta");
+            Serial.printf("[WiFi] fast begin nie polaczyl (%s), fallback bez hinta\n", _wifiHintStale ? "NO_AP_FOUND" : "6s");
             WiFi.disconnect(false, false);
             delay(50);
             WiFi.begin(ssid, pass);
@@ -1093,7 +1119,7 @@ static bool _solEnsureWifi(U8G2 &d) {
         }
         if (elapsed > 20000) {
             memset(pass, 0, sizeof(pass));
-            logEvent("WIFI", "connect timeout 20s");
+            logEventf("WIFI", "connect timeout 20s reason=%u n=%u", (unsigned)wifiLastDiscReason(), (unsigned)_wifiDiscCount);
             _solDrawError(d,
                 _solT("Blad WiFi!", "WiFi failed!", "WLAN Fehler!", "Chyba WiFi!"),
                 _solT("Sprawdz haslo.", "Check password.", "Passwort pruefen.", "Zkontrolujte heslo."));
@@ -1110,7 +1136,7 @@ static bool _solEnsureWifi(U8G2 &d) {
     wifiSaveBssidChannel();      // zapisz BSSID+kanal do NVS na nastepny raz
     wifiApplyDnsFallback();      // zapasowy DNS (slot 1), DHCP nietkniete
     _solRegisterWithSpinner(d);  // zarejestruj device po pierwszym polaczeniu
-    return true;
+    return !panicTriggered();
 }
 
 // ---------------------------------------------------------------------------
@@ -1265,8 +1291,12 @@ static void _solNetTaskFn(void* arg) {
         if (ctx->abort) break;
         code = ctx->http->POST((uint8_t*)ctx->body, ctx->bodyLen);
         if (code != -1) break;
-        Serial.printf("[SOL] polaczenie z %s nieudane (proba %d/2)\n", serverHost(srv), attempt + 1);
-        logEventf("SOL", "connect fail %s try %d/2 rssi=%d", serverHost(srv), attempt + 1, WiFi.RSSI());
+        // Tekst bledu mbedTLS/gniazda rozroznia timeout TCP, timeout handshake'u
+        // i blad weryfikacji certyfikatu (fw 2.2.0).
+        char tlsErr[48] = "";
+        ctx->client->lastError(tlsErr, sizeof(tlsErr));
+        Serial.printf("[SOL] polaczenie z %s nieudane (proba %d/2): %s\n", serverHost(srv), attempt + 1, tlsErr);
+        logEventf("SOL", "connect fail %s try %d/2 rssi=%d %s", serverHost(srv), attempt + 1, WiFi.RSSI(), tlsErr);
         if (srv != 0) { serverMarkFailed(srv); srv = 0; }
     }
     // Zero odpowiedzi HTTP mimo WL_CONNECTED = lacze prawdopodobnie martwe
@@ -1305,6 +1335,9 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
     WiFiClientSecure client;
     client.setCACert(KALKMATE_CA_CERT);
     client.setTimeout(60);
+    // Domyslnie 120 s (socket TLS jest nieblokujacy, petla handshake'u konczy
+    // sie tylko na tym limicie) — na slabym lacu zawieszenie do 2 min na probe.
+    client.setHandshakeTimeout(15);
     HTTPClient http;
     char devToken[68] = "";
     wifiLoadDeviceToken(devToken, sizeof(devToken));
@@ -1361,7 +1394,16 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
         if (panicTriggered() && !panicAborted) {
             panicAborted = true;
             ctx.abort = true;   // przerwie petle prob DNS miedzy strategiami
-            client.stop();      // odblokuje http.POST() w tasku prawie od razu
+            // fw 2.2.0: shutdown() gniazda zamiast client.stop() — stop() zwalnial
+            // kontekst mbedTLS (bufory, memset) z TEGO watku, gdy zadanie na
+            // Core 0 moglo byc wlasnie w mbedtls_ssl_read/handshake (ryzyko
+            // use-after-free / Guru Meditation). Po shutdown() zadanie dostaje
+            // blad recv/send i konczy sie samo; http.end() sprzata nizej.
+            const int fd = client.fd();
+            if (fd >= 0) shutdown(fd, SHUT_RDWR);
+            // Od razu pokaz kalkulator (zamiast zamrozonego "AI rozwiazuje" do
+            // konca sprzatania w tle).
+            panicShowCalculator(d);
         }
         if (!panicAborted && millis() - lastFrame >= 150) {
             lastFrame = millis();
@@ -1458,6 +1500,9 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
         }
         res.kind = _SOL_RES_OK;
         if (!historySave(histQuestion, String(B->resp))) Serial.println("[SOL] historia: wpis pominiety");
+        // Rejestracja odlozona przez _solRegisterWithSpinner — teraz w tle,
+        // gdy uzytkownik czyta odpowiedz (WiFi jest jeszcze wlaczone).
+        accountRegisterAsync();
         _solDisplaySolution(d, B->resp);
         return res;
     }
@@ -2797,7 +2842,7 @@ static void _solProcessQueue(U8G2 &d) {
         unsigned long t = millis();
         bool fellBack = false, skipped = false;
         while (WiFi.status() != WL_CONNECTED && millis() - t < 12000) {
-            if (!fellBack && _wifiHintUsed && millis() - t > 5000) {
+            if (!fellBack && _wifiHintUsed && (millis() - t > 5000 || _wifiHintStale)) {
                 fellBack = true;
                 WiFi.disconnect(false, false);
                 delay(50);

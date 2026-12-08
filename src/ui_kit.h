@@ -19,6 +19,46 @@
 
 #include <Arduino.h>
 #include <U8g2lib.h>
+#include "esp_rom_crc.h"
+
+
+// ---------------------------------------------------------------------------
+// Wysylka klatki tylko gdy cos sie zmienilo (fw 2.2.0).
+// Petle ekranow (Ustawienia, klawiatura WiFi) rysowaly co ~20-30 ms identyczna
+// klatke i wysylaly ja przez SPI (8 KB, 15-25 ms przy 8 MHz) — CPU zajety
+// przesylaniem tego samego obrazu, wolniejsza reakcja na klawisz.
+// uiSendIfChanged() pomija sendBuffer(), gdy bufor jest identyczny jak ostatnio
+// wyslany I od tamtej pory nic innego nie pisalo do wyswietlacza. To drugie
+// liczy licznik bajtow w callbacku SPI U8x8 (uiInstallTxCounter, main.cpp) —
+// kazdy inny sendBuffer(), komenda kontrastu, uspienie panelu itd. go zmienia,
+// wiec nie da sie "pominac" klatki, gdy na ekranie jest juz cos innego.
+// Bez zainstalowanego licznika zawsze wysyla (zachowanie jak przed zmiana).
+static u8x8_msg_cb       _uiOrigByteCb = nullptr;
+static volatile uint32_t _uiTxSeq = 0;
+static uint32_t          _uiLastCrc = 0;
+static uint32_t          _uiLastSeq = 0xFFFFFFFFu;
+
+static uint8_t _uiByteCbCount(u8x8_t* u8x8, uint8_t msg, uint8_t arg_int, void* arg_ptr) {
+    if (msg == U8X8_MSG_BYTE_SEND || msg == U8X8_MSG_BYTE_SET_DC) _uiTxSeq = _uiTxSeq + 1;
+    return _uiOrigByteCb(u8x8, msg, arg_int, arg_ptr);
+}
+
+static void uiInstallTxCounter(U8G2& d) {
+    u8x8_t* u = d.getU8x8();
+    if (_uiOrigByteCb || !u || !u->byte_cb) return;
+    _uiOrigByteCb = u->byte_cb;
+    u->byte_cb = _uiByteCbCount;
+}
+
+static void uiSendIfChanged(U8G2& d) {
+    if (!_uiOrigByteCb) { d.sendBuffer(); return; }
+    const size_t len = (size_t)d.getBufferTileWidth() * d.getBufferTileHeight() * 8;
+    const uint32_t crc = esp_rom_crc32_le(0, d.getBufferPtr(), len);
+    if (crc == _uiLastCrc && _uiTxSeq == _uiLastSeq) return;
+    d.sendBuffer();
+    _uiLastCrc = crc;
+    _uiLastSeq = _uiTxSeq;
+}
 
 #define UI_FONT        u8g2_font_6x10_tf
 #define UI_FONT_SMALL  u8g2_font_5x7_tf

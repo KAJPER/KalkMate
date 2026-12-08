@@ -366,7 +366,7 @@ static void runCalculator(U8G2& u8g2) {
                 u8g2.setFont(u8g2_font_logisoso22_tn);
                 u8g2.drawStr(60, 40, "AI");
                 u8g2.sendBuffer();
-                delay(600);
+                delay(250);   // krotki blysk "AI" (bylo 600 ms — fw 2.2.0)
                 // Flaga panic mogla zostac ustawiona w kalkulatorze (panicCheck
                 // w powerCheckSleep) — np. gdy klawisz panic to cyfra z kodu.
                 // Bez skasowania main.cpp od razu wracalby do kalkulatora i tryb

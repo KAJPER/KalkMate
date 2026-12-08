@@ -44,7 +44,7 @@ SET_LOOP_TASK_STACK_SIZE(24 * 1024);
 #define KALK_API_KEY    kalkApiKey()
 
 // Wersja firmware — INKREMENTUJ przed kazdym buildem ktory chcesz wgrac OTA
-#define FW_VERSION "2.1.9"
+#define FW_VERSION "2.2.0"
 
 // ============== KOLEJNOSC INCLUDE'OW JEST WAZNA ==============
 // input.h MUSI być przed UI files — definiuje BTN_xx jako wirtualne ID
@@ -272,14 +272,35 @@ static void _drawLowBatteryScreen(uint16_t vbatMv) {
                                  "USB-C-Ladegeraet anschliessen", "Pripojte nabijecku USB-C"));
 }
 
+// Znaczniki czasu startu (jednorazowy pomiar, fw 2.2.0) — zbierane do tablicy
+// i wypisywane naraz przed wejsciem w kalkulator, zeby same printy nie
+// zaburzaly pomiaru. Linia "[BOOT-T]" w monitorze portu szeregowego.
+static uint32_t _btT[20];
+static const char* _btN[20];
+static uint8_t _btI = 0;
+#define BOOT_MARK(n) do { if (_btI < 20) { _btT[_btI] = micros(); _btN[_btI++] = (n); } } while (0)
+static void _bootMarksPrint() {
+    if (!_btI) return;
+    Serial.printf("[BOOT-T] setup@%lums:", (unsigned long)(_btT[0] / 1000));
+    for (uint8_t i = 1; i < _btI; i++)
+        Serial.printf(" %s+%lu", _btN[i], (unsigned long)((_btT[i] - _btT[i - 1]) / 1000));
+    Serial.printf(" | razem %lu ms\n", (unsigned long)((_btT[_btI - 1] - _btT[0]) / 1000));
+}
+// Wpis "BOOT" do event_log — zwykly start zapisywany dopiero przy wejsciu w AI.
+static char _bootLogMsg[40] = "";
+
 void setup() {
+    BOOT_MARK("setup");
     // Wylacz brownout detector
     WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
 
     // Serial wcześniej (przed cokolwiek co może crashnac) — żeby zlapac log
     // jeszcze przed init OLED/boost
     Serial.begin(115200);
-    delay(150);  // pozwol USB-CDC enumeracji u hosta
+    // fw 2.2.0: bez delay(150) na enumeracje USB-CDC — kosztowal 150 ms przy
+    // KAZDYM starcie (tez na baterii, bez hosta). Okno PROV nizej (3 s) samo
+    // czeka na dane z flashera; w monitorze mozna zgubic pierwsze linie logu.
+    BOOT_MARK("serial");
     Serial.println("\n=== KalkMate startup ===");
     Serial.printf("[FW] v%s build %s %s\n", FW_VERSION, __DATE__, __TIME__);
     {
@@ -291,13 +312,24 @@ void setup() {
             case ESP_RST_SW:       rname = "SW";       break;
             case ESP_RST_PANIC:    rname = "PANIC";    break;
             case ESP_RST_DEEPSLEEP:rname = "DEEPSLEEP"; break;
+            case ESP_RST_INT_WDT:  rname = "INT_WDT";  break;
+            case ESP_RST_TASK_WDT: rname = "TASK_WDT"; break;
+            case ESP_RST_WDT:      rname = "WDT";      break;
             default: break;
         }
         Serial.printf("[BOOT] reset=%s\n", rname);
-        Serial.flush();
-        // PANIC/BROWNOUT szczegolnie warte zobaczenia zdalnie — urzadzenie
-        // samo sie wtedy nie poskarzy, dopoki nie zapytasz wlasciciela.
-        logEventf("BOOT", "v%s reset=%s", FW_VERSION, rname);
+        // PANIC/BROWNOUT/WDT szczegolnie warte zobaczenia zdalnie — urzadzenie
+        // samo sie wtedy nie poskarzy, dopoki nie zapytasz wlasciciela. Te
+        // zapisujemy od razu (petla crashy nie moze ich zgubic). Zwykly start
+        // (POWERON/SW/...) zapisujemy dopiero przy wejsciu w tryb AI — log i tak
+        // wychodzi tylko przez rejestracje w AI, a montowanie SPIFFS przed
+        // pierwsza klatka kosztowalo kilkadziesiat ms (fw 2.2.0).
+        snprintf(_bootLogMsg, sizeof(_bootLogMsg), "v%s reset=%s", FW_VERSION, rname);
+        if (r == ESP_RST_PANIC || r == ESP_RST_BROWNOUT || r == ESP_RST_INT_WDT ||
+            r == ESP_RST_TASK_WDT || r == ESP_RST_WDT) {
+            logEvent("BOOT", _bootLogMsg);
+            _bootLogMsg[0] = '\0';
+        }
     }
 
     // WiFi.begin() domyslnie (persistent=true) zapisuje SSID+haslo do
@@ -329,7 +361,7 @@ void setup() {
         batteryInit();
         uint16_t vbatMv = batteryReadMillivolts();
         Serial.printf("[EARLY] VBAT = %u mV (%s)\n", vbatMv, batterySourceName());
-        Serial.flush();
+        BOOT_MARK("battery");
 
         if (vbatMv >= 500 && vbatMv < 3300) {
             Serial.println("[EARLY] LOW BATTERY -> splash + deep sleep");
@@ -380,6 +412,7 @@ void setup() {
     pinMode(KALK_BOOST_EN_PIN, OUTPUT);
     digitalWrite(KALK_BOOST_EN_PIN, HIGH);
     delay(20);  // MT3608 startup ~10ms, zapas
+    BOOT_MARK("boost");
 
     // === FAZA 1: tylko to co trzeba zeby pokazac "0" na ekranie ===
     // ESP32-S3: musimy zainicjalizowac SPI z konkretnymi pinami przed u8g2.begin()
@@ -387,19 +420,34 @@ void setup() {
     SPI.begin(OLED_PIN_SCK, /*MISO=*/-1, OLED_PIN_MOSI, OLED_PIN_CS);
 
     // OLED najpierw — to jedyne co user widzi w pierwszej chwili.
+    // fw 2.2.0: zamiast u8g2.begin() (= initDisplay + clearDisplay + power on)
+    // osobno: init -> od razu pelna klatka "0" (sendBuffer w trybie F nadpisuje
+    // caly GDDRAM, wiec clearDisplay to byl zbedny drugi transfer 8 KB) ->
+    // dopiero wtedy wlaczenie panelu. Ekran zapala sie od razu z "0", bez
+    // smieci z GDDRAM.
     u8g2.setBusClock(8000000);
-    u8g2.begin();
-    // PCB v4: OLED przez MT3608 ssie bezposrednio z VBAT. Kontrast 60 to
-    // sprawdzony "sweet spot" — wystarczajaco jasny do czytania, jednoczesnie
-    // pobor pradu boost mieści się w peakowym budżecie LiPo razem z WiFi.
-    // Wyzej (>=100) widzielismy brownouty przy WiFi.begin nawet na pelnej baterii.
-    u8g2.setContrast(60);
+    BOOT_MARK("pre-oled");
+    u8g2.initDisplay();
+    BOOT_MARK("oled-init");
+    uiInstallTxCounter(u8g2);   // uiSendIfChanged (ui_kit.h): pomijanie identycznych klatek
     powerSetU8g2(&u8g2);  // power.h dostaje pointer do auto-sleep
+
+    // Ustawienia (jasnosc, obrot, jezyk...) PRZED pierwsza klatka — wczesniej
+    // "0" rysowalo sie z kontrastem 60 i domyslnym obrotem, a potem skakalo
+    // (przy obrocie 180 przez chwile do gory nogami). NVS jest juz gotowy
+    // (initArduino() robi nvs_flash_init przed setup()).
+    kalkLoadSettings();
+    // PCB v4: OLED przez MT3608 ssie bezposrednio z VBAT — kontrast z capem
+    // ~105 (powyzej widzielismy brownouty pod szczytem WiFi), min. 25.
+    u8g2.setContrast(kalkContrastFor(kalkSettings.brightness));
+    kalkApplyRotation(u8g2);   // obrot ekranu 180 (Ustawienia -> Obrot)
 
     // Pierwsza klatka kalkulatora: "0" wyrownane do prawej.
     u8g2.clearBuffer();
     seg7DrawRight(u8g2, _CALC_RIGHT_X, _CALC_BASE_Y, "0", SEG7_BIG);   // jak _calcDraw (calculator.h)
     u8g2.sendBuffer();
+    u8g2.setPowerSave(0);
+    BOOT_MARK("first-frame");
 
     // === FAZA 2: reszta init w tle (user juz widzi "0") ===
     // (Serial.begin + reset reason zrobione na początku setup, przed boost EN)
@@ -420,6 +468,7 @@ void setup() {
 
     // OTA rollback check — wykrywa boot loop po aktualizacji (>= 3 proby = rollback)
     otaBootCheck();
+    BOOT_MARK("ota");
 
     // K5: dev_token mieszka teraz w "kalkid" (reset fabryczny go nie czysci).
     // Odczyt robi jednorazowa migracje ze starego "kalkmate" — wolamy go tu,
@@ -430,15 +479,18 @@ void setup() {
         wifiLoadDeviceToken(tok, sizeof(tok));
         memset(tok, 0, sizeof(tok));
     }
+    BOOT_MARK("token");
 
     // Klawiatura matrycowa
     if (!inputBegin()) {
         Serial.println("[FATAL] MCP23017 brak — klawiatura nie dziala");
     }
 
+    BOOT_MARK("input");
     // Druga proba wykrycia MAX17048 — na wypadek gdyby wczesna (przed boost
     // i inputBegin) trafila na niegotowa magistrale. No-op gdy juz wykryty.
     batteryInit();
+    BOOT_MARK("battery2");
 
     // === Prowizjonowanie fabryczne (flasher.py) ===
     // Jednorazowe okno nasluchu na porcie USB tuz po zaflashowaniu, zeby
@@ -498,6 +550,7 @@ void setup() {
                                 bool okw = lp.begin("kalkmate", false) && lp.putUChar("lang", (uint8_t)lv) == 1;
                                 lp.end();
                                 if (okw) {
+                                    kalkSettings.language = (uint8_t)lv;   // ustawienia wczytane juz przed 1. klatka
                                     Serial.println("KALKPROV:LANG:OK");
                                 } else {
                                     provBad = true;
@@ -540,27 +593,23 @@ void setup() {
         provPrefs.end();
     }
 
-    // Wczytaj wszystkie zapisane ustawienia z NVS
+    BOOT_MARK("prov");
+    // Kod AI + klawisz panic (reszta ustawien wczytana przed pierwsza klatka)
     {
         char buf[12];
         loadAiCode(buf, sizeof(buf), "1111");
         strncpy(kalkSettings.aiUnlockCode, buf, sizeof(kalkSettings.aiUnlockCode) - 1);
         kalkSettings.aiUnlockCode[sizeof(kalkSettings.aiUnlockCode) - 1] = '\0';
         kalkSettings.panicKey = loadPanicKey(KEY_MU);
-        // Brightness / language / solveMode / autoSleep / sleepMinutes
-        kalkLoadSettings();
-        // Aplikuj wczytaną jasność do OLED.
-        // Na PCB v4 (boost ssie z VBAT) cap przy ~100 - powyzej widzimy
-        // brownout pod WiFi peakiem. Skalowanie: 0-15 -> 0-100 (zamiast 0-255).
-        uint16_t c = (uint16_t)kalkSettings.brightness * 7;  // max 15*7=105
-        if (c < 25) c = 25;   // minimum zeby ekran byl widoczny
-        u8g2.setContrast((uint8_t)c);
-        kalkApplyRotation(u8g2);   // obrot ekranu 180 (Ustawienia -> Obrot)
         Serial.printf("[CFG] bright=%u lang=%u solveMode=%u sleep=%d/%u\n",
                       kalkSettings.brightness, kalkSettings.language,
                       kalkSettings.solveMode, (int)kalkSettings.autoSleep,
                       kalkSettings.sleepMinutes);
     }
+
+    BOOT_MARK("settings");
+    wifiInstallEventLog();   // powody rozlaczen WiFi (wifi_persist.h)
+    _bootMarksPrint();
 
     // === FAZA 3: pelen kalkulator (przejmuje renderowanie) ===
     // Ratunkowy reset fabryczny — przytrzymaj C/CE 5s w trybie kalkulatora
@@ -573,7 +622,9 @@ void setup() {
     // PO drawMenu (delay daje OLED + boost czas na ustabilizowanie,
     // co eliminuje brownout). Sama proba laczenia w _wifiAutoConnectLazy
     // ustawia moc radia (KALK_WIFI_TX_POWER, wifi_persist.h).
-    delay(50);  // chwila zeby OLED dokonczyl ostatni refresh po splash AI
+    // (bez delay(50): sendBuffer() jest synchroniczne, SSD1322 nie ma
+    // "odswiezania", na ktore trzeba czekac)
+    if (_bootLogMsg[0]) { logEvent("BOOT", _bootLogMsg); _bootLogMsg[0] = '\0'; }
     resetActivity();
     drawMenu();
     _wifiAutoStart = millis();  // odpalamy lazy auto-connect w loop()
