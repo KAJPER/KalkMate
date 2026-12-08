@@ -161,7 +161,6 @@ inline OtaInfo otaCheck() {
     WiFiClientSecure client;
     client.setCACert(KALKMATE_CA_CERT);
     client.setTimeout(30);
-    client.setHandshakeTimeout(20);   // domyslnie 120 s (fw 2.2.0)
     HTTPClient http;
     http.setConnectTimeout(12000);    // domyslnie 5 s — za malo na slabym lacu
     String url = String(_OTA_CHECK_ENDPOINT) + "?current=" + FW_VERSION;
@@ -570,7 +569,6 @@ inline bool otaInstall(U8G2 &d, const String& binUrlIn, const String& sigB64 = "
     WiFiClientSecure client;
     client.setCACert(KALKMATE_CA_CERT);
     client.setTimeout(60);
-    client.setHandshakeTimeout(30);   // domyslnie 120 s (fw 2.2.0)
     HTTPClient http;
     http.setConnectTimeout(12000);
     http.begin(client, binUrl);

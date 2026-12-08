@@ -167,7 +167,6 @@ static void _remoteTaskFn(void* /*arg*/) {
         if (!clientReady) {
             client.setCACert(KALKMATE_CA_CERT);
             client.setTimeout(10);
-            client.setHandshakeTimeout(15);   // domyslnie 120 s (fw 2.2.0)
             clientReady = true;
         }
         http.begin(client, _REMOTE_CHECKIN_ENDPOINT);

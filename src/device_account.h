@@ -70,13 +70,11 @@ struct AccountStatus {
 //
 // Wspolne ustawienia klienta TLS dla device_account (fw 2.2.0):
 //  - setTimeout przyjmuje SEKUNDY (wczesniej 8000 = 8000 s; nieszkodliwe, bo
-//    HTTPClient i tak nadpisywal, ale mylace),
-//  - setHandshakeTimeout: domyslnie 120 s — na slabym lacu urzadzenie wisialo
-//    do 2 minut na jednym handshake'u.
+//    HTTPClient i tak nadpisywal, ale mylace).
+//  Limit handshake'u TLS zostaje domyslny (120 s) — celowo.
 static inline void _accSetupClient(WiFiClientSecure& c) {
     c.setCACert(KALKMATE_CA_CERT);
     c.setTimeout(8);
-    c.setHandshakeTimeout(15);
 }
 
 // Kod HTTP ostatniego POST /register (<=0 = brak odpowiedzi serwera).

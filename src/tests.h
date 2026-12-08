@@ -103,12 +103,11 @@ inline int testsSync(const char* licenseCode, const char* apiKey) {
     if (!_testsEnsureFs()) return -1;
     if (WiFi.status() != WL_CONNECTED) return -1;
 
-    // fw 2.2.0: jak notesSync — DNS, connect 12 s, handshake max 20 s.
+    // fw 2.2.0: jak notesSync — DNS, connect 12 s (handshake TLS: domyslne 120 s).
     if (!wifiEnsureDns()) return -1;
     WiFiClientSecure client;
     client.setCACert(KALKMATE_CA_CERT);
     client.setTimeout(30);
-    client.setHandshakeTimeout(20);
     HTTPClient http;
     http.setConnectTimeout(12000);
     // HTTP/1.0: serwer nie uzyje chunked transfer — surowy strumien

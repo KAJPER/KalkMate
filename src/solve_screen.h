@@ -1335,9 +1335,6 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
     WiFiClientSecure client;
     client.setCACert(KALKMATE_CA_CERT);
     client.setTimeout(60);
-    // Domyslnie 120 s (socket TLS jest nieblokujacy, petla handshake'u konczy
-    // sie tylko na tym limicie) — na slabym lacu zawieszenie do 2 min na probe.
-    client.setHandshakeTimeout(15);
     HTTPClient http;
     char devToken[68] = "";
     wifiLoadDeviceToken(devToken, sizeof(devToken));

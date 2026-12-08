@@ -488,12 +488,11 @@ inline int notesSync(const char* licenseCode, const char* apiKey) {
 
     // fw 2.2.0: te same zabezpieczenia co solve — realny DNS (3 strategie),
     // connect 12 s (domyslne 5 s dawalo "start_ssl_client: -1" na slabym
-    // lacu), handshake max 20 s (domyslnie 120 s).
+    // lacu). Limit handshake'u TLS zostaje domyslny (120 s).
     if (!wifiEnsureDns()) return -1;
     WiFiClientSecure client;
     client.setCACert(KALKMATE_CA_CERT);
     client.setTimeout(30);
-    client.setHandshakeTimeout(20);
     HTTPClient http;
     http.setConnectTimeout(12000);
     http.begin(client, _NOTES_ENDPOINT);
