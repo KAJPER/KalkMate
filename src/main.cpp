@@ -44,7 +44,7 @@ SET_LOOP_TASK_STACK_SIZE(24 * 1024);
 #define KALK_API_KEY    kalkApiKey()
 
 // Wersja firmware — INKREMENTUJ przed kazdym buildem ktory chcesz wgrac OTA
-#define FW_VERSION "2.2.1"
+#define FW_VERSION "2.2.2"
 
 // ============== KOLEJNOSC INCLUDE'OW JEST WAZNA ==============
 // input.h MUSI być przed UI files — definiuje BTN_xx jako wirtualne ID
@@ -272,9 +272,38 @@ static void _drawLowBatteryScreen(uint16_t vbatMv) {
                                  "USB-C-Ladegeraet anschliessen", "Pripojte nabijecku USB-C"));
 }
 
+// Krotsze czasy resetu OLED (fw 2.2.2). U8g2 dla SSD1322 ma reset_pulse_width
+// 100 ms (dwa razy: RES# HIGH, potem LOW) i post_reset_wait 100 ms ("far east
+// OLEDs") — ok. 300 ms czekania przy kazdym starcie. Datasheet SSD1322: RES#
+// LOW min. 100 us (CLAUDE.md), wiec 1 ms ma 10x zapas; po resecie 20 ms.
+// Jesli jakas partia paneli nie wstaje: podnies KALK_OLED_POST_RESET_MS
+// (20 -> 50 -> 100) albo ustaw KALK_OLED_FAST_RESET=0 w build_flags.
+#ifndef KALK_OLED_FAST_RESET
+#define KALK_OLED_FAST_RESET 1
+#endif
+#ifndef KALK_OLED_POST_RESET_MS
+#define KALK_OLED_POST_RESET_MS 20
+#endif
+// Zegar SPI OLED: SSD1322 do 10 MHz (cykl 100 ns). Bylo 8 MHz.
+#ifndef KALK_OLED_SPI_HZ
+#define KALK_OLED_SPI_HZ 10000000
+#endif
+static void _oledFastResetTiming() {
+#if KALK_OLED_FAST_RESET
+    static u8x8_display_info_t info;
+    u8x8_t* u = u8g2.getU8x8();
+    if (!u || !u->display_info || u->display_info == &info) return;
+    info = *u->display_info;
+    info.reset_pulse_width_ms = 1;
+    info.post_reset_wait_ms = KALK_OLED_POST_RESET_MS;
+    u->display_info = &info;
+#endif
+}
+
 // Znaczniki czasu startu (jednorazowy pomiar, fw 2.2.0) — zbierane do tablicy
 // i wypisywane naraz przed wejsciem w kalkulator, zeby same printy nie
 // zaburzaly pomiaru. Linia "[BOOT-T]" w monitorze portu szeregowego.
+static uint32_t _oledFrameUs = 0, _kbScanUs = 0;
 static uint32_t _btT[20];
 static const char* _btN[20];
 static uint8_t _btI = 0;
@@ -284,7 +313,9 @@ static void _bootMarksPrint() {
     Serial.printf("[BOOT-T] setup@%lums:", (unsigned long)(_btT[0] / 1000));
     for (uint8_t i = 1; i < _btI; i++)
         Serial.printf(" %s+%lu", _btN[i], (unsigned long)((_btT[i] - _btT[i - 1]) / 1000));
-    Serial.printf(" | razem %lu ms\n", (unsigned long)((_btT[_btI - 1] - _btT[0]) / 1000));
+    Serial.printf(" | razem %lu ms | klatka OLED %lu us, skan klawiatury %lu us\n",
+                  (unsigned long)((_btT[_btI - 1] - _btT[0]) / 1000),
+                  (unsigned long)_oledFrameUs, (unsigned long)_kbScanUs);
 }
 // Wpis "BOOT" do event_log — zwykly start zapisywany dopiero przy wejsciu w AI.
 static char _bootLogMsg[40] = "";
@@ -374,7 +405,8 @@ void setup() {
 
             // Init OLED minimalnie
             SPI.begin(OLED_PIN_SCK, -1, OLED_PIN_MOSI, OLED_PIN_CS);
-            u8g2.setBusClock(8000000);
+            u8g2.setBusClock(KALK_OLED_SPI_HZ);
+            _oledFastResetTiming();
             u8g2.begin();
             u8g2.setContrast(40);   // zmniejsz jasność -> mniej pradu OLED
 
@@ -425,11 +457,13 @@ void setup() {
     // caly GDDRAM, wiec clearDisplay to byl zbedny drugi transfer 8 KB) ->
     // dopiero wtedy wlaczenie panelu. Ekran zapala sie od razu z "0", bez
     // smieci z GDDRAM.
-    u8g2.setBusClock(8000000);
+    u8g2.setBusClock(KALK_OLED_SPI_HZ);
+    _oledFastResetTiming();
     BOOT_MARK("pre-oled");
     u8g2.initDisplay();
     BOOT_MARK("oled-init");
     uiInstallTxCounter(u8g2);   // uiSendIfChanged (ui_kit.h): pomijanie identycznych klatek
+    uiInstallFastFlush(u8g2);   // pelne wiersze jednym oknem SPI (ui_kit.h)
     powerSetU8g2(&u8g2);  // power.h dostaje pointer do auto-sleep
 
     // Ustawienia (jasnosc, obrot, jezyk...) PRZED pierwsza klatka — wczesniej
@@ -445,7 +479,11 @@ void setup() {
     // Pierwsza klatka kalkulatora: "0" wyrownane do prawej.
     u8g2.clearBuffer();
     seg7DrawRight(u8g2, _CALC_RIGHT_X, _CALC_BASE_Y, "0", SEG7_BIG);   // jak _calcDraw (calculator.h)
-    u8g2.sendBuffer();
+    {
+        const uint32_t f0 = micros();
+        u8g2.sendBuffer();
+        _oledFrameUs = micros() - f0;   // czas jednej pelnej klatki (do [BOOT-T])
+    }
     u8g2.setPowerSave(0);
     BOOT_MARK("first-frame");
 
@@ -487,6 +525,13 @@ void setup() {
     }
 
     BOOT_MARK("input");
+    {
+        // Czas jednego skanu klawiatury (do [BOOT-T]) — pomiar fw 2.2.2.
+        bool raw[100];
+        const uint32_t s0 = micros();
+        _inRawScan(raw);
+        _kbScanUs = micros() - s0;
+    }
     // Druga proba wykrycia MAX17048 — na wypadek gdyby wczesna (przed boost
     // i inputBegin) trafila na niegotowa magistrale. No-op gdy juz wykryty.
     batteryInit();
