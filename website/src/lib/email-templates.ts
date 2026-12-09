@@ -18,6 +18,7 @@
 // wysyłanych z naszej domeny).
 
 import { locales, type Locale } from "@/lib/i18n";
+import { RENTAL_RETURN_LOCKER, RENTAL_RETURN_LOCKER_TEXT } from "@/lib/content/rentalCharges";
 
 export type EmailLocale = Locale;
 export const EMAIL_LOCALES: readonly EmailLocale[] = locales;
@@ -1706,7 +1707,7 @@ export function rentalPaidEmail(d: RentalEmailData): string {
       d.pickupPoint ? infoRow("Paczkomat", escHtml(d.pickupPoint)) : "",
     ].join(""))}
     ${body("Wyślemy kalkulator w ciągu 1–2 dni roboczych — dostaniesz maila z numerem przesyłki. Okres najmu liczymy od dnia, w którym odbierzesz paczkę z Paczkomatu — dostaniesz wtedy maila z datą końca najmu.")}
-    ${body("Po zakończeniu najmu odeślij kalkulator na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz — w oryginalnym pudełku, z kablem USB-C i instrukcją. Kaucję zwracamy w ciągu 7 dni od otrzymania sprawnego, kompletnego kalkulatora. Braki i uszkodzenia rozliczamy według cennika w regulaminie.")}
+    ${body(`Po zakończeniu najmu odeślij kalkulator wyłącznie przesyłką InPost do: ${RENTAL_RETURN_LOCKER_TEXT}, odbiorca: KalkMate, tel. ${RENTAL_RETURN_LOCKER.phone} — w oryginalnym pudełku, z kablem USB-C i instrukcją. Kaucję zwracamy w ciągu 7 dni od otrzymania sprawnego, kompletnego kalkulatora. Braki i uszkodzenia rozliczamy według cennika w regulaminie.`)}
     ${ctaButton("Regulamin wypożyczeń", "https://kalkmate.pl/regulamin#wypozyczenie")}
   `;
   return shell(inner, "pl");
@@ -1721,7 +1722,7 @@ export function rentalStartedEmail(d: RentalEmailData): string {
       infoRow("Okres najmu", `${d.days} dni`),
       d.endDate ? infoRow("Najem trwa do", `<strong>${escHtml(d.endDate)}</strong>`) : "",
     ].join(""))}
-    ${body("Po tej dacie AI w kalkulatorze wyłączy się automatycznie, a kalkulator odeślij na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz. Kilka dni przed końcem przypomnimy Ci mailem.")}
+    ${body(`Po tej dacie AI w kalkulatorze wyłączy się automatycznie, a kalkulator odeślij przesyłką InPost do: ${RENTAL_RETURN_LOCKER_TEXT}, odbiorca: KalkMate, tel. ${RENTAL_RETURN_LOCKER.phone} (w oryginalnym pudełku, z kablem i instrukcją). Kilka dni przed końcem przypomnimy Ci mailem.`)}
     ${body("Chcesz przedłużyć? Odpisz na tego maila.")}
   `;
   return shell(inner, "pl");
@@ -1744,15 +1745,15 @@ export function rentalReminderEmail(d: RentalEmailData, overdue: boolean): strin
     ${eyebrowBlock("Wypożyczenie · Termin minął")}
     ${headline("Czas oddać kalkulator.", "oddać")}
     ${lead(`Cześć ${escHtml(d.customerName)}, najem <strong>${escHtml(d.rentalNumber)}</strong> zakończył się ${escHtml(d.endDate || "")}. Funkcje AI w kalkulatorze są już wyłączone.`)}
-    ${body("Odeślij kalkulator na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz (najlepiej Paczkomatem lub kurierem z numerem śledzenia) — w oryginalnym pudełku, z kablem USB-C i instrukcją. Po otrzymaniu sprawnego, kompletnego kalkulatora zwrócimy kaucję.")}
+    ${body(`Odeślij kalkulator wyłącznie przesyłką InPost do: ${RENTAL_RETURN_LOCKER_TEXT}, odbiorca: KalkMate, tel. ${RENTAL_RETURN_LOCKER.phone} — w oryginalnym pudełku, z kablem USB-C i instrukcją. Po otrzymaniu sprawnego, kompletnego kalkulatora zwrócimy kaucję.`)}
     ${body("Chcesz zatrzymać go dłużej? Odpisz na tego maila — przedłużymy najem.")}
-    ${body("Za każdy dzień opóźnienia ponad 7 dni potrącamy z kaucji opłatę zgodnie z regulaminem wypożyczeń.")}
+    ${body("Za każdy dzień opóźnienia w odesłaniu naliczamy opłatę zgodnie z regulaminem wypożyczeń.")}
   `
     : `
     ${eyebrowBlock("Wypożyczenie · Przypomnienie")}
     ${headline("Najem kończy się za kilka dni.", "za kilka dni")}
     ${lead(`Cześć ${escHtml(d.customerName)}, wypożyczenie <strong>${escHtml(d.rentalNumber)}</strong> trwa do <strong>${escHtml(d.endDate || "")}</strong>. Po tej dacie AI w kalkulatorze wyłączy się automatycznie.`)}
-    ${body("Chcesz przedłużyć? Odpisz na tego maila. Jeśli nie — po tej dacie odeślij kalkulator na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz, w oryginalnym pudełku, z kablem USB-C i instrukcją, a zwrócimy kaucję. Braki i uszkodzenia rozliczamy według cennika w regulaminie.")}
+    ${body(`Chcesz przedłużyć? Odpisz na tego maila. Jeśli nie — po tej dacie odeślij kalkulator wyłącznie przesyłką InPost do: ${RENTAL_RETURN_LOCKER_TEXT}, odbiorca: KalkMate, tel. ${RENTAL_RETURN_LOCKER.phone}, w oryginalnym pudełku, z kablem USB-C i instrukcją, a zwrócimy kaucję. Braki i uszkodzenia rozliczamy według cennika w regulaminie.`)}
   `;
   return shell(inner, "pl");
 }

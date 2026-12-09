@@ -3,6 +3,9 @@ import {
   RENTAL_CHARGE_ITEMS,
   RENTAL_CHARGES_CAP_GROSZE,
   RENTAL_CHARGES_SINCE,
+  RENTAL_LATE_FROM_DAY,
+  RENTAL_RETURN_LOCKER,
+  RENTAL_RETURN_LOCKER_TEXT,
   formatChargePln,
   rentalChargeItem,
 } from "@/lib/content/rentalCharges";
@@ -334,15 +337,17 @@ const doc: LegalDoc = {
           </li>
           <li>
             Po upływie okresu najmu funkcje AI kalkulatora są automatycznie wyłączane; kalkulator działa dalej jako zwykły
-            kalkulator. Najemca zobowiązany jest nadać kalkulator najpóźniej w ostatnim dniu najmu na adres:{" "}
-            <B>KalkMate, ul. Zastawie I 37, 16-070 Choroszcz</B>, przesyłką z numerem śledzenia. Kalkulator należy
+            kalkulator. Najemca zobowiązany jest nadać kalkulator najpóźniej w ostatnim dniu najmu <B>wyłącznie przesyłką
+            InPost do {RENTAL_RETURN_LOCKER_TEXT}</B>, odbiorca: {RENTAL_RETURN_LOCKER.recipient}, tel.{" "}
+            {RENTAL_RETURN_LOCKER.phone}, e-mail {RENTAL_RETURN_LOCKER.email}. Wynajmujący nie odbiera zwrotów
+            nadanych w inny sposób ani na inny adres. Kalkulator należy
             zwrócić <B>kompletny</B>: w oryginalnym pudełku, z kablem USB-C, instrukcją obsługi i wszystkimi śrubkami
             obudowy, czysty i zabezpieczony na czas transportu. Koszt odesłania pokrywa Najemca.
           </li>
           <li>
             Wynajmujący może obciążyć Najemcę:
             (a) opłatą <B>{chargeAmount(LATE_CHARGE?.grosze ?? 1000)} za każdy dzień opóźnienia</B> w odesłaniu
-            kalkulatora, licząc od 8. dnia po końcu najmu;
+            kalkulatora, licząc od {RENTAL_LATE_FROM_DAY}. dnia po końcu najmu;
             (b) opłatami ryczałtowymi za braki w zwróconym komplecie oraz uszkodzenia powstałe z winy Najemcy,
             według poniższego cennika;
             (c) za uszkodzenia nieujęte w cenniku — udokumentowanym kosztem naprawy.
@@ -363,7 +368,7 @@ const doc: LegalDoc = {
             (według ceny sprzedaży nowego egzemplarza na kalkmate.pl), pomniejszonej o przepadłą kaucję.
           </li>
           <li>
-            Najemca nie może otwierać obudowy, przerabiać kalkulatora ani wgrywać na niego oprogramowania. W razie naruszenia
+            Najemca może otwierać tylną klapkę kalkulatora w celu jego ładowania. Najemca nie może odkręcać śrubek ani rozkręcać obudowy, przerabiać kalkulatora ani wgrywać na niego oprogramowania. W razie naruszenia
             tych zasad lub zwłoki w zwrocie Wynajmujący może zdalnie wyłączyć funkcje AI, a na ekranie kalkulatora może
             wyświetlić się informacja o konieczności zwrotu.
           </li>
@@ -386,7 +391,7 @@ const doc: LegalDoc = {
             są w celu wykonania umowy najmu i rozliczenia kaucji — zob. <A href="/polityka-prywatnosci">Polityka Prywatności</A>.
           </li>
           <li>
-            Obowiązek zwrotu kalkulatora w komplecie (pkt 5) oraz cennik opłat (pkt 6) stosuje się do umów najmu
+            Obowiązek zwrotu kalkulatora w komplecie i do wskazanego Paczkomatu (pkt 5) oraz cennik opłat (pkt 6) stosuje się do umów najmu
             zawartych od dnia <B>{plDate(RENTAL_CHARGES_SINCE)} r.</B> Najmy zawarte wcześniej rozlicza się według
             regulaminu obowiązującego w dniu zawarcia umowy.
           </li>

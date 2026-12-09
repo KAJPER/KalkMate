@@ -12,6 +12,7 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import type { InPostPoint } from "@/components/InPostGeowidget";
 import { RENTAL_PLANS, RENTAL_DEPOSIT_GROSZE, rentalFeeNow, type RentalPlan } from "@/lib/content/rentalPlans";
+import { RENTAL_RETURN_LOCKER_TEXT } from "@/lib/content/rentalCharges";
 
 const InPostGeowidget = dynamic(() => import("@/components/InPostGeowidget"), { ssr: false });
 const INPOST_TOKEN = process.env.NEXT_PUBLIC_INPOST_GEOWIDGET_TOKEN || "";
@@ -175,7 +176,8 @@ export default function WypozyczeniePage() {
             Po okresie najmu AI wyłącza się samo i odsyłasz kalkulator.
           </p>
           <p className="mt-3 text-[13px] leading-[1.6] text-[#F2EDE3]/50 max-w-xl">
-            Kalkulator odsyłasz w oryginalnym pudełku, z kablem USB-C, instrukcją i wszystkimi śrubkami obudowy.
+            Kalkulator odsyłasz przesyłką InPost do {RENTAL_RETURN_LOCKER_TEXT} — w oryginalnym pudełku, z kablem USB-C,
+            instrukcją i wszystkimi śrubkami obudowy.
             Braki i uszkodzenia rozliczamy według cennika w{" "}
             <Link href="/regulamin#wypozyczenie" className="text-[#D8FF3D] hover:underline">regulaminie</Link>.
           </p>

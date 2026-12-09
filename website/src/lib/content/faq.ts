@@ -53,7 +53,7 @@ export const faqs: Record<Locale, FaqItem[]> = {
     },
     {
       q: "Czy mogę wypożyczyć KalkMate zamiast kupować?",
-      a: "Tak. Wypożyczysz go na tydzień (79 zł), miesiąc (149 zł) albo 2 miesiące (249 zł) — pełna wersja z AI, dostawa gratis do Paczkomatu, płatność BLIK lub przelewem. Wpłacasz zwrotną kaucję 300 zł albo potwierdzasz tożsamość dowodem i selfie i wypożyczasz bez kaucji. Po okresie najmu AI wyłącza się samo, a Ty odsyłasz kalkulator w komplecie — w oryginalnym pudełku, z kablem USB-C, instrukcją i wszystkimi śrubkami obudowy (braki i uszkodzenia rozliczamy według cennika w regulaminie). Szczegóły: kalkmate.pl/wypozyczenie.",
+      a: "Tak. Wypożyczysz go na tydzień (79 zł), miesiąc (149 zł) albo 2 miesiące (249 zł) — pełna wersja z AI, dostawa gratis do Paczkomatu, płatność BLIK lub przelewem. Wpłacasz zwrotną kaucję 300 zł albo potwierdzasz tożsamość dowodem i selfie i wypożyczasz bez kaucji. Po okresie najmu AI wyłącza się samo, a Ty odsyłasz kalkulator przesyłką InPost do Paczkomatu BIA10M w Białymstoku, w komplecie — w oryginalnym pudełku, z kablem USB-C, instrukcją i wszystkimi śrubkami obudowy (braki i uszkodzenia rozliczamy według cennika w regulaminie). Szczegóły: kalkmate.pl/wypozyczenie.",
     },
     {
       q: "W jakich językach działa KalkMate?",
