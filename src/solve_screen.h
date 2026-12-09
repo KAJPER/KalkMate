@@ -992,29 +992,21 @@ extern bool accountRegisterOnce();
 //  - stan zadania w zmiennej statycznej (nie na stosie), wiec panic moze wyjsc
 //    OD RAZU — wczesniej petla czekala do konca rejestracji (do 2x pelny
 //    timeout TLS), a ekran dalej pokazywal "Lacze z serwerem...",
-//  - gdy urzadzenie ma juz token i licencje z poprzednich sesji, zadanie NIE
-//    czeka na rejestracje (2 handshake'i TLS na pierwszym "Rozwiaz" po
-//    starcie) — rejestracja idzie w tle po wyswietleniu odpowiedzi
-//    (accountRegisterAsync w _solPostSolve). Gdy rejestracja w tle akurat
-//    trwa, czekamy na nia, zeby nie robic dwoch sesji TLS naraz (RAM).
+//  - fw 2.2.1: rejestracja ZAWSZE przed pierwszym "Rozwiaz" po starcie.
+//    Wycofane odkladanie jej na pozniej, gdy w NVS byl token i lokalny klucz
+//    licencji: kalkulator jest przypisany do KONTA (licencje to tylko kody
+//    doladowan tokenow na koncie), wiec lokalna "licencja" nic nie mowi
+//    o tym, czy urzadzenie jest dalej sparowane i czy konto ma tokeny.
+//    Szybsze laczenie dalo zamiast tego krzywe P-256/X25519 po stronie
+//    nginx (2026-12-09). Gdy rejestracja juz trwa w tle, czekamy na nia.
 static volatile bool _solRegRunning = false;
 static void _solRegTaskFn(void*) {
     accountRegisterOnce();
     _solRegRunning = false;
     vTaskDelete(nullptr);
 }
-static bool _solRegisterCanDefer() {
-    if (wifiFactoryUnpairPending()) return false;   // serwer ma najpierw odpiac urzadzenie
-    char tok[68] = "", lic[40] = "";
-    wifiLoadDeviceToken(tok, sizeof(tok));
-    wifiLoadLicense(lic, sizeof(lic));
-    const bool have = tok[0] && lic[0];
-    memset(tok, 0, sizeof(tok));
-    return have;
-}
 static void _solRegisterWithSpinner(U8G2 &d) {
     if (accountRegisterDone()) return;
-    if (!_solRegRunning && !accountRegisterBusy() && _solRegisterCanDefer()) return;
     const char* msg = _solT("Lacze z serwerem...", "Contacting server...", "Verbinde mit Server...", "Pripojuji k serveru...");
     if (!_solRegRunning) {
         _solRegRunning = true;
@@ -1497,9 +1489,6 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
         }
         res.kind = _SOL_RES_OK;
         if (!historySave(histQuestion, String(B->resp))) Serial.println("[SOL] historia: wpis pominiety");
-        // Rejestracja odlozona przez _solRegisterWithSpinner — teraz w tle,
-        // gdy uzytkownik czyta odpowiedz (WiFi jest jeszcze wlaczone).
-        accountRegisterAsync();
         _solDisplaySolution(d, B->resp);
         return res;
     }
