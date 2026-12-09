@@ -11,6 +11,16 @@ import {
   markRentalReturned,
   startRentalAtPickup,
 } from "@/lib/rentals";
+import {
+  cancelRentalCharge,
+  chargePayUrl,
+  createRentalCharge,
+  getRentalCharge,
+  markRentalChargePaid,
+  parseChargeLines,
+  parseChargePhotos,
+  publicCharge,
+} from "@/lib/rentalChargesServer";
 
 // PATCH /api/admin/rentals/[id] { action, ... }
 //   assign  { deviceId }  — przypisz kalkulator (start najmu: AI do konca okresu)
@@ -19,6 +29,10 @@ import {
 //   return               — zwrot przyjety: kalkulator odpiety i zablokowany
 //   deposit { note? }    — kaucja zwrocona (lub opis potracenia)
 //   cancel  { reason? }  — anuluj (np. zwrot pieniedzy przed wysylka)
+//   charge  { lines, note?, photos? } — obciaz najemce (braki/uszkodzenia/
+//            opoznienie): mail z rozpiska, zdjeciami i linkiem P24
+//   chargeCancel / chargePaid { chargeId, reason? } — zamknij obciazenie
+//            (anuluj albo zaplacone recznie, np. zwyklym przelewem)
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authErr = await requireAdminAuth(request); if (authErr) return authErr;
   const { id } = await params;
@@ -71,6 +85,33 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (rental.depositRefundedAt) return NextResponse.json({ ok: false, error: "Kaucja jest już rozliczona." }, { status: 409 });
       const note = typeof body?.note === "string" ? body.note.trim().slice(0, 300) : "";
       return NextResponse.json({ ok: true, rental: await markDepositRefunded(rental, note) });
+    }
+    if (action === "charge") {
+      if (rental.status === "pending" || rental.status === "paid") {
+        return NextResponse.json({ ok: false, error: "Obciążyć można dopiero wypożyczenie u klienta albo zwrócone." }, { status: 409 });
+      }
+      const lines = parseChargeLines(body?.lines);
+      const photos = parseChargePhotos(body?.photos);
+      const note = typeof body?.note === "string" ? body.note.trim().slice(0, 1500) : "";
+      const res = await createRentalCharge(rental, lines, note, photos);
+      return NextResponse.json({
+        ok: true,
+        charge: publicCharge(res.charge),
+        mailOk: res.mailOk,
+        mailError: res.mailError,
+        payUrl: chargePayUrl(res.charge),
+      });
+    }
+    if (action === "chargeCancel" || action === "chargePaid") {
+      const charge = typeof body?.chargeId === "string" ? await getRentalCharge(body.chargeId) : null;
+      if (!charge || charge.rentalId !== rental.id) return NextResponse.json({ ok: false, error: "Nie ma takiego obciążenia." }, { status: 404 });
+      if (charge.status !== "open") return NextResponse.json({ ok: false, error: "To obciążenie jest już zamknięte." }, { status: 409 });
+      const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 300) : "";
+      const done = action === "chargeCancel"
+        ? await cancelRentalCharge(charge, reason)
+        : await markRentalChargePaid(charge, reason ? `ręcznie: ${reason}` : "ręcznie");
+      if (!done) return NextResponse.json({ ok: false, error: "Status zmienił się w międzyczasie — odśwież stronę." }, { status: 409 });
+      return NextResponse.json({ ok: true });
     }
     if (action === "cancel") {
       if (rental.status === "returned" || rental.status === "cancelled") {

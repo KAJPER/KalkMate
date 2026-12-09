@@ -1691,6 +1691,7 @@ export const RENTAL_EMAIL_SUBJECTS = {
   overdue: "Termin najmu minął — odeślij kalkulator – KalkMate",
   identityApproved: "Tożsamość potwierdzona — dokończ wypożyczenie – KalkMate",
   started: "Najem kalkulatora rozpoczęty – KalkMate",
+  charge: (rentalNumber: string) => `Rozliczenie zwrotu kalkulatora ${rentalNumber} – KalkMate`,
 };
 
 export function rentalPaidEmail(d: RentalEmailData): string {
@@ -1705,7 +1706,7 @@ export function rentalPaidEmail(d: RentalEmailData): string {
       d.pickupPoint ? infoRow("Paczkomat", escHtml(d.pickupPoint)) : "",
     ].join(""))}
     ${body("Wyślemy kalkulator w ciągu 1–2 dni roboczych — dostaniesz maila z numerem przesyłki. Okres najmu liczymy od dnia, w którym odbierzesz paczkę z Paczkomatu — dostaniesz wtedy maila z datą końca najmu.")}
-    ${body("Po zakończeniu najmu odeślij kalkulator na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz. Kaucję zwracamy w ciągu 7 dni od otrzymania sprawnego kalkulatora.")}
+    ${body("Po zakończeniu najmu odeślij kalkulator na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz — w oryginalnym pudełku, z kablem USB-C i instrukcją. Kaucję zwracamy w ciągu 7 dni od otrzymania sprawnego, kompletnego kalkulatora. Braki i uszkodzenia rozliczamy według cennika w regulaminie.")}
     ${ctaButton("Regulamin wypożyczeń", "https://kalkmate.pl/regulamin#wypozyczenie")}
   `;
   return shell(inner, "pl");
@@ -1743,7 +1744,7 @@ export function rentalReminderEmail(d: RentalEmailData, overdue: boolean): strin
     ${eyebrowBlock("Wypożyczenie · Termin minął")}
     ${headline("Czas oddać kalkulator.", "oddać")}
     ${lead(`Cześć ${escHtml(d.customerName)}, najem <strong>${escHtml(d.rentalNumber)}</strong> zakończył się ${escHtml(d.endDate || "")}. Funkcje AI w kalkulatorze są już wyłączone.`)}
-    ${body("Odeślij kalkulator na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz (najlepiej Paczkomatem lub kurierem z numerem śledzenia). Po otrzymaniu sprawnego kalkulatora zwrócimy kaucję.")}
+    ${body("Odeślij kalkulator na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz (najlepiej Paczkomatem lub kurierem z numerem śledzenia) — w oryginalnym pudełku, z kablem USB-C i instrukcją. Po otrzymaniu sprawnego, kompletnego kalkulatora zwrócimy kaucję.")}
     ${body("Chcesz zatrzymać go dłużej? Odpisz na tego maila — przedłużymy najem.")}
     ${body("Za każdy dzień opóźnienia ponad 7 dni potrącamy z kaucji opłatę zgodnie z regulaminem wypożyczeń.")}
   `
@@ -1751,7 +1752,39 @@ export function rentalReminderEmail(d: RentalEmailData, overdue: boolean): strin
     ${eyebrowBlock("Wypożyczenie · Przypomnienie")}
     ${headline("Najem kończy się za kilka dni.", "za kilka dni")}
     ${lead(`Cześć ${escHtml(d.customerName)}, wypożyczenie <strong>${escHtml(d.rentalNumber)}</strong> trwa do <strong>${escHtml(d.endDate || "")}</strong>. Po tej dacie AI w kalkulatorze wyłączy się automatycznie.`)}
-    ${body("Chcesz przedłużyć? Odpisz na tego maila. Jeśli nie — po tej dacie odeślij kalkulator na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz, a zwrócimy kaucję.")}
+    ${body("Chcesz przedłużyć? Odpisz na tego maila. Jeśli nie — po tej dacie odeślij kalkulator na adres: KalkMate, ul. Zastawie I 37, 16-070 Choroszcz, w oryginalnym pudełku, z kablem USB-C i instrukcją, a zwrócimy kaucję. Braki i uszkodzenia rozliczamy według cennika w regulaminie.")}
+  `;
+  return shell(inner, "pl");
+}
+
+export interface RentalChargeEmailData {
+  customerName: string;
+  rentalNumber: string;
+  lines: { label: string; qty: number; unit: string; total: string }[];
+  total: string;
+  note: string;
+  payUrl: string;
+  dueDate: string;   // "23.12.2026"
+  photoCount: number;
+}
+
+// Obciazenie najemcy za braki / uszkodzenia (lib/rentalChargesServer.ts).
+// Regulamin wymaga: podstawa, wysokosc, zdjecia (w zalacznikach).
+export function rentalChargeEmail(d: RentalChargeEmailData): string {
+  const rows = d.lines
+    .map((l) => infoRow(escHtml(l.qty > 1 ? `${l.label} × ${l.qty} (po ${l.unit})` : l.label), escHtml(l.total)))
+    .join("") + infoRow("<strong>Razem do zapłaty</strong>", `<strong>${escHtml(d.total)}</strong>`);
+  const inner = `
+    ${eyebrowBlock("Wypożyczenie · Rozliczenie zwrotu")}
+    ${headline("Rozliczenie zwróconego kalkulatora.", "zwróconego kalkulatora")}
+    ${lead(`Cześć ${escHtml(d.customerName)}, kalkulator z wypożyczenia <strong>${escHtml(d.rentalNumber)}</strong> dotarł do nas. Przy przyjęciu zwrotu stwierdziliśmy braki lub uszkodzenia, za które zgodnie z regulaminem wypożyczeń obciążamy Najemcę:`)}
+    ${infoTable(rows)}
+    ${d.note ? body(`<strong>Opis:</strong> ${escHtml(d.note).replace(/\r?\n/g, "<br>")}`) : ""}
+    ${d.photoCount ? body(`Zdjęcia stanu kalkulatora przy przyjęciu zwrotu (${d.photoCount}) są w załącznikach.`) : ""}
+    ${body(`Podstawa: regulamin sklepu, § Wypożyczenie kalkulatora (obowiązek zwrotu kompletnego, sprawnego kalkulatora oraz opłaty za braki, uszkodzenia z winy Najemcy i opóźnienie w odesłaniu). Prosimy o wpłatę do <strong>${escHtml(d.dueDate)}</strong> — BLIK-iem lub przelewem przez Przelewy24:`)}
+    ${ctaButton(`Zapłać ${d.total}`, d.payUrl)}
+    ${body("Jeśli nie zgadzasz się z rozliczeniem albo możesz wykazać, że rzeczywisty koszt jest niższy, odpisz na tego maila przed terminem płatności — rozpatrzymy to indywidualnie.")}
+    ${ctaButton("Regulamin wypożyczeń", "https://kalkmate.pl/regulamin#wypozyczenie")}
   `;
   return shell(inner, "pl");
 }

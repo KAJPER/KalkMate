@@ -1,4 +1,51 @@
 import { A, B, Callout, CalloutP, CompanyBox, OL, P, TierTable, type LegalDoc } from "@/components/legal/LegalPage";
+import {
+  RENTAL_CHARGE_ITEMS,
+  RENTAL_CHARGES_CAP_GROSZE,
+  RENTAL_CHARGES_SINCE,
+  formatChargePln,
+  rentalChargeItem,
+} from "@/lib/content/rentalCharges";
+
+// "2026-12-09" -> "9 grudnia 2026" (bez Date/Intl — bez przesuniec strefy czasowej).
+const PL_MONTHS_GEN = [
+  "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
+  "lipca", "sierpnia", "września", "października", "listopada", "grudnia",
+];
+function plDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${PL_MONTHS_GEN[m - 1]} ${y}`;
+}
+
+function chargeAmount(grosze: number, unit?: string): string {
+  return unit ? `${formatChargePln(grosze)} / ${unit}` : formatChargePln(grosze);
+}
+
+const LATE_CHARGE = rentalChargeItem("late");
+
+// Cennik oplat najmu (§10 pkt 6) — z lib/content/rentalCharges.ts, bez recznie wpisanych kwot.
+function RentalChargeTable() {
+  return (
+    <div className="mt-3 mb-3 max-w-xl overflow-x-auto border border-[rgba(242,237,227,0.10)] bg-[#0E0E0E]">
+      <table className="w-full text-[14px]">
+        <thead>
+          <tr className="text-left km-mono-eyebrow text-[#F2EDE3]/45 border-b border-[rgba(242,237,227,0.10)]">
+            <th className="px-4 py-2 font-normal">Pozycja</th>
+            <th className="px-4 py-2 font-normal text-right">Opłata</th>
+          </tr>
+        </thead>
+        <tbody className="text-[#F2EDE3]/80">
+          {RENTAL_CHARGE_ITEMS.map((item) => (
+            <tr key={item.id} className="border-b border-[rgba(242,237,227,0.06)] last:border-0">
+              <td className="px-4 py-2">{item.label}</td>
+              <td className="px-4 py-2 font-mono text-right whitespace-nowrap text-[#D8FF3D]">{chargeAmount(item.grosze, item.unit)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 // Regulamin sklepu — wersja polska (WIAZACA). Tlumaczenia w sasiednich plikach
 // (en.tsx, de.tsx, ...) maja te same sekcje i kotwice; zmiana tresci tutaj =
@@ -282,21 +329,33 @@ const doc: LegalDoc = {
             BLIK-iem lub przelewem. Kaucja nie stanowi wynagrodzenia Wynajmującego. Kaucja nie jest pobierana, jeżeli
             Najemca przed płatnością pozytywnie przejdzie weryfikację tożsamości (zdjęcie dokumentu i selfie, przez
             dostawcę Didit, za wyraźną zgodą Najemcy), a imię i nazwisko z dokumentu są zgodne z danymi Najemcy i ma on
-            ukończone 18 lat. Przy braku kaucji postanowienia o potrąceniach z kaucji stosuje się odpowiednio do
-            należności, którymi Wynajmujący obciąża Najemcę.
+            ukończone 18 lat. Przy braku kaucji należności, o których mowa w pkt 6, Najemca płaci na zasadach
+            określonych w tym punkcie.
           </li>
           <li>
             Po upływie okresu najmu funkcje AI kalkulatora są automatycznie wyłączane; kalkulator działa dalej jako zwykły
-            kalkulator. Najemca zobowiązany jest nadać kalkulator (kompletny, z kablem, jeśli był w przesyłce) najpóźniej
-            w ostatnim dniu najmu na adres: <B>KalkMate, ul. Zastawie I 37, 16-070 Choroszcz</B>, przesyłką z numerem
-            śledzenia. Koszt odesłania pokrywa Najemca.
+            kalkulator. Najemca zobowiązany jest nadać kalkulator najpóźniej w ostatnim dniu najmu na adres:{" "}
+            <B>KalkMate, ul. Zastawie I 37, 16-070 Choroszcz</B>, przesyłką z numerem śledzenia. Kalkulator należy
+            zwrócić <B>kompletny</B>: w oryginalnym pudełku, z kablem USB-C, instrukcją obsługi i wszystkimi śrubkami
+            obudowy, czysty i zabezpieczony na czas transportu. Koszt odesłania pokrywa Najemca.
           </li>
           <li>
-            Kaucja zwracana jest w terminie 7 dni od otrzymania przez Wynajmującego sprawnego kalkulatora, na rachunek,
-            z którego dokonano płatności. Wynajmujący może potrącić z kaucji:
-            (a) <B>10 zł za każdy dzień opóźnienia</B> w odesłaniu kalkulatora, licząc od 8. dnia po końcu najmu;
-            (b) udokumentowany koszt naprawy uszkodzeń powstałych z winy Najemcy (zwykłe zużycie nie obciąża Najemcy).
-            O potrąceniu Wynajmujący informuje e-mailem, podając jego podstawę i wysokość.
+            Wynajmujący może obciążyć Najemcę:
+            (a) opłatą <B>{chargeAmount(LATE_CHARGE?.grosze ?? 1000)} za każdy dzień opóźnienia</B> w odesłaniu
+            kalkulatora, licząc od 8. dnia po końcu najmu;
+            (b) opłatami ryczałtowymi za braki w zwróconym komplecie oraz uszkodzenia powstałe z winy Najemcy,
+            według poniższego cennika;
+            (c) za uszkodzenia nieujęte w cenniku — udokumentowanym kosztem naprawy.
+            <RentalChargeTable />
+            Zwykłe ślady użytkowania (drobne rysy, lekkie zabrudzenia) nie obciążają Najemcy. Najemca może wykazać,
+            że rzeczywisty koszt uzupełnienia braku lub naprawy albo rzeczywista szkoda jest niższa od opłaty
+            z cennika — wówczas płaci kwotę niższą. Łączna kwota opłat za braki i uszkodzenia nie przekroczy ceny
+            nowego egzemplarza (<B>{formatChargePln(RENTAL_CHARGES_CAP_GROSZE)}</B>). O obciążeniu Wynajmujący
+            informuje e-mailem, podając jego podstawę i wysokość oraz załączając zdjęcia. Należności potrąca się
+            z kaucji; pozostała część kaucji zwracana jest w terminie 7 dni od otrzymania kalkulatora przez
+            Wynajmującego, na rachunek, z którego dokonano płatności. Jeżeli kaucji nie pobrano albo nie wystarcza
+            ona na pokrycie należności, Najemca płaci je (lub ich pozostałą część) przez link do płatności
+            Przelewy24 przesłany w e-mailu o obciążeniu, w terminie 14 dni od jego otrzymania.
           </li>
           <li>
             Jeżeli kalkulator nie zostanie odesłany w ciągu 30 dni od końca najmu albo zostanie utracony, kaucja przepada
@@ -318,12 +377,18 @@ const doc: LegalDoc = {
           <li>
             Najemca będący konsumentem może odstąpić od umowy najmu w terminie 14 dni od otrzymania kalkulatora bez podania
             przyczyny (§5). Jeżeli przed upływem tego terminu korzystał z kalkulatora, Wynajmujący może potrącić opłatę
-            proporcjonalną do liczby dni faktycznego korzystania. Kaucja zwracana jest w całości po zwrocie sprawnego kalkulatora.
+            proporcjonalną do liczby dni faktycznego korzystania. Kaucja zwracana jest w całości po zwrocie sprawnego
+            i kompletnego kalkulatora (pkt 5).
           </li>
           <li>
             Po zwrocie kalkulator jest przywracany do ustawień fabrycznych: notatki, sprawdziany, historia rozwiązań i powiązanie
             z kontem Najemcy są usuwane z urządzenia. Dane osobowe Najemcy (imię i nazwisko, adres, telefon, e-mail) przetwarzane
             są w celu wykonania umowy najmu i rozliczenia kaucji — zob. <A href="/polityka-prywatnosci">Polityka Prywatności</A>.
+          </li>
+          <li>
+            Obowiązek zwrotu kalkulatora w komplecie (pkt 5) oraz cennik opłat (pkt 6) stosuje się do umów najmu
+            zawartych od dnia <B>{plDate(RENTAL_CHARGES_SINCE)} r.</B> Najmy zawarte wcześniej rozlicza się według
+            regulaminu obowiązującego w dniu zawarcia umowy.
           </li>
         </OL>
       ),
@@ -345,7 +410,7 @@ const doc: LegalDoc = {
       zwrotu lub reklamacji — jesteśmy pod ręką pod adresem kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Obowiązuje od · 2026-01-01 · ostatnia zmiana 2026-11-04 (§10 wypożyczenie kalkulatora)",
+  footerNote: "Obowiązuje od · 2026-01-01 · ostatnia zmiana 2026-12-09 (§10 wypożyczenie: zwrot w komplecie, cennik opłat za braki i uszkodzenia)",
   otherDocLabel: "→ Polityka prywatności",
   homeLabel: "← Strona główna",
 };

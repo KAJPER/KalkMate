@@ -174,6 +174,11 @@ export default function WypozyczeniePage() {
             zwrotna kaucja {DEPOSIT} zł{identityAvailable ? " — albo bez kaucji, jeśli potwierdzisz tożsamość dowodem" : ""}.
             Po okresie najmu AI wyłącza się samo i odsyłasz kalkulator.
           </p>
+          <p className="mt-3 text-[13px] leading-[1.6] text-[#F2EDE3]/50 max-w-xl">
+            Kalkulator odsyłasz w oryginalnym pudełku, z kablem USB-C, instrukcją i wszystkimi śrubkami obudowy.
+            Braki i uszkodzenia rozliczamy według cennika w{" "}
+            <Link href="/regulamin#wypozyczenie" className="text-[#D8FF3D] hover:underline">regulaminie</Link>.
+          </p>
         </div>
       </section>
 
@@ -336,7 +341,7 @@ export default function WypozyczeniePage() {
                 <input type="checkbox" className="mt-1 accent-[#D8FF3D]" checked={form.terms} onChange={(e) => set("terms", e.target.checked)} required />
                 <span>
                   Akceptuję <Link href="/regulamin#wypozyczenie" target="_blank" className="text-[#D8FF3D] hover:underline">regulamin wypożyczeń</Link>,
-                  w tym zasady zwrotu kaucji i opłat za opóźnienie, oraz <Link href="/polityka-prywatnosci" target="_blank" className="text-[#D8FF3D] hover:underline">politykę prywatności</Link>.
+                  w tym obowiązek zwrotu kalkulatora w komplecie, zasady zwrotu kaucji i cennik opłat za opóźnienie, braki i uszkodzenia, oraz <Link href="/polityka-prywatnosci" target="_blank" className="text-[#D8FF3D] hover:underline">politykę prywatności</Link>.
                 </span>
               </label>
               {mode === "identity" && (

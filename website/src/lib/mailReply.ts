@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 
 import { aiText, MAIL_MODEL } from "@/lib/claude";
 import { siteKnowledge } from "@/lib/knowledgeBase";
+import { RENTAL_CHARGES_SINCE } from "@/lib/content/rentalCharges";
 
 // Baza wiedzy o produkcie dla AI — skondensowane z publicznej strony pomocy
 // (src/components/PomocContent.tsx) i realnych zgloszen, zeby AI odpowiadalo
@@ -43,6 +44,7 @@ Typowe zgloszenia i PRAWIDLOWA odpowiedz (nie obiecuj napraw softwarowych, ktory
 - Notatki/sprawdziany nie synchronizuja sie -> WiFi musi dzialac, konto musi byc sparowane z urzadzeniem, sprawdzic limit (50 sprawdzianow / 160 KB lacznie).
 - Zapomniane haslo do konta -> kalkmate.pl/auth/forgot-password (link resetujacy wazny 60 minut).
 - Zwrot / odstapienie od umowy (WSPOMINAJ TYLKO gdy klient WPROST pyta): kazdy KalkMate jest personalizowany przed wysylka (kod AI wybrany przy zamowieniu + imie/nick na etykiecie), wiec wg regulaminu (§5, art. 38 pkt 3 ustawy o prawach konsumenta) prawo odstapienia od umowy w 14 dni NIE obejmuje samego kalkulatora — klient zgadza sie na to osobno w formularzu zamowienia. 14 dni na odstapienie dotyczy natomiast zakupow paczek tokenow. Gwarancja 24 mies. i reklamacje wadliwego urzadzenia obowiazuja zawsze. NIE obiecuj zwrotu "nawet po uzyciu"; w indywidualnej sprawie odeslij na kontakt@kalkmate.pl.
+- Zwrot WYPOZYCZONEGO kalkulatora (najem): odeslac w komplecie — oryginalne pudelko, kabel USB-C, instrukcja i wszystkie srubki obudowy. Braki i uszkodzenia z winy najemcy sa platne wg cennika w regulaminie (kalkmate.pl/regulamin#wypozyczenie, §10 pkt 6; dotyczy najmow od ${RENTAL_CHARGES_SINCE}).
 - Gwarancja: 24 miesiace.
 - Wysylka: Polska — kurier/Paczkomat InPost. Zagranica (np. Niemcy, USA) — kurier DPD/UPS/GLS w zaleznosci od kraju, dluzszy czas dostawy.
 

@@ -4,7 +4,8 @@ import { verifyNotificationSign, verifyTransaction } from "@/lib/przelewy24";
 import { findTokenPurchaseBySession, markTokenPurchasePaidAndCredit } from "@/lib/tokenPurchases";
 import { orderIdForPaymentSession, settleP24OrderPayment } from "@/lib/paymentReminders";
 import { alertAdmin, formatMinor } from "@/lib/checkoutPricing";
-import { findRentalPayment, markRentalPaid, formatPln } from "@/lib/rentals";
+import { findRentalPayment, markRentalPaid, formatPln, getRental } from "@/lib/rentals";
+import { findChargePayment, markRentalChargePaid } from "@/lib/rentalChargesServer";
 import { autoEnqueueOrderReceipt } from "@/lib/fiscal";
 import { sendMail } from "@/lib/mailer";
 import { rentalPaidEmail, RENTAL_EMAIL_SUBJECTS } from "@/lib/email-templates";
@@ -88,8 +89,46 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
+  // Obciazenie najemcy za braki/uszkodzenia (lib/rentalChargesServer.ts).
+  const chargePay = await findChargePayment(String(sessionId));
+  if (chargePay) {
+    const { charge } = chargePay;
+    if (charge.status !== "open") {
+      console.log("[P24 WEBHOOK] Rental charge already processed:", charge.id, charge.status);
+      if (charge.status === "cancelled" || charge.paidHow !== `P24 ${sessionId}`) {
+        await alertAdmin("P24: wpłata za rozliczenie najmu, które nie jest otwarte", [
+          `Obciążenie ${charge.id} (najem ${charge.rentalId}) ma status ${charge.status}.`,
+          `Wpłata ${formatMinor(Number(amount), String(currency))}, sesja ${sessionId}: NIE zweryfikowana, Przelewy24 zwróci ją automatycznie.`,
+        ]).catch(() => {});
+      }
+      return NextResponse.json({ received: true });
+    }
+    if (Number(amount) !== chargePay.amount || Number(amount) !== charge.amountGrosze || String(currency).toUpperCase() !== "PLN") {
+      await alertAdmin("P24: niezgodna kwota rozliczenia najmu", [
+        `Obciążenie ${charge.id} (najem ${charge.rentalId}), sesja ${sessionId}`,
+        `P24: ${formatMinor(Number(amount), String(currency))}, oczekiwane: ${formatMinor(charge.amountGrosze, "pln")}`,
+        `Płatności NIE zweryfikowano.`,
+      ]);
+      return NextResponse.json({ received: true });
+    }
+    try {
+      await verifyTransaction({ sessionId: String(sessionId), orderId: Number(orderId), amount: Number(amount), currency: "PLN" });
+    } catch (err) {
+      console.error("[P24 WEBHOOK] Verify transaction failed (rental charge):", err);
+      return NextResponse.json({ error: "Verify failed" }, { status: 500 });
+    }
+    if (await markRentalChargePaid(charge, `P24 ${sessionId}`)) {
+      console.log(`[P24 WEBHOOK] ✅ Rental charge paid: ${charge.id} ${formatPln(charge.amountGrosze)}`);
+      const rental = await getRental(charge.rentalId).catch(() => null);
+      await alertAdmin("Rozliczenie najmu zapłacone", [
+        `${rental?.rentalNumber ?? charge.rentalId}: ${formatPln(charge.amountGrosze)} (${rental?.customerName ?? ""})`,
+      ]).catch(() => {});
+    }
+    return NextResponse.json({ received: true });
+  }
+
   // Wypozyczenie (lib/rentals.ts) — osobna tabela, jak doladowania tokenow.
-  const rentalPay = await findRentalPayment(String(sessionId));
+  const rentalPay =await findRentalPayment(String(sessionId));
   if (rentalPay) {
     const { rental } = rentalPay;
     if (rental.status !== "pending") {

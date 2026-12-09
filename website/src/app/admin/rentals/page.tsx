@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import AdminShell from "@/components/admin/AdminShell";
+import RentalChargeForm from "@/components/admin/RentalChargeForm";
 
 // Wypozyczenia (lib/rentals.ts). API: /api/admin/rentals, /api/admin/rentals/[id].
 // Kolejnosc pracy: oplacone -> przypisz kalkulator (start najmu) -> nadaj paczke
@@ -36,6 +37,19 @@ interface Rental {
   notes: string | null;
   identityStatus: "pending" | "approved" | "declined" | "mismatch" | "review" | null;
   identityName: string | null;
+  charges: Charge[];
+}
+
+interface Charge {
+  id: string;
+  lines: { itemId: string | null; label: string; qty: number; unitGrosze: number }[];
+  note: string;
+  amountGrosze: number;
+  status: "open" | "paid" | "cancelled";
+  createdAt: string;
+  emailedAt: string | null;
+  paidAt: string | null;
+  paidHow: string | null;
 }
 
 const IDENTITY_LABEL: Record<NonNullable<Rental["identityStatus"]>, string> = {
@@ -69,6 +83,7 @@ const input = "px-3 py-1.5 rounded-lg border border-[#3F4147] bg-[#2B2D31] text-
 
 const pln = (g: number) => `${(g / 100).toFixed(g % 100 ? 2 : 0)} zł`;
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pl-PL") : "—");
+const openCharges = (r: Rental) => (r.charges ?? []).filter((c) => c.status === "open");
 const isOverdue = (r: Rental) => r.status === "active" && !!r.endAt && new Date(r.endAt).getTime() < Date.now();
 const daysLeft = (r: Rental) => (r.endAt ? Math.ceil((new Date(r.endAt).getTime() - Date.now()) / 86_400_000) : null);
 
@@ -86,6 +101,7 @@ export default function RentalsPage() {
   const [filter, setFilter] = useState<Filter>("todo");
   const [busy, setBusy] = useState<string | null>(null);
   const [deviceInput, setDeviceInput] = useState<Record<string, string>>({});
+  const [chargeOpen, setChargeOpen] = useState<string | null>(null);
 
   const reload = useCallback(
     () => fetchRentals().then(setRentals).catch((e: Error) => setMsg({ ok: false, text: e.message })).finally(() => setLoading(false)),
@@ -125,10 +141,10 @@ export default function RentalsPage() {
     filter === "all" ? true
       : filter === "active" ? r.status === "active"
       : filter === "overdue" ? isOverdue(r)
-      : r.status === "paid" || isOverdue(r) || (r.status === "returned" && !r.depositRefundedAt && r.depositGrosze > 0)
+      : r.status === "paid" || isOverdue(r) || (r.status === "returned" && !r.depositRefundedAt && r.depositGrosze > 0) || openCharges(r).length > 0
   );
   const counts = {
-    todo: rentals.filter((r) => r.status === "paid" || isOverdue(r) || (r.status === "returned" && !r.depositRefundedAt && r.depositGrosze > 0)).length,
+    todo: rentals.filter((r) => r.status === "paid" || isOverdue(r) || (r.status === "returned" && !r.depositRefundedAt && r.depositGrosze > 0) || openCharges(r).length > 0).length,
     active: rentals.filter((r) => r.status === "active").length,
     overdue: rentals.filter(isOverdue).length,
     all: rentals.length,
@@ -177,6 +193,11 @@ export default function RentalsPage() {
                     </span>
                   )}
                   {r.status === "returned" && !r.depositRefundedAt && r.depositGrosze > 0 && <span className="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">kaucja do zwrotu</span>}
+                  {openCharges(r).length > 0 && (
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-orange-500/20 text-orange-300">
+                      obciążenie do zapłaty {pln(openCharges(r).reduce((s, c) => s + c.amountGrosze, 0))}
+                    </span>
+                  )}
                   <span className="ml-auto text-xs text-[#E0E0E0]/40">{fmtDate(r.createdAt)}</span>
                 </div>
 
@@ -205,6 +226,51 @@ export default function RentalsPage() {
                 </div>
 
                 {r.notes && <pre className="text-[11px] text-[#E0E0E0]/50 whitespace-pre-wrap bg-[#2B2D31] rounded p-2">{r.notes}</pre>}
+
+                {(r.charges ?? []).length > 0 && (
+                  <div className="space-y-1.5">
+                    {r.charges.map((c) => (
+                      <div key={c.id} className="flex flex-wrap items-center gap-2 text-xs bg-[#2B2D31] rounded p-2">
+                        <span className={`px-2 py-0.5 rounded ${c.status === "paid" ? "bg-green-500/15 text-green-300" : c.status === "cancelled" ? "bg-[#3F4147] text-[#E0E0E0]/50 line-through" : "bg-orange-500/20 text-orange-300"}`}>
+                          {c.status === "paid" ? "zapłacone" : c.status === "cancelled" ? "anulowane" : "niezapłacone"}
+                        </span>
+                        <strong className="text-[#E0E0E0]">{pln(c.amountGrosze)}</strong>
+                        <span className="text-[#E0E0E0]/70 flex-1 min-w-[200px]">
+                          {c.lines.map((l) => `${l.label}${l.qty > 1 ? ` ×${l.qty}` : ""}`).join(", ")}
+                        </span>
+                        <span className="text-[#E0E0E0]/40">
+                          {fmtDate(c.createdAt)}{c.emailedAt ? " · mail wysłany" : " · mail NIE wysłany"}
+                          {c.paidAt && ` · zapłacone ${fmtDate(c.paidAt)}${c.paidHow?.startsWith("ręcznie") ? " (ręcznie)" : " (P24)"}`}
+                        </span>
+                        {c.status === "open" && (
+                          <>
+                            <button type="button" disabled={busy === r.id}
+                              onClick={() => { const how = prompt("Zapłacone poza linkiem P24 (np. zwykły przelew)? Wpisz jak/kiedy:", "przelew na konto"); if (how !== null) void act(r, "chargePaid", { chargeId: c.id, reason: how }, "obciążenie oznaczone jako zapłacone."); }}
+                              className="px-2 py-0.5 rounded border border-green-500/40 text-green-300">
+                              Zapłacone ręcznie
+                            </button>
+                            <button type="button" disabled={busy === r.id}
+                              onClick={() => { const why = prompt("Anulować obciążenie? Powód (np. klient wykazał niższy koszt — wyślę nowe):", ""); if (why !== null) void act(r, "chargeCancel", { chargeId: c.id, reason: why }, "obciążenie anulowane."); }}
+                              className="px-2 py-0.5 rounded border border-red-500/30 text-red-300">
+                              Anuluj
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {chargeOpen === r.id && (
+                  <RentalChargeForm
+                    rentalId={r.id}
+                    rentalNumber={r.rentalNumber}
+                    rentalCreatedAt={r.createdAt}
+                    customerEmail={r.customerEmail}
+                    onCancel={() => setChargeOpen(null)}
+                    onDone={(text) => { setChargeOpen(null); setMsg({ ok: !text.includes("NIE"), text: `${r.rentalNumber}: ${text}` }); void reload(); }}
+                  />
+                )}
 
                 <div className="flex flex-wrap items-center gap-2">
                   {(r.status === "paid" || r.status === "active") && (
@@ -253,6 +319,13 @@ export default function RentalsPage() {
                       }}
                       className={`${btn} bg-amber-500/20 border border-amber-500/40 text-amber-200`}>
                       Kaucja zwrócona
+                    </button>
+                  )}
+                  {(r.status === "active" || r.status === "returned" || r.status === "cancelled") && r.deviceId && chargeOpen !== r.id && (
+                    <button type="button" disabled={busy === r.id} onClick={() => setChargeOpen(r.id)}
+                      title="Braki (pudełko, kabel, śrubki…), uszkodzenia, opóźnienie — mail z rozpiską, zdjęciami i linkiem P24"
+                      className={`${btn} bg-orange-500/15 border border-orange-500/40 text-orange-200`}>
+                      Obciąż najemcę
                     </button>
                   )}
                   {(r.status === "pending" || r.status === "paid" || r.status === "active") && (
