@@ -50,6 +50,68 @@ static void uiInstallTxCounter(U8G2& d) {
     u->byte_cb = _uiByteCbCount;
 }
 
+// ---------------------------------------------------------------------------
+// Szybka wysylka klatki na SSD1322 (fw 2.2.2).
+// Sterownik U8g2 wysyla kazdy kafel 8x8 osobno: komenda kolumny + 2 argumenty
+// + komenda zapisu + 32 bajty — 256 kafli na klatke, ok. 1300 malych wywolan
+// SPI (15-25 ms przy 8 MHz). Tu przechwytujemy DRAW_TILE dla PELNEGO wiersza
+// kafli (to robi kazdy sendBuffer()): jedno okno kolumn na cala szerokosc,
+// jedna komenda zapisu i 8 linii po 128 bajtow. Konwersja 1 bit -> 4 bity
+// identyczna jak u8x8_ssd1322_8to32 (dwa piksele na bajt, lewy w starszym
+// polbajcie). Inne wywolania (czesciowe obszary, komendy) ida do oryginalnego
+// sterownika. KALK_OLED_FAST_FLUSH=0 w build_flags wylacza.
+#ifndef KALK_OLED_FAST_FLUSH
+#define KALK_OLED_FAST_FLUSH 1
+#endif
+static u8x8_msg_cb _uiOrigDisplayCb = nullptr;
+static uint8_t     _uiLineBuf[128];
+
+static uint8_t _uiDisplayCbFast(u8x8_t* u8x8, uint8_t msg, uint8_t arg_int, void* arg_ptr) {
+    if (msg == U8X8_MSG_DISPLAY_DRAW_TILE && arg_int == 1) {
+        const u8x8_tile_t* t = (const u8x8_tile_t*)arg_ptr;
+        if (t->x_pos == 0 && t->cnt == 32) {
+            const uint8_t x = u8x8->x_offset;          // 0x1C dla 256x64
+            const uint8_t y = (uint8_t)(t->y_pos * 8);
+            const uint8_t* src = t->tile_ptr;          // 32 kafle x 8 bajtow (kolumny, bit = linia)
+            u8x8_cad_StartTransfer(u8x8);
+            u8x8_cad_SendCmd(u8x8, 0x75);              // wiersze y..y+7
+            u8x8_cad_SendArg(u8x8, y);
+            u8x8_cad_SendArg(u8x8, (uint8_t)(y + 7));
+            u8x8_cad_SendCmd(u8x8, 0x15);              // kolumny: cala szerokosc (64 adresy = 256 px)
+            u8x8_cad_SendArg(u8x8, x);
+            u8x8_cad_SendArg(u8x8, (uint8_t)(x + 63));
+            u8x8_cad_SendCmd(u8x8, 0x5C);              // zapis do RAM
+            for (uint8_t l = 0; l < 8; l++) {
+                uint8_t* dst = _uiLineBuf;
+                for (uint8_t k = 0; k < 32; k++) {
+                    const uint8_t* tp = src + k * 8;
+                    for (uint8_t j = 0; j < 4; j++) {
+                        uint8_t v = 0;
+                        if ((tp[2 * j] >> l) & 1)     v |= 0xF0;
+                        if ((tp[2 * j + 1] >> l) & 1) v |= 0x0F;
+                        *dst++ = v;
+                    }
+                }
+                u8x8_cad_SendData(u8x8, sizeof(_uiLineBuf), _uiLineBuf);
+            }
+            u8x8_cad_EndTransfer(u8x8);
+            return 1;
+        }
+    }
+    return _uiOrigDisplayCb(u8x8, msg, arg_int, arg_ptr);
+}
+
+static void uiInstallFastFlush(U8G2& d) {
+#if KALK_OLED_FAST_FLUSH
+    u8x8_t* u = d.getU8x8();
+    if (_uiOrigDisplayCb || !u || !u->display_cb) return;
+    _uiOrigDisplayCb = u->display_cb;
+    u->display_cb = _uiDisplayCbFast;
+#else
+    (void)d;
+#endif
+}
+
 static void uiSendIfChanged(U8G2& d) {
     if (!_uiOrigByteCb) { d.sendBuffer(); return; }
     const size_t len = (size_t)d.getBufferTileWidth() * d.getBufferTileHeight() * 8;

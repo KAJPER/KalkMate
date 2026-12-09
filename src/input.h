@@ -306,6 +306,31 @@ inline void inputKeyMapGet(KalkKey k, uint8_t& outA, uint8_t& outB) {
 // ---------------------------------------------------------------------
 //  Init: I2C + MCP23017 + matryca w stan idle
 // ---------------------------------------------------------------------
+#ifndef KALK_KB_FAST_SCAN
+#define KALK_KB_FAST_SCAN 1
+#endif
+#define _IN_MCP_IODIRA 0x00
+#define _IN_MCP_GPIOA  0x12
+#define _IN_MCP_OLATA  0x14
+#define _IN_KB_MASK    0x1F   // GPA0-4 i GPB0-4
+
+static inline bool _inMcpWrite2(uint8_t reg, uint8_t a, uint8_t b) {
+    Wire.beginTransmission(MCP_ADDR);
+    Wire.write(reg);
+    Wire.write(a);
+    Wire.write(b);
+    return Wire.endTransmission() == 0;
+}
+static inline bool _inMcpRead2(uint8_t reg, uint8_t &a, uint8_t &b) {
+    Wire.beginTransmission(MCP_ADDR);
+    Wire.write(reg);
+    if (Wire.endTransmission() != 0) return false;
+    if (Wire.requestFrom((uint8_t)MCP_ADDR, (uint8_t)2) != 2) return false;
+    a = Wire.read();
+    b = Wire.read();
+    return true;
+}
+
 // Konfiguracja pinow MCP + reset stanu skanu. Wolane po udanym begin_I2C
 // (przy starcie i przy ponownym wykryciu MCP w inputScan()).
 inline void _inMcpSetup() {
@@ -313,6 +338,14 @@ inline void _inMcpSetup() {
     // pin na OUTPUT LOW, potem przywraca)
     for (uint8_t i = 0; i < 10; i++) {
         _inMcp.pinMode(_IN_KB_PINS[i], INPUT_PULLUP);
+    }
+    // OLAT klawiatury = 0 — szybki skan (KALK_KB_FAST_SCAN) steruje linia tylko
+    // kierunkiem (IODIR), wiec wyjscie musi od razu dawac LOW. Bity kamery
+    // (GPA5/GPA6) bez zmian.
+    {
+        uint8_t olA, olB;
+        if (_inMcpRead2(_IN_MCP_OLATA, olA, olB))
+            _inMcpWrite2(_IN_MCP_OLATA, olA & ~_IN_KB_MASK, olB & ~_IN_KB_MASK);
     }
 
     // Boost EN jest na GPIO47, sterowany bezposrednio w main.cpp setup().
@@ -371,6 +404,54 @@ inline void _inMcpRetry() {
     Serial.println("[INPUT] MCP23017 wykryty ponownie — klawiatura aktywna");
 }
 
+// fw 2.2.2: szybki skan bezposrednio na rejestrach MCP23017 (Wire).
+// Biblioteka Adafruit robi kazde pinMode/digitalWrite jako read-modify-write
+// (IODIR + GPPU + GPIO) — ok. 90-130 transakcji I2C na jeden skan (10-15 ms,
+// co 30 ms, takze w light sleep co 80 ms). Teraz:
+//   - GPPU (pull-upy) klawiatury ustawione raz w _inMcpSetup,
+//   - OLAT bitow klawiatury = 0 (pin ustawiony jako wyjscie od razu daje LOW);
+//     sprawdzane na poczatku skanu, bo digitalWrite() biblioteki (kamera:
+//     PWDN/RESET na GPA5/GPA6) robi RMW na rejestrze GPIO i potrafi wpisac 1,
+//   - na linie: JEDEN zapis IODIRA+IODIRB (jeden pin klawiatury wyjsciem) i
+//     JEDEN odczyt GPIOA+GPIOB — ok. 23 transakcje na skan.
+// Bity spoza klawiatury (GPA5 RESET#, GPA6 PWDN kamery, GPA7) zostaja takie,
+// jakie sa w IODIR — odczytane na poczatku skanu.
+// KALK_KB_FAST_SCAN=0 w build_flags przywraca stary skan przez biblioteke.
+#if KALK_KB_FAST_SCAN
+inline void _inRawScan(bool pairPressed[100]) {
+    for (uint16_t k = 0; k < 100; k++) pairPressed[k] = false;
+    if (!_inMcpReady) return;
+
+    uint8_t dirA, dirB, olA, olB;
+    if (!_inMcpRead2(_IN_MCP_IODIRA, dirA, dirB)) return;
+    if (!_inMcpRead2(_IN_MCP_OLATA, olA, olB)) return;
+    if ((olA | olB) & _IN_KB_MASK) {
+        if (!_inMcpWrite2(_IN_MCP_OLATA, olA & ~_IN_KB_MASK, olB & ~_IN_KB_MASK)) return;
+    }
+    const uint8_t idleA = dirA | _IN_KB_MASK;   // klawiatura: wejscia (z pull-upem)
+    const uint8_t idleB = dirB | _IN_KB_MASK;
+
+    bool ok = true;
+    for (uint8_t i = 0; i < 10 && ok; i++) {
+        const uint8_t pin = _IN_KB_PINS[i];
+        uint8_t a = idleA, b = idleB;
+        if (pin < 8) a &= (uint8_t)~(1u << pin);
+        else         b &= (uint8_t)~(1u << (pin - 8));
+        if (!_inMcpWrite2(_IN_MCP_IODIRA, a, b)) { ok = false; break; }
+        delayMicroseconds(80);
+        uint8_t gA, gB;
+        if (!_inMcpRead2(_IN_MCP_GPIOA, gA, gB)) { ok = false; break; }
+        const uint16_t gpio = ((uint16_t)gB << 8) | gA;
+        for (uint8_t j = i + 1; j < 10; j++) {
+            if (((gpio >> _IN_KB_PINS[j]) & 0x01) == 0) pairPressed[i * 10 + j] = true;
+        }
+    }
+    _inMcpWrite2(_IN_MCP_IODIRA, idleA, idleB);   // wszystkie piny klawiatury z powrotem wejsciami
+    if (!ok) {
+        for (uint16_t k = 0; k < 100; k++) pairPressed[k] = false;   // niepelny skan = nic nie wcisniete
+    }
+}
+#else
 // Surowy skan matrycy: dla każdego z 10 pinów -> OUTPUT LOW, reszta
 // INPUT_PULLUP, czyta cały 16-bit GPIO.
 inline void _inRawScan(bool pairPressed[100]) {
@@ -400,6 +481,7 @@ inline void _inRawScan(bool pairPressed[100]) {
     }
     _inMcp.pinMode(_IN_KB_PINS[9], INPUT_PULLUP);
 }
+#endif   // KALK_KB_FAST_SCAN
 
 // Helper: indeks KB_PINS dla numeru pinu MCP (0,1,2,3,4,8,9,10,11,12 -> 0..9)
 inline uint8_t _inPinIdx(uint8_t mcpPin) {

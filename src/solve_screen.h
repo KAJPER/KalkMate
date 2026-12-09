@@ -1034,7 +1034,37 @@ static void _solRegisterWithSpinner(U8G2 &d) {
 // (-1) — patrz komentarz tam. Kasowane po swiezym polaczeniu.
 static volatile bool _solLinkSuspect = false;
 
+// WiFi bez oszczedzania energii na czas pracy sieciowej (fw 2.2.2).
+// W domyslnym WIFI_PS_MIN_MODEM ramki do kalkulatora czekaja w AP do
+// najblizszego DTIM (zwykle 100-300 ms) — przy kazdym oczekiwaniu na
+// odpowiedz: SYN-ACK, odpowiedz serwera w handshake'u TLS, ACK-i przy wysylce
+// zdjecia (okno TCP 5,7 KB), DNS. Wlaczane przed laczeniem/wysylka,
+// przywracane zaraz po odebraniu odpowiedzi (nie na czas czytania wyniku).
+// Szczyty pradu nadawania bez zmian, rosnie tylko sredni pobor na te kilka
+// sekund. KALK_WIFI_FAST_PS=0 w build_flags wylacza.
+#ifndef KALK_WIFI_FAST_PS
+#define KALK_WIFI_FAST_PS 1
+#endif
+static inline void _solPsFast() {
+#if KALK_WIFI_FAST_PS
+    WiFi.setSleep(WIFI_PS_NONE);
+#endif
+}
+static inline void _solPsNormal() {
+#if KALK_WIFI_FAST_PS
+    WiFi.setSleep(WIFI_PS_MIN_MODEM);
+#endif
+}
+
+static bool _solEnsureWifiImpl(U8G2 &d);
 static bool _solEnsureWifi(U8G2 &d) {
+    _solPsFast();
+    const bool ok = _solEnsureWifiImpl(d);
+    if (!ok) _solPsNormal();
+    return ok;
+}
+
+static bool _solEnsureWifiImpl(U8G2 &d) {
     if (WiFi.status() == WL_CONNECTED) {
         const bool hasIp = WiFi.localIP() != IPAddress(0, 0, 0, 0);
         if (hasIp && !_solLinkSuspect) {
@@ -1297,6 +1327,10 @@ static void _solNetTaskFn(void* arg) {
     // WL_CONNECTED — wczesniej siec zostawala martwa do restartu.
     if (code == -1 && !ctx->abort) _solLinkSuspect = true;
     if (code > 0) _solReadBody(ctx);
+    // Pomiar zapasu stosu (fw 2.2.2) — 32 KB to duzo wewnetrznego RAM, z ktorego
+    // korzysta tez mbedTLS. Po kilku zadaniach (tekst + zdjecie) widac w logu,
+    // ile realnie trzeba; zmniejszac dopiero na podstawie tych liczb.
+    Serial.printf("[SOL] stos solPost: zapas %u B z 32768\n", (unsigned)uxTaskGetStackHighWaterMark(nullptr));
     ctx->httpCode = code;
     ctx->done = true;
     vTaskDelete(nullptr);
@@ -1378,6 +1412,7 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
     bool panicAborted = false;
     uint32_t lastFrame = 0;
     const uint32_t waitStart = millis();   // licznik sekund w naglowku
+    _solPsFast();   // takze dla kolejki offline (bez _solEnsureWifi przed kazda pozycja)
     while (!ctx.done) {
         panicCheck();
         if (panicTriggered() && !panicAborted) {
@@ -1428,6 +1463,7 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
     // sie nie dluzej niz standardowy timeout HTTPClienta sprzed tej zmiany.
 
     memset(devToken, 0, sizeof(devToken));   // task skonczyl — token juz niepotrzebny
+    _solPsNormal();   // odpowiedz odebrana — z powrotem modem sleep
 
     int httpCode = ctx.httpCode;
     res.http = httpCode;
