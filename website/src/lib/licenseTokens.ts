@@ -51,25 +51,85 @@ export type LicenseActivation =
       message: string;
     };
 
-export const LICENSE_INVALID_MSG = "Nieprawidłowy lub niedostępny kod licencji";
+export const LICENSE_INVALID_MSG =
+  "Nieprawidłowy lub niedostępny kod licencji. Sprawdź znaki z kartki: kod ma 16 znaków, zwróć uwagę na - = + % oraz l / 1 / i. Jeśli nadal nie działa, napisz na kontakt@kalkmate.pl ze zdjęciem kartki.";
+
+// === Tolerancja przepisywania kodu z kartki (2026-12-09) ===
+// Stare kody (do 12.2026): 16 znakow z [a-z], [1-9] i "-+=%", drukowane
+// Courierem 9 pt — klienci mylili l/1/i, 0/o, dlugie kreski z "-", dodawali
+// spacje. Wpis jest najpierw normalizowany (spacje, kreski, wielkosc liter),
+// a gdy dokladne trafienie nie wyjdzie, szukamy po "kluczu rozmytym"
+// (l/i/1/| = jeden znak, 0 = o). Dopasowanie rozmyte tylko gdy JEDNOZNACZNE.
+// Nowe kody (licenses/route.ts) maja alfabet bez mylacych znakow.
+export function normalizeLicenseInput(raw: string): string {
+  return String(raw || "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[‐-―−⁃﹘﹣－]/g, "-") // kreski/minusy -> "-"
+    .replace(/[\s ​]+/g, "");
+}
+
+function fuzzyLicenseKey(code: string): string {
+  return code.replace(/[li1|!]/g, "1").replace(/0/g, "o");
+}
+
+function maskCode(code: string): string {
+  return code.length <= 4 ? "****" : `${code.slice(0, 2)}${"*".repeat(Math.max(0, code.length - 4))}${code.slice(-2)}`;
+}
+
+async function findLicenseByInput(raw: string) {
+  const code = normalizeLicenseInput(raw);
+  if (!code) return { license: null, code, fuzzy: false };
+  const exact = await prisma.license.findUnique({ where: { code } });
+  if (exact) return { license: exact, code, fuzzy: false };
+  // Bez separatorow (nowe kody drukowane w grupach "ABCD EFGH ..." / "ABCD-EFGH-...").
+  // Stare kody zawieraja "-" jako znak kodu, wiec probujemy obu wariantow.
+  const noDash = code.replace(/-/g, "");
+  if (noDash !== code && noDash.length === 16) {
+    const byNoDash = await prisma.license.findUnique({ where: { code: noDash } });
+    if (byNoDash) return { license: byNoDash, code: noDash, fuzzy: true };
+  }
+  // Rozmyte: tabela licencji jest mala (setki wierszy) — porownanie w pamieci.
+  const key = fuzzyLicenseKey(code);
+  const keyNoDash = fuzzyLicenseKey(noDash);
+  const all = await prisma.license.findMany({ select: { code: true } });
+  const hits = all.filter((l) => {
+    const k = fuzzyLicenseKey(l.code);
+    return k === key || k === keyNoDash;
+  });
+  if (hits.length === 1) {
+    const license = await prisma.license.findUnique({ where: { code: hits[0].code } });
+    return { license, code, fuzzy: true };
+  }
+  return { license: null, code, fuzzy: false, ambiguous: hits.length > 1 };
+}
 
 function fmtTokens(n: number): string {
   return n % 1_000_000 === 0 ? `${n / 1_000_000} mln` : n.toLocaleString("pl-PL");
 }
 
 export async function activateLicenseForTokens(userId: string, rawCode: string): Promise<LicenseActivation> {
-  const code = String(rawCode || "").trim().toLowerCase();
-  if (!code) return { ok: false, reason: "invalid" };
+  if (!normalizeLicenseInput(rawCode)) return { ok: false, reason: "invalid" };
 
   await ensureLicenseTokensColumn();
 
-  const license = await prisma.license.findUnique({ where: { code } });
-  if (!license) return { ok: false, reason: "invalid" };
+  const found = await findLicenseByInput(rawCode);
+  const license = found.license;
+  if (!license) {
+    // Log (z zamaskowanym kodem) — wczesniej nieudane proby nie zostawialy
+    // zadnego sladu i nie dalo sie ustalic, co klienci wpisuja.
+    console.log(
+      `[license] claim fail user=${userId} code=${maskCode(found.code)} len=${found.code.length} reason=${"ambiguous" in found && found.ambiguous ? "ambiguous" : "notfound"}`,
+    );
+    return { ok: false, reason: "invalid" };
+  }
+  if (found.fuzzy) console.log(`[license] dopasowanie tolerancyjne user=${userId} code=${maskCode(license.code)}`);
   // Licencja innego konta — ten sam komunikat (anty-enumeracja).
   if (
     (license.claimedByUserId && license.claimedByUserId !== userId) ||
     (license.usedBy && license.usedBy !== userId)
   ) {
+    console.log(`[license] claim fail user=${userId} code=${maskCode(license.code)} reason=otherAccount`);
     return { ok: false, reason: "invalid" };
   }
 
@@ -122,7 +182,10 @@ export async function activateLicenseForTokens(userId: string, rawCode: string):
     throw e;
   });
 
-  if (!result) return { ok: false, reason: "invalid" };
+  if (!result) {
+    console.log(`[license] claim fail user=${userId} code=${maskCode(license.code)} reason=race`);
+    return { ok: false, reason: "invalid" };
+  }
 
   const alreadyActivated = result.tokensGranted === 0;
   return {

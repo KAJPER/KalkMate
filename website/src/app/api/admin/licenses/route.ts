@@ -4,38 +4,18 @@ import { requireAdminAuth } from "@/lib/admin-auth";
 import { randomInt } from "crypto";
 import { LICENSE_TOKENS } from "@/lib/tokenGrants";
 
-// Generator licencji: 16 znaków, więcej cyfr i znaków specjalnych niż liter.
-// Losowanie z crypto.randomInt (CSPRNG) — Math.random jest przewidywalny, a kod
-// licencji = dostep do platnej uslugi.
+// Generator licencji: 16 znaków z alfabetu BEZ mylacych znakow (bez i, l, o,
+// 0, 1 i bez "-+=%") — od 2026-12-09. Stare kody (z "-+=%" i l/1/i) mylily sie
+// klientom przy przepisywaniu z kartki; dalej dzialaja (lib/licenseTokens.ts
+// toleruje typowe pomylki). Zapis w bazie: male litery bez separatorow; na
+// kartce wielkie litery w grupach po 4 (lib/licensePdf.ts formatLicenseForPrint).
+// Losowanie z crypto.randomInt (CSPRNG) — kod licencji = dostep do platnej uslugi.
+// 31^16 ≈ 7,7e23 kombinacji.
+const LICENSE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 function generateLicenseCode(): string {
-  const letters = "abcdefghijklmnopqrstuvwxyz"; // 26 znaków
-  const digits = "123456789"; // 9 cyfr
-  const special = "-+=%"; // 4 znaki specjalne
-
-  const chars: string[] = [];
-
-  // Dodaj 5 małych liter (mniej niż połowa)
-  for (let i = 0; i < 5; i++) {
-    chars.push(letters[randomInt(letters.length)]);
-  }
-
-  // Dodaj 7 cyfr
-  for (let i = 0; i < 7; i++) {
-    chars.push(digits[randomInt(digits.length)]);
-  }
-
-  // Dodaj 4 znaki specjalne
-  for (let i = 0; i < 4; i++) {
-    chars.push(special[randomInt(special.length)]);
-  }
-
-  // Pomieszaj (Fisher-Yates shuffle)
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-
-  return chars.join("");
+  let out = "";
+  for (let i = 0; i < 16; i++) out += LICENSE_ALPHABET[randomInt(LICENSE_ALPHABET.length)];
+  return out;
 }
 
 export async function POST(req: NextRequest) {

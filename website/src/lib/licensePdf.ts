@@ -74,6 +74,16 @@ function drawPrintNote(page: PDFPage, font: PDFFont, text: string) {
   });
 }
 
+// Kody w nowym formacie (16 znakow z alfabetu bez i/l/o/0/1, patrz
+// api/admin/licenses/route.ts) drukujemy WIELKIMI literami w 2 liniach po
+// 2 grupy ("ABCD EFGH" / "JKMN PQRS"). Spacje przy aktywacji sa ignorowane.
+// Stare kody (z "-+=%") — bez zmian, jedna linia.
+export function formatLicenseForPrint(code: string): string[] {
+  if (!/^[a-hjkmnp-z2-9]{16}$/.test(code)) return [code];
+  const g = code.toUpperCase().match(/.{4}/g)!;
+  return [`${g[0]} ${g[1]}`, `${g[2]} ${g[3]}`];
+}
+
 export async function buildLicenseSheetPdf(
   codes: string[],
   durationDays: number
@@ -110,16 +120,32 @@ export async function buildLicenseSheetPdf(
       });
 
       // Kod licencji — zmniejsz font jesli za dlugi na szerokosc karty.
-      let codeSize = 9;
       const maxCodeW = CARD_W - mm(4);
-      while (codeSize > 5 && mono.widthOfTextAtSize(code, codeSize) > maxCodeW) codeSize -= 0.5;
-      front.drawText(code, {
-        x: centerX(code, codeSize, mono, cardX),
-        y: cardTop - mm(25),
-        size: codeSize,
-        font: mono,
-        color: INK,
-      });
+      const lines = formatLicenseForPrint(code);
+      if (lines.length === 2) {
+        // Nowy format (od 2026-12-09): 2 linie po 2 grupy, duzo wiekszy druk.
+        let codeSize = 12;
+        while (codeSize > 6 && Math.max(...lines.map((l) => mono.widthOfTextAtSize(l, codeSize))) > maxCodeW) codeSize -= 0.5;
+        lines.forEach((line, li) => {
+          front.drawText(line, {
+            x: centerX(line, codeSize, mono, cardX),
+            y: cardTop - mm(li === 0 ? 20.5 : 26),
+            size: codeSize,
+            font: mono,
+            color: INK,
+          });
+        });
+      } else {
+        let codeSize = 9;
+        while (codeSize > 5 && mono.widthOfTextAtSize(code, codeSize) > maxCodeW) codeSize -= 0.5;
+        front.drawText(code, {
+          x: centerX(code, codeSize, mono, cardX),
+          y: cardTop - mm(25),
+          size: codeSize,
+          font: mono,
+          color: INK,
+        });
+      }
 
       const caption = "To jest Twoja licencja";
       front.drawText(caption, {
