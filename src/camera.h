@@ -291,6 +291,129 @@ static bool _camGainsPlausible(const uint16_t g[3]) {
     return !allUnity;
 }
 
+// --- Przeniesienie ekspozycji z podgladu do zdjecia (fw 2.2.11) ---------
+// Po resecie sensora automat ekspozycji (AEC/AGC) startuje od zera — dlatego
+// przed zdjeciem bylo 3 klatki rozgrzewki (~1.3 s w QXGA). Teraz zapamietujemy
+// ekspozycje i wzmocnienie z podgladu i wpisujemy je recznie w trybie JPEG
+// (0x3503 = 0x03: reczne AEC i AGC na czas tego jednego zdjecia).
+// Ekspozycja w rejestrach jest w LINIACH obrazu, a podglad i zdjecie maja
+// inny zegar i dlugosc linii — przeliczamy przez czas (jak sterownik OV5640
+// w Linuksie, ov5640_set_mode_exposure_calc):
+//   linie_zdj = linie_podgl * (binning ? 2 : 1) * sysclk_zdj / sysclk_podgl
+//               * HTS_podgl / HTS_zdj
+// Ten sam CZAS naswietlania = brak dodatkowego rozmazania i pasow od
+// migotania swiatla (AEC podgladu dobral go pod 50 Hz). Gdy linii za duzo na
+// klatke zdjecia (VTS), skracamy czas i podnosimy wzmocnienie.
+// KALK_CAM_AEC_HANDOFF=0 wylacza; KALK_CAM_AEC_WARMUP = klatki po wpisaniu
+// (rejestry ekspozycji dzialaja od nastepnej klatki).
+#ifndef KALK_CAM_AEC_HANDOFF
+#define KALK_CAM_AEC_HANDOFF 1
+#endif
+#ifndef KALK_CAM_AEC_WARMUP
+#define KALK_CAM_AEC_WARMUP 2
+#endif
+struct _CamAecState {
+    bool     valid;
+    uint32_t lines;     // ekspozycja w liniach (bez 4 bitow ulamka)
+    uint16_t gain16;    // wzmocnienie * 16
+    uint32_t hts;
+    double   sysclk;    // wzgledny zegar (XCLK sie skraca)
+    bool     binning;
+};
+static _CamAecState _camAec = {false, 0, 0, 0, 0, false};
+static bool _camAecHandoffUsed = false;
+
+static int _camR(sensor_t* s, int reg) { return s->get_reg(s, reg, 0xff); }
+
+// Zegar systemowy sensora wzgledem XCLK (ov5640_get_sysclk z Linuksa).
+static double _camSysclkRel(sensor_t* s) {
+    const int r3034 = _camR(s, 0x3034), r3035 = _camR(s, 0x3035), r3036 = _camR(s, 0x3036),
+              r3037 = _camR(s, 0x3037), r3108 = _camR(s, 0x3108);
+    if (r3034 < 0 || r3035 < 0 || r3036 < 0 || r3037 < 0 || r3108 < 0) return 0;
+    int bitDiv2x = 1;
+    const int b = r3034 & 0x0f;
+    if (b == 8 || b == 10) bitDiv2x = b / 2;
+    int sysdiv = (r3035 >> 4) & 0x0f;
+    if (sysdiv == 0) sysdiv = 16;
+    const int mult = r3036;
+    int prediv = r3037 & 0x0f;
+    if (prediv == 0) prediv = 1;
+    const int pllRdiv = ((r3037 >> 4) & 0x01) + 1;
+    static const int sclkRdivMap[4] = {1, 2, 4, 8};
+    const int sclkRdiv = sclkRdivMap[r3108 & 0x03];
+    return (double)mult / prediv / sysdiv / pllRdiv * 2.0 / bitDiv2x / sclkRdiv;
+}
+
+inline void camSaveAec() {
+    _camAec.valid = false;
+#if KALK_CAM_AEC_HANDOFF
+    if (!_camReady) return;
+    sensor_t* s = esp_camera_sensor_get();
+    if (!s || s->id.PID != OV5640_PID) return;
+    const int e0 = _camR(s, 0x3500), e1 = _camR(s, 0x3501), e2 = _camR(s, 0x3502);
+    const int g0 = _camR(s, 0x350A), g1 = _camR(s, 0x350B);
+    const int h0 = _camR(s, 0x380C), h1 = _camR(s, 0x380D);
+    const int bin = _camR(s, 0x3821);
+    if (e0 < 0 || e1 < 0 || e2 < 0 || g0 < 0 || g1 < 0 || h0 < 0 || h1 < 0 || bin < 0) return;
+    _camAec.lines   = ((((uint32_t)e0 & 0x0f) << 16) | ((uint32_t)e1 << 8) | (uint32_t)e2) >> 4;
+    _camAec.gain16  = (uint16_t)(((g0 & 0x03) << 8) | g1);
+    _camAec.hts     = ((uint32_t)h0 << 8) | (uint32_t)h1;
+    _camAec.sysclk  = _camSysclkRel(s);
+    _camAec.binning = (bin & 0x01) != 0;
+    Serial.printf("[CAM] AEC podglad: linie=%lu gain16=%u HTS=%lu sysclk=%.3f bin=%d\n",
+                  (unsigned long)_camAec.lines, _camAec.gain16, (unsigned long)_camAec.hts,
+                  _camAec.sysclk, (int)_camAec.binning);
+    _camAec.valid = _camAec.lines > 0 && _camAec.gain16 >= 16 && _camAec.hts > 0 && _camAec.sysclk > 0;
+#endif
+}
+
+static void _camApplyAecHandoff(sensor_t* s) {
+    _camAecHandoffUsed = false;
+#if KALK_CAM_AEC_HANDOFF
+    if (!s || !_camAec.valid) return;
+    _camAec.valid = false;   // jednorazowo
+    const int h0 = _camR(s, 0x380C), h1 = _camR(s, 0x380D), v0 = _camR(s, 0x380E), v1 = _camR(s, 0x380F);
+    const double capSys = _camSysclkRel(s);
+    if (h0 < 0 || h1 < 0 || v0 < 0 || v1 < 0 || capSys <= 0) return;
+    const uint32_t capHts = ((uint32_t)h0 << 8) | (uint32_t)h1;
+    const uint32_t capVts = ((uint32_t)v0 << 8) | (uint32_t)v1;
+    if (!capHts || capVts < 16) return;
+    double lines = (double)_camAec.lines * (_camAec.binning ? 2.0 : 1.0)
+                 * capSys / _camAec.sysclk * (double)_camAec.hts / (double)capHts;
+    double gain = _camAec.gain16;
+    const double maxLines = (double)(capVts - 4);
+    if (lines > maxLines) { gain = gain * lines / maxLines; lines = maxLines; }
+    if (lines < 1) lines = 1;
+    if (gain > 0x3FF) gain = 0x3FF;
+    const uint32_t L = (uint32_t)(lines + 0.5);
+    const uint16_t G = (uint16_t)(gain + 0.5);
+    // Rozsadnosc: zly odczyt rejestrow nie moze dac zdjecia calego czarnego/bialego.
+    const double ratio = lines / (double)_camAec.lines;
+    if (ratio > 64.0 || ratio < 1.0 / 64.0) {
+        Serial.printf("[CAM] AEC: przeliczenie poza zakresem (x%.2f) — automat\n", ratio);
+        logEventf("CAM", "AEC handoff ratio %.2f", ratio);
+        return;
+    }
+    const uint32_t v = L << 4;
+    const bool ok = _camReg(s, 0x3503, 0x03) &&                       // reczne AEC + AGC
+                    _camReg(s, 0x3500, (uint8_t)((v >> 16) & 0x0f)) &&
+                    _camReg(s, 0x3501, (uint8_t)((v >> 8) & 0xff)) &&
+                    _camReg(s, 0x3502, (uint8_t)(v & 0xf0)) &&
+                    _camReg(s, 0x350A, (uint8_t)((G >> 8) & 0x03)) &&
+                    _camReg(s, 0x350B, (uint8_t)(G & 0xff));
+    Serial.printf("[CAM] AEC z podgladu: linie=%lu gain16=%u (HTS=%lu VTS=%lu sysclk=%.3f) %s\n",
+                  (unsigned long)L, G, (unsigned long)capHts, (unsigned long)capVts, capSys, ok ? "OK" : "BLAD");
+    if (!ok) {
+        _camReg(s, 0x3503, 0x00);   // z powrotem automat
+        logEventf("CAM", "AEC handoff fail");
+        return;
+    }
+    _camAecHandoffUsed = true;
+#else
+    (void)s;
+#endif
+}
+
 inline void camSaveAwb() {
     _camAwb[0] = _camAwb[1] = _camAwb[2] = 0;
 #if KALK_CAM_AWB_HANDOFF
@@ -504,6 +627,7 @@ inline bool camBegin() {
     _camAfSetup(false);   // OV5640: firmware AF; ostrzenie w camWarmup()
     _camApplyFocusHandoff(esp_camera_sensor_get());   // ostrosc z podgladu (jesli byla)
     _camApplyAwbHandoff(esp_camera_sensor_get());     // balans bieli z podgladu (jesli byl)
+    _camApplyAecHandoff(esp_camera_sensor_get());     // ekspozycja z podgladu (jesli byla)
 
     _camReady = true;
     Serial.printf("[CAM] OK JPEG/%s %s (AEC/AGC/AWB enabled, %lu ms)\n",
@@ -601,6 +725,8 @@ inline bool camWarmup(int frames = 5, CamProgressFn progress = nullptr) {
     if (!_camReady) return false;
     const unsigned long t0 = millis();
     sensor_t* s = esp_camera_sensor_get();
+    // Ekspozycja z podgladu wpisana recznie — nie trzeba czekac na automat.
+    if (_camAecHandoffUsed && frames > KALK_CAM_AEC_WARMUP) frames = KALK_CAM_AEC_WARMUP;
     const bool af = _camAfReady && s && !_camFocusHandoffUsed;
     bool afPending = false;
     if (af) {
@@ -631,9 +757,11 @@ inline bool camWarmup(int frames = 5, CamProgressFn progress = nullptr) {
         if (st != _CAM_AF_ST_FOCUSED) logEventf("CAM", "AF nofocus %lums st=0x%02x", millis() - t0, st);
         _camDiscard(1);   // ta klatka mogla sie naswietlac, gdy soczewka jeszcze jechala
     }
-    Serial.printf("[CAM] warmup%s %lu ms (%d klatek)\n",
-                  _camFocusHandoffUsed ? " (ostrosc z podgladu)" : af ? "+AF" : "", millis() - t0, got);
+    Serial.printf("[CAM] warmup%s%s %lu ms (%d klatek)\n",
+                  _camFocusHandoffUsed ? " (ostrosc z podgladu)" : af ? "+AF" : "",
+                  _camAecHandoffUsed ? " (ekspozycja z podgladu)" : "", millis() - t0, got);
     _camFocusHandoffUsed = false;
+    _camAecHandoffUsed = false;
     return !aborted;
 }
 
