@@ -1288,6 +1288,10 @@ static void _solBeginRequest(_SolNetTaskCtx* ctx, int srvIdx) {
     http.setConnectTimeout(12000);   // domyslnie 5000 ms -> "start_ssl_client: -1" na slabym lacu
 }
 
+#ifndef _SOL_NET_STACK
+#define _SOL_NET_STACK 16384
+#endif
+
 static void _solNetTaskFn(void* arg) {
     _SolNetTaskCtx* ctx = (_SolNetTaskCtx*)arg;
     // Najpierw realny DNS (z 3 strategiami) — wczesniej "-1 connection
@@ -1330,7 +1334,11 @@ static void _solNetTaskFn(void* arg) {
     // Pomiar zapasu stosu (fw 2.2.2) — 32 KB to duzo wewnetrznego RAM, z ktorego
     // korzysta tez mbedTLS. Po kilku zadaniach (tekst + zdjecie) widac w logu,
     // ile realnie trzeba; zmniejszac dopiero na podstawie tych liczb.
-    Serial.printf("[SOL] stos solPost: zapas %u B z 32768\n", (unsigned)uxTaskGetStackHighWaterMark(nullptr));
+    {
+        const unsigned hw = (unsigned)uxTaskGetStackHighWaterMark(nullptr);
+        Serial.printf("[SOL] stos solPost: zapas %u B z %u\n", hw, (unsigned)_SOL_NET_STACK);
+        if (hw < 3072) logEventf("SOL", "stos solPost zapas tylko %u B", hw);   // ostrzezenie do panelu
+    }
     ctx->httpCode = code;
     ctx->done = true;
     vTaskDelete(nullptr);
@@ -1396,7 +1404,10 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
     // korumpowalo pamiec (Guru Meditation "Stack canary watchpoint triggered
     // (loopTask)", zdjecie 2026-10-18, zero zwiazku z panic — crash przy
     // normalnym solve). Dajemy duzy zapas, ESP32-S3 ma na to miejsce.
-    BaseType_t taskOk = xTaskCreatePinnedToCore(_solNetTaskFn, "solPost", 32768, &ctx, 1, &netTask, 0);
+    // fw 2.2.6: 16 KB zamiast 32 KB. Pomiar na sprzecie (zdjecie 100 KB, TLS,
+    // 2026-12-11): zapas 29144 B z 32768, czyli uzyte ~3.6 KB — 16 KB to ponad
+    // 4x zapasu, a odzyskane 16 KB wewnetrznego RAM zostaje dla mbedTLS.
+    BaseType_t taskOk = xTaskCreatePinnedToCore(_solNetTaskFn, "solPost", _SOL_NET_STACK, &ctx, 1, &netTask, 0);
     if (taskOk != pdPASS) {
         // Brak pamieci na zadanie (bardzo malo prawdopodobne, ale bez tego
         // ponizsza petla czekalaby na ctx.done w nieskonczonosc) — wracamy
