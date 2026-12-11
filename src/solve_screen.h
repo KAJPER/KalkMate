@@ -2029,13 +2029,19 @@ static void _solDrawCaptureOverlay(U8G2 &d) {
     d.setFont(UI_FONT_SMALL);
     d.drawStr(PX + 14, 9, _solFit(d, _solT("ZDJECIE", "PHOTO", "FOTO", "FOTO"), PW - 16));
     d.drawHLine(PX, UI_HEADER_LINE, PW);
+    // fw 2.2.10: najwazniejsze jest "Nie ruszaj" (duze, w negatywie) — zdjecie
+    // robi sie ok. 2 s po OK (start kamery + ekspozycja), a zamrozony kadr
+    // sugerowal, ze juz po wszystkim; ruch reka dawal rozmazane zdjecia.
     d.setFont(UI_FONT);
-    const char* m = _solFit(d, _solT("Zdjecie...", "Capturing...", "Aufnahme...", "Fotim..."), PW - 4);
-    d.drawStr(PX + (PW - d.getStrWidth(m)) / 2, 32, m);
+    const char* h = _solFit(d, _solT("Nie ruszaj!", "Hold still!", "Stillhalten!", "Nehybejte!"), PW - 6);
+    d.drawRBox(PX + 1, 17, PW - 2, 15, 2);
+    d.setDrawColor(0);
+    d.drawStr(PX + (PW - d.getStrWidth(h)) / 2, 28, h);
+    d.setDrawColor(1);
     uiSpinner(d, PX + PW / 2, 42);
     d.setFont(UI_FONT_SMALL);
-    const char* h = _solFit(d, _solT("Nie ruszaj", "Hold still", "Stillhalten", "Nehybejte"), PW - 4);
-    d.drawStr(PX + (PW - d.getStrWidth(h)) / 2, 58, h);
+    const char* m = _solFit(d, _solT("Zdjecie...", "Capturing...", "Aufnahme...", "Fotim..."), PW - 4);
+    d.drawStr(PX + (PW - d.getStrWidth(m)) / 2, 58, m);
     d.setFont(UI_FONT);
     d.sendBuffer();
 }
@@ -2092,8 +2098,8 @@ static void _solRunPhotoMode(U8G2 &d) {
         if (pv == 1) {
             // Ostatnia klatka podgladu jest jeszcze w buforze — zamroz ja od razu
             // (przed camEnd/camBegin, ktore trwaja), z blyskiem migawki.
+            // Blysk migawki dopiero przy faktycznym zdjeciu (nizej, po camCapture).
             _solCamFrozen = true;
-            _solShutterFlash(d);
             _solDrawCaptureOverlay(d);
             camSaveFocus();   // pozycja soczewki z podgladu -> zdjecie bez ponownego AF
             camSaveAwb();     // balans bieli z podgladu -> zdjecie bez pomaranczowego odcienia
@@ -2150,6 +2156,8 @@ static void _solRunPhotoMode(U8G2 &d) {
         _solDrawError(d, _solT("Blad zdjecia!", "Capture error!", "Fotofehler!", "Chyba snimku!"), "");
         return;
     }
+    // Teraz zdjecie naprawde jest — blysk migawki = mozna ruszyc kalkulatorem.
+    if (_solCamFrozen) _solShutterFlash(d);
     // Skopiuj JPEG do PSRAM, potem zwolnij bufor kamery i wylacz kamere
     // PRZED WiFi (XCLK 10MHz kamery zaklocaja 2.4GHz radio).
     size_t jpegLen = fb->len;

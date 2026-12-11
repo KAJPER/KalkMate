@@ -2169,10 +2169,10 @@
    "solve_screen.h"
   ]
  },
- "Hold still": {
-  "pl": "Nie ruszaj",
-  "de": "Stillhalten",
-  "cs": "Nehybejte",
+ "Hold still!": {
+  "pl": "Nie ruszaj!",
+  "de": "Stillhalten!",
+  "cs": "Nehybejte!",
   "files": [
    "solve_screen.h"
   ]
