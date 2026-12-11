@@ -197,6 +197,64 @@ static bool _camAfFocusOnce() {
     return ok;
 }
 
+// --- Przeniesienie ostrosci z podgladu do zdjecia (fw 2.2.3) -----------
+// Podglad (grayscale QQVGA) ma ciagly AF i soczewka jest juz ustawiona, ale
+// przejscie na JPEG to pelny esp_camera_init() z resetem sensora — pozycja
+// soczewki i firmware AF przepadaja, a pojedynczy AF w QXGA (~9 kl/s)
+// przeszukiwal caly zakres od nowa: 2-5 s stojacego ekranu przy kazdym
+// zdjeciu. Teraz przed camEnd() podgladu odczytujemy pozycje VCM (prad
+// cewki, 10 bitow: 0x3603[5:0] = bity 9..4, 0x3602[7:4] = bity 3..0), a po
+// starcie trybu JPEG i wgraniu firmware AF (stan bezczynny — firmware nie
+// rusza soczewki) wpisujemy ja z powrotem i pomijamy przeszukiwanie.
+// Pozycja 0 (soczewka w spoczynku / nieudany odczyt) = zwykly AF jak dotad.
+// KALK_CAM_FOCUS_HANDOFF=0 w build_flags wylacza.
+#ifndef KALK_CAM_FOCUS_HANDOFF
+#define KALK_CAM_FOCUS_HANDOFF 1
+#endif
+static int16_t _camFocusPos = -1;          // pozycja VCM z podgladu (-1 = brak)
+static bool    _camFocusHandoffUsed = false;   // zdjecie dostalo pozycje z podgladu
+
+inline void camSaveFocus() {
+    _camFocusPos = -1;
+#if KALK_CAM_FOCUS_HANDOFF
+    if (!_camReady || !_camAfReady) return;
+    sensor_t* s = esp_camera_sensor_get();
+    if (!s || s->id.PID != OV5640_PID) return;
+    const int hi = s->get_reg(s, 0x3603, 0xff);
+    const int lo = s->get_reg(s, 0x3602, 0xff);
+    if (hi < 0 || lo < 0) return;
+    const int pos = ((hi & 0x3f) << 4) | ((lo >> 4) & 0x0f);
+    Serial.printf("[CAM] ostrosc z podgladu: VCM=%d (0x3603=0x%02x 0x3602=0x%02x)\n", pos, hi, lo);
+    if (pos > 0) _camFocusPos = (int16_t)pos;
+#endif
+}
+
+static bool _camApplyFocusHandoff(sensor_t* s) {
+    _camFocusHandoffUsed = false;
+#if KALK_CAM_FOCUS_HANDOFF
+    if (_camFocusPos <= 0 || !_camAfReady || !s) return false;
+    const int pos = _camFocusPos;
+    _camFocusPos = -1;   // jednorazowo — kolejne zdjecie bierze swiezy odczyt z podgladu
+    const int hi = s->get_reg(s, 0x3603, 0xff);
+    const int lo = s->get_reg(s, 0x3602, 0xff);
+    if (hi < 0 || lo < 0) return false;
+    const bool ok = _camReg(s, 0x3603, (uint8_t)((hi & 0xc0) | ((pos >> 4) & 0x3f))) &&
+                    _camReg(s, 0x3602, (uint8_t)((lo & 0x0f) | ((pos & 0x0f) << 4)));
+    const int rhi = s->get_reg(s, 0x3603, 0xff), rlo = s->get_reg(s, 0x3602, 0xff);
+    const int back = ((rhi & 0x3f) << 4) | ((rlo >> 4) & 0x0f);
+    Serial.printf("[CAM] ostrosc przeniesiona: VCM=%d (odczyt %d)\n", pos, back);
+    if (!ok || back != pos) {
+        logEventf("CAM", "focus handoff fail %d->%d", pos, back);
+        return false;
+    }
+    _camFocusHandoffUsed = true;
+    return true;
+#else
+    (void)s;
+    return false;
+#endif
+}
+
 // Wlacza zasilanie kamery i wybudza ja:
 //   PWDN = LOW (kamera ON), RESET pulse, czekamy 20ms
 static void _camPowerOn() {
@@ -369,6 +427,7 @@ inline bool camBegin() {
         if (s) s->set_pll(s, 0, 200, 4, 0, 1, 2, 1, 4);
     }
     _camAfSetup(false);   // OV5640: firmware AF; ostrzenie w camWarmup()
+    _camApplyFocusHandoff(esp_camera_sensor_get());   // ostrosc z podgladu (jesli byla)
 
     _camReady = true;
     Serial.printf("[CAM] OK JPEG/%s %s (AEC/AGC/AWB enabled, %lu ms)\n",
@@ -453,15 +512,53 @@ static void _camDiscard(int frames) {
     }
 }
 
-inline void camWarmup(int frames = 5) {
-    if (!_camReady) return;
-    unsigned long t0 = millis();
-    _camDiscard(frames);
-    if (_camAfReady) {
-        _camAfFocusOnce();
-        _camDiscard(1);
+// fw 2.2.3: AF (pojedynczy) startuje od razu i biegnie ROWNOLEGLE z odrzucaniem
+// klatek na ekspozycje — wczesniej najpierw N klatek, potem dopiero RELEASE
+// (czekanie na ACK) i SINGLE. Po swiezym wgraniu firmware AF jest bezczynny,
+// RELEASE zbedne. Gdy ostrosc przyszla z podgladu (_camApplyFocusHandoff) —
+// bez przeszukiwania, tylko klatki na ekspozycje.
+// progress (opcjonalny): wolany po kazdej klatce z czasem od startu; zwraca
+// false = przerwij (np. panic) -> camWarmup zwraca false.
+typedef bool (*CamProgressFn)(uint32_t elapsedMs);
+
+inline bool camWarmup(int frames = 5, CamProgressFn progress = nullptr) {
+    if (!_camReady) return false;
+    const unsigned long t0 = millis();
+    sensor_t* s = esp_camera_sensor_get();
+    const bool af = _camAfReady && s && !_camFocusHandoffUsed;
+    bool afPending = false;
+    if (af) {
+        afPending = _camReg(s, _CAM_AF_ACK, 0x01) && _camReg(s, _CAM_AF_MAIN, _CAM_AF_SINGLE);
+        if (!afPending) Serial.println("[CAM] AF single: komenda nieudana");
     }
-    Serial.printf("[CAM] warmup+AF %lu ms\n", millis() - t0);
+    int got = 0;
+    bool aborted = false;
+    while (true) {
+        camera_fb_t* fb = esp_camera_fb_get();
+        if (fb) esp_camera_fb_return(fb);
+        got++;
+        if (progress && !progress(millis() - t0)) { aborted = true; break; }
+        if (afPending) {
+            if (s->get_reg(s, _CAM_AF_ACK, 0xff) == 0) afPending = false;
+            else if (millis() - t0 > 5000) {
+                afPending = false;
+                Serial.println("[CAM] AF TIMEOUT (5 s)");
+                logEventf("CAM", "AF timeout 5000ms");
+            }
+        }
+        if (got >= frames && !afPending) break;
+        if (got > 200) break;   // bezpiecznik (brak klatek / zawieszony sensor)
+    }
+    if (af && !aborted) {
+        const int st = s->get_reg(s, _CAM_AF_FW_STATUS, 0xff);
+        Serial.printf("[CAM] AF %s (status 0x%02x)\n", st == _CAM_AF_ST_FOCUSED ? "focused" : "NOT FOCUSED", st);
+        if (st != _CAM_AF_ST_FOCUSED) logEventf("CAM", "AF nofocus %lums st=0x%02x", millis() - t0, st);
+        _camDiscard(1);   // ta klatka mogla sie naswietlac, gdy soczewka jeszcze jechala
+    }
+    Serial.printf("[CAM] warmup%s %lu ms (%d klatek)\n",
+                  _camFocusHandoffUsed ? " (ostrosc z podgladu)" : af ? "+AF" : "", millis() - t0, got);
+    _camFocusHandoffUsed = false;
+    return !aborted;
 }
 
 // Zrob zdjecie. Zwraca pointer do JPEG buffer (lub nullptr przy bledzie).

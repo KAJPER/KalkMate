@@ -1831,6 +1831,20 @@ static int _solPreviewAndConfirm(U8G2 &d) {
 // ---------------------------------------------------------------------------
 // Tryb ZDJECIE: zrob zdjecie → wyslij do API → pokaz wynik
 // ---------------------------------------------------------------------------
+// Ekran "Nie ruszaj - robie zdjecie" animowany w trakcie klatek rozgrzewki
+// i AF (camWarmup) — wczesniej stal nieruchomo kilka sekund i wygladal na
+// zawieszony. Takze panic dziala w tym czasie (fw 2.2.3).
+static U8G2* _solCamD = nullptr;
+static bool _solCamProgress(uint32_t) {
+    inputScan();
+    panicCheck();
+    if (panicTriggered()) return false;
+    if (_solCamD) _solDrawLoading(*_solCamD, _solT("Nie ruszaj - robie zdjecie...", "Hold still - taking photo...",
+                                                   "Stillhalten - Foto...", "Nehybejte - fotim..."), 0,
+                                  UI_ICO_CAMERA, _solTitleCamera());
+    return true;
+}
+
 static void _solRunPhotoMode(U8G2 &d) {
     // WiFi OFF na czas pracy kamery (CLAUDE.md: kamera OFF -> WiFi ON).
     // Diagnoza 2026-10-18 (tcpdump na VPS + log serial): gdy STA bylo
@@ -1855,6 +1869,7 @@ static void _solRunPhotoMode(U8G2 &d) {
 
     if (camBeginPreview()) {
         int pv = _solPreviewAndConfirm(d);
+        if (pv == 1) camSaveFocus();   // pozycja soczewki z podgladu -> zdjecie bez ponownego AF
         camEnd();                 // KONIECZNE: zwolnij preview, inaczej camBegin() (JPEG) zrobi early-return
         if (pv < 0) {
             _solDrawError(d, _solT("Kamera nie odpowiada", "Camera not responding", "Kamera antwortet nicht", "Kamera neodpovida"),
@@ -1898,7 +1913,11 @@ static void _solRunPhotoMode(U8G2 &d) {
     _solDrawLoading(d, _solT("Nie ruszaj - robie zdjecie...", "Hold still - taking photo...",
                              "Stillhalten - Foto...", "Nehybejte - fotim..."), 0,
                     UI_ICO_CAMERA, _solTitleCamera());
-    camWarmup(3);
+    _solCamD = &d;
+    if (!camWarmup(3, _solCamProgress)) {   // false = panic
+        camEnd();
+        return;
+    }
     camera_fb_t* fb = camCapture();
     if (!fb) {
         camEnd();
