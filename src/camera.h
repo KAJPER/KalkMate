@@ -255,6 +255,81 @@ static bool _camApplyFocusHandoff(sensor_t* s) {
 #endif
 }
 
+// --- Przeniesienie balansu bieli z podgladu do zdjecia (fw 2.2.5) -------
+// Po resecie sensora (przejscie podglad -> JPEG) automatyczny balans bieli
+// startuje od zera i w ~3 klatkach do zdjecia nie zdazy sie ustawic —
+// zdjecia wychodzily pomaranczowe pod ciepla lampa. Przed camEnd() podgladu
+// odczytujemy biezace wzmocnienia R/G/B, a w trybie JPEG ustawiamy je recznie
+// (0x3406 bit0 = 1) na czas tego jednego zdjecia (kolejny init i tak wraca
+// do automatu).
+// OV5640: biezace wzmocnienia AWB (12 bit) w 0x519F..0x51A4 (R, G, B; starszy
+// bajt [3:0], mlodszy), reczne w 0x3400..0x3405. 0x400 = 1.0x. Odczyt
+// z obu miejsc — bierzemy pierwszy wiarygodny (nie same 0x400 = AWB nic nie
+// policzyl, np. gdy podglad w odcieniach szarosci go nie uruchamia).
+// Tylko przy ustawieniu "Balans bieli: Auto". KALK_CAM_AWB_HANDOFF=0 wylacza.
+#ifndef KALK_CAM_AWB_HANDOFF
+#define KALK_CAM_AWB_HANDOFF 1
+#endif
+static uint16_t _camAwb[3] = {0, 0, 0};   // R, G, B z podgladu (0 = brak)
+
+static bool _camReadGain3(sensor_t* s, int base, uint16_t out[3]) {
+    for (int i = 0; i < 3; i++) {
+        const int hi = s->get_reg(s, base + i * 2, 0xff);
+        const int lo = s->get_reg(s, base + i * 2 + 1, 0xff);
+        if (hi < 0 || lo < 0) return false;
+        out[i] = (uint16_t)(((hi & 0x0f) << 8) | lo);
+    }
+    return true;
+}
+
+static bool _camGainsPlausible(const uint16_t g[3]) {
+    bool allUnity = true;
+    for (int i = 0; i < 3; i++) {
+        if (g[i] < 0x100 || g[i] > 0xC00) return false;   // 0.25x .. 3x
+        if (g[i] != 0x400) allUnity = false;
+    }
+    return !allUnity;
+}
+
+inline void camSaveAwb() {
+    _camAwb[0] = _camAwb[1] = _camAwb[2] = 0;
+#if KALK_CAM_AWB_HANDOFF
+    if (!_camReady || camGetWbMode() != 0) return;
+    sensor_t* s = esp_camera_sensor_get();
+    if (!s || s->id.PID != OV5640_PID) return;
+    uint16_t cur[3] = {0, 0, 0}, man[3] = {0, 0, 0};
+    const bool okCur = _camReadGain3(s, 0x519F, cur);
+    const bool okMan = _camReadGain3(s, 0x3400, man);
+    Serial.printf("[CAM] AWB podglad: 0x519F R=%03x G=%03x B=%03x | 0x3400 R=%03x G=%03x B=%03x\n",
+                  cur[0], cur[1], cur[2], man[0], man[1], man[2]);
+    const uint16_t* g = (okCur && _camGainsPlausible(cur)) ? cur
+                      : (okMan && _camGainsPlausible(man)) ? man : nullptr;
+    if (g) { _camAwb[0] = g[0]; _camAwb[1] = g[1]; _camAwb[2] = g[2]; }
+#endif
+}
+
+static void _camApplyAwbHandoff(sensor_t* s) {
+#if KALK_CAM_AWB_HANDOFF
+    if (!s || !_camAwb[0]) return;
+    uint16_t g[3] = {_camAwb[0], _camAwb[1], _camAwb[2]};
+    _camAwb[0] = _camAwb[1] = _camAwb[2] = 0;   // jednorazowo
+    bool ok = true;
+    for (int i = 0; i < 3; i++) {
+        ok &= _camReg(s, 0x3400 + i * 2, (uint8_t)((g[i] >> 8) & 0x0f));
+        ok &= _camReg(s, 0x3401 + i * 2, (uint8_t)(g[i] & 0xff));
+    }
+    const int mode = s->get_reg(s, 0x3406, 0xff);
+    ok &= mode >= 0 && _camReg(s, 0x3406, (uint8_t)(mode | 0x01));   // AWB reczny
+    Serial.printf("[CAM] AWB z podgladu: R=%03x G=%03x B=%03x %s\n", g[0], g[1], g[2], ok ? "OK" : "BLAD");
+    if (!ok) {
+        _camReg(s, 0x3406, 0x00);   // z powrotem automat
+        logEventf("CAM", "AWB handoff fail");
+    }
+#else
+    (void)s;
+#endif
+}
+
 // Wlacza zasilanie kamery i wybudza ja:
 //   PWDN = LOW (kamera ON), RESET pulse, czekamy 20ms
 static void _camPowerOn() {
@@ -428,6 +503,7 @@ inline bool camBegin() {
     }
     _camAfSetup(false);   // OV5640: firmware AF; ostrzenie w camWarmup()
     _camApplyFocusHandoff(esp_camera_sensor_get());   // ostrosc z podgladu (jesli byla)
+    _camApplyAwbHandoff(esp_camera_sensor_get());     // balans bieli z podgladu (jesli byl)
 
     _camReady = true;
     Serial.printf("[CAM] OK JPEG/%s %s (AEC/AGC/AWB enabled, %lu ms)\n",

@@ -1922,6 +1922,7 @@ static void _solRunPhotoMode(U8G2 &d) {
             _solShutterFlash(d);
             _solDrawCaptureOverlay(d);
             camSaveFocus();   // pozycja soczewki z podgladu -> zdjecie bez ponownego AF
+            camSaveAwb();     // balans bieli z podgladu -> zdjecie bez pomaranczowego odcienia
         }
         camEnd();                 // KONIECZNE: zwolnij preview, inaczej camBegin() (JPEG) zrobi early-return
         if (pv < 0) {
