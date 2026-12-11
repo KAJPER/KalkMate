@@ -1834,14 +1834,59 @@ static int _solPreviewAndConfirm(U8G2 &d) {
 // Ekran "Nie ruszaj - robie zdjecie" animowany w trakcie klatek rozgrzewki
 // i AF (camWarmup) — wczesniej stal nieruchomo kilka sekund i wygladal na
 // zawieszony. Takze panic dziala w tym czasie (fw 2.2.3).
+//
+// fw 2.2.4: po OK w podgladzie ekran sie NIE zmienia — jak w telefonie: kadr
+// z podgladu zostaje zamrozony (lewa czesc bufora u8g2, x 0..159, ostatnia
+// klatka podgladu), krotki blysk migawki, a w prawym panelu "Zdjecie..."
+// z kropkami, az zdjecie JPEG bedzie gotowe. Samo zdjecie i tak musi byc
+// robione od nowa w pelnej rozdzielczosci (podglad to 160x120 w odcieniach
+// szarosci — AI by z tego nic nie odczytalo).
 static U8G2* _solCamD = nullptr;
+static bool  _solCamFrozen = false;   // w buforze jest zamrozony kadr z podgladu
+
+static void _solDrawCaptureOverlay(U8G2 &d) {
+    const int PX = 163, PW = UI_W - PX;
+    d.setDrawColor(0);
+    d.drawBox(160, 0, UI_W - 160, UI_H);   // czysci tylko prawy panel, kadr zostaje
+    d.setDrawColor(1);
+    d.setBitmapMode(1);
+    d.drawXBM(PX + 2, 2, 8, 8, UI_ICO_CAMERA);
+    d.setBitmapMode(0);
+    d.setFont(UI_FONT_SMALL);
+    d.drawStr(PX + 14, 9, _solFit(d, _solT("ZDJECIE", "PHOTO", "FOTO", "FOTO"), PW - 16));
+    d.drawHLine(PX, UI_HEADER_LINE, PW);
+    d.setFont(UI_FONT);
+    const char* m = _solFit(d, _solT("Zdjecie...", "Capturing...", "Aufnahme...", "Fotim..."), PW - 4);
+    d.drawStr(PX + (PW - d.getStrWidth(m)) / 2, 32, m);
+    uiSpinner(d, PX + PW / 2, 42);
+    d.setFont(UI_FONT_SMALL);
+    const char* h = _solFit(d, _solT("Nie ruszaj", "Hold still", "Stillhalten", "Nehybejte"), PW - 4);
+    d.drawStr(PX + (PW - d.getStrWidth(h)) / 2, 58, h);
+    d.setFont(UI_FONT);
+    d.sendBuffer();
+}
+
+// Blysk migawki: kadr na chwile w negatywie, potem z powrotem.
+static void _solShutterFlash(U8G2 &d) {
+    d.setDrawColor(2);   // XOR
+    d.drawBox(0, 0, 160, UI_H);
+    d.sendBuffer();
+    delay(70);
+    d.drawBox(0, 0, 160, UI_H);
+    d.setDrawColor(1);
+}
+
+static void _solCaptureScreen(U8G2 &d, const char* msg) {
+    if (_solCamFrozen) _solDrawCaptureOverlay(d);
+    else _solDrawLoading(d, msg, 0, UI_ICO_CAMERA, _solTitleCamera());
+}
+
 static bool _solCamProgress(uint32_t) {
     inputScan();
     panicCheck();
     if (panicTriggered()) return false;
-    if (_solCamD) _solDrawLoading(*_solCamD, _solT("Nie ruszaj - robie zdjecie...", "Hold still - taking photo...",
-                                                   "Stillhalten - Foto...", "Nehybejte - fotim..."), 0,
-                                  UI_ICO_CAMERA, _solTitleCamera());
+    if (_solCamD) _solCaptureScreen(*_solCamD, _solT("Nie ruszaj - robie zdjecie...", "Hold still - taking photo...",
+                                                     "Stillhalten - Foto...", "Nehybejte - fotim..."));
     return true;
 }
 
@@ -1869,7 +1914,15 @@ static void _solRunPhotoMode(U8G2 &d) {
 
     if (camBeginPreview()) {
         int pv = _solPreviewAndConfirm(d);
-        if (pv == 1) camSaveFocus();   // pozycja soczewki z podgladu -> zdjecie bez ponownego AF
+        _solCamFrozen = false;
+        if (pv == 1) {
+            // Ostatnia klatka podgladu jest jeszcze w buforze — zamroz ja od razu
+            // (przed camEnd/camBegin, ktore trwaja), z blyskiem migawki.
+            _solCamFrozen = true;
+            _solShutterFlash(d);
+            _solDrawCaptureOverlay(d);
+            camSaveFocus();   // pozycja soczewki z podgladu -> zdjecie bez ponownego AF
+        }
         camEnd();                 // KONIECZNE: zwolnij preview, inaczej camBegin() (JPEG) zrobi early-return
         if (pv < 0) {
             _solDrawError(d, _solT("Kamera nie odpowiada", "Camera not responding", "Kamera antwortet nicht", "Kamera neodpovida"),
@@ -1900,8 +1953,7 @@ static void _solRunPhotoMode(U8G2 &d) {
     // === Faza 2: finalne zdjecie JPEG/UXGA ===
     // camBegin: PWDN low, RESET pulse (przez MCP23017), esp_camera_init().
     // I2C dzielony z MCP23017 (sccb_i2c_port=0 w camera.h).
-    _solDrawLoading(d, _solT("Wlaczam kamere...", "Powering camera...", "Kamera wird gestartet...", "Zapinam kameru..."), 0,
-                    UI_ICO_CAMERA, _solTitleCamera());
+    _solCaptureScreen(d, _solT("Wlaczam kamere...", "Powering camera...", "Kamera wird gestartet...", "Zapinam kameru..."));
 
     if (!camBegin()) {
         _solDrawError(d, _solT("Init kamery!", "Camera init!", "Kamera-Init!", "Init kamery!"), "esp_camera_init");
@@ -1910,9 +1962,8 @@ static void _solRunPhotoMode(U8G2 &d) {
 
     // Warm-up - po switchu z podgladu AEC/AGC zbiega na nowo (3 klatki), na
     // OV5640 tu tez ostrzy — od tej chwili kadr musi stac, stad komunikat.
-    _solDrawLoading(d, _solT("Nie ruszaj - robie zdjecie...", "Hold still - taking photo...",
-                             "Stillhalten - Foto...", "Nehybejte - fotim..."), 0,
-                    UI_ICO_CAMERA, _solTitleCamera());
+    _solCaptureScreen(d, _solT("Nie ruszaj - robie zdjecie...", "Hold still - taking photo...",
+                               "Stillhalten - Foto...", "Nehybejte - fotim..."));
     _solCamD = &d;
     if (!camWarmup(3, _solCamProgress)) {   // false = panic
         camEnd();
