@@ -58,6 +58,17 @@ const SOLVE_MIN_OUTPUT_TOKENS = 2000;
 // z tym samym x-request-id dostaje gotowa odpowiedz bez ponownego pobrania tokenow.
 const UPSTREAM_TIMEOUT_MS = 240_000;
 
+// Dlugosc "myslenia" modeli rozumujacych (OpenRouter reasoning.effort:
+// minimal | low | medium | high). Modele myslace (np. Gemini 3.1 Pro) przez
+// wiekszosc czasu odpowiedzi nic nie pisza — przy streamingu na kalkulator
+// tresc pojawia sie dopiero po tej fazie. Nizszy poziom = szybszy start,
+// ale przy trudnych zadaniach moze spasc dokladnosc. Brak zmiennej =
+// domyslne zachowanie modelu (jak dotad).
+const SOLVE_REASONING_EFFORT = (() => {
+  const v = (process.env.SOLVE_REASONING_EFFORT || "").trim().toLowerCase();
+  return ["minimal", "low", "medium", "high"].includes(v) ? v : "";
+})();
+
 const UPSTREAM_ERROR_MSG = "Serwis AI chwilowo niedostepny. Sprobuj ponownie.";
 const EMPTY_ANSWER_MSG = "Brak odpowiedzi AI. Sprobuj ponownie.";
 const DB_ERROR_MSG = "Blad bazy danych. Sprobuj ponownie.";
@@ -115,6 +126,7 @@ async function callOpenRouter(
         // Streaming (x-resp-stream: 2): tresc w kawalkach SSE, koszt w ostatnim
         // kawalku (usage.include) — rozliczenie tokenow jak bez streamingu.
         ...(onDelta ? { stream: true, usage: { include: true } } : {}),
+        ...(SOLVE_REASONING_EFFORT ? { reasoning: { effort: SOLVE_REASONING_EFFORT } } : {}),
       }),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });

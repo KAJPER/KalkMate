@@ -824,7 +824,7 @@ static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text) {
 // (wczesniej trwala blokada snu — zapomniany kalkulator rozladowywal sie).
 #define _SOL_READ_SLEEP_MS  (10UL * 60UL * 1000UL)
 
-static void _solDisplaySolution(U8G2 &d, const char* solution, const char* headerLabel = "AI", bool startAtEnd = false) {
+static void _solDisplaySolution(U8G2 &d, const char* solution, const char* headerLabel = "AI", int startLine = 0) {
     _SolBufs* B = _solGetBufs();
     if (!B) {
         _solDrawError(d, _solT("Brak pamieci!", "Out of memory!", "Kein Speicher!", "Malo pameti!"), "");
@@ -904,7 +904,7 @@ static void _solDisplaySolution(U8G2 &d, const char* solution, const char* heade
 
     powerSetMinTimeout(_SOL_READ_SLEEP_MS);
     bool needRedraw = true;
-    int scroll = startAtEnd ? max(0, lineCount - VISIBLE) : 0;
+    int scroll = min(max(0, startLine), max(0, lineCount - VISIBLE));
     unsigned long holdStart = 0;   // od kiedy trzymany UP/DN (0 = puszczony)
     // Tytul: "Rozwiazanie" (AI) albo "Offline" (lokalny solver).
     const char* title = (headerLabel && strcmp(headerLabel, "OFFLINE") == 0)
@@ -976,69 +976,102 @@ static void _solDisplaySolution(U8G2 &d, const char* solution, const char* heade
 }
 
 // ---------------------------------------------------------------------------
-// Tresc rozwiazania na biezaco (fw 2.2.7, x-resp-stream: 2). Rysuje 4 ostatnie
-// linie ekranu z tekstu, ktory juz przyszedl (tylko pelne linie od serwera —
-// ostatnia niepelna moglaby urwac znak UTF-8). Zawijanie jak w
-// _solDisplaySolution (41 kolumn, Hangul = 2), ale tylko dla koncowki tekstu
-// (do ~900 B), wiec koszt nie rosnie z dlugoscia rozwiazania.
-static void _solDrawLiveText(U8G2 &d, const char* buf, int start, int end, const char* el) {
-    const int VISIBLE = 4, LINE_H = 12, LINE_Y0 = 24, LINE_CHARS = 41;
-    int stop = end;
-    while (stop > start && buf[stop - 1] != '\n') stop--;   // tylko pelne linie
-    int from = stop - 900;
-    if (from <= start) from = start;
-    else { while (from < stop && buf[from - 1] != '\n') from++; }   // od poczatku linii
+// Tresc rozwiazania na biezaco (x-resp-stream: 2).
+// fw 2.2.8: od POCZATKU rozwiazania (jak w przegladarce), UP/DOWN przewija juz
+// w trakcie pisania. Dojscie strzalka w dol do konca wlacza "podazanie" za
+// nowymi liniami, strzalka w gore je wylacza. Po zakonczeniu przegladarka
+// rozwiazania startuje w tym samym miejscu (fw 2.2.7 skakala na sam dol).
+// Zawijanie przyrostowe: kazda pelna linia od serwera jest dzielona na linie
+// ekranu raz (offsety w buforze odpowiedzi, B->lineStart/lineLen — przegladarka
+// i tak przelicza je od nowa po zakonczeniu), wiec koszt nie rosnie z
+// dlugoscia rozwiazania. Keepalive \x16 wystepuje tylko miedzy liniami.
+struct _SolLive {
+    int pos;        // pierwszy nieprzetworzony bajt tresci
+    int lines;      // linii ekranu
+    int scroll;     // pierwsza widoczna linia
+    bool follow;    // przewijaj za nowymi liniami
+    uint32_t lastKey;
+};
 
-    static char tmp[960];
-    int n = 0;
-    for (int q = from; q < stop && n < (int)sizeof(tmp) - 1; q++) {
-        if (buf[q] == '\x16') continue;
-        tmp[n++] = buf[q];
+static void _solLiveWrap(_SolBufs* B, _SolLive& L, int end, bool finished) {
+    const int LINE_CHARS = 41;
+    const char* buf = B->body;
+    int limit = end;
+    if (!finished) {   // tylko pelne linie — ostatnia moglaby urwac znak UTF-8
+        while (limit > L.pos && buf[limit - 1] != '\n') limit--;
     }
-    while (n > 0 && tmp[n - 1] == '\n') n--;
-    tmp[n] = '\0';
-
-    // Zawijanie: offsety linii w tmp (max 64 linii z ~900 B).
-    static int16_t ls[64];
-    static uint8_t ll[64];
-    int lc = 0, pos = 0;
-    while (pos < n) {
-        int e = pos, cols = 0, lastSpace = -1;
-        bool full = false;
-        while (e < n && tmp[e] != '\n') {
-            if (tmp[e] == ' ') lastSpace = e;
-            int cl;
-            const int w = _isHangul(_utf8Decode(tmp + e, cl)) ? 2 : 1;
-            if (cols + w > LINE_CHARS) { full = true; break; }
-            e += _utf8Len((uint8_t)tmp[e]);
-            cols += w;
+    while (L.pos < limit && L.lines < _SOL_LINES_MAX - 1) {
+        int a = L.pos;
+        while (a < limit && buf[a] == '\x16') a++;
+        int b = a;
+        while (b < limit && buf[b] != '\n') b++;
+        if (a == b) {   // pusta linia
+            B->lineStart[L.lines] = (uint32_t)a;
+            B->lineLen[L.lines] = 0;
+            L.lines++;
         }
-        if (e > n) e = n;
-        if (full && lastSpace > pos) e = lastSpace;
-        if (lc == 64) {   // przesun okno — liczy sie tylko koniec
-            memmove(ls, ls + 1, sizeof(ls[0]) * 63);
-            memmove(ll, ll + 1, sizeof(ll[0]) * 63);
-            lc = 63;
+        int p = a;
+        while (p < b && L.lines < _SOL_LINES_MAX - 1) {
+            int e = p, cols = 0, lastSpace = -1;
+            bool full = false;
+            while (e < b) {
+                if (buf[e] == ' ') lastSpace = e;
+                int cl;
+                const int w = _isHangul(_utf8Decode(buf + e, cl)) ? 2 : 1;
+                if (cols + w > LINE_CHARS) { full = true; break; }
+                e += _utf8Len((uint8_t)buf[e]);
+                cols += w;
+            }
+            if (e > b) e = b;
+            if (full && lastSpace > p) e = lastSpace;
+            B->lineStart[L.lines] = (uint32_t)p;
+            B->lineLen[L.lines] = (uint8_t)min(e - p, _SOL_LINE_LEN);
+            L.lines++;
+            p = e;
+            if (p < b && buf[p] == ' ') p++;
         }
-        ls[lc] = (int16_t)pos;
-        ll[lc] = (uint8_t)min(e - pos, _SOL_LINE_LEN);
-        lc++;
-        pos = e;
-        if (pos < n && (tmp[pos] == '\n' || tmp[pos] == ' ')) pos++;
+        L.pos = (b < limit) ? b + 1 : b;   // za '\n'
     }
+}
 
+static void _solLiveKeys(_SolLive& L) {
+    const int VISIBLE = 4;
+    const int maxScroll = max(0, L.lines - VISIBLE);
+    if (millis() - L.lastKey < 180) return;
+    if (inputBtn(BTN_UP) == LOW) {
+        L.lastKey = millis();
+        L.follow = false;
+        if (L.scroll > 0) L.scroll--;
+    } else if (inputBtn(BTN_DOWN) == LOW) {
+        L.lastKey = millis();
+        if (L.scroll < maxScroll) L.scroll++;
+        if (L.scroll >= maxScroll) L.follow = true;
+    }
+}
+
+static void _solDrawLive(U8G2 &d, _SolBufs* B, _SolLive& L, const char* el) {
+    const int VISIBLE = 4, LINE_H = 12, LINE_Y0 = 24;
+    const int maxScroll = max(0, L.lines - VISIBLE);
+    if (L.follow) L.scroll = maxScroll;
+    if (L.scroll > maxScroll) L.scroll = maxScroll;
     d.clearBuffer();
-    uiHeader(d, _solT("AI pisze...", "AI writing...", "KI schreibt...", "AI pise..."), false, el);
-    if (lc == 0) {
+    char hdr[24];
+    if (L.lines > VISIBLE) snprintf(hdr, sizeof(hdr), "%d/%d %s", min(L.scroll + VISIBLE, L.lines), L.lines, el);
+    else snprintf(hdr, sizeof(hdr), "%s", el);
+    uiHeader(d, _solT("AI pisze...", "AI writing...", "KI schreibt...", "AI pise..."), false, hdr);
+    if (L.lines == 0) {
         uiSpinner(d, UI_W / 2, 40);
     } else {
-        const int first = max(0, lc - VISIBLE);
-        for (int i = first; i < lc; i++) {
+        for (int i = 0; i < VISIBLE; i++) {
+            const int li = L.scroll + i;
+            if (li >= L.lines) break;
             char lb[_SOL_LINE_LEN + 1];
-            memcpy(lb, tmp + ls[i], ll[i]);
-            lb[ll[i]] = '\0';
-            _solDrawMathLine(d, 2, LINE_Y0 + (i - first) * LINE_H, lb);
+            const int ll = B->lineLen[li];
+            memcpy(lb, B->body + B->lineStart[li], ll);
+            lb[ll] = '\0';
+            _solDrawMathLine(d, 2, LINE_Y0 + i * LINE_H, lb);
         }
+        uiScrollbar(d, L.scroll, L.lines, VISIBLE);
     }
     d.setFont(UI_FONT);
     d.sendBuffer();
@@ -1511,6 +1544,7 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
     bool panicAborted = false;
     uint32_t lastFrame = 0;
     const uint32_t waitStart = millis();   // licznik sekund w naglowku
+    _SolLive live = {0, 0, 0, false, 0};
     _solPsFast();   // takze dla kolejki offline (bez _solEnsureWifi przed kazda pozycja)
     while (!ctx.done) {
         panicCheck();
@@ -1528,13 +1562,20 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
             // konca sprzatania w tle).
             panicShowCalculator(d);
         }
-        if (!panicAborted && ctx.rTextStart >= 0 && millis() - lastFrame >= 150) {
-            // fw 2.2.7: tresc rozwiazania przychodzi na biezaco — pokaz ostatnie linie.
-            lastFrame = millis();
-            char el[12];
-            snprintf(el, sizeof(el), "%lus", (unsigned long)((millis() - waitStart) / 1000UL));
-            const int end = ctx.rTextEnd >= 0 ? ctx.rTextEnd : (int)ctx.rProgress;
-            _solDrawLiveText(d, B->body, ctx.rTextStart, end, el);
+        if (!panicAborted && ctx.rTextStart >= 0) {
+            // Tresc rozwiazania przychodzi na biezaco — od poczatku, z przewijaniem.
+            inputScan();
+            if (live.pos == 0) live.pos = ctx.rTextStart;
+            const int scrollBefore = live.scroll;
+            _solLiveKeys(live);
+            if (live.scroll != scrollBefore || millis() - lastFrame >= 150) {
+                lastFrame = millis();
+                char el[12];
+                snprintf(el, sizeof(el), "%lus", (unsigned long)((millis() - waitStart) / 1000UL));
+                const bool fin = ctx.rTextEnd >= 0;
+                _solLiveWrap(B, live, fin ? ctx.rTextEnd : (int)ctx.rProgress, fin);
+                _solDrawLive(d, B, live, el);
+            }
         } else if (!panicAborted && millis() - lastFrame >= 150) {
             lastFrame = millis();
             char el[12];
@@ -1651,7 +1692,7 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
         if (!historySave(histQuestion, String(B->resp))) Serial.println("[SOL] historia: wpis pominiety");
         // Po tresci na biezaco uzytkownik juz czytal koniec — przegladarka
         // startuje tam, gdzie skonczyl podglad (strzalka w gore = poczatek).
-        _solDisplaySolution(d, B->resp, "AI", streamed);
+        _solDisplaySolution(d, B->resp, "AI", streamed ? live.scroll : 0);
         return res;
     }
     if (httpCode == 429 || (httpCode >= 500 && httpCode <= 599)) res.kind = _SOL_RES_RETRY;
