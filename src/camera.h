@@ -323,8 +323,11 @@ static bool _camGainsPlausible(const uint16_t g[3]) {
 // zamieniamy na wzmocnienie — wiecej szumu, ale mniej rozmazania od ruchu
 // reki; AI lepiej czyta zaszumiony tekst niz rozmazany. Wzmocnienie najwyzej
 // KALK_CAM_MAX_GAIN16 (16 = 1x); gdy nie wystarcza, czas zostaje dluzszy.
+// fw 2.2.13: 30 ms (bylo 50) — test 2026-12-11 w ciemnym pokoju: przy 50 ms
+// z reki nadal podwojne krawedzie liter (podglad caly czas na maksimum
+// ~91 ms). Przy 30 ms wzmocnienie ~5x, wciaz ponizej sufitu 10x.
 #ifndef KALK_CAM_MAX_EXPOSURE_MS
-#define KALK_CAM_MAX_EXPOSURE_MS 50
+#define KALK_CAM_MAX_EXPOSURE_MS 30
 #endif
 #ifndef KALK_CAM_MAX_GAIN16
 #define KALK_CAM_MAX_GAIN16 160    // 10x
