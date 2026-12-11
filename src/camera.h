@@ -312,6 +312,24 @@ static bool _camGainsPlausible(const uint16_t g[3]) {
 #ifndef KALK_CAM_AEC_WARMUP
 #define KALK_CAM_AEC_WARMUP 2
 #endif
+// fw 2.2.12: mnoznik za binning podgladu. Linux (ov5640.c) mnozy x2, ale
+// w esp32-camera (QQVGA) dawalo to 2x za dlugi czas -> przepalone zdjecia
+// (test 2026-12-11: podglad 885 linii ~91 ms, zdjecie wychodzilo ~180 ms
+// obciete do klatki + wieksze wzmocnienie). 1 = ten sam czas co podglad.
+#ifndef KALK_CAM_AEC_BIN_FACTOR
+#define KALK_CAM_AEC_BIN_FACTOR 1
+#endif
+// Najdluzszy czas naswietlania zdjecia (ms). Dluzszy czas z podgladu (ciemno)
+// zamieniamy na wzmocnienie — wiecej szumu, ale mniej rozmazania od ruchu
+// reki; AI lepiej czyta zaszumiony tekst niz rozmazany. Wzmocnienie najwyzej
+// KALK_CAM_MAX_GAIN16 (16 = 1x); gdy nie wystarcza, czas zostaje dluzszy.
+#ifndef KALK_CAM_MAX_EXPOSURE_MS
+#define KALK_CAM_MAX_EXPOSURE_MS 50
+#endif
+#ifndef KALK_CAM_MAX_GAIN16
+#define KALK_CAM_MAX_GAIN16 160    // 10x
+#endif
+#define _CAM_XCLK_HZ 10000000.0   // = config.xclk_freq_hz
 struct _CamAecState {
     bool     valid;
     uint32_t lines;     // ekspozycja w liniach (bez 4 bitow ulamka)
@@ -378,11 +396,28 @@ static void _camApplyAecHandoff(sensor_t* s) {
     const uint32_t capHts = ((uint32_t)h0 << 8) | (uint32_t)h1;
     const uint32_t capVts = ((uint32_t)v0 << 8) | (uint32_t)v1;
     if (!capHts || capVts < 16) return;
-    double lines = (double)_camAec.lines * (_camAec.binning ? 2.0 : 1.0)
+    double lines = (double)_camAec.lines * (_camAec.binning ? (double)KALK_CAM_AEC_BIN_FACTOR : 1.0)
                  * capSys / _camAec.sysclk * (double)_camAec.hts / (double)capHts;
     double gain = _camAec.gain16;
-    const double maxLines = (double)(capVts - 4);
-    if (lines > maxLines) { gain = gain * lines / maxLines; lines = maxLines; }
+    // Czas linii zdjecia w ms (sysclk wzgledny * XCLK = zegar pikseli sensora).
+    const double lineMs = (double)capHts / (capSys * _CAM_XCLK_HZ) * 1000.0;
+    const double prevMs = lines * lineMs;
+    // Limit czasu (rozmazanie od reki) — reszta na wzmocnienie, do sufitu.
+    double maxLines = (double)(capVts - 4);
+    const double limLines = (double)KALK_CAM_MAX_EXPOSURE_MS / lineMs;
+    if (limLines < maxLines) maxLines = limLines;
+    if (lines > maxLines) {
+        double g = gain * lines / maxLines;
+        if (g > KALK_CAM_MAX_GAIN16) {   // za ciemno na limit czasu — wydluz czas
+            g = gain > KALK_CAM_MAX_GAIN16 ? gain : KALK_CAM_MAX_GAIN16;
+            double need = lines * gain / g;
+            const double frameLines = (double)(capVts - 4);
+            maxLines = need < frameLines ? need : frameLines;
+            g = gain * lines / maxLines;
+        }
+        gain = g;
+        lines = maxLines;
+    }
     if (lines < 1) lines = 1;
     if (gain > 0x3FF) gain = 0x3FF;
     const uint32_t L = (uint32_t)(lines + 0.5);
@@ -401,8 +436,9 @@ static void _camApplyAecHandoff(sensor_t* s) {
                     _camReg(s, 0x3502, (uint8_t)(v & 0xf0)) &&
                     _camReg(s, 0x350A, (uint8_t)((G >> 8) & 0x03)) &&
                     _camReg(s, 0x350B, (uint8_t)(G & 0xff));
-    Serial.printf("[CAM] AEC z podgladu: linie=%lu gain16=%u (HTS=%lu VTS=%lu sysclk=%.3f) %s\n",
-                  (unsigned long)L, G, (unsigned long)capHts, (unsigned long)capVts, capSys, ok ? "OK" : "BLAD");
+    Serial.printf("[CAM] AEC z podgladu: %.0f ms -> %.0f ms, linie=%lu gain16=%u (HTS=%lu VTS=%lu sysclk=%.3f) %s\n",
+                  prevMs, L * lineMs, (unsigned long)L, G, (unsigned long)capHts, (unsigned long)capVts, capSys,
+                  ok ? "OK" : "BLAD");
     if (!ok) {
         _camReg(s, 0x3503, 0x00);   // z powrotem automat
         logEventf("CAM", "AEC handoff fail");
