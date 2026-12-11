@@ -1395,6 +1395,13 @@ static void _solBeginRequest(_SolNetTaskCtx* ctx, int srvIdx) {
     http.addHeader("x-fw-version", FW_VERSION);
     if (ctx->licKey[0]) http.addHeader("x-license-key", ctx->licKey);
     http.addHeader("x-solve-mode", String((int)kalkSettings.solveMode));
+    // "Myslenie AI" (Ustawienia -> Rozwiazywanie). Auto = bez naglowka (serwer
+    // uzywa SOLVE_REASONING_EFFORT albo domyslnego zachowania modelu).
+    {
+        static const char* const effort[] = {nullptr, "minimal", "low", "medium", "high"};
+        if (kalkSettings.aiEffort >= 1 && kalkSettings.aiEffort <= 4)
+            http.addHeader("x-ai-effort", effort[kalkSettings.aiEffort]);
+    }
     http.addHeader("x-language", kalkLangCode(kalkSettings.language));   // pl..it, ko (settings_screen.h)
     if (ctx->devToken[0]) http.addHeader("x-device-token", ctx->devToken);
     if (ctx->reqId && ctx->reqId[0]) http.addHeader("x-request-id", ctx->reqId);

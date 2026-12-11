@@ -64,12 +64,14 @@ struct KalkMateSettings {
     int8_t  camBrightness; // -2..2, korekta jasnosci zdjecia/podgladu kamery
     uint8_t camModel;     // CAM_MODEL_*: 0=Auto (wykryj), 1=OV2640, 2=OV5640 (AF)
     uint8_t wifiKeep;     // WiFi w uspieniu: 0=rozlacz, 1=15 min, 2=1 godz., 3=zawsze (power.h)
+    uint8_t aiEffort;     // "Myslenie AI": 0=Auto (ustawienie serwera), 1=minimalne, 2=krotkie,
+                          // 3=srednie, 4=dlugie — naglowek x-ai-effort (fw 2.2.9)
 };
 
 // Domyslne: jasnosc 8, english, szczegolowy, autoSleep ON, 4 min,
 //           kod "1111", panic = KEY_MU (27), obrot ekranu OFF,
 //           kamera: WB auto, jasnosc 0, model auto, WiFi w uspieniu 15 min
-static KalkMateSettings kalkSettings = {8, 1, 0, true, 4, "1111", /*KEY_MU*/27, false, 0, 0, CAM_MODEL_AUTO, 1};
+static KalkMateSettings kalkSettings = {8, 1, 0, true, 4, "1111", /*KEY_MU*/27, false, 0, 0, CAM_MODEL_AUTO, 1, 0};
 
 // Zapis/odczyt ustawien w NVS (wszystkie razem). Definicje TUTAJ bo
 // musza byc po definicji kalkSettings - wifi_persist.h jest include'owany
@@ -87,6 +89,7 @@ static void kalkSaveSettings() {
     prefs.putChar ("camBright", kalkSettings.camBrightness);
     prefs.putUChar("camModel",  kalkSettings.camModel);
     prefs.putUChar("wifiKeep",  kalkSettings.wifiKeep);
+    prefs.putUChar("aiEffort",  kalkSettings.aiEffort);
     prefs.end();
 }
 
@@ -111,6 +114,8 @@ static void kalkLoadSettings() {
     if (kalkSettings.camBrightness < -2 || kalkSettings.camBrightness > 2) kalkSettings.camBrightness = 0;
     if (kalkSettings.camModel > CAM_MODEL_OV5640) kalkSettings.camModel = CAM_MODEL_AUTO;
     if (kalkSettings.wifiKeep > 3)      kalkSettings.wifiKeep = 1;
+    kalkSettings.aiEffort     = prefs.getUChar("aiEffort",  0);
+    if (kalkSettings.aiEffort > 4)      kalkSettings.aiEffort = 0;
     prefs.end();
 }
 
@@ -248,6 +253,7 @@ static bool kalkPanicKeyAllowed(KalkKey k) {
 #define _SET_ABOUT        23
 #define _SET_CAMMODEL     24
 #define _SET_WIFIKEEP     25
+#define _SET_AIEFFORT     26
 
 // Ikony kategorii — z ui_kit.h.
 #define _SET_ICO_DISPLAY UI_ICO_DISPLAY
@@ -261,7 +267,7 @@ static bool kalkPanicKeyAllowed(KalkKey k) {
 #define _SET_ICO_INFO    UI_ICO_INFO
 
 static const uint8_t _SET_IT_DISPLAY[]  = {_SET_BRIGHTNESS, _SET_ROTATION, _SET_AUTOSLEEP};
-static const uint8_t _SET_IT_SOLVE[]    = {_SET_SOLVEMODE, _SET_CAMERA, _SET_CAMMODEL};
+static const uint8_t _SET_IT_SOLVE[]    = {_SET_SOLVEMODE, _SET_AIEFFORT, _SET_CAMERA, _SET_CAMMODEL};
 static const uint8_t _SET_IT_LANG[]     = {_SET_LANGUAGE};
 static const uint8_t _SET_IT_NET[]      = {_SET_WIFI, _SET_WIFIKEEP, _SET_ACCOUNT, _SET_DEVICEID, _SET_REMOTE};
 static const uint8_t _SET_IT_SECURITY[] = {_SET_AICODE, _SET_PANICKEY};
@@ -425,6 +431,19 @@ static const char* _setSolveModeName() {
     return T("Wynik", "Result", "Ergebnis", "Vysledek");
 }
 
+// "Myslenie AI" (kalkSettings.aiEffort): jak dlugo model analizuje zadanie,
+// zanim zacznie pisac. Krocej = odpowiedz szybciej, dluzej = dokladniej przy
+// trudnych zadaniach. Auto = ustawienie serwera.
+static const char* _setAiEffortLabel(int i) {
+    switch (i) {
+        case 1:  return T("Minimalne", "Minimal", "Minimal", "Minimalni");
+        case 2:  return T("Krotkie", "Short", "Kurz", "Kratke");
+        case 3:  return T("Srednie", "Medium", "Mittel", "Stredni");
+        case 4:  return T("Dlugie", "Long", "Lang", "Dlouhe");
+        default: return T("Automatyczne", "Automatic", "Automatisch", "Automaticke");
+    }
+}
+
 static const char* _setLangName() {
     return _LANG_NAMES[kalkSettings.language <= _LANG_MAX ? kalkSettings.language : 1];
 }
@@ -464,6 +483,7 @@ static const char* _setItemLabel(int id) {
         case _SET_ROTATION:   return T("Obrot ekranu", "Screen rotation", "Bilddrehung", "Otoceni displeje");
         case _SET_AUTOSLEEP:  return T("Usypianie", "Auto sleep", "Auto-Ruhe", "Uspani");
         case _SET_SOLVEMODE:  return T("Tryb rozwiazan", "Solution mode", "Loesungsmodus", "Rezim reseni");
+        case _SET_AIEFFORT:   return T("Myslenie AI", "AI thinking", "KI-Denken", "Premysleni AI");
         case _SET_CAMERA:     return T("Obraz kamery", "Camera image", "Kamerabild", "Obraz kamery");
         case _SET_CAMMODEL:   return T("Model kamery", "Camera model", "Kameramodell", "Model kamery");
         case _SET_WIFIKEEP:   return T("WiFi w uspieniu", "WiFi in sleep", "WLAN im Ruhemodus", "WiFi v usporeni");
@@ -502,6 +522,7 @@ static void _setItemValue(int id, char* buf, size_t n, bool* bar) {
             else snprintf(buf, n, "%s", T("wylaczone", "off", "aus", "vypnuto"));
             break;
         case _SET_SOLVEMODE:  snprintf(buf, n, "%s", _setSolveModeName()); break;
+        case _SET_AIEFFORT:   snprintf(buf, n, "%s", _setAiEffortLabel(kalkSettings.aiEffort)); break;
         case _SET_CAMMODEL:
             // Auto: dopisz wykryty sensor, gdy kamera byla juz wlaczona.
             if (kalkSettings.camModel == CAM_MODEL_AUTO && camDetectedModel() != CAM_MODEL_AUTO)
@@ -953,6 +974,34 @@ static void _editSolveMode(U8G2 &d) {
         } else if (_setBtn(BTN_OK)) {
             kalkSettings.solveMode = val;
             kalkSaveSettings();   // persist
+            _setWaitRelease();
+            return;
+        }
+
+        delay(20);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Edycja: Myslenie AI (5 opcji, naglowek x-ai-effort przy kazdym zadaniu)
+// ---------------------------------------------------------------------------
+static void _editAiEffort(U8G2 &d) {
+    uint8_t val = kalkSettings.aiEffort;
+    int scroll = 0;
+    _setWaitRelease();
+
+    while (true) {
+        if (_panicRequested) return;
+        _setDrawPicker(d, _setItemLabel(_SET_AIEFFORT), 5, val, kalkSettings.aiEffort, scroll,
+                       _setAiEffortLabel, nullptr, _setTxtSelect(), _setTxtSave());
+
+        if (_setBtn(BTN_LEFT) || _setBtn(BTN_UP)) {
+            val = (val == 0) ? 4 : val - 1;
+        } else if (_setBtn(BTN_RIGHT) || _setBtn(BTN_DOWN)) {
+            val = (val == 4) ? 0 : val + 1;
+        } else if (_setBtn(BTN_OK)) {
+            kalkSettings.aiEffort = val;
+            kalkSaveSettings();
             _setWaitRelease();
             return;
         }
@@ -1984,6 +2033,7 @@ static void _setOpenItem(U8G2 &display, int id) {
         case _SET_LANGUAGE:   _editLanguage(display);   break;
         case _SET_REMOTE:     _editRemoteHelp(display); break;
         case _SET_SOLVEMODE:  _editSolveMode(display);  break;
+        case _SET_AIEFFORT:   _editAiEffort(display);   break;
         case _SET_AUTOSLEEP:  _editAutoSleep(display);  break;
         case _SET_AICODE:     _editAiCode(display);     break;
         case _SET_PANICKEY:   _editPanicKey(display);   break;

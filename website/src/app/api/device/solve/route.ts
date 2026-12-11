@@ -22,6 +22,8 @@ import { saveCapture } from "@/lib/captures";
 //          x-device-token: <token z /register> (wymagany gdy device ma token w DB;
 //          przy DEVICE_AUTH_STRICT=1 zawsze), x-license-key: <licenseCode> (ignorowany przy autoryzacji — model tokenowy),
 //          x-request-id: <8-64 [A-Za-z0-9_-]> (opcjonalny, idempotencja ponowien — K3),
+//          x-ai-effort: minimal|low|medium|high (opcjonalny, fw >= 2.2.9 — dlugosc
+//          "myslenia" modelu; brak = SOLVE_REASONING_EFFORT z env albo domyslne),
 //          x-resp-stream: 1 (opcjonalny, nowy firmware — tryb "keepalive": gdy
 //          rozwiazanie trwa > ~3 s, serwer od razu odpowiada HTTP 200 i co 10 s
 //          wysyla spacje, a na koncu JSON z polem "status" = prawdziwy kod;
@@ -64,9 +66,12 @@ const UPSTREAM_TIMEOUT_MS = 240_000;
 // tresc pojawia sie dopiero po tej fazie. Nizszy poziom = szybszy start,
 // ale przy trudnych zadaniach moze spasc dokladnosc. Brak zmiennej =
 // domyslne zachowanie modelu (jak dotad).
+// Kalkulator (fw >= 2.2.9, Ustawienia -> "Myslenie AI") moze nadpisac to
+// naglowkiem x-ai-effort; "Auto" na kalkulatorze = brak naglowka.
+const REASONING_EFFORTS = ["minimal", "low", "medium", "high"];
 const SOLVE_REASONING_EFFORT = (() => {
   const v = (process.env.SOLVE_REASONING_EFFORT || "").trim().toLowerCase();
-  return ["minimal", "low", "medium", "high"].includes(v) ? v : "";
+  return REASONING_EFFORTS.includes(v) ? v : "";
 })();
 
 const UPSTREAM_ERROR_MSG = "Serwis AI chwilowo niedostepny. Sprobuj ponownie.";
@@ -92,6 +97,7 @@ async function callOpenRouter(
   imgMime: string,
   maxTokens: number,
   onDelta?: (text: string) => void,
+  reasoningEffort = "",
 ): Promise<OpenRouterResult> {
   const content: any[] = [];
   if (mode === "text") {
@@ -126,7 +132,7 @@ async function callOpenRouter(
         // Streaming (x-resp-stream: 2): tresc w kawalkach SSE, koszt w ostatnim
         // kawalku (usage.include) — rozliczenie tokenow jak bez streamingu.
         ...(onDelta ? { stream: true, usage: { include: true } } : {}),
-        ...(SOLVE_REASONING_EFFORT ? { reasoning: { effort: SOLVE_REASONING_EFFORT } } : {}),
+        ...(reasoningEffort ? { reasoning: { effort: reasoningEffort } } : {}),
       }),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
@@ -967,8 +973,10 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
     // dostaja cale rozwiazanie na koncu, jak dotad.
     const mathFont = fwAtLeast(fwVersion, MATH_FONT_FW);
     const lines = channel ? new SolveLineEmitter(channel, mathFont) : null;
+    const effortHdr = (request.headers.get("x-ai-effort") || "").trim().toLowerCase();
+    const reasoningEffort = REASONING_EFFORTS.includes(effortHdr) ? effortHdr : SOLVE_REASONING_EFFORT;
     const r = await callOpenRouter(modelToUse, systemPrompt, mode, (text || "").trim(), base64Data, imgMime, maxTokens,
-      lines ? (d) => lines.add(d) : undefined);
+      lines ? (d) => lines.add(d) : undefined, reasoningEffort);
     lines?.end();
     const solution = r.ok && r.solution && r.finishReason !== "error" ? normalizeForCalc(r.solution, mathFont) : "";
     if (!r.ok || !solution) {
