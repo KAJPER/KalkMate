@@ -80,6 +80,7 @@ async function callOpenRouter(
   base64Data: string | null,
   imgMime: string,
   maxTokens: number,
+  onDelta?: (text: string) => void,
 ): Promise<OpenRouterResult> {
   const content: any[] = [];
   if (mode === "text") {
@@ -111,6 +112,9 @@ async function callOpenRouter(
         ],
         temperature: 0.2,
         max_tokens: maxTokens,
+        // Streaming (x-resp-stream: 2): tresc w kawalkach SSE, koszt w ostatnim
+        // kawalku (usage.include) — rozliczenie tokenow jak bez streamingu.
+        ...(onDelta ? { stream: true, usage: { include: true } } : {}),
       }),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
@@ -132,6 +136,7 @@ async function callOpenRouter(
     } catch {}
     return { ok: false, status: res.status, solution: null, detail, tokensUsed: 0, costUsd: 0, finishReason: null };
   }
+  if (onDelta && res.body) return readOpenRouterStream(res.body, onDelta);
   const data = await res.json().catch(() => null);
   const choice = data?.choices?.[0];
   const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
@@ -140,6 +145,132 @@ async function callOpenRouter(
   const tokensUsed: number = Number(data?.usage?.total_tokens) || 0;
   const costUsd: number = Number(data?.usage?.cost) || 0;
   return { ok: true, status: 200, solution, detail: data ? "" : "invalid JSON", tokensUsed, costUsd, finishReason };
+}
+
+// Odczyt odpowiedzi SSE z OpenRouter (stream: true). Linie "data: {...}",
+// komentarze ": OPENROUTER PROCESSING" (pomijane), koniec "data: [DONE]".
+// Kazdy kawalek tresci (choices[0].delta.content) idzie do onDelta; usage
+// (z kosztem) przychodzi w ostatnim kawalku.
+async function readOpenRouterStream(
+  body: ReadableStream<Uint8Array>,
+  onDelta: (text: string) => void,
+): Promise<OpenRouterResult> {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  let content = "";
+  let finishReason: string | null = null;
+  let tokensUsed = 0;
+  let costUsd = 0;
+  let errorDetail = "";
+  const handle = (line: string) => {
+    if (!line.startsWith("data:")) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") return;
+    type SseChunk = {
+      error?: { message?: string } | string;
+      choices?: { delta?: { content?: unknown }; finish_reason?: unknown }[];
+      usage?: { total_tokens?: unknown; cost?: unknown };
+    };
+    let j: SseChunk;
+    try { j = JSON.parse(payload) as SseChunk; } catch { return; }
+    if (j?.error) errorDetail = String(typeof j.error === "string" ? j.error : j.error.message || "error").slice(0, 200);
+    const ch = j?.choices?.[0];
+    const delta = ch?.delta?.content;
+    if (typeof delta === "string" && delta) {
+      content += delta;
+      try { onDelta(delta); } catch (e) { console.error("[solve] onDelta:", e); }
+    }
+    if (typeof ch?.finish_reason === "string") finishReason = ch.finish_reason;
+    if (j?.usage) {
+      tokensUsed = Number(j.usage.total_tokens) || tokensUsed;
+      costUsd = Number(j.usage.cost) || costUsd;
+    }
+  };
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i: number;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        handle(buf.slice(0, i).replace(/\r$/, ""));
+        buf = buf.slice(i + 1);
+      }
+    }
+    buf += dec.decode();
+    if (buf) handle(buf);
+  } catch (e) {
+    const err = e as { name?: string; message?: string };
+    const timedOut = err?.name === "TimeoutError" || err?.name === "AbortError";
+    return {
+      ok: false, status: 0, solution: null,
+      detail: timedOut ? `timeout ${UPSTREAM_TIMEOUT_MS} ms (stream)` : String(err?.message || e).slice(0, 200),
+      tokensUsed, costUsd, finishReason,
+    };
+  }
+  if (errorDetail && !content.trim()) {
+    return { ok: false, status: 502, solution: null, detail: errorDetail, tokensUsed, costUsd, finishReason: finishReason ?? "error" };
+  }
+  const solution = content.trim() ? content.trim() : null;
+  return { ok: true, status: 200, solution, detail: errorDetail, tokensUsed, costUsd, finishReason };
+}
+
+// === Strumien tresci rozwiazania do kalkulatora (x-resp-stream: 2) ==========
+// processSolve wrzuca tu gotowe linie (juz po normalizeForCalc), a respondSolve
+// wysyla je kalkulatorowi na biezaco. Kanal pamieta cala historie, wiec
+// odpowiedz podlaczona pozniej (np. ponowienie z tym samym x-request-id
+// w trakcie generowania) dostaje wszystko od poczatku.
+class SolveTextChannel {
+  private history = "";
+  private listeners = new Set<(s: string) => void>();
+  push(s: string): void {
+    if (!s) return;
+    this.history += s;
+    for (const l of this.listeners) {
+      try { l(s); } catch {}
+    }
+  }
+  subscribe(fn: (s: string) => void): () => void {
+    if (this.history) fn(this.history);
+    this.listeners.add(fn);
+    return () => { this.listeners.delete(fn); };
+  }
+}
+
+// Dzieli strumien delt modelu na pelne linie i normalizuje kazda osobno
+// (normalizeForCalc dziala liniowo — prompt zabrania LaTeX-a wielolinijkowego).
+// Puste linie: bez wiodacych i bez dwoch pod rzad (jak \n{3,} -> \n\n).
+class SolveLineEmitter {
+  private pending = "";
+  private started = false;
+  private lastEmpty = false;
+  constructor(private channel: SolveTextChannel, private mathFont: boolean) {}
+  add(delta: string): void {
+    this.pending += delta;
+    let i: number;
+    while ((i = this.pending.indexOf("\n")) >= 0) {
+      this.emit(this.pending.slice(0, i), true);
+      this.pending = this.pending.slice(i + 1);
+    }
+  }
+  end(): void {
+    if (this.pending.trim()) this.emit(this.pending, false);
+    this.pending = "";
+  }
+  private emit(raw: string, newline: boolean): void {
+    // Znaki sterujace (w tym \x02 \x03 \x16 ramek) nie moga trafic do tresci.
+    const line = normalizeForCalc(raw, this.mathFont).replace(/[\x00-\x09\x0B-\x1F\x7F]/g, "");
+    if (!line) {
+      if (!this.started || this.lastEmpty) return;
+      this.lastEmpty = true;
+      this.channel.push("\n");
+      return;
+    }
+    this.started = true;
+    this.lastEmpty = false;
+    this.channel.push(newline ? line + "\n" : line);
+  }
 }
 
 // Framing (przedmiot) — niezalezny od poziomu szczegolowosci (aiMode matura/raw).
@@ -363,6 +494,7 @@ function normalizeForCalc(input: string, mathFont = false): string {
 type SolveResult = { status: number; body: Record<string, unknown> };
 interface SolveCacheEntry {
   promise: Promise<SolveResult>;
+  channel: SolveTextChannel;
   createdAt: number;
 }
 const SOLVE_CACHE_TTL_MS = 20 * 60_000;
@@ -404,6 +536,15 @@ const MAX_TEXT_LEN = 50_000;
 const STREAM_FAST_MS = 3_000;
 const STREAM_KEEPALIVE_MS = 10_000;
 const STREAM_PENDING = Symbol("pending");
+// x-resp-stream: 2 (fw >= 2.2.7) — dodatkowo tresc rozwiazania na biezaco:
+//   " " ...                 keepalive przed pierwsza linia (jak w trybie 1)
+//   \x02                    poczatek tresci
+//   linie tekstu + "\n"     juz po normalizeForCalc, bez znakow sterujacych
+//   \x16                    keepalive w trakcie tresci (kalkulator pomija)
+//   \x03                    koniec tresci
+//   { ok, status, streamed: true }  — bez pola "solution" (to jest tresc
+//   powyzej); bledy jak w trybie 1: { ok: false, error, status }.
+const STX = "\x02", ETX = "\x03", SYN = "\x16";
 
 // JSON z jawnym Content-Length — bez niego Next wysyla chunked, a kalkulator
 // (HTTP/1.0 od fw 2.1.4) nie ma jak sprawdzic, czy dostal cala tresc.
@@ -419,7 +560,11 @@ function solveJson(r: SolveResult): Response {
   });
 }
 
-async function respondSolve(promise: Promise<SolveResult>, stream: boolean): Promise<Response> {
+async function respondSolve(
+  promise: Promise<SolveResult>,
+  stream: boolean,
+  channel: SolveTextChannel | null = null,
+): Promise<Response> {
   if (!stream) {
     return solveJson(await promise);
   }
@@ -439,6 +584,8 @@ async function respondSolve(promise: Promise<SolveResult>, stream: boolean): Pro
   const enc = new TextEncoder();
   let keepalive: ReturnType<typeof setInterval> | undefined;
   let closed = false;
+  let textStarted = false;
+  let unsubscribe: (() => void) | undefined;
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       const push = (s: string) => {
@@ -451,12 +598,28 @@ async function respondSolve(promise: Promise<SolveResult>, stream: boolean): Pro
         }
       };
       push(" ");
-      keepalive = setInterval(() => push(" "), STREAM_KEEPALIVE_MS);
+      keepalive = setInterval(() => push(textStarted ? SYN : " "), STREAM_KEEPALIVE_MS);
+      if (channel) {
+        unsubscribe = channel.subscribe((text) => {
+          if (!textStarted) {
+            textStarted = true;
+            push(STX);
+          }
+          push(text);
+        });
+      }
       // Celowo NIE przerywamy processSolve przy rozlaczeniu klienta — wynik
       // trafia do cache idempotencji i ponowienie z tym samym x-request-id go dostanie.
       promise
         .then(
-          (r) => JSON.stringify({ ...r.body, status: r.status }),
+          (r) => {
+            // Tresc juz poszla strumieniem — w JSON-ie tylko wynik (kalkulator
+            // ma ograniczony bufor, nie wysylamy rozwiazania drugi raz).
+            if (textStarted && r.status === 200 && r.body.ok) {
+              return JSON.stringify({ ok: true, status: 200, streamed: true });
+            }
+            return JSON.stringify({ ...r.body, status: r.status });
+          },
           (err) => {
             console.error("Device solve error:", err);
             return JSON.stringify({ ok: false, error: "Blad serwera", status: 500 });
@@ -464,6 +627,8 @@ async function respondSolve(promise: Promise<SolveResult>, stream: boolean): Pro
         )
         .then((final) => {
           clearInterval(keepalive);
+          unsubscribe?.();
+          if (textStarted) push(ETX);
           push(final);
           if (closed) return;
           closed = true;
@@ -478,6 +643,7 @@ async function respondSolve(promise: Promise<SolveResult>, stream: boolean): Pro
       // Klient rozlaczony — tylko sprzatamy keepalive, solve dziala dalej.
       closed = true;
       clearInterval(keepalive);
+      unsubscribe?.();
     },
   });
   return new Response(body, {
@@ -520,12 +686,16 @@ export async function POST(request: NextRequest) {
 
     // fw 2.1.4 mial blad odbioru strumienia (koniec tresci bez Content-Length
     // brany za zerwanie) — dostaje zwykly JSON z Content-Length jak <= 2.1.3.
-    const stream = request.headers.get("x-resp-stream")?.trim() === "1"
+    const streamHdr = request.headers.get("x-resp-stream")?.trim();
+    const stream = (streamHdr === "1" || streamHdr === "2")
       && request.headers.get("x-fw-version")?.trim() !== "2.1.4";
+    // Tryb 2: tresc rozwiazania na biezaco (fw >= 2.2.7).
+    const textStream = stream && streamHdr === "2";
     const rawReqId = request.headers.get("x-request-id")?.trim() || "";
     const requestId = REQUEST_ID_RE.test(rawReqId) ? rawReqId : null;
     if (!requestId) {
-      return await respondSolve(processSolve(request, deviceId), stream);
+      const channel = new SolveTextChannel();
+      return await respondSolve(processSolve(request, deviceId, channel), stream, textStream ? channel : null);
     }
 
     pruneSolveCache();
@@ -533,9 +703,10 @@ export async function POST(request: NextRequest) {
     const hit = solveCache.get(key);
     if (hit) {
       console.log(`[solve] idempotent replay ${key}`);
-      return await respondSolve(hit.promise, stream);
+      return await respondSolve(hit.promise, stream, textStream ? hit.channel : null);
     }
-    const promise = processSolve(request, deviceId).then(
+    const channel = new SolveTextChannel();
+    const promise = processSolve(request, deviceId, channel).then(
       (r) => {
         if (r.status !== 200) solveCache.delete(key);
         return r;
@@ -545,8 +716,8 @@ export async function POST(request: NextRequest) {
         throw e;
       }
     );
-    solveCache.set(key, { promise, createdAt: Date.now() });
-    return await respondSolve(promise, stream);
+    solveCache.set(key, { promise, channel, createdAt: Date.now() });
+    return await respondSolve(promise, stream, textStream ? channel : null);
   } catch (err) {
     console.error("Device solve error:", err);
     return NextResponse.json(
@@ -556,7 +727,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function processSolve(request: NextRequest, deviceId: string): Promise<SolveResult> {
+async function processSolve(request: NextRequest, deviceId: string, channel?: SolveTextChannel): Promise<SolveResult> {
   const fail = (status: number, error: string): SolveResult => {
     console.warn(`[solve] odrzucone ${status} ${error} device=${deviceId}`);
     return { status, body: { ok: false, error } };
@@ -779,8 +950,15 @@ async function processSolve(request: NextRequest, deviceId: string): Promise<Sol
     }
 
     // === Wywolanie AI przez OpenRouter ===
-    const r = await callOpenRouter(modelToUse, systemPrompt, mode, (text || "").trim(), base64Data, imgMime, maxTokens);
-    const solution = r.ok && r.solution && r.finishReason !== "error" ? normalizeForCalc(r.solution, fwAtLeast(fwVersion, MATH_FONT_FW)) : "";
+    // Zawsze w trybie streaming: gotowe linie trafiaja do kanalu (kalkulator
+    // z x-resp-stream: 2 pokazuje je od razu); pozostali klienci i tak
+    // dostaja cale rozwiazanie na koncu, jak dotad.
+    const mathFont = fwAtLeast(fwVersion, MATH_FONT_FW);
+    const lines = channel ? new SolveLineEmitter(channel, mathFont) : null;
+    const r = await callOpenRouter(modelToUse, systemPrompt, mode, (text || "").trim(), base64Data, imgMime, maxTokens,
+      lines ? (d) => lines.add(d) : undefined);
+    lines?.end();
+    const solution = r.ok && r.solution && r.finishReason !== "error" ? normalizeForCalc(r.solution, mathFont) : "";
     if (!r.ok || !solution) {
       // Nie rozliczaj bledu ani pustej odpowiedzi — zwrot calej rezerwacji.
       if (reserved) await refundTokens(ownerUserId, reserved);

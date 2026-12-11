@@ -824,7 +824,7 @@ static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text) {
 // (wczesniej trwala blokada snu — zapomniany kalkulator rozladowywal sie).
 #define _SOL_READ_SLEEP_MS  (10UL * 60UL * 1000UL)
 
-static void _solDisplaySolution(U8G2 &d, const char* solution, const char* headerLabel = "AI") {
+static void _solDisplaySolution(U8G2 &d, const char* solution, const char* headerLabel = "AI", bool startAtEnd = false) {
     _SolBufs* B = _solGetBufs();
     if (!B) {
         _solDrawError(d, _solT("Brak pamieci!", "Out of memory!", "Kein Speicher!", "Malo pameti!"), "");
@@ -904,7 +904,7 @@ static void _solDisplaySolution(U8G2 &d, const char* solution, const char* heade
 
     powerSetMinTimeout(_SOL_READ_SLEEP_MS);
     bool needRedraw = true;
-    int scroll = 0;
+    int scroll = startAtEnd ? max(0, lineCount - VISIBLE) : 0;
     unsigned long holdStart = 0;   // od kiedy trzymany UP/DN (0 = puszczony)
     // Tytul: "Rozwiazanie" (AI) albo "Offline" (lokalny solver).
     const char* title = (headerLabel && strcmp(headerLabel, "OFFLINE") == 0)
@@ -973,6 +973,75 @@ static void _solDisplaySolution(U8G2 &d, const char* solution, const char* heade
         }
         delay(10);
     }
+}
+
+// ---------------------------------------------------------------------------
+// Tresc rozwiazania na biezaco (fw 2.2.7, x-resp-stream: 2). Rysuje 4 ostatnie
+// linie ekranu z tekstu, ktory juz przyszedl (tylko pelne linie od serwera —
+// ostatnia niepelna moglaby urwac znak UTF-8). Zawijanie jak w
+// _solDisplaySolution (41 kolumn, Hangul = 2), ale tylko dla koncowki tekstu
+// (do ~900 B), wiec koszt nie rosnie z dlugoscia rozwiazania.
+static void _solDrawLiveText(U8G2 &d, const char* buf, int start, int end, const char* el) {
+    const int VISIBLE = 4, LINE_H = 12, LINE_Y0 = 24, LINE_CHARS = 41;
+    int stop = end;
+    while (stop > start && buf[stop - 1] != '\n') stop--;   // tylko pelne linie
+    int from = stop - 900;
+    if (from <= start) from = start;
+    else { while (from < stop && buf[from - 1] != '\n') from++; }   // od poczatku linii
+
+    static char tmp[960];
+    int n = 0;
+    for (int q = from; q < stop && n < (int)sizeof(tmp) - 1; q++) {
+        if (buf[q] == '\x16') continue;
+        tmp[n++] = buf[q];
+    }
+    while (n > 0 && tmp[n - 1] == '\n') n--;
+    tmp[n] = '\0';
+
+    // Zawijanie: offsety linii w tmp (max 64 linii z ~900 B).
+    static int16_t ls[64];
+    static uint8_t ll[64];
+    int lc = 0, pos = 0;
+    while (pos < n) {
+        int e = pos, cols = 0, lastSpace = -1;
+        bool full = false;
+        while (e < n && tmp[e] != '\n') {
+            if (tmp[e] == ' ') lastSpace = e;
+            int cl;
+            const int w = _isHangul(_utf8Decode(tmp + e, cl)) ? 2 : 1;
+            if (cols + w > LINE_CHARS) { full = true; break; }
+            e += _utf8Len((uint8_t)tmp[e]);
+            cols += w;
+        }
+        if (e > n) e = n;
+        if (full && lastSpace > pos) e = lastSpace;
+        if (lc == 64) {   // przesun okno — liczy sie tylko koniec
+            memmove(ls, ls + 1, sizeof(ls[0]) * 63);
+            memmove(ll, ll + 1, sizeof(ll[0]) * 63);
+            lc = 63;
+        }
+        ls[lc] = (int16_t)pos;
+        ll[lc] = (uint8_t)min(e - pos, _SOL_LINE_LEN);
+        lc++;
+        pos = e;
+        if (pos < n && (tmp[pos] == '\n' || tmp[pos] == ' ')) pos++;
+    }
+
+    d.clearBuffer();
+    uiHeader(d, _solT("AI pisze...", "AI writing...", "KI schreibt...", "AI pise..."), false, el);
+    if (lc == 0) {
+        uiSpinner(d, UI_W / 2, 40);
+    } else {
+        const int first = max(0, lc - VISIBLE);
+        for (int i = first; i < lc; i++) {
+            char lb[_SOL_LINE_LEN + 1];
+            memcpy(lb, tmp + ls[i], ll[i]);
+            lb[ll[i]] = '\0';
+            _solDrawMathLine(d, 2, LINE_Y0 + (i - first) * LINE_H, lb);
+        }
+    }
+    d.setFont(UI_FONT);
+    d.sendBuffer();
 }
 
 // ---------------------------------------------------------------------------
@@ -1209,6 +1278,10 @@ struct _SolNetTaskCtx {
     bool rOverflow;        // odpowiedz wieksza niz bufor (obcieta)
     bool rIncomplete;      // przerwane / limit czasu przed koncem tresci
     volatile size_t rProgress;   // odebrane bajty — do ekranu oczekiwania
+    // x-resp-stream: 2 (fw 2.2.7): tresc rozwiazania na biezaco miedzy \x02 a \x03,
+    // po \x03 koncowy JSON. -1 = jeszcze nie bylo znacznika.
+    volatile int rTextStart;     // indeks pierwszego bajtu tresci (po \x02)
+    volatile int rTextEnd;       // indeks znacznika \x03
     volatile bool done;
     volatile bool abort;   // panic — przerwij miedzy probami DNS
     int httpCode;
@@ -1239,6 +1312,14 @@ static void _solReadBody(_SolNetTaskCtx* ctx) {
             if (room == 0) { ctx->rOverflow = true; break; }
             int n = stream->readBytes(ctx->rbuf + total, (size_t)avail < room ? (size_t)avail : room);
             if (n <= 0) { complete = (expected < 0); break; }   // polaczenie wlasnie zamkniete
+            // Znaczniki tresci strumieniowej (\x02 start, \x03 koniec) w nowych bajtach.
+            if (ctx->rTextEnd < 0) {
+                for (size_t q = total; q < total + (size_t)n; q++) {
+                    const char c = ctx->rbuf[q];
+                    if (c == '\x02' && ctx->rTextStart < 0) ctx->rTextStart = (int)q + 1;
+                    else if (c == '\x03' && ctx->rTextStart >= 0) { ctx->rTextEnd = (int)q; break; }
+                }
+            }
             total += (size_t)n;
             ctx->rProgress = total;
             lastData = millis();
@@ -1251,7 +1332,10 @@ static void _solReadBody(_SolNetTaskCtx* ctx) {
             // Bez Content-Length: JSON zakonczony '}' i 1.5 s ciszy = koniec,
             // nawet gdyby zamkniecie polaczenia nie dotarlo (serwer po JSON-ie
             // niczego juz nie wysyla — spacje keepalive ida tylko PRZED nim).
-            if (expected < 0 && total > 0 && now - lastData > 1500) {
+            // W trakcie tresci strumieniowej (\x02 bez \x03) '}' moze byc czescia
+            // rozwiazania — koniec rozpoznajemy dopiero po \x03.
+            if (expected < 0 && total > 0 && now - lastData > 1500 &&
+                (ctx->rTextStart < 0 || ctx->rTextEnd >= 0)) {
                 size_t k = total;
                 while (k > 0 && isspace((uint8_t)ctx->rbuf[k - 1])) k--;
                 if (k > 0 && ctx->rbuf[k - 1] == '}') { complete = true; break; }
@@ -1282,7 +1366,9 @@ static void _solBeginRequest(_SolNetTaskCtx* ctx, int srvIdx) {
     if (ctx->devToken[0]) http.addHeader("x-device-token", ctx->devToken);
     if (ctx->reqId && ctx->reqId[0]) http.addHeader("x-request-id", ctx->reqId);
     // Naglowki od razu, tresc gdy AI skonczy (+ spacje co 10 s) — patrz _solReadBody.
-    http.addHeader("x-resp-stream", "1");
+    // "2" (fw 2.2.7): dodatkowo tresc rozwiazania na biezaco — patrz
+    // respondSolve w website/src/app/api/device/solve/route.ts.
+    http.addHeader("x-resp-stream", "2");
     http.useHTTP10(true);
     http.setTimeout(_SOL_HTTP_TIMEOUT_MS);
     http.setConnectTimeout(12000);   // domyslnie 5000 ms -> "start_ssl_client: -1" na slabym lacu
@@ -1394,6 +1480,8 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
     ctx.rOverflow = false;
     ctx.rIncomplete = false;
     ctx.rProgress = 0;
+    ctx.rTextStart = -1;
+    ctx.rTextEnd = -1;
     ctx.done = false;
     ctx.abort = false;
     ctx.httpCode = 0;
@@ -1440,7 +1528,14 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
             // konca sprzatania w tle).
             panicShowCalculator(d);
         }
-        if (!panicAborted && millis() - lastFrame >= 150) {
+        if (!panicAborted && ctx.rTextStart >= 0 && millis() - lastFrame >= 150) {
+            // fw 2.2.7: tresc rozwiazania przychodzi na biezaco — pokaz ostatnie linie.
+            lastFrame = millis();
+            char el[12];
+            snprintf(el, sizeof(el), "%lus", (unsigned long)((millis() - waitStart) / 1000UL));
+            const int end = ctx.rTextEnd >= 0 ? ctx.rTextEnd : (int)ctx.rProgress;
+            _solDrawLiveText(d, B->body, ctx.rTextStart, end, el);
+        } else if (!panicAborted && millis() - lastFrame >= 150) {
             lastFrame = millis();
             char el[12];
             snprintf(el, sizeof(el), "%lus", (unsigned long)((millis() - waitStart) / 1000UL));
@@ -1502,9 +1597,12 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
         return res;
     }
     // Odpowiedz strumieniowa: HTTP 200 poszlo zanim AI skonczylo, prawdziwy
-    // wynik (np. 502) jest w polu "status" na koncu tresci.
+    // wynik (np. 502) jest w polu "status" na koncu tresci. Przy tresci na
+    // biezaco (x-resp-stream: 2) koncowy JSON zaczyna sie po \x03 — szukamy
+    // kluczy tylko tam, nie w samym rozwiazaniu.
+    const char* json = ctx.rTextEnd >= 0 ? B->body + ctx.rTextEnd + 1 : B->body;
     int bodyStatus;
-    if (_solJsonGetInt(B->body, "status", &bodyStatus) && bodyStatus >= 100 && bodyStatus <= 599) {
+    if (_solJsonGetInt(json, "status", &bodyStatus) && bodyStatus >= 100 && bodyStatus <= 599) {
         httpCode = bodyStatus;
         res.http = httpCode;
     }
@@ -1518,14 +1616,29 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
         return res;
     }
 
-    bool hasSol = false, solTrunc = false;
+    bool hasSol = false, solTrunc = false, streamed = false;
     if (httpCode == 200) {
-        hasSol = _solJsonGetString(B->body, "solution", B->resp, _SOL_SOLUTION_MAX + 1, &solTrunc);
+        if (ctx.rTextStart >= 0 && ctx.rTextEnd >= 0 && strstr(json, "\"streamed\":true")) {
+            // Rozwiazanie przyszlo strumieniem (bez pola "solution" w JSON-ie).
+            streamed = true;
+            size_t o = 0;
+            for (int q = ctx.rTextStart; q < ctx.rTextEnd && o < _SOL_SOLUTION_MAX; q++) {
+                const char c = B->body[q];
+                if (c == '\x16') continue;   // keepalive w trakcie tresci
+                B->resp[o++] = c;
+            }
+            while (o > 0 && (B->resp[o - 1] == '\n' || B->resp[o - 1] == ' ')) o--;
+            B->resp[o] = '\0';
+            hasSol = o > 0;
+            solTrunc = (ctx.rTextEnd - ctx.rTextStart) > (int)_SOL_SOLUTION_MAX;
+        } else {
+            hasSol = _solJsonGetString(json, "solution", B->resp, _SOL_SOLUTION_MAX + 1, &solTrunc);
+        }
         // Bufor surowego JSON-a przepelniony: string nie ma zamykajacego '"',
         // _solJsonUnescape konczy na NUL — mamy poczatek rozwiazania.
         if (ctx.rOverflow) solTrunc = true;
     } else {
-        _solJsonGetString(B->body, "error", res.msg, sizeof(res.msg));
+        _solJsonGetString(json, "error", res.msg, sizeof(res.msg));
     }
 
     if (httpCode == 200) {
@@ -1536,7 +1649,9 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
         }
         res.kind = _SOL_RES_OK;
         if (!historySave(histQuestion, String(B->resp))) Serial.println("[SOL] historia: wpis pominiety");
-        _solDisplaySolution(d, B->resp);
+        // Po tresci na biezaco uzytkownik juz czytal koniec — przegladarka
+        // startuje tam, gdzie skonczyl podglad (strzalka w gore = poczatek).
+        _solDisplaySolution(d, B->resp, "AI", streamed);
         return res;
     }
     if (httpCode == 429 || (httpCode >= 500 && httpCode <= 599)) res.kind = _SOL_RES_RETRY;
