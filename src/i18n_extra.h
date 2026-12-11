@@ -6,7 +6,7 @@
 // Helpery 4-argumentowe (T, mT, _solT, ...) przy language >= 4 zwracaja
 // kalkTrExtra(en, language): wyszukiwanie binarne po tekscie EN (strcmp)
 // w tablicy posortowanej bajtowo. Brak tlumaczenia / brak pliku jezyka -> en.
-// Jezyki z plikiem: sk, lt, be, es, pt, fr, it; wpisow: 366.
+// Jezyki z plikiem: sk, lt, be, es, pt, fr, it; wpisow: 380.
 #pragma once
 #ifndef KALK_I18N_EXTRA_H
 #define KALK_I18N_EXTRA_H
@@ -16,7 +16,7 @@
 
 #define KALK_TR_EXTRA_FIRST 4
 #define KALK_TR_EXTRA_LANGS 8
-#define KALK_TR_EXTRA_N     366
+#define KALK_TR_EXTRA_N     380
 
 struct KalkTrExtraEntry {
     const char* en;
@@ -41,6 +41,8 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "+/- znam.  =: dalej  C: zmazat/koniec", "+/- zenkl.  =: kitas  C: trinti/iseiti", "+/- znak  =: dalej  C: scierci/vychad", "+/- signo   =: sig.   C: borrar/salir", "+/- sinal  =: seg.  C: apagar/sair", "+/- signe  =: suite  C: effacer/fin", "+/- segno   =: avanti   C: canc./esci", nullptr } },
     { "...(truncated)",
       { "...(skratene)", "...(sutrumpinta)", "...(abrezana)", "...(recortado)", "...(cortado)", "...(tronque)", "...(troncato)", nullptr } },
+    { "1 hour",
+      { "1 hod.", "1 val.", "1 hadz.", "1 hora", "1 hora", "1 heure", "1 ora", nullptr } },
     { "1. Take a photo of task",
       { "1. Odfotte ulohu", "1. Fotografuokite uzduoti", "1. Sfatahrafujcie zadannie", "1. Haz foto del ejercicio", "1. Fotografe o exercicio", "1. Photo de l'exercice", "1. Fotografa l'esercizio", nullptr } },
     { "2-eq. system",
@@ -83,6 +85,10 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "funkcie AI", "AI funkcijos", "funkcyi AI", "funciones AI", "funcoes AI", "fonctions AI", "funzioni AI", nullptr } },
     { "AI solving problem",
       { "AI riesi ulohu", "AI sprendzia uzduoti", "AI vyrasaje zadannie", "AI resolviendo tarea", "AI a resolver tarefa", "AI resout l'exercice", "AI risolve l'esercizio", nullptr } },
+    { "AI thinking",
+      { "Myslenie AI", "AI mastymas", "Mysliennie AI", "Razonam. IA", "Raciocinio IA", "Reflexion IA", "Ragionam. IA", nullptr } },
+    { "AI writing...",
+      { "AI pise...", "AI raso...", "AI pisa...", "IA escribe...", "IA escreve...", "IA ecrit...", "IA scrive...", nullptr } },
     { "API error:",
       { "Chyba API:", "API klaida:", "Pamylka API:", "Error API:", "Erro API:", "Erreur API:", "Errore API:", nullptr } },
     { "About KalkMate",
@@ -97,6 +103,8 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Stav uctu", "Paskyros busena", "Stan akaunta", "Estado de cuenta", "Estado da conta", "Etat du compte", "Stato account", nullptr } },
     { "Add in user panel and sync.",
       { "Pridajte v paneli uctu a sync.", "Pridekite skydelyje ir sync.", "Dadajcie u kabiniecie i sync.", "Anade en el panel y sincroniza.", "Adicione no painel e sincronize.", "Ajoutez sur l'espace web, synchro.", "Aggiungi nel pannello e sincronizza.", nullptr } },
+    { "Always",
+      { "Vzdy", "Visada", "Zausiody", "Siempre", "Sempre", "Toujours", "Sempre", nullptr } },
     { "Area = ",
       { "Obsah = ", "Plotas = ", "Plosca = ", "Area = ", "Area = ", "Aire = ", "Area = ", nullptr } },
     { "Areas and perimeters",
@@ -109,6 +117,8 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Auto", "Auto", "Auto", "Auto", "Auto", "Auto", "Auto", nullptr } },
     { "Auto sleep",
       { "Uspanie", "Uzmigdymas", "Usyplennie", "Reposo auto", "Suspensao", "Veille auto", "Sospensione", nullptr } },
+    { "Automatic",
+      { "Automaticke", "Automatiskai", "Autamatycna", "Automatico", "Automatico", "Automatique", "Automatico", nullptr } },
     { "Available: v%s",
       { "Dostupna: v%s", "Yra nauja: v%s", "Dastupna: v%s", "Disponible: v%s", "Disponivel: v%s", "Disponible: v%s", "Disponibile: v%s", nullptr } },
     { "Avoid shadows on paper",
@@ -147,6 +157,8 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Obraz kamery", "Kameros nust.", "Vyjava kamery", "Imagen camara", "Imagem camara", "Image camera", "Fotocamera", nullptr } },
     { "Camera init!",
       { "Init kamery!", "Kameros init!", "Init kamery!", "Init. camara!", "Init. camara!", "Init camera!", "Init camera!", nullptr } },
+    { "Camera model",
+      { "Model kamery", "Kameros mod.", "Madel kamiery", "Modelo camara", "Modelo camera", "Modele camera", "Modello camera", nullptr } },
     { "Camera not responding",
       { "Kamera neodpoveda", "Kamera neatsako", "Kamera nie adkazvaje", "La camara no responde", "Camara nao responde", "Camera ne repond pas", "Fotocamera non risponde", nullptr } },
     { "Camera test",
@@ -221,6 +233,8 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "ID zariad. + QR", "Irenginio ID + QR", "ID prylady + QR", "ID equipo + QR", "ID aparelho + QR", "ID appareil + QR", "ID disposit. + QR", nullptr } },
     { "Diagnostics",
       { "Diagnostika", "Diagnostika", "Diahnostyka", "Diagnostico", "Diagnostico", "Diagnostic", "Diagnostica", nullptr } },
+    { "Disconnect",
+      { "Odpojit", "Atjungti", "Adlucyc", "Desconectar", "Desligar", "Deconnecter", "Disconnetti", nullptr } },
     { "Display",
       { "Displej", "Ekranas", "Ekran", "Pantalla", "Ecra", "Affichage", "Schermo", nullptr } },
     { "Display OK",
@@ -305,6 +319,10 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Pomoc a tipy", "Pagalba", "Dapamoha", "Ayuda y trucos", "Ajuda e dicas", "Aide et astuces", "Aiuto e trucchi", nullptr } },
     { "Hold steady, no blur",
       { "Drzte rovno, bez rozmazania", "Laikykite ramiai, be suliejimo", "Trymajcie rouna, bez razmytasci", "Sujeta firme, sin mover", "Segure firme, sem tremer", "Tenez stable, sans flou", "Tieni fermo, niente mosso", nullptr } },
+    { "Hold still",
+      { "Nehybte sa", "Nejudekite", "Nie ruchajcie", "No te muevas", "Nao se mexa", "Ne bougez pas", "Stai fermo", nullptr } },
+    { "Hold still - taking photo...",
+      { "Nehybte sa - fotim...", "Nejudekite - fotografuoju...", "Nie ruchajcie - zdymaju...", "No te muevas - foto...", "Nao se mexa - foto...", "Ne bougez pas - photo...", "Stai fermo - scatto...", nullptr } },
     { "Home",
       { "Doma", "Namai", "Doma", "Casa", "Casa", "Maison", "Casa", nullptr } },
     { "How to use",
@@ -347,10 +365,16 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Rovnica ax+b=0:   b =", "Lygtis ax+b=0:   b =", "Lin. raun. ax+b=0:   b =", "Ec. lineal ax+b=0:   b =", "Eq. linear ax+b=0:   b =", "Eq. lineaire ax+b=0:   b =", "Eq. lineare ax+b=0:   b =", nullptr } },
     { "Linear equation",
       { "Linearna rovnica", "Tiesine lygtis", "Linejnaje raunannie", "Ecuacion lineal", "Equacao linear", "Equation lineaire", "Equazione lineare", nullptr } },
+    { "Long",
+      { "Dlhe", "Ilgas", "Douha", "Largo", "Longo", "Long", "Lungo", nullptr } },
     { "Math - all topics",
       { "Matematika - vsetky temy", "Matematika - visos temos", "Matematyka - usie temy", "Mates - todos los temas", "Matematica - qualquer tema", "Maths - tous les sujets", "Matematica - tutti i temi", nullptr } },
+    { "Medium",
+      { "Stredne", "Vidutin.", "Siaredn.", "Medio", "Medio", "Moyen", "Medio", nullptr } },
     { "Midpoint S = (",
       { "Stred S = (", "Vidurys S = (", "Siaredzina S = (", "Punto medio S = (", "Ponto medio S = (", "Milieu S = (", "Punto medio S = (", nullptr } },
+    { "Minimal",
+      { "Minimalne", "Minimalus", "Minimalna", "Minimo", "Minimo", "Minimal", "Minimo", nullptr } },
     { "Model",
       { "Model", "Modelis", "Madel", "Modelo", "Modelo", "Modele", "Modello", nullptr } },
     { "Multimeter on this MCP pin -> 0V",
@@ -455,6 +479,8 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Malo pamate!", "Nera atminties!", "Mala pamiaci!", "Sin memoria!", "Sem memoria!", "Memoire pleine!", "Memoria piena!", nullptr } },
     { "Out of tokens!",
       { "Minuli sa tokeny!", "Baigesi zetonai!", "Tokieny skoncylisia!", "Sin tokens!", "Sem tokens!", "Plus de tokens!", "Token esauriti!", nullptr } },
+    { "PHOTO",
+      { "FOTO", "FOTO", "FOTA", "FOTO", "FOTO", "PHOTO", "FOTO", nullptr } },
     { "PREVIEW",
       { "NAHLAD", "PERZIURA", "PRAHLAD", "VISOR", "VISOR", "APERCU", "ANTEPRIMA", nullptr } },
     { "PROD: missing signature!",
@@ -595,6 +621,8 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Nastaveniach pre", "Nustatymus, kad veiktu", "Naladach, kab miec", "Ajustes para usar", "Definicoes para usar", "Parametres pour les", "Impostazioni per", nullptr } },
     { "Sharp",
       { "Ostrost", "Astrumas", "Rezkasc", "Nitidez", "Nitidez", "Nettete", "Nitidezza", nullptr } },
+    { "Short",
+      { "Kratke", "Trumpas", "Karotka", "Corto", "Curto", "Court", "Breve", nullptr } },
     { "Shorted: %d",
       { "Skrat: %d", "Trumpas: %d", "Zamykannie: %d", "Corto: %d", "Curto: %d", "Court-circ.: %d", "Corto: %d", nullptr } },
     { "Signature OK, saving...",
@@ -637,8 +665,6 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Synchronizujem...", "Sinchronizuojama...", "Sinchranizacyja...", "Sincronizando...", "A sincronizar...", "Synchronisation...", "Sincronizzazione...", nullptr } },
     { "System",
       { "System", "Sistema", "Sistema", "Sistema", "Sistema", "Systeme", "Sistema", nullptr } },
-    { "Taking photo...",
-      { "Fotim...", "Fotografuojama...", "Fatahrafavannie...", "Haciendo foto...", "A tirar foto...", "Prise de photo...", "Scatto foto...", nullptr } },
     { "Task must be readable",
       { "Uloha musi byt citatelna", "Turi buti iskaitoma", "Zadannie mae byc cytelnym", "El texto debe ser legible", "O texto deve ser legivel", "Le texte doit etre lisible", "Testo ben leggibile", nullptr } },
     { "Task queued - will retry later",
@@ -687,6 +713,8 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "WiFi a ucet", "WiFi ir paskyra", "WiFi i akaunt", "WiFi y cuenta", "WiFi e conta", "WiFi et compte", "WiFi e account", nullptr } },
     { "WiFi failed!",
       { "Chyba WiFi!", "WiFi klaida!", "Pamylka WiFi!", "Fallo WiFi!", "Falha WiFi!", "Echec WiFi!", "Errore WiFi!", nullptr } },
+    { "WiFi in sleep",
+      { "WiFi v uspani", "WiFi miegant", "WiFi u snie", "WiFi en reposo", "WiFi em repouso", "WiFi en veille", "WiFi in standby", nullptr } },
     { "WiFi network",
       { "Siet WiFi", "WiFi tinklas", "Sietka WiFi", "Red WiFi", "Rede WiFi", "Reseau WiFi", "Rete WiFi", nullptr } },
     { "WiFi signal",

@@ -364,5 +364,20 @@
  "Status": "Stato",
  "Gauge": "Misura",
  "Solution": "Soluzione",
- "(hidden)": "(nascosta)"
+ "(hidden)": "(nascosta)",
+ "Minimal": "Minimo",
+ "Short": "Breve",
+ "Medium": "Medio",
+ "Long": "Lungo",
+ "Automatic": "Automatico",
+ "Disconnect": "Disconnetti",
+ "1 hour": "1 ora",
+ "Always": "Sempre",
+ "AI thinking": "Ragionam. IA",
+ "Camera model": "Modello camera",
+ "WiFi in sleep": "WiFi in standby",
+ "AI writing...": "IA scrive...",
+ "PHOTO": "FOTO",
+ "Hold still": "Stai fermo",
+ "Hold still - taking photo...": "Stai fermo - scatto..."
 }

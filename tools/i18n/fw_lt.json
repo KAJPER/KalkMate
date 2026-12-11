@@ -364,5 +364,20 @@
  "Status": "Busena",
  "Gauge": "Matavimas",
  "Solution": "Sprendimas",
- "(hidden)": "(paslepta)"
+ "(hidden)": "(paslepta)",
+ "Minimal": "Minimalus",
+ "Short": "Trumpas",
+ "Medium": "Vidutin.",
+ "Long": "Ilgas",
+ "Automatic": "Automatiskai",
+ "Disconnect": "Atjungti",
+ "1 hour": "1 val.",
+ "Always": "Visada",
+ "AI thinking": "AI mastymas",
+ "Camera model": "Kameros mod.",
+ "WiFi in sleep": "WiFi miegant",
+ "AI writing...": "AI raso...",
+ "PHOTO": "FOTO",
+ "Hold still": "Nejudekite",
+ "Hold still - taking photo...": "Nejudekite - fotografuoju..."
 }

@@ -364,5 +364,20 @@
  "Status": "Estado",
  "Gauge": "Medicao",
  "Solution": "Resolucao",
- "(hidden)": "(oculta)"
+ "(hidden)": "(oculta)",
+ "Minimal": "Minimo",
+ "Short": "Curto",
+ "Medium": "Medio",
+ "Long": "Longo",
+ "Automatic": "Automatico",
+ "Disconnect": "Desligar",
+ "1 hour": "1 hora",
+ "Always": "Sempre",
+ "AI thinking": "Raciocinio IA",
+ "Camera model": "Modelo camera",
+ "WiFi in sleep": "WiFi em repouso",
+ "AI writing...": "IA escreve...",
+ "PHOTO": "FOTO",
+ "Hold still": "Nao se mexa",
+ "Hold still - taking photo...": "Nao se mexa - foto..."
 }

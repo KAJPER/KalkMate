@@ -364,5 +364,20 @@
  "Status": "Etat",
  "Gauge": "Mesure",
  "Solution": "Solution",
- "(hidden)": "(masque)"
+ "(hidden)": "(masque)",
+ "Minimal": "Minimal",
+ "Short": "Court",
+ "Medium": "Moyen",
+ "Long": "Long",
+ "Automatic": "Automatique",
+ "Disconnect": "Deconnecter",
+ "1 hour": "1 heure",
+ "Always": "Toujours",
+ "AI thinking": "Reflexion IA",
+ "Camera model": "Modele camera",
+ "WiFi in sleep": "WiFi en veille",
+ "AI writing...": "IA ecrit...",
+ "PHOTO": "PHOTO",
+ "Hold still": "Ne bougez pas",
+ "Hold still - taking photo...": "Ne bougez pas - photo..."
 }

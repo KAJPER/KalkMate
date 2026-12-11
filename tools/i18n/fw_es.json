@@ -364,5 +364,20 @@
  "Status": "Estado",
  "Gauge": "Medicion",
  "Solution": "Solucion",
- "(hidden)": "(oculta)"
+ "(hidden)": "(oculta)",
+ "Minimal": "Minimo",
+ "Short": "Corto",
+ "Medium": "Medio",
+ "Long": "Largo",
+ "Automatic": "Automatico",
+ "Disconnect": "Desconectar",
+ "1 hour": "1 hora",
+ "Always": "Siempre",
+ "AI thinking": "Razonam. IA",
+ "Camera model": "Modelo camara",
+ "WiFi in sleep": "WiFi en reposo",
+ "AI writing...": "IA escribe...",
+ "PHOTO": "FOTO",
+ "Hold still": "No te muevas",
+ "Hold still - taking photo...": "No te muevas - foto..."
 }

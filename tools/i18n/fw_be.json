@@ -364,5 +364,20 @@
  "Status": "Stan",
  "Gauge": "Vymiarennie",
  "Solution": "Rasennie",
- "(hidden)": "(schavanaja)"
+ "(hidden)": "(schavanaja)",
+ "Minimal": "Minimalna",
+ "Short": "Karotka",
+ "Medium": "Siaredn.",
+ "Long": "Douha",
+ "Automatic": "Autamatycna",
+ "Disconnect": "Adlucyc",
+ "1 hour": "1 hadz.",
+ "Always": "Zausiody",
+ "AI thinking": "Mysliennie AI",
+ "Camera model": "Madel kamiery",
+ "WiFi in sleep": "WiFi u snie",
+ "AI writing...": "AI pisa...",
+ "PHOTO": "FOTA",
+ "Hold still": "Nie ruchajcie",
+ "Hold still - taking photo...": "Nie ruchajcie - zdymaju..."
 }

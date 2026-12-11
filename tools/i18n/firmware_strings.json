@@ -1128,6 +1128,70 @@
    "settings_screen.h"
   ]
  },
+ "Minimal": {
+  "pl": "Minimalne",
+  "de": "Minimal",
+  "cs": "Minimalni",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "Short": {
+  "pl": "Krotkie",
+  "de": "Kurz",
+  "cs": "Kratke",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "Medium": {
+  "pl": "Srednie",
+  "de": "Mittel",
+  "cs": "Stredni",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "Long": {
+  "pl": "Dlugie",
+  "de": "Lang",
+  "cs": "Dlouhe",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "Automatic": {
+  "pl": "Automatyczne",
+  "de": "Automatisch",
+  "cs": "Automaticke",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "Disconnect": {
+  "pl": "Rozlacz",
+  "de": "Trennen",
+  "cs": "Odpojit",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "1 hour": {
+  "pl": "1 godz.",
+  "de": "1 Std.",
+  "cs": "1 hod.",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "Always": {
+  "pl": "Zawsze",
+  "de": "Immer",
+  "cs": "Vzdy",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
  "no network": {
   "pl": "brak sieci",
   "de": "kein Netz",
@@ -1176,10 +1240,34 @@
    "settings_screen.h"
   ]
  },
+ "AI thinking": {
+  "pl": "Myslenie AI",
+  "de": "KI-Denken",
+  "cs": "Premysleni AI",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
  "Camera image": {
   "pl": "Obraz kamery",
   "de": "Kamerabild",
   "cs": "Obraz kamery",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "Camera model": {
+  "pl": "Model kamery",
+  "de": "Kameramodell",
+  "cs": "Model kamery",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "WiFi in sleep": {
+  "pl": "WiFi w uspieniu",
+  "de": "WLAN im Ruhemodus",
+  "cs": "WiFi v usporeni",
   "files": [
    "settings_screen.h"
   ]
@@ -1587,7 +1675,8 @@
   "de": "Aufnahme laeuft...",
   "cs": "Fotim...",
   "files": [
-   "settings_screen.h"
+   "settings_screen.h",
+   "solve_screen.h"
   ]
  },
  "No sensor": {
@@ -1832,6 +1921,14 @@
    "solve_screen.h"
   ]
  },
+ "AI writing...": {
+  "pl": "AI pisze...",
+  "de": "KI schreibt...",
+  "cs": "AI pise...",
+  "files": [
+   "solve_screen.h"
+  ]
+ },
  "Contacting server...": {
   "pl": "Lacze z serwerem...",
   "de": "Verbinde mit Server...",
@@ -2064,6 +2161,30 @@
    "solve_screen.h"
   ]
  },
+ "PHOTO": {
+  "pl": "ZDJECIE",
+  "de": "FOTO",
+  "cs": "FOTO",
+  "files": [
+   "solve_screen.h"
+  ]
+ },
+ "Hold still": {
+  "pl": "Nie ruszaj",
+  "de": "Stillhalten",
+  "cs": "Nehybejte",
+  "files": [
+   "solve_screen.h"
+  ]
+ },
+ "Hold still - taking photo...": {
+  "pl": "Nie ruszaj - robie zdjecie...",
+  "de": "Stillhalten - Foto...",
+  "cs": "Nehybejte - fotim...",
+  "files": [
+   "solve_screen.h"
+  ]
+ },
  "No image from camera.": {
   "pl": "Brak obrazu z kamery.",
   "de": "Kein Kamerabild.",
@@ -2109,14 +2230,6 @@
   "pl": "Init kamery!",
   "de": "Kamera-Init!",
   "cs": "Init kamery!",
-  "files": [
-   "solve_screen.h"
-  ]
- },
- "Taking photo...": {
-  "pl": "Robie zdjecie...",
-  "de": "Foto wird gemacht...",
-  "cs": "Fotim...",
   "files": [
    "solve_screen.h"
   ]

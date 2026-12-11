@@ -364,5 +364,20 @@
  "Status": "Stav",
  "Gauge": "Meranie",
  "Solution": "Riesenie",
- "(hidden)": "(skryta)"
+ "(hidden)": "(skryta)",
+ "Minimal": "Minimalne",
+ "Short": "Kratke",
+ "Medium": "Stredne",
+ "Long": "Dlhe",
+ "Automatic": "Automaticke",
+ "Disconnect": "Odpojit",
+ "1 hour": "1 hod.",
+ "Always": "Vzdy",
+ "AI thinking": "Myslenie AI",
+ "Camera model": "Model kamery",
+ "WiFi in sleep": "WiFi v uspani",
+ "AI writing...": "AI pise...",
+ "PHOTO": "FOTO",
+ "Hold still": "Nehybte sa",
+ "Hold still - taking photo...": "Nehybte sa - fotim..."
 }
