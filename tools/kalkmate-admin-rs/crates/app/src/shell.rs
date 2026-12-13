@@ -1,0 +1,452 @@
+//! Powłoka aplikacji: logowanie, menu boczne, routing, ustawienia.
+
+use kalkmate_core::desktop::{self, Flasher, Settings};
+use kalkmate_core::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Vec2};
+use kalkmate_core::theme::{self, pal};
+use kalkmate_core::{icons, ui, Action, Api, Ctx, Page, Route, Toasts, Tone};
+
+use kalkmate_pages_catalog::{CouponsPage, DevicesPage, InventoryPage, LicensesPage};
+use kalkmate_pages_insights::{AiPage, AnalyticsPage, DashboardPage, UsersPage};
+use kalkmate_pages_mail::{MailboxPage, NewsletterPage};
+use kalkmate_pages_order_detail::OrderDetailPage;
+use kalkmate_pages_orders::OrdersPage;
+use kalkmate_pages_tools::{BackupsPage, CapturesPage, LabelsPage, RemotePage};
+
+struct NavItem {
+    route: Route,
+    icon: &'static str,
+    label: &'static str,
+}
+
+const fn item(route: Route, icon: &'static str, label: &'static str) -> NavItem {
+    NavItem { route, icon, label }
+}
+
+fn nav_groups() -> Vec<(&'static str, Vec<NavItem>)> {
+    vec![
+        ("Sprzedaż", vec![
+            item(Route::Dashboard, icons::SQUARES_FOUR, "Dashboard"),
+            item(Route::Orders, icons::SHOPPING_CART, "Zamówienia"),
+            item(Route::Coupons, icons::TICKET, "Kupony"),
+            item(Route::Analytics, icons::CHART_LINE_UP, "Analityka"),
+        ]),
+        ("Klienci", vec![
+            item(Route::Users, icons::USERS, "Użytkownicy"),
+            item(Route::Mailbox, icons::ENVELOPE_SIMPLE, "Poczta"),
+            item(Route::Newsletter, icons::MEGAPHONE, "Newsletter"),
+        ]),
+        ("Urządzenia", vec![
+            item(Route::Devices, icons::CALCULATOR, "Urządzenia"),
+            item(Route::Licenses, icons::KEY, "Licencje"),
+            item(Route::Remote, icons::MONITOR, "Zdalna pomoc"),
+            item(Route::Captures, icons::IMAGES, "Galeria zdjęć"),
+        ]),
+        ("Magazyn", vec![
+            item(Route::Inventory, icons::PACKAGE, "Magazyn"),
+            item(Route::Labels, icons::SCISSORS, "Krajalnica etykiet"),
+        ]),
+        ("System", vec![
+            item(Route::Ai, icons::ROBOT, "OpenRouter AI"),
+            item(Route::Backups, icons::DATABASE, "Kopie bazy"),
+            item(Route::Settings, icons::GEAR_SIX, "Ustawienia"),
+        ]),
+    ]
+}
+
+pub struct App {
+    api: Api,
+    toasts: Toasts,
+    settings: Settings,
+    flasher: Flasher,
+    route: Route,
+    pending_nav: Option<Route>,
+    login: LoginState,
+    printers: Vec<String>,
+
+    dashboard: DashboardPage,
+    orders: OrdersPage,
+    order_detail: OrderDetailPage,
+    licenses: LicensesPage,
+    coupons: CouponsPage,
+    mailbox: MailboxPage,
+    newsletter: NewsletterPage,
+    ai: AiPage,
+    devices: DevicesPage,
+    captures: CapturesPage,
+    users: UsersPage,
+    inventory: InventoryPage,
+    labels: LabelsPage,
+    remote: RemotePage,
+    backups: BackupsPage,
+    analytics: AnalyticsPage,
+}
+
+#[derive(Default)]
+struct LoginState {
+    code: String,
+    action: Action<()>,
+    error: Option<String>,
+}
+
+impl App {
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        theme::install(&cc.egui_ctx);
+        egui_extras::install_image_loaders(&cc.egui_ctx);
+        let settings = Settings::load();
+        apply_theme(&cc.egui_ctx, &settings.theme);
+        let base = std::env::var("KALKMATE_URL").unwrap_or_else(|_| kalkmate_core::api::DEFAULT_BASE_URL.to_string());
+        let session_file = desktop::config_dir().join(if base.contains("localhost") { "session-dev.txt" } else { "session.txt" });
+        let api = Api::new(base, Some(session_file));
+        let mut app = Self {
+            api,
+            toasts: Toasts::default(),
+            settings,
+            flasher: Flasher::default(),
+            route: Route::Dashboard,
+            pending_nav: None,
+            login: LoginState::default(),
+            printers: Vec::new(),
+            dashboard: Default::default(),
+            orders: Default::default(),
+            order_detail: Default::default(),
+            licenses: Default::default(),
+            coupons: Default::default(),
+            mailbox: Default::default(),
+            newsletter: Default::default(),
+            ai: Default::default(),
+            devices: Default::default(),
+            captures: Default::default(),
+            users: Default::default(),
+            inventory: Default::default(),
+            labels: Default::default(),
+            remote: Default::default(),
+            backups: Default::default(),
+            analytics: Default::default(),
+        };
+        if let Ok(start) = std::env::var("KALKMATE_START") {
+            if let Some(r) = route_from_str(&start) {
+                app.route = r;
+            }
+        }
+        app
+    }
+
+    fn page_mut(&mut self, route: &Route) -> Option<&mut dyn Page> {
+        Some(match route {
+            Route::Dashboard => &mut self.dashboard,
+            Route::Orders => &mut self.orders,
+            Route::OrderDetail(_) => &mut self.order_detail,
+            Route::Licenses => &mut self.licenses,
+            Route::Coupons => &mut self.coupons,
+            Route::Mailbox => &mut self.mailbox,
+            Route::Newsletter => &mut self.newsletter,
+            Route::Ai => &mut self.ai,
+            Route::Devices => &mut self.devices,
+            Route::Captures => &mut self.captures,
+            Route::Users => &mut self.users,
+            Route::Inventory => &mut self.inventory,
+            Route::Labels => &mut self.labels,
+            Route::Remote => &mut self.remote,
+            Route::Backups => &mut self.backups,
+            Route::Analytics => &mut self.analytics,
+            Route::Settings => return None,
+        })
+    }
+
+    fn go(&mut self, route: Route) {
+        if let Some(page) = self.page_mut(&route) {
+            page.on_enter(&route);
+        }
+        self.route = route;
+    }
+
+    // --- logowanie ---------------------------------------------------------------------
+
+    fn login_ui(&mut self, ui: &mut egui::Ui) {
+        if let Some(res) = self.login.action.poll() {
+            match res {
+                Ok(()) => {
+                    self.login = LoginState::default();
+                    let r = self.route.clone();
+                    self.go(r);
+                }
+                Err(e) => self.login.error = Some(e.to_string()),
+            }
+        }
+        let p = pal(ui);
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(p.bg)).show(ui, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space((ui.available_height() * 0.22).max(40.0));
+                ui::card_frame(ui).inner_margin(Margin::same(32)).show(ui, |ui| {
+                    ui.set_width(360.0);
+                    ui.vertical_centered(|ui| {
+                        brand(ui, 40.0);
+                        ui.add_space(14.0);
+                        ui.label(theme::h1("Zaloguj się").color(p.text));
+                        ui.label(RichText::new("Wpisz 6-cyfrowy kod z aplikacji Google Authenticator").color(p.text_muted));
+                    });
+                    ui.add_space(18.0);
+                    let busy = self.login.action.is_running();
+                    let edit = egui::TextEdit::singleline(&mut self.login.code)
+                        .hint_text("000 000")
+                        .font(egui::FontId::new(22.0, egui::FontFamily::Monospace))
+                        .align(egui::Align2::CENTER_CENTER)
+                        .char_limit(6)
+                        .desired_width(f32::INFINITY)
+                        .margin(Margin::symmetric(12, 10));
+                    let r = ui.add_enabled(!busy, edit);
+                    self.login.code.retain(|c| c.is_ascii_digit());
+                    if !busy && !r.has_focus() && self.login.code.is_empty() {
+                        r.request_focus();
+                    }
+                    ui.add_space(10.0);
+                    let ready = self.login.code.len() == 6 && !busy;
+                    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    ui.vertical_centered_justified(|ui| {
+                        let btn = ui.add_enabled_ui(ready, |ui| ui::button_primary(ui, icons::SIGN_IN, if busy { "Logowanie…" } else { "Zaloguj" })).inner;
+                        if ready && (btn.clicked() || enter || self.login.code.len() == 6 && r.changed()) {
+                            let api = self.api.clone();
+                            let code = self.login.code.clone();
+                            self.login.error = None;
+                            self.login.action.start(ui.ctx(), move || api.login(&code));
+                        }
+                    });
+                    if let Some(err) = &self.login.error {
+                        ui.add_space(8.0);
+                        ui::callout(ui, Tone::Danger, err);
+                    }
+                    ui.add_space(6.0);
+                    ui.vertical_centered(|ui| ui::faint(ui, self.api.base_url()));
+                });
+            });
+        });
+    }
+
+    // --- menu boczne -------------------------------------------------------------------------
+
+    fn sidebar(&mut self, ui: &mut egui::Ui) {
+        let p = pal(ui);
+        egui::Panel::left("sidebar")
+            .exact_size(232.0)
+            .resizable(false)
+            .frame(egui::Frame::new().fill(p.sidebar).stroke(Stroke::new(1.0, p.border)).inner_margin(Margin { left: 12, right: 12, top: 18, bottom: 12 }))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add_space(6.0);
+                    brand(ui, 28.0);
+                    ui.label(theme::strong("KalkMate").size(16.0).color(p.text));
+                    ui.label(theme::small("Admin").color(p.text_faint));
+                });
+                ui.add_space(14.0);
+                egui::ScrollArea::vertical().auto_shrink([false, false]).max_height(ui.available_height() - 132.0).show(ui, |ui| {
+                    for (group, items) in nav_groups() {
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            ui.add_space(10.0);
+                            ui.label(theme::label(group).color(p.text_faint));
+                        });
+                        ui.add_space(2.0);
+                        for it in items {
+                            let active = match (&self.route, &it.route) {
+                                (Route::OrderDetail(_), Route::Orders) => true,
+                                (a, b) => a == b,
+                            };
+                            if nav_button(ui, it.icon, it.label, active).clicked() {
+                                self.pending_nav = Some(it.route.clone());
+                            }
+                        }
+                    }
+                });
+                ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
+                    if nav_button(ui, icons::SIGN_OUT, "Wyloguj", false).clicked() {
+                        let api = self.api.clone();
+                        std::thread::spawn(move || api.logout());
+                    }
+                    let dark = ui.visuals().dark_mode;
+                    let (ti, tl) = if dark { (icons::SUN, "Jasny motyw") } else { (icons::MOON, "Ciemny motyw") };
+                    if nav_button(ui, ti, tl, false).clicked() {
+                        self.settings.theme = if dark { "light".into() } else { "dark".into() };
+                        self.settings.save();
+                        apply_theme(ui.ctx(), &self.settings.theme);
+                    }
+                    let running = self.flasher.is_running();
+                    let fl = nav_button(ui, icons::CPU, if running { "Programator (działa)" } else { "Programator" }, false)
+                        .on_hover_text("Wgrywanie firmware na kalkulatory (Ctrl+Shift+P)");
+                    if fl.clicked() {
+                        self.launch_flasher();
+                    }
+                    ui.add_space(4.0);
+                    ui::divider(ui);
+                });
+            });
+    }
+
+    fn launch_flasher(&mut self) {
+        match self.flasher.launch() {
+            Ok(()) => self.toasts.success("Uruchomiono programator"),
+            Err(e) => self.toasts.error(e),
+        }
+    }
+
+    // --- ustawienia ----------------------------------------------------------------------------
+
+    fn settings_ui(&mut self, ui: &mut egui::Ui) {
+        let p = pal(ui);
+        ui::page(ui, |ui| {
+            ui::page_header(ui, "Ustawienia", "Ustawienia tej aplikacji na tym komputerze", |_| {});
+            ui::section(ui, "Wygląd", |_| {}, |ui| {
+                let mut sel: &str = match self.settings.theme.as_str() {
+                    "light" => "light",
+                    "dark" => "dark",
+                    _ => "system",
+                };
+                if ui::tabs(ui, &mut sel, &[("system", "Jak system"), ("light", "Jasny"), ("dark", "Ciemny")]) {
+                    self.settings.theme = sel.to_string();
+                    self.settings.save();
+                    apply_theme(ui.ctx(), &self.settings.theme);
+                }
+            });
+            ui::section(ui, "Drukarka etykiet", |_| {}, |ui| {
+                ui::muted(ui, "Etykiety kurierskie 100×150 mm drukują się po cichu (bez okna dialogu) na tej drukarce.");
+                ui.horizontal(|ui| {
+                    let current = self.settings.label_printer.clone();
+                    egui::ComboBox::from_id_salt("label_printer").width(320.0).selected_text(&current).show_ui(ui, |ui| {
+                        for name in &self.printers {
+                            if ui.selectable_label(*name == current, name).clicked() {
+                                self.settings.label_printer = name.clone();
+                                self.settings.save();
+                            }
+                        }
+                        if self.printers.is_empty() {
+                            ui.label(RichText::new("Kliknij „Odśwież listę”").color(p.text_muted));
+                        }
+                    });
+                    if ui::button(ui, icons::ARROW_CLOCKWISE, "Odśwież listę").clicked() {
+                        self.printers = desktop::printers();
+                        if self.printers.is_empty() {
+                            self.toasts.error("Nie znaleziono drukarek w systemie");
+                        }
+                    }
+                });
+            });
+            ui::section(ui, "Konto", |_| {}, |ui| {
+                ui::kv_grid(ui, "acct", |ui| {
+                    ui::kv(ui, "Serwer", theme::mono(self.api.base_url()));
+                    ui::kv(ui, "Wersja aplikacji", theme::mono(env!("CARGO_PKG_VERSION")));
+                    ui::kv(ui, "Dane aplikacji", theme::mono(desktop::config_dir().display().to_string()));
+                });
+                ui.add_space(6.0);
+                if ui::button_danger(ui, icons::SIGN_OUT, "Wyloguj i wyczyść sesję").clicked() {
+                    let api = self.api.clone();
+                    std::thread::spawn(move || api.logout());
+                }
+            });
+        });
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::P)) {
+            self.launch_flasher();
+        }
+
+        if self.api.needs_login() {
+            self.login_ui(ui);
+            self.toasts.show(&ctx);
+            return;
+        }
+
+        self.sidebar(ui);
+        let p = pal(ui);
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(p.bg)).show(ui, |ui| {
+            if self.route == Route::Settings {
+                self.settings_ui(ui);
+                return;
+            }
+            let route = self.route.clone();
+            let (api, toasts, settings, flasher, nav) = (&self.api, &mut self.toasts, &mut self.settings, &mut self.flasher, &mut self.pending_nav);
+            let mut cx = Ctx::new(api, toasts, settings, flasher, nav);
+            let page: &mut dyn Page = match &route {
+                Route::Dashboard => &mut self.dashboard,
+                Route::Orders => &mut self.orders,
+                Route::OrderDetail(_) => &mut self.order_detail,
+                Route::Licenses => &mut self.licenses,
+                Route::Coupons => &mut self.coupons,
+                Route::Mailbox => &mut self.mailbox,
+                Route::Newsletter => &mut self.newsletter,
+                Route::Ai => &mut self.ai,
+                Route::Devices => &mut self.devices,
+                Route::Captures => &mut self.captures,
+                Route::Users => &mut self.users,
+                Route::Inventory => &mut self.inventory,
+                Route::Labels => &mut self.labels,
+                Route::Remote => &mut self.remote,
+                Route::Backups => &mut self.backups,
+                Route::Analytics => &mut self.analytics,
+                Route::Settings => unreachable!(),
+            };
+            page.ui(ui, &mut cx);
+        });
+
+        if let Some(r) = self.pending_nav.take() {
+            self.go(r);
+        }
+        self.toasts.show(&ctx);
+    }
+}
+
+fn apply_theme(ctx: &egui::Context, theme: &str) {
+    ctx.set_theme(match theme {
+        "light" => egui::ThemePreference::Light,
+        "dark" => egui::ThemePreference::Dark,
+        _ => egui::ThemePreference::System,
+    });
+}
+
+/// Znak marki: ciemny kafelek z limonkowym „K”.
+fn brand(ui: &mut egui::Ui, size: f32) {
+    let p = pal(ui);
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::hover());
+    ui.painter().rect_filled(rect, CornerRadius::same((size * 0.25) as u8), egui::Color32::from_rgb(0x0B, 0x0B, 0x0B));
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "K", egui::FontId::new(size * 0.6, theme::semibold()), p.brand);
+}
+
+fn nav_button(ui: &mut egui::Ui, icon: &str, label: &str, active: bool) -> egui::Response {
+    let p = pal(ui);
+    let (fg, bg) = if active { (p.accent, p.accent_soft) } else { (p.text_muted, egui::Color32::TRANSPARENT) };
+    let w = ui.available_width();
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 34.0), egui::Sense::click());
+    let hovered = resp.hovered();
+    let fill = if active { bg } else if hovered { p.surface_alt } else { egui::Color32::TRANSPARENT };
+    ui.painter().rect_filled(rect, CornerRadius::same(8), fill);
+    let color = if active { fg } else if hovered { p.text } else { p.text_muted };
+    let font = egui::FontId::new(theme::SIZE_BODY, if active { theme::semibold() } else { theme::medium() });
+    ui.painter().text(rect.left_center() + Vec2::new(12.0, 0.0), egui::Align2::LEFT_CENTER, icon, egui::FontId::new(17.0, egui::FontFamily::Proportional), color);
+    ui.painter().text(rect.left_center() + Vec2::new(40.0, 0.0), egui::Align2::LEFT_CENTER, label, font, color);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+fn route_from_str(s: &str) -> Option<Route> {
+    Some(match s {
+        "dashboard" => Route::Dashboard,
+        "orders" => Route::Orders,
+        "licenses" => Route::Licenses,
+        "coupons" => Route::Coupons,
+        "mailbox" => Route::Mailbox,
+        "newsletter" => Route::Newsletter,
+        "ai" => Route::Ai,
+        "devices" => Route::Devices,
+        "captures" => Route::Captures,
+        "users" => Route::Users,
+        "inventory" => Route::Inventory,
+        "labels" => Route::Labels,
+        "remote" => Route::Remote,
+        "backups" => Route::Backups,
+        "analytics" => Route::Analytics,
+        "settings" => Route::Settings,
+        s if s.starts_with("order:") => Route::OrderDetail(s[6..].to_string()),
+        _ => return None,
+    })
+}
