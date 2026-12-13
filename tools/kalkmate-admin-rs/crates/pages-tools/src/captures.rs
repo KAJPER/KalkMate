@@ -136,11 +136,10 @@ impl Page for CapturesPage {
                 }
             });
 
-            if let Some(err) = &err {
-                if ui::error_retry(ui, err) {
+            if let Some(err) = &err
+                && ui::error_retry(ui, err) {
                     refresh = true;
                 }
-            }
 
             let Some(data) = self.data.data() else {
                 if loading {
@@ -207,22 +206,22 @@ impl Page for CapturesPage {
                                             .paint_at(ui, rect);
                                     }
                                     Some(Thumb::Failed) => {
-                                        ui.painter().text(rect.center(), Align2::CENTER_CENTER, "Błąd pobierania", theme::small("").font_id_or_default(), p.danger);
+                                        ui.painter().text(rect.center(), Align2::CENTER_CENTER, "Błąd pobierania", egui::TextStyle::Small.resolve(ui.style()), p.danger);
                                     }
                                     None => {
                                         want.push(c.filename.clone());
-                                        ui.painter().text(rect.center(), Align2::CENTER_CENTER, "…", theme::small("").font_id_or_default(), p.text_faint);
+                                        ui.painter().text(rect.center(), Align2::CENTER_CENTER, "…", egui::TextStyle::Small.resolve(ui.style()), p.text_faint);
                                     }
                                 }
                                 // Podpis na dole kafelka
                                 let strip = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.bottom() - 34.0), rect.max);
                                 ui.painter().rect_filled(strip, egui::CornerRadius { nw: 0, ne: 0, sw: 8, se: 8 }, p.surface.gamma_multiply(0.85));
-                                ui.painter().text(strip.left_top() + vec2(8.0, 4.0), Align2::LEFT_TOP, &c.device_id, theme::mono("").font_id_or_default(), p.text);
+                                ui.painter().text(strip.left_top() + vec2(8.0, 4.0), Align2::LEFT_TOP, &c.device_id, egui::TextStyle::Monospace.resolve(ui.style()), p.text);
                                 ui.painter().text(
                                     strip.left_top() + vec2(8.0, 19.0),
                                     Align2::LEFT_TOP,
                                     fmt::datetime(&Value::String(c.timestamp.clone())),
-                                    theme::small("").font_id_or_default(),
+                                    egui::TextStyle::Small.resolve(ui.style()),
                                     p.text_muted,
                                 );
                                 let stroke = if resp.hovered() { egui::Stroke::new(2.0, p.accent) } else { egui::Stroke::new(1.0, p.border) };
@@ -238,12 +237,11 @@ impl Page for CapturesPage {
         });
 
         // Zmiany z interfejsu
-        if let Some(d) = new_device {
-            if d != self.device {
+        if let Some(d) = new_device
+            && d != self.device {
                 self.device = d;
                 refresh = true;
             }
-        }
         if refresh {
             self.data.invalidate();
         }
@@ -294,7 +292,7 @@ impl CapturesPage {
 
         let mut goto: Option<String> = None;
         let mut download = false;
-        let modal = egui::Modal::new(egui::Id::new("capture_modal")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("capture_modal")).show(ctx, |ui| {
             ui.set_max_width(img_size.x + 8.0);
             ui.label(theme::mono(&item.filename).color(p.text));
             ui.add_space(8.0);
@@ -305,10 +303,10 @@ impl CapturesPage {
                     egui::Image::from_bytes(uri(&item.filename), egui::load::Bytes::Shared(bytes.clone())).fit_to_exact_size(rect.size()).corner_radius(8).paint_at(ui, rect);
                 }
                 Some(Thumb::Failed) => {
-                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, "Nie udało się pobrać zdjęcia", theme::label("").font_id_or_default(), p.danger);
+                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, "Nie udało się pobrać zdjęcia", egui::TextStyle::Body.resolve(ui.style()), p.danger);
                 }
                 None => {
-                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, "Ładowanie…", theme::label("").font_id_or_default(), p.text_faint);
+                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, "Ładowanie…", egui::TextStyle::Body.resolve(ui.style()), p.text_faint);
                 }
             }
             ui.add_space(8.0);

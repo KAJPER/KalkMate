@@ -2,6 +2,7 @@
 //! OpenRouter AI, nowi użytkownicy, wykresy sprzedaży).
 //! API: /api/admin/{analytics,visits,stats,gemini-stats,users,stock,backups,orders,licenses}
 
+use kalkmate_core::egui_extras::Column;
 use kalkmate_core::egui::{self, CornerRadius, RichText, Sense, Stroke, StrokeKind, Ui};
 use kalkmate_core::egui_plot::{Bar, BarChart, HoverPosition, Line, PlotPoints};
 use kalkmate_core::serde::Deserialize;
@@ -9,7 +10,7 @@ use kalkmate_core::serde_json::{json, Value};
 use kalkmate_core::theme::{self, pal};
 use kalkmate_core::{fmt, icons, ui, Action, Ctx, Page, Remote, Route, Tone};
 
-use crate::common::{self, bar, date_axis, donut, int_y_axis, legend_dot, load, nearest, pct, plot, Refresh};
+use crate::common::{self, date_axis, donut, int_y_axis, legend_dot, load, nearest, pct, plot, Refresh};
 
 // --- typy odpowiedzi ----------------------------------------------------------------------
 
@@ -194,6 +195,7 @@ pub struct DashboardPage {
     // magazyn
     stock_text: String,
     stock_save: Action<i64>,
+    stock_dirty: bool,
     // generator licencji
     duration_days: u32,
     generate: Action<Generated>,
@@ -214,6 +216,7 @@ impl Default for DashboardPage {
             refresh: Refresh::default(),
             stock_text: String::new(),
             stock_save: Action::default(),
+            stock_dirty: false,
             duration_days: 30,
             generate: Action::default(),
             codes: Vec::new(),
@@ -263,6 +266,7 @@ impl DashboardPage {
             match res {
                 Ok(n) => {
                     cx.toasts.success(format!("Zapisano stan magazynowy: {n} szt."));
+                    self.stock_dirty = false;
                     self.stock.invalidate();
                 }
                 Err(e) => cx.toasts.error(e.to_string()),
@@ -278,11 +282,11 @@ impl DashboardPage {
                 Err(e) => cx.toasts.error(format!("Nie udało się wygenerować licencji: {e}")),
             }
         }
-        // Tylko pierwsze ładowanie głównych danych pokazuje błąd jako toast.
-        for e in [self.analytics.poll_error(), self.stats.poll_error(), self.ai.poll_error(), self.users.poll_error(), self.orders.poll_error()].into_iter().flatten() {
+        let _ = self.analytics.poll_error();
+        for e in [self.stats.poll_error(), self.ai.poll_error(), self.users.poll_error(), self.orders.poll_error()].into_iter().flatten() {
             cx.toasts.error(e);
         }
-        if self.stock.just_loaded() {
+        if self.stock.just_loaded() && !self.stock_dirty {
             if let Some(s) = self.stock.data() {
                 self.stock_text = s.stock.to_string();
             }
@@ -318,8 +322,8 @@ impl Page for DashboardPage {
 
             let analytics = self.analytics.data().cloned();
             if let Some(err) = self.analytics.error().map(str::to_string) {
-                if analytics.is_none() {
-                    ui::callout(ui, Tone::Danger, &format!("Nie udało się załadować danych: {err}"));
+                if analytics.is_none() && ui::error_retry(ui, &err) {
+                    refresh_clicked = true;
                 }
             }
             let Some(an) = analytics else {
@@ -360,7 +364,7 @@ impl Page for DashboardPage {
 
             // Generator licencji + magazyn
             ui::columns(ui, 2, |c| {
-                self.license_generator(&mut c[0], &mut nav);
+                self.license_generator(&mut c[0], cx, &mut nav);
                 self.stock_card(&mut c[1], cx);
             });
 
@@ -438,7 +442,7 @@ fn now_secs() -> i64 {
 fn clickable_stat(ui: &mut Ui, label: &str, value: &str, hint: &str, tone: Tone) -> bool {
     let p = pal(ui);
     let rect = ui.scope(|ui| ui::stat(ui, label, value, hint, tone)).response.rect;
-    let resp = ui.interact(rect, ui.id().with(("stat", label)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let resp = ui.interact(rect, ui.scope_id().with(("stat", label)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     if resp.hovered() {
         ui.painter().rect_stroke(rect, CornerRadius::same(ui::CARD_RADIUS), Stroke::new(1.5, p.accent), StrokeKind::Inside);
     }
@@ -448,13 +452,13 @@ fn clickable_stat(ui: &mut Ui, label: &str, value: &str, hint: &str, tone: Tone)
 // --- karty --------------------------------------------------------------------------------------
 
 impl DashboardPage {
-    fn license_generator(&mut self, ui: &mut Ui, nav: &mut Option<Route>) {
+    fn license_generator(&mut self, ui: &mut Ui, cx: &mut Ctx, nav: &mut Option<Route>) {
         let p = pal(ui);
         let busy = self.generate.is_running();
         let mut to_generate: Option<u32> = None;
-        let mut copy_all = false;
-        let mut copy_one: Option<String> = None;
+        let mut copy: Option<String> = None;
         let mut go_licenses = false;
+        let ctx = ui.ctx().clone();
         ui::section(ui, "Generator licencji", |_| {}, |ui| {
             ui::muted(ui, "Kody dostępu do AI Chat. Format: 16 znaków (a-z, 1-9, -+=%).");
             ui::field(ui, "Okres dostępu", |ui| {
@@ -469,13 +473,8 @@ impl DashboardPage {
                     }
                 }
                 if busy {
-                    ui::spinner_row(ui, "Generowanie licencji…");
+                    ui::spinner_row(ui, "Generowanie…");
                 }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui::button_ghost(ui, icons::LIST, "Wszystkie licencje").clicked() {
-                        go_licenses = true;
-                    }
-                });
             });
             if !self.codes.is_empty() {
                 ui::divider(ui);
@@ -483,7 +482,7 @@ impl DashboardPage {
                     ui.label(theme::strong(format!("Wygenerowane ({})", self.codes.len())).color(p.text));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui::button_ghost(ui, icons::COPY, "Kopiuj wszystkie").clicked() {
-                            copy_all = true;
+                            copy = Some(self.codes.join("\n"));
                         }
                     });
                 });
@@ -493,23 +492,360 @@ impl DashboardPage {
                             ui.label(theme::mono(code).color(p.success));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if ui::button_ghost(ui, icons::COPY, "Kopiuj").clicked() {
-                                    copy_one = Some(code.clone());
+                                    copy = Some(code.clone());
                                 }
                             });
                         });
                     }
                 });
             }
+            ui::divider(ui);
+            if ui::button_ghost(ui, icons::LIST, "Zarządzaj licencjami").clicked() {
+                go_licenses = true;
+            }
         });
         if let Some(n) = to_generate {
-            let api = self.api_for_actions.clone();
+            let api = cx.api.clone();
             let days = self.duration_days;
-            let _ = (api, days, n);
+            self.codes.clear();
+            self.generate.start(&ctx, move || api.post("/api/admin/licenses", &json!({ "count": n, "durationDays": days })));
         }
-        let _ = (copy_all, copy_one, go_licenses, nav);
+        if let Some(text) = copy {
+            let n = text.lines().count();
+            ctx.copy_text(text);
+            cx.toasts.info(if n > 1 { "Skopiowano wszystkie licencje" } else { "Skopiowano licencję" });
+        }
+        if go_licenses {
+            *nav = Some(Route::Licenses);
+        }
     }
 
     fn stock_card(&mut self, ui: &mut Ui, cx: &mut Ctx) {
-        let _ = (ui, cx);
+        let p = pal(ui);
+        let saving = self.stock_save.is_running();
+        let loaded = self.stock.data().is_some();
+        let parsed = self.stock_text.trim().parse::<i64>().ok().filter(|n| (0..=9999).contains(n));
+        let mut save = false;
+        ui::section(ui, "Stan magazynowy", |_| {}, |ui| {
+            ui::muted(ui, "Liczba „szt. dostępnych” na stronie głównej sklepu.");
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                let r = ui.add_enabled(
+                    loaded && !saving,
+                    egui::TextEdit::singleline(&mut self.stock_text).desired_width(110.0).align(egui::Align2::CENTER_CENTER).font(theme::ts_stat()).hint_text("11"),
+                );
+                if r.changed() {
+                    self.stock_dirty = true;
+                }
+                if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && parsed.is_some() {
+                    save = true;
+                }
+                ui.label(RichText::new("szt. dostępnych").color(p.text_muted));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let label = if saving { "Zapisuję…" } else { "Zapisz" };
+                    if ui.add_enabled_ui(parsed.is_some() && !saving && loaded, |ui| ui::button_primary(ui, icons::FLOPPY_DISK, label)).inner.clicked() {
+                        save = true;
+                    }
+                });
+            });
+            if !self.stock_text.trim().is_empty() && parsed.is_none() {
+                ui::faint(ui, "Podaj liczbę całkowitą od 0 do 9999.");
+            }
+        });
+        if save {
+            if let Some(n) = parsed {
+                let api = cx.api.clone();
+                self.stock_save.start(ui.ctx(), move || {
+                    let _: Value = api.post("/api/admin/stock", &json!({ "stock": n }))?;
+                    Ok(n)
+                });
+            }
+        }
     }
+}
+
+fn subscription_badge(ui: &mut Ui, sub: &Option<SubInfo>) {
+    match sub {
+        None => {
+            ui::badge(ui, "Brak", Tone::Neutral);
+        }
+        Some(s) => {
+            let (text, tone) = match s.status.as_str() {
+                "active" => ("Aktywna", Tone::Success),
+                "trial" => ("Trial", Tone::Info),
+                "cancelled" => ("Anulowana", Tone::Warning),
+                "expired" => ("Wygasła", Tone::Neutral),
+                other => (other, Tone::Neutral),
+            };
+            ui::badge(ui, text, tone);
+        }
+    }
+}
+
+fn recent_users(ui: &mut Ui, users: &[RecentUser], total: i64, nav: &mut Option<Route>) {
+    let p = pal(ui);
+    let mut go = false;
+    ui::section(ui, &format!("Ostatnio zarejestrowani użytkownicy ({} kont)", fmt::int(total)), |ui| {
+        if ui::button_ghost(ui, icons::ARROW_RIGHT, "Zobacz wszystkich").clicked() {
+            go = true;
+        }
+    }, |ui| {
+        if users.is_empty() {
+            ui::empty(ui, icons::USERS, "Brak użytkowników", "");
+            return;
+        }
+        ui::table(ui, "dash_users")
+            .column(Column::remainder().at_least(160.0))
+            .column(Column::remainder().at_least(200.0))
+            .column(Column::exact(110.0))
+            .column(Column::exact(110.0))
+            .column(Column::exact(90.0))
+            .header(ui::HEADER_HEIGHT, |mut h| {
+                h.col(|ui| ui::th(ui, "Imię"));
+                h.col(|ui| ui::th(ui, "E-mail"));
+                h.col(|ui| ui::th(ui, "Subskrypcja"));
+                h.col(|ui| ui::th(ui, "Dołączył"));
+                h.col(|ui| ui::th(ui, "Licencje"));
+            })
+            .body(|body| {
+                body.rows(ui::ROW_HEIGHT, users.len(), |mut row| {
+                    let u = &users[row.index()];
+                    row.col(|ui| {
+                        ui.label(RichText::new(u.name.as_deref().filter(|n| !n.is_empty()).unwrap_or("Brak imienia")).color(p.text));
+                    });
+                    row.col(|ui| {
+                        ui.label(RichText::new(&u.email).color(p.text_muted));
+                    });
+                    row.col(|ui| subscription_badge(ui, &u.subscription));
+                    row.col(|ui| {
+                        ui.label(RichText::new(fmt::date(&common::date_value(&u.created_at))).color(p.text_muted));
+                    });
+                    row.col(|ui| {
+                        ui.label(theme::mono(u.licenses_used.to_string()).color(if u.licenses_used > 0 { p.accent } else { p.text_faint }));
+                    });
+                });
+            });
+    });
+    if go {
+        *nav = Some(Route::Users);
+    }
+}
+
+fn payment_badge(ui: &mut Ui, status: &str) {
+    let (text, tone) = match status {
+        "succeeded" => ("Opłacone", Tone::Success),
+        "requires_payment_method" => ("Oczekuje na płatność", Tone::Warning),
+        "canceled" => ("Anulowane", Tone::Danger),
+        "refunded" => ("Zwrócone", Tone::Neutral),
+        other => (other, Tone::Neutral),
+    };
+    ui::badge(ui, text, tone);
+}
+
+fn fulfillment_badge(ui: &mut Ui, status: &str, payment: &str) {
+    if payment != "succeeded" {
+        return;
+    }
+    let (text, tone) = match status {
+        "shipped" | "fulfilled" => ("Wysłane", Tone::Success),
+        "in_progress" => ("W realizacji", Tone::Info),
+        "cancelled" => ("Anulowane", Tone::Danger),
+        _ => ("Do wysyłki", Tone::Warning),
+    };
+    ui::badge(ui, text, tone);
+}
+
+fn recent_orders(ui: &mut Ui, orders: &[RecentOrder], nav: &mut Option<Route>) {
+    let p = pal(ui);
+    let mut go_all = false;
+    let mut open: Option<String> = None;
+    ui::section(ui, "Ostatnie zamówienia", |ui| {
+        if ui::button_ghost(ui, icons::ARROW_RIGHT, "Wszystkie zamówienia").clicked() {
+            go_all = true;
+        }
+    }, |ui| {
+        if orders.is_empty() {
+            ui::empty(ui, icons::RECEIPT, "Brak zamówień", "");
+            return;
+        }
+        ui::table(ui, "dash_orders")
+            .column(Column::exact(130.0))
+            .column(Column::remainder().at_least(160.0))
+            .column(Column::exact(120.0))
+            .column(Column::exact(170.0))
+            .column(Column::exact(110.0))
+            .column(Column::exact(140.0))
+            .header(ui::HEADER_HEIGHT, |mut h| {
+                h.col(|ui| ui::th(ui, "Numer"));
+                h.col(|ui| ui::th(ui, "Klient"));
+                h.col(|ui| ui::th(ui, "Kwota"));
+                h.col(|ui| ui::th(ui, "Płatność"));
+                h.col(|ui| ui::th(ui, "Realizacja"));
+                h.col(|ui| ui::th(ui, "Data"));
+            })
+            .body(|body| {
+                body.rows(ui::ROW_HEIGHT, orders.len(), |mut row| {
+                    let o = &orders[row.index()];
+                    row.col(|ui| {
+                        if ui.add(egui::Button::new(theme::mono(&o.order_number).color(p.accent)).frame(false)).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                            open = Some(o.id.clone());
+                        }
+                    });
+                    row.col(|ui| {
+                        ui.label(RichText::new(&o.customer_name).color(p.text));
+                    });
+                    row.col(|ui| {
+                        ui.label(theme::mono(fmt::money(o.amount, &o.currency)).color(p.text));
+                    });
+                    row.col(|ui| payment_badge(ui, &o.status));
+                    row.col(|ui| fulfillment_badge(ui, &o.fulfillment_status, &o.status));
+                    row.col(|ui| {
+                        ui.label(RichText::new(fmt::datetime(&Value::from(o.created))).color(p.text_muted));
+                    });
+                });
+            });
+    });
+    if go_all {
+        *nav = Some(Route::Orders);
+    }
+    if let Some(id) = open {
+        *nav = Some(Route::OrderDetail(id));
+    }
+}
+
+fn ai_card(ui: &mut Ui, ai: &AiStats, nav: &mut Option<Route>) {
+    let p = pal(ui);
+    let mut go = false;
+    ui::section(ui, "OpenRouter AI", |ui| {
+        if ui::button_ghost(ui, icons::ARROW_RIGHT, "Szczegóły i koszty").clicked() {
+            go = true;
+        }
+    }, |ui| {
+        ui::muted(ui, "Statystyki zużycia i szacowane koszty (rozmowy AI Chat)");
+        ui::columns(ui, 5, |c| {
+            ui::stat(&mut c[0], "Zapytania", &fmt::int(ai.overview.total_requests), "", Tone::Accent);
+            ui::stat(&mut c[1], "Wiadomości", &fmt::int(ai.overview.total_messages), "", Tone::Accent);
+            ui::stat(&mut c[2], "Użytkownicy", &fmt::int(ai.overview.unique_users_using_chat), "korzystających z czatu", Tone::Accent);
+            ui::stat(&mut c[3], "Tokeny (szac.)", &common::tokens(ai.tokens.total_estimated), "", Tone::Accent);
+            ui::stat(&mut c[4], "Koszt (szac.)", &common::usd(ai.cost.total_estimated, 2), "", Tone::Accent);
+        });
+        if !ai.top_users.is_empty() {
+            ui.add_space(4.0);
+            ui.label(theme::strong("Top użytkownicy AI Chat").color(p.text));
+            let top: Vec<&AiTopUser> = ai.top_users.iter().take(5).collect();
+            ui::table(ui, "dash_ai_top")
+                .column(Column::exact(40.0))
+                .column(Column::remainder().at_least(160.0))
+                .column(Column::remainder().at_least(200.0))
+                .column(Column::exact(110.0))
+                .header(ui::HEADER_HEIGHT, |mut h| {
+                    h.col(|ui| ui::th(ui, "#"));
+                    h.col(|ui| ui::th(ui, "Imię"));
+                    h.col(|ui| ui::th(ui, "E-mail"));
+                    h.col(|ui| ui::th(ui, "Wiadomości"));
+                })
+                .body(|body| {
+                    body.rows(ui::ROW_HEIGHT, top.len(), |mut row| {
+                        let u = top[row.index()];
+                        let rank = row.index() + 1;
+                        row.col(|ui| {
+                            ui.label(theme::mono(rank.to_string()).color(p.text_faint));
+                        });
+                        row.col(|ui| {
+                            ui.label(RichText::new(u.name.as_deref().filter(|n| !n.is_empty()).unwrap_or("Brak imienia")).color(p.text));
+                        });
+                        row.col(|ui| {
+                            ui.label(RichText::new(&u.email).color(p.text_muted));
+                        });
+                        row.col(|ui| {
+                            ui.label(theme::mono(u.message_count.to_string()).color(p.accent));
+                        });
+                    });
+                });
+        }
+    });
+    if go {
+        *nav = Some(Route::Ai);
+    }
+}
+
+// --- wykresy -------------------------------------------------------------------------------------
+
+fn hover_x(hp: &HoverPosition<'_>) -> f64 {
+    match hp {
+        HoverPosition::NearDataPoint { position, .. } => position.x,
+        HoverPosition::Elsewhere { position } => position.x,
+    }
+}
+
+fn revenue_chart(ui: &mut Ui, daily: &[Daily]) {
+    let p = pal(ui);
+    let days: Vec<String> = daily.iter().map(|d| d.date.clone()).collect();
+    let pts: Vec<[f64; 2]> = daily.iter().enumerate().map(|(i, d)| [i as f64, d.revenue as f64 / 100.0]).collect();
+    let rows = daily.to_vec();
+    let pl = date_axis(int_y_axis(plot(ui, "dash_revenue", 300.0), "zł"), &days).label_formatter(move |hp| {
+        let d = rows.get(nearest(hover_x(hp), rows.len()))?;
+        Some(format!("{}\nPrzychód: {}\nZamówienia: {}", common::full_day(&d.date), fmt::money(d.revenue, "pln"), d.count))
+    });
+    pl.show(ui, |pu| {
+        pu.line(Line::new("Przychód (zł)", PlotPoints::new(pts)).color(p.accent).width(2.5).fill(0.0).fill_alpha(0.12));
+    });
+}
+
+fn orders_chart(ui: &mut Ui, daily: &[Daily]) {
+    let p = pal(ui);
+    let days: Vec<String> = daily.iter().map(|d| d.date.clone()).collect();
+    let bars: Vec<Bar> = daily.iter().enumerate().map(|(i, d)| Bar::new(i as f64, d.count as f64).fill(p.info)).collect();
+    let rows = daily.to_vec();
+    let pl = date_axis(int_y_axis(plot(ui, "dash_orders", 250.0), "szt."), &days).label_formatter(move |hp| {
+        let d = rows.get(nearest(hover_x(hp), rows.len()))?;
+        Some(format!("{}\nZamówienia: {}", common::full_day(&d.date), d.count))
+    });
+    pl.show(ui, |pu| {
+        pu.bar_chart(BarChart::new("Zamówienia", bars).color(p.info).width(0.7));
+    });
+}
+
+fn status_chart(ui: &mut Ui, an: &Analytics) {
+    let p = pal(ui);
+    let parts = [(an.succeeded_orders, p.success, "Opłacone"), (an.pending_orders, p.warning, "Oczekujące"), (an.canceled_orders, p.danger, "Anulowane")];
+    let total: i64 = parts.iter().map(|x| x.0).sum();
+    ui.vertical_centered(|ui| {
+        ui.add_space(8.0);
+        donut(ui, &parts.map(|(v, c, _)| (v, c)), 160.0);
+    });
+    if total == 0 {
+        ui::faint(ui, "Brak danych do wyświetlenia");
+    }
+    for (v, color, name) in parts {
+        ui.horizontal(|ui| {
+            legend_dot(ui, color, name);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(theme::mono(format!("{} ({}%)", fmt::int(v), pct(v, total))).color(p.text));
+            });
+        });
+    }
+    ui.add_space(6.0);
+}
+
+fn ai_chart(ui: &mut Ui, daily: &[AiDay]) {
+    let p = pal(ui);
+    let days: Vec<String> = daily.iter().map(|d| d.date.clone()).collect();
+    let assistant: Vec<[f64; 2]> = daily.iter().enumerate().map(|(i, d)| [i as f64, d.assistant_messages as f64]).collect();
+    let user: Vec<[f64; 2]> = daily.iter().enumerate().map(|(i, d)| [i as f64, d.user_messages as f64]).collect();
+    let rows = daily.to_vec();
+    let pl = date_axis(int_y_axis(plot(ui, "dash_ai", 250.0), "wiad."), &days).label_formatter(move |hp| {
+        let d = rows.get(nearest(hover_x(hp), rows.len()))?;
+        Some(format!(
+            "{}\nOdpowiedzi AI: {}\nPytania użytkowników: {}\nŁącznie: {}",
+            common::full_day(&d.date),
+            d.assistant_messages,
+            d.user_messages,
+            d.assistant_messages + d.user_messages
+        ))
+    });
+    pl.show(ui, |pu| {
+        pu.line(Line::new("Odpowiedzi AI", PlotPoints::new(assistant)).color(p.accent).width(2.5));
+        pu.line(Line::new("Pytania użytkowników", PlotPoints::new(user)).color(p.info).width(2.0));
+    });
 }

@@ -193,6 +193,7 @@ pub fn nearest(x: f64, len: usize) -> usize {
 
 /// Oś Y z liczbami całkowitymi (bez ułamków).
 pub fn int_y_axis(plot: Plot<'static>, unit: &str) -> Plot<'static> {
+    let label = unit.to_string();
     let unit = unit.to_string();
     plot.y_axis_formatter(move |mark: GridMark, _range: &RangeInclusive<f64>| {
         if (mark.value - mark.value.round()).abs() > 0.01 {
@@ -200,11 +201,7 @@ pub fn int_y_axis(plot: Plot<'static>, unit: &str) -> Plot<'static> {
         }
         if unit.is_empty() { fmt::int(mark.value.round() as i64) } else { format!("{} {unit}", fmt::int(mark.value.round() as i64)) }
     })
-    .y_axis_label(unit_label(&unit))
-}
-
-fn unit_label(unit: &str) -> String {
-    unit.to_string()
+    .y_axis_label(label)
 }
 
 /// Wiersz pomocniczy: etykieta z lewej, wartość z prawej.

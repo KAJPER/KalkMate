@@ -1,14 +1,9 @@
 //! Strony: DashboardPage AnalyticsPage AiPage UsersPage
 use kalkmate_core::{Ctx, Page, egui, ui, icons};
 
-#[derive(Default)]
-pub struct DashboardPage;
-
-impl Page for DashboardPage {
-    fn ui(&mut self, ui: &mut egui::Ui, _cx: &mut Ctx) {
-        ui::page(ui, |ui| ui::empty(ui, icons::HAMMER, "DashboardPage", "W budowie"));
-    }
-}
+mod common;
+mod dashboard;
+pub use dashboard::DashboardPage;
 
 #[derive(Default)]
 pub struct AnalyticsPage;

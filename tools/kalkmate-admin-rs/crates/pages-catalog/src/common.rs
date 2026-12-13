@@ -65,17 +65,13 @@ impl TypedConfirm {
         };
     }
 
-    pub fn is_open(&self) -> bool {
-        self.open
-    }
-
     /// `Some(true)` po zatwierdzeniu (tekst zgodny), `Some(false)` po anulowaniu.
     pub fn show(&mut self, ctx: &egui::Context) -> Option<bool> {
         if !self.open {
             return None;
         }
         let mut result = None;
-        let modal = egui::Modal::new(egui::Id::new("catalog_typed_confirm")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("catalog_typed_confirm")).show(ctx, |ui| {
             ui.set_width(440.0);
             let p = pal(ui);
             ui.label(theme::h2(&self.title).color(p.text));

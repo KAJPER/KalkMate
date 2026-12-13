@@ -1,38 +1,13 @@
-//! Strony: LicensesPage CouponsPage DevicesPage InventoryPage
-use kalkmate_core::{Ctx, Page, egui, ui, icons};
+//! Strony katalogu: LicensesPage, CouponsPage, DevicesPage, InventoryPage.
 
-#[derive(Default)]
-pub struct LicensesPage;
+mod common;
+mod coupons;
+mod devices;
+mod inventory;
+mod licenses;
+mod pdf;
 
-impl Page for LicensesPage {
-    fn ui(&mut self, ui: &mut egui::Ui, _cx: &mut Ctx) {
-        ui::page(ui, |ui| ui::empty(ui, icons::HAMMER, "LicensesPage", "W budowie"));
-    }
-}
-
-#[derive(Default)]
-pub struct CouponsPage;
-
-impl Page for CouponsPage {
-    fn ui(&mut self, ui: &mut egui::Ui, _cx: &mut Ctx) {
-        ui::page(ui, |ui| ui::empty(ui, icons::HAMMER, "CouponsPage", "W budowie"));
-    }
-}
-
-#[derive(Default)]
-pub struct DevicesPage;
-
-impl Page for DevicesPage {
-    fn ui(&mut self, ui: &mut egui::Ui, _cx: &mut Ctx) {
-        ui::page(ui, |ui| ui::empty(ui, icons::HAMMER, "DevicesPage", "W budowie"));
-    }
-}
-
-#[derive(Default)]
-pub struct InventoryPage;
-
-impl Page for InventoryPage {
-    fn ui(&mut self, ui: &mut egui::Ui, _cx: &mut Ctx) {
-        ui::page(ui, |ui| ui::empty(ui, icons::HAMMER, "InventoryPage", "W budowie"));
-    }
-}
+pub use coupons::CouponsPage;
+pub use devices::DevicesPage;
+pub use inventory::InventoryPage;
+pub use licenses::LicensesPage;

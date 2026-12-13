@@ -12,3 +12,4 @@ serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
 html2text = "0.14"
+regex = "1"

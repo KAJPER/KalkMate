@@ -85,19 +85,13 @@ impl Page for LabelsPage {
 
         // Upuszczone pliki (przeciągnij i upuść)
         let dropped = ui.ctx().input(|i| i.raw.dropped_files.clone());
-        if let Some(f) = dropped.into_iter().next() {
-            if !self.pick.is_running() {
-                let name = if !f.name.is_empty() { f.name.clone() } else { f.path.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() };
-                if let Some(bytes) = f.bytes {
-                    self.set_file(name, bytes.to_vec());
-                } else if let Some(path) = f.path {
-                    self.pick.start(ui.ctx(), move || match std::fs::read(&path) {
-                        Ok(b) => Ok(Some((name, b))),
-                        Err(e) => Err(ApiError::Decode(format!("Nie udało się odczytać pliku: {e}"))),
-                    });
-                }
+        if let Some(f) = dropped.into_iter().next()
+            && !self.pick.is_running() {
+                self.pick.start(ui.ctx(), move || {
+                    let name = f.path().file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    f.bytes().map(|b| Some((name, b))).map_err(|e| ApiError::Decode(format!("Nie udało się odczytać pliku: {e}")))
+                });
             }
-        }
         let hovering_file = ui.ctx().input(|i| !i.raw.hovered_files.is_empty());
 
         let p = pal(ui);
@@ -144,8 +138,8 @@ impl Page for LabelsPage {
                 ui.add_space(12.0);
                 let can_run = self.file.is_some() && !busy;
                 let label = if busy { "Tnę…" } else { "Potnij i zapisz PDF" };
-                if ui.add_enabled_ui(can_run, |ui| ui::button_primary(ui, icons::SCISSORS, label)).inner.clicked() {
-                    if let Some(f) = &self.file {
+                if ui.add_enabled_ui(can_run, |ui| ui::button_primary(ui, icons::SCISSORS, label)).inner.clicked()
+                    && let Some(f) = &self.file {
                         self.error = None;
                         self.result = None;
                         let (name, bytes) = (f.name.clone(), f.bytes.clone());
@@ -158,7 +152,6 @@ impl Page for LabelsPage {
                             Ok(Processed { name: base, bytes: std::sync::Arc::new(out), source_pages: src, output_pages: outp, saved })
                         });
                     }
-                }
             });
 
             if let Some(r) = self.result.clone() {
@@ -189,11 +182,10 @@ impl Page for LabelsPage {
                             let name = format!("{}-etykiety-pociete.pdf", r.name);
                             self.save.start(ui.ctx(), move || desktop::save_dialog(&name, "PDF", &["pdf"], &bytes).map_err(ApiError::Decode));
                         }
-                        if ui::button_ghost(ui, icons::EYE, "Podgląd").clicked() {
-                            if let Err(e) = desktop::open_bytes("kalkmate-etykiety", "pdf", &r.bytes) {
+                        if ui::button_ghost(ui, icons::EYE, "Podgląd").clicked()
+                            && let Err(e) = desktop::open_bytes("kalkmate-etykiety", "pdf", &r.bytes) {
                                 cx.toasts.error(e);
                             }
-                        }
                     });
                     if printer.trim().is_empty() {
                         ui.add_space(4.0);
@@ -229,14 +221,13 @@ fn media_box(doc: &Document, page: ObjectId) -> [f32; 4] {
     let mut id = page;
     for _ in 0..32 {
         let Ok(dict) = doc.get_dictionary(id) else { break };
-        if let Ok(obj) = dict.get(b"MediaBox") {
-            if let Ok((_, Object::Array(arr))) = doc.dereference(obj) {
+        if let Ok(obj) = dict.get(b"MediaBox")
+            && let Ok((_, Object::Array(arr))) = doc.dereference(obj) {
                 let nums: Vec<f32> = arr.iter().filter_map(|o| doc.dereference(o).ok().and_then(|(_, o)| o.as_float().ok())).collect();
                 if nums.len() == 4 {
                     return [nums[0].min(nums[2]), nums[1].min(nums[3]), nums[0].max(nums[2]), nums[1].max(nums[3])];
                 }
             }
-        }
         match dict.get(b"Parent").and_then(Object::as_reference) {
             Ok(parent) => id = parent,
             Err(_) => break,
@@ -246,7 +237,7 @@ fn media_box(doc: &Document, page: ObjectId) -> [f32; 4] {
 }
 
 fn real_array(v: [f32; 4]) -> Object {
-    Object::Array(v.iter().map(|n| Object::Real(*n)).collect())
+    Object::Array(v.iter().map(|n| Object::Real(f64::from(*n))).collect())
 }
 
 /// Zwraca (PDF, liczba stron źródłowych, liczba stron wynikowych).
@@ -328,4 +319,39 @@ fn split_label_sheet(input: &[u8]) -> Result<(Vec<u8>, usize, usize), String> {
     let mut out = Vec::new();
     doc.save_to(&mut out).map_err(|e| e.to_string())?;
     Ok((out, src_pages.len(), total))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn splits_a4_into_four_pages() {
+        let mut doc = Document::with_version("1.5");
+        let pages = doc.new_object_id();
+        let content = doc.add_object(Stream::new(Dictionary::new(), b"0 0 300 400 re f".to_vec()));
+        let mut page = Dictionary::new();
+        page.set("Type", "Page");
+        page.set("Parent", Object::Reference(pages));
+        page.set("MediaBox", real_array([0.0, 0.0, 595.0, 842.0]));
+        page.set("Contents", Object::Reference(content));
+        let page_id = doc.add_object(page);
+        let mut root = Dictionary::new();
+        root.set("Type", "Pages");
+        root.set("Kids", vec![Object::Reference(page_id)]);
+        root.set("Count", 1_i64);
+        doc.objects.insert(pages, Object::Dictionary(root));
+        let mut cat = Dictionary::new();
+        cat.set("Type", "Catalog");
+        cat.set("Pages", Object::Reference(pages));
+        let cat_id = doc.add_object(cat);
+        doc.trailer.set("Root", Object::Reference(cat_id));
+        let mut bytes = Vec::new();
+        doc.save_to(&mut bytes).unwrap();
+
+        let (out, src, outp) = split_label_sheet(&bytes).unwrap();
+        assert_eq!((src, outp), (1, 4));
+        let reloaded = Document::load_mem(&out).unwrap();
+        assert_eq!(reloaded.get_pages().len(), 4);
+    }
 }
