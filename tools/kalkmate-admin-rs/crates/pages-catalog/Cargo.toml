@@ -5,3 +5,7 @@ edition.workspace = true
 
 [dependencies]
 kalkmate-core.workspace = true
+egui_extras.workspace = true
+chrono.workspace = true
+ttf-parser = "0.25"
+flate2 = "1"

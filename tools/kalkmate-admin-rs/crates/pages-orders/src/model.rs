@@ -1,0 +1,169 @@
+//! Typy odpowiedzi API zamówień i mapowanie statusów na odznaki.
+
+use kalkmate_core::serde::{Deserialize, Deserializer};
+use kalkmate_core::serde_json::Value;
+use kalkmate_core::Tone;
+
+fn de_str<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    Ok(match Value::deserialize(d)? {
+        Value::String(s) => s,
+        Value::Null => String::new(),
+        other => other.to_string(),
+    })
+}
+
+fn de_opt<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    Ok(match Value::deserialize(d)? {
+        Value::Null => None,
+        Value::String(s) if s.is_empty() => None,
+        Value::String(s) => Some(s),
+        other => Some(other.to_string()),
+    })
+}
+
+fn de_i64<'de, D: Deserializer<'de>>(d: D) -> Result<i64, D::Error> {
+    Ok(match Value::deserialize(d)? {
+        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f.round() as i64)).unwrap_or(0),
+        Value::String(s) => s.trim().parse::<f64>().map(|f| f.round() as i64).unwrap_or(0),
+        _ => 0,
+    })
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(crate = "kalkmate_core::serde")]
+pub struct Order {
+    #[serde(default, deserialize_with = "de_str")]
+    pub id: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub order_number: String,
+    #[serde(default, deserialize_with = "de_i64")]
+    pub amount: i64,
+    #[serde(default, deserialize_with = "de_str")]
+    pub currency: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub status: String,
+    #[serde(default, deserialize_with = "de_i64")]
+    pub created: i64,
+    #[serde(default, deserialize_with = "de_str")]
+    pub customer_name: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub customer_email: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub customer_phone: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub customer_country: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub customer_address: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub pickup_point: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub pickup_point_address: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub fulfillment_status: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub tracking_number: String,
+    #[serde(default, deserialize_with = "de_opt")]
+    pub personalized_code: Option<String>,
+    #[serde(default, deserialize_with = "de_opt")]
+    pub personalized_name: Option<String>,
+    #[serde(default)]
+    pub has_shipment: bool,
+}
+
+impl Order {
+    /// Kwalifikuje się do hurtowego nadania InPost (jak w WWW).
+    pub fn can_ship_inpost(&self) -> bool {
+        let country = if self.customer_country.is_empty() { "PL" } else { self.customer_country.as_str() };
+        self.status == "succeeded" && !self.has_shipment && country.eq_ignore_ascii_case("PL") && !self.pickup_point.is_empty()
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default)]
+pub struct Counts {
+    pub to_ship: Option<i64>,
+    pub unpaid: Option<i64>,
+    pub shipped: Option<i64>,
+    pub all: Option<i64>,
+}
+
+impl Counts {
+    pub fn get(&self, v: View) -> Option<i64> {
+        match v {
+            View::ToShip => self.to_ship,
+            View::Unpaid => self.unpaid,
+            View::Shipped => self.shipped,
+            View::All => self.all,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(crate = "kalkmate_core::serde")]
+pub struct ListResponse {
+    #[serde(default)]
+    pub orders: Vec<Order>,
+    #[serde(default)]
+    pub counts: Counts,
+    #[serde(default)]
+    pub has_more: bool,
+    #[serde(default, deserialize_with = "de_i64")]
+    pub next_offset: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    ToShip,
+    Unpaid,
+    Shipped,
+    All,
+}
+
+impl View {
+    pub const ALL: [View; 4] = [View::ToShip, View::Unpaid, View::Shipped, View::All];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            View::ToShip => "to_ship",
+            View::Unpaid => "unpaid",
+            View::Shipped => "shipped",
+            View::All => "all",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            View::ToShip => "Do wysłania",
+            View::Unpaid => "Nieopłacone",
+            View::Shipped => "W drodze",
+            View::All => "Wszystkie",
+        }
+    }
+}
+
+pub fn payment_badge(status: &str) -> (String, Tone) {
+    let (t, tone) = match status {
+        "paid" | "succeeded" => ("Opłacone", Tone::Success),
+        "pending" | "requires_payment_method" | "requires_confirmation" => ("Oczekuje", Tone::Warning),
+        "processing" => ("Przetwarzanie", Tone::Warning),
+        "requires_action" => ("Wymaga akcji", Tone::Warning),
+        "cancelled" | "canceled" => ("Anulowane", Tone::Danger),
+        "failed" => ("Nieudana", Tone::Danger),
+        "refunded" => ("Zwrócone", Tone::Danger),
+        "partially_refunded" => ("Częściowy zwrot", Tone::Warning),
+        other => return (if other.is_empty() { "—".into() } else { other.to_string() }, Tone::Neutral),
+    };
+    (t.into(), tone)
+}
+
+pub fn fulfillment_badge(status: &str) -> (String, Tone) {
+    let (t, tone) = match status {
+        "unfulfilled" => ("Niezrealizowane", Tone::Neutral),
+        "in_progress" => ("W realizacji", Tone::Info),
+        "shipped" => ("Wysłane", Tone::Success),
+        "fulfilled" => ("Zrealizowane", Tone::Success),
+        "cancelled" => ("Anulowane", Tone::Danger),
+        other => return (if other.is_empty() { "—".into() } else { other.to_string() }, Tone::Neutral),
+    };
+    (t.into(), tone)
+}

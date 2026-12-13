@@ -5,3 +5,4 @@ edition.workspace = true
 
 [dependencies]
 kalkmate-core.workspace = true
+chrono.workspace = true
