@@ -47,7 +47,11 @@ struct Face<'a> {
 impl<'a> Face<'a> {
     fn new(data: &'a [u8]) -> Result<Self, String> {
         let face = ttf_parser::Face::parse(data, 0).map_err(|e| format!("czcionka: {e}"))?;
-        Ok(Self { data, face, used: BTreeMap::new() })
+        Ok(Self {
+            data,
+            face,
+            used: BTreeMap::new(),
+        })
     }
 
     fn scale(&self) -> f64 {
@@ -59,11 +63,19 @@ impl<'a> Face<'a> {
     }
 
     fn advance(&self, gid: u16) -> f64 {
-        f64::from(self.face.glyph_hor_advance(ttf_parser::GlyphId(gid)).unwrap_or(0)) * self.scale()
+        f64::from(
+            self.face
+                .glyph_hor_advance(ttf_parser::GlyphId(gid))
+                .unwrap_or(0),
+        ) * self.scale()
     }
 
     fn width(&self, text: &str, size: f64) -> f64 {
-        text.chars().map(|c| self.advance(self.glyph(c))).sum::<f64>() * size / 1000.0
+        text.chars()
+            .map(|c| self.advance(self.glyph(c)))
+            .sum::<f64>()
+            * size
+            / 1000.0
     }
 
     /// Tekst jako ciąg szesnastkowy glifów (+ zapamiętanie użytych glifów).
@@ -117,7 +129,8 @@ struct Canvas<'f, 'a> {
 
 impl<'f, 'a> Canvas<'f, 'a> {
     fn color(&mut self, c: Rgb) {
-        self.out.push_str(&format!("{:.3} {:.3} {:.3} rg\n", c.0, c.1, c.2));
+        self.out
+            .push_str(&format!("{:.3} {:.3} {:.3} rg\n", c.0, c.1, c.2));
     }
 
     fn width(&self, font: Font, text: &str, size: f64) -> f64 {
@@ -133,10 +146,20 @@ impl<'f, 'a> Canvas<'f, 'a> {
             Font::Regular => ("F1", self.reg.encode(text)),
             Font::Bold => ("F2", self.bold.encode(text)),
         };
-        self.out.push_str(&format!("BT /{name} {size:.2} Tf {x:.2} {y:.2} Td {s} Tj ET\n"));
+        self.out.push_str(&format!(
+            "BT /{name} {size:.2} Tf {x:.2} {y:.2} Td {s} Tj ET\n"
+        ));
     }
 
-    fn text_centered_in_card(&mut self, font: Font, text: &str, card_x: f64, y: f64, size: f64, color: Rgb) {
+    fn text_centered_in_card(
+        &mut self,
+        font: Font,
+        text: &str,
+        card_x: f64,
+        y: f64,
+        size: f64,
+        color: Rgb,
+    ) {
         let w = self.width(font, text, size);
         self.text(font, text, card_x + (CARD_W - w) / 2.0, y, size, color);
     }
@@ -144,7 +167,10 @@ impl<'f, 'a> Canvas<'f, 'a> {
     fn mono_centered_in_card(&mut self, text: &str, card_x: f64, y: f64, size: f64, color: Rgb) {
         let x = card_x + (CARD_W - courier_width(text, size)) / 2.0;
         self.color(color);
-        self.out.push_str(&format!("BT /F3 {size:.2} Tf {x:.2} {y:.2} Td {} Tj ET\n", pdf_escape(text)));
+        self.out.push_str(&format!(
+            "BT /F3 {size:.2} Tf {x:.2} {y:.2} Td {} Tj ET\n",
+            pdf_escape(text)
+        ));
     }
 
     /// Pełna siatka przerywanych linii cięcia (obwód + wewnętrzne).
@@ -162,11 +188,17 @@ impl<'f, 'a> Canvas<'f, 'a> {
         ));
         for c in 0..=COLS {
             let x = MARGIN_X + c as f64 * CARD_W;
-            self.out.push_str(&format!("{x:.2} {top:.2} m {x:.2} {:.2} l S\n", top - grid_h));
+            self.out.push_str(&format!(
+                "{x:.2} {top:.2} m {x:.2} {:.2} l S\n",
+                top - grid_h
+            ));
         }
         for r in 0..=ROWS {
             let y = top - r as f64 * CARD_H;
-            self.out.push_str(&format!("{MARGIN_X:.2} {y:.2} m {:.2} {y:.2} l S\n", MARGIN_X + grid_w));
+            self.out.push_str(&format!(
+                "{MARGIN_X:.2} {y:.2} m {:.2} {y:.2} l S\n",
+                MARGIN_X + grid_w
+            ));
         }
         self.out.push_str("Q\n");
     }
@@ -174,14 +206,24 @@ impl<'f, 'a> Canvas<'f, 'a> {
     fn print_note(&mut self, text: &str) {
         let size = 6.5;
         let w = self.width(Font::Regular, text, size);
-        self.text(Font::Regular, text, (PAGE_W - w) / 2.0, mm(3.0), size, MUTED);
+        self.text(
+            Font::Regular,
+            text,
+            (PAGE_W - w) / 2.0,
+            mm(3.0),
+            size,
+            MUTED,
+        );
     }
 }
 
 fn card_origin(i: usize) -> (f64, f64) {
     let r = i / COLS;
     let c = i % COLS;
-    (MARGIN_X + c as f64 * CARD_W, PAGE_H - MARGIN_Y - r as f64 * CARD_H)
+    (
+        MARGIN_X + c as f64 * CARD_W,
+        PAGE_H - MARGIN_Y - r as f64 * CARD_H,
+    )
 }
 
 /// Zbiera obiekty PDF i zapisuje je z tablicą xref.
@@ -194,21 +236,31 @@ impl Writer {
     fn new() -> Self {
         let mut buf = b"%PDF-1.5\n".to_vec();
         buf.extend_from_slice(b"%\xE2\xE3\xCF\xD3\n");
-        Self { buf, offsets: Vec::new() }
+        Self {
+            buf,
+            offsets: Vec::new(),
+        }
     }
 
     /// Dodaje obiekt o kolejnym numerze (1, 2, 3…) i zwraca ten numer.
     fn object(&mut self, dict_or_body: &str) -> usize {
         let id = self.offsets.len() + 1;
         self.offsets.push(self.buf.len());
-        self.buf.extend_from_slice(format!("{id} 0 obj\n{dict_or_body}\nendobj\n").as_bytes());
+        self.buf
+            .extend_from_slice(format!("{id} 0 obj\n{dict_or_body}\nendobj\n").as_bytes());
         id
     }
 
     fn stream(&mut self, dict_entries: &str, data: &[u8]) -> usize {
         let id = self.offsets.len() + 1;
         self.offsets.push(self.buf.len());
-        self.buf.extend_from_slice(format!("{id} 0 obj\n<< {dict_entries} /Length {} >>\nstream\n", data.len()).as_bytes());
+        self.buf.extend_from_slice(
+            format!(
+                "{id} 0 obj\n<< {dict_entries} /Length {} >>\nstream\n",
+                data.len()
+            )
+            .as_bytes(),
+        );
         self.buf.extend_from_slice(data);
         self.buf.extend_from_slice(b"\nendstream\nendobj\n");
         id
@@ -221,7 +273,9 @@ impl Writer {
         for off in &self.offsets {
             t.push_str(&format!("{off:010} 00000 n \n"));
         }
-        t.push_str(&format!("trailer\n<< /Size {n} /Root {root} 0 R >>\nstartxref\n{xref}\n%%EOF\n"));
+        t.push_str(&format!(
+            "trailer\n<< /Size {n} /Root {root} 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+        ));
         self.buf.extend_from_slice(t.as_bytes());
         self.buf
     }
@@ -239,7 +293,10 @@ fn write_font(w: &mut Writer, face: &Face, base_name: &str) -> Result<usize, Str
     let bbox = face.face.global_bounding_box();
     let file = zlib(face.data)?;
     // Kolejność: strumień pliku, deskryptor, CIDFont, Type0.
-    let file_id = w.stream(&format!("/Filter /FlateDecode /Length1 {}", face.data.len()), &file);
+    let file_id = w.stream(
+        &format!("/Filter /FlateDecode /Length1 {}", face.data.len()),
+        &file,
+    );
     let desc_id = w.object(&format!(
         "<< /Type /FontDescriptor /FontName /{base_name} /Flags 32 /FontBBox [{} {} {} {}] /ItalicAngle 0 \
          /Ascent {} /Descent {} /CapHeight {} /StemV 80 /FontFile2 {file_id} 0 R >>",
@@ -251,7 +308,11 @@ fn write_font(w: &mut Writer, face: &Face, base_name: &str) -> Result<usize, Str
         (f64::from(face.face.descender()) * s) as i32,
         (f64::from(face.face.capital_height().unwrap_or(700)) * s) as i32,
     ));
-    let widths: String = face.used.iter().map(|(gid, wd)| format!("{gid} [{wd}] ")).collect();
+    let widths: String = face
+        .used
+        .iter()
+        .map(|(gid, wd)| format!("{gid} [{wd}] "))
+        .collect();
     let cid_id = w.object(&format!(
         "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /{base_name} \
          /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> \
@@ -276,7 +337,11 @@ pub fn license_sheet_pdf(codes: &[String], duration_days: i64) -> Result<Vec<u8>
         let sheet_codes = &codes[start..end];
 
         // Przód (kody)
-        let mut cv = Canvas { reg: &mut reg, bold: &mut bold, out: String::new() };
+        let mut cv = Canvas {
+            reg: &mut reg,
+            bold: &mut bold,
+            out: String::new(),
+        };
         cv.cut_grid();
         for (i, code) in sheet_codes.iter().enumerate() {
             let (cx, top) = card_origin(i);
@@ -288,15 +353,40 @@ pub fn license_sheet_pdf(codes: &[String], duration_days: i64) -> Result<Vec<u8>
                 size -= 0.5;
             }
             cv.mono_centered_in_card(code, cx, top - mm(25.0), size, INK);
-            cv.text_centered_in_card(Font::Regular, "To jest Twoja licencja", cx, top - mm(31.0), 5.0, MUTED);
-            cv.text_centered_in_card(Font::Regular, &duration_label, cx, top - mm(36.0), 5.0, MUTED);
-            cv.text_centered_in_card(Font::Bold, "kalkmate.pl", cx, top - CARD_H + mm(5.0), 5.5, ACCENT);
+            cv.text_centered_in_card(
+                Font::Regular,
+                "To jest Twoja licencja",
+                cx,
+                top - mm(31.0),
+                5.0,
+                MUTED,
+            );
+            cv.text_centered_in_card(
+                Font::Regular,
+                &duration_label,
+                cx,
+                top - mm(36.0),
+                5.0,
+                MUTED,
+            );
+            cv.text_centered_in_card(
+                Font::Bold,
+                "kalkmate.pl",
+                cx,
+                top - CARD_H + mm(5.0),
+                5.5,
+                ACCENT,
+            );
         }
         cv.print_note("Strona 1/2: PRZÓD (kod licencji). Drukuj dwustronnie ze str. 2 (TYŁ) – potnij wzdłuż linii przerywanych.");
         pages.push(cv.out);
 
         // Tył (instrukcja aktywacji, identyczna w każdej karcie)
-        let mut cv = Canvas { reg: &mut reg, bold: &mut bold, out: String::new() };
+        let mut cv = Canvas {
+            reg: &mut reg,
+            bold: &mut bold,
+            out: String::new(),
+        };
         cv.cut_grid();
         let steps = [
             "1. Wejdź na kalkmate.pl",
@@ -309,9 +399,23 @@ pub fn license_sheet_pdf(codes: &[String], duration_days: i64) -> Result<Vec<u8>
             let (cx, top) = card_origin(i);
             cv.text_centered_in_card(Font::Bold, "Jak aktywować?", cx, top - mm(7.0), 6.0, INK);
             for (li, line) in steps.iter().enumerate() {
-                cv.text(Font::Regular, line, cx + mm(3.0), top - mm(15.0) - li as f64 * mm(5.2), 5.0, INK);
+                cv.text(
+                    Font::Regular,
+                    line,
+                    cx + mm(3.0),
+                    top - mm(15.0) - li as f64 * mm(5.2),
+                    5.0,
+                    INK,
+                );
             }
-            cv.text_centered_in_card(Font::Bold, "kalkmate.pl/panel", cx, top - CARD_H + mm(5.0), 5.5, ACCENT);
+            cv.text_centered_in_card(
+                Font::Bold,
+                "kalkmate.pl/panel",
+                cx,
+                top - CARD_H + mm(5.0),
+                5.5,
+                ACCENT,
+            );
         }
         cv.print_note("Strona 2/2: TYŁ (instrukcja aktywacji) – jednakowa dla każdej karty.");
         pages.push(cv.out);
@@ -321,7 +425,9 @@ pub fn license_sheet_pdf(codes: &[String], duration_days: i64) -> Result<Vec<u8>
     let mut w = Writer::new();
     let f1 = write_font(&mut w, &reg, "Inter-Regular")?;
     let f2 = write_font(&mut w, &bold, "Inter-SemiBold")?;
-    let f3 = w.object("<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>");
+    let f3 = w.object(
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>",
+    );
     let mut page_ids = Vec::new();
     // Numer obiektu /Pages poznamy po dodaniu stron: strona + treść = 2 obiekty na stronę.
     let pages_id = w.offsets.len() + 1 + pages.len() * 2;
@@ -335,7 +441,10 @@ pub fn license_sheet_pdf(codes: &[String], duration_days: i64) -> Result<Vec<u8>
         page_ids.push(id);
     }
     let kids: String = page_ids.iter().map(|i| format!("{i} 0 R ")).collect();
-    let got = w.object(&format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", page_ids.len()));
+    let got = w.object(&format!(
+        "<< /Type /Pages /Kids [{kids}] /Count {} >>",
+        page_ids.len()
+    ));
     debug_assert_eq!(got, pages_id);
     let root = w.object(&format!("<< /Type /Catalog /Pages {pages_id} 0 R >>"));
     Ok(w.finish(root))

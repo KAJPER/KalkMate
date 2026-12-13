@@ -144,23 +144,20 @@ pub fn split_address(full: &str, country: &str) -> SplitAddress {
         return SplitAddress::default();
     }
     let mut apartment = String::new();
-    if let Some((rest, unit)) = strip_unit(&s) {
-        if !rest.is_empty() {
+    if let Some((rest, unit)) = strip_unit(&s)
+        && !rest.is_empty() {
             apartment = unit;
             s = rest;
         }
-    }
     let c = country.to_uppercase();
-    if NUMBER_FIRST.contains(&c.as_str()) || c == "OTHER" {
-        if let Some((building, street)) = match_number_first(&s) {
+    if (NUMBER_FIRST.contains(&c.as_str()) || c == "OTHER")
+        && let Some((building, street)) = match_number_first(&s) {
             return SplitAddress { street, building, apartment };
         }
-    }
-    if let Some((street, building)) = match_number_last(&s) {
-        if !street.trim().is_empty() {
+    if let Some((street, building)) = match_number_last(&s)
+        && !street.trim().is_empty() {
             return SplitAddress { street: street.trim().to_string(), building, apartment };
         }
-    }
     SplitAddress { street: s, building: String::new(), apartment }
 }
 

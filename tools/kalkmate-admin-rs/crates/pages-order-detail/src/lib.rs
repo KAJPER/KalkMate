@@ -164,11 +164,10 @@ impl OrderDetailPage {
 
     /// Odbiera wyniki wszystkich akcji w tle (każdy dokładnie raz).
     fn poll(&mut self, cx: &mut Ctx) {
-        if self.order.just_loaded() {
-            if let Some(o) = self.order.data().cloned() {
+        if self.order.just_loaded()
+            && let Some(o) = self.order.data().cloned() {
                 self.sync_form(&o);
             }
-        }
 
         if let Some(res) = self.save.poll() {
             match res {
@@ -286,12 +285,11 @@ impl OrderDetailPage {
             }
         }
 
-        if let Some(res) = self.invoice_pick.poll() {
-            if let Ok(Some(file)) = res {
+        if let Some(res) = self.invoice_pick.poll()
+            && let Ok(Some(file)) = res {
                 self.invoice_file = Some(file);
                 self.invoice_msg = None;
             }
-        }
 
         if let Some(res) = self.invoice_send.poll() {
             match res {
@@ -430,11 +428,10 @@ impl Page for OrderDetailPage {
                 });
             });
 
-            if let Some(err) = error {
-                if ui::error_retry(ui, &err) {
+            if let Some(err) = error
+                && ui::error_retry(ui, &err) {
                     self.order.invalidate();
                 }
-            }
 
             let Some(o) = order else {
                 if loading {

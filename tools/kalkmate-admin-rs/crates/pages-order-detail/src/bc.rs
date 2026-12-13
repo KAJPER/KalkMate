@@ -43,11 +43,10 @@ impl OrderDetailPage {
         if chrono::NaiveDate::parse_from_str(self.pickup_date.trim(), "%Y-%m-%d").is_err() {
             return "Podaj dzień odbioru w formacie RRRR-MM-DD.".into();
         }
-        if let Some(pk) = &p.pickup {
-            if !pk.min_date.is_empty() && self.pickup_date.trim() < pk.min_date.as_str() {
+        if let Some(pk) = &p.pickup
+            && !pk.min_date.is_empty() && self.pickup_date.trim() < pk.min_date.as_str() {
                 return "Dzień odbioru nie może być w przeszłości.".into();
             }
-        }
         let (Some(from), Some(to)) = (minutes(&self.pickup_from), minutes(&self.pickup_to)) else {
             return "Podaj godziny podjazdu (od – do) w formacie GG:MM.".into();
         };
@@ -101,11 +100,10 @@ impl OrderDetailPage {
                 self.pickup_date = pk.default_date.clone();
             }
         }
-        if let Some(v) = p.customs_value {
-            if self.customs_value.is_empty() {
+        if let Some(v) = p.customs_value
+            && self.customs_value.is_empty() {
                 self.customs_value = format!("{v}");
             }
-        }
         self.bc_preview = Some(p);
     }
 

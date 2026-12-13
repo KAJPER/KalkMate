@@ -5,11 +5,11 @@ use std::time::{Duration, Instant};
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
 use kalkmate_core::egui::{self, Align, Layout, RichText};
-use kalkmate_core::serde_json::{json, Value};
+use kalkmate_core::serde_json::{Value, json};
 use kalkmate_core::theme::{self, pal};
-use kalkmate_core::{enc, fmt, icons, ui, Action, Ctx, Page, Remote, Route, Tone};
+use kalkmate_core::{Action, Ctx, Page, Remote, Route, Tone, enc, fmt, icons, ui};
 
-use crate::common::{bool_of, i64_of, opt_str, str_of, TypedConfirm};
+use crate::common::{TypedConfirm, bool_of, i64_of, opt_str, str_of};
 
 const REFRESH_SECS: u64 = 30;
 
@@ -64,7 +64,11 @@ fn parse(v: Value) -> Data {
         .map(|a| {
             a.iter()
                 .map(|d| {
-                    let user = d.get("User").filter(|u| !u.is_null()).cloned().unwrap_or(Value::Null);
+                    let user = d
+                        .get("User")
+                        .filter(|u| !u.is_null())
+                        .cloned()
+                        .unwrap_or(Value::Null);
                     Device {
                         device_id: str_of(d, "deviceId"),
                         first_seen: d.get("firstSeen").cloned().unwrap_or(Value::Null),
@@ -151,16 +155,26 @@ fn path(id: &str, action: Option<&str>) -> String {
 
 /// RRRR-MM-DD → koniec dnia (czas lokalny) jako ISO UTC, tak jak w panelu WWW.
 fn end_of_day_iso(s: &str) -> Result<String, String> {
-    let d = NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| "Nieprawidłowy format daty. Użyj RRRR-MM-DD.".to_string())?;
+    let d = NaiveDate::parse_from_str(s, "%Y-%m-%d")
+        .map_err(|_| "Nieprawidłowy format daty. Użyj RRRR-MM-DD.".to_string())?;
     let local = d
         .and_hms_opt(23, 59, 59)
         .and_then(|n| Local.from_local_datetime(&n).single())
         .ok_or_else(|| "Nieprawidłowa data.".to_string())?;
-    Ok(local.with_timezone(&Utc).format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string())
+    Ok(local
+        .with_timezone(&Utc)
+        .format("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string())
 }
 
 impl DevicesPage {
-    fn start(&mut self, ctx: &egui::Context, id: &str, msg: &str, f: impl FnOnce() -> Result<Value, kalkmate_core::ApiError> + Send + 'static) {
+    fn start(
+        &mut self,
+        ctx: &egui::Context,
+        id: &str,
+        msg: &str,
+        f: impl FnOnce() -> Result<Value, kalkmate_core::ApiError> + Send + 'static,
+    ) {
         self.busy_id = Some(id.to_string());
         self.act_msg = msg.to_string();
         self.act.start(ctx, f);
@@ -220,7 +234,10 @@ impl DevicesPage {
                     let url = path(&id, Some("rental"));
                     self.rental.open = false;
                     self.start(ctx, &id, "Zapisano najem", move || {
-                        api.patch::<Value, _>(&url, &json!({ "rentalUntil": until, "rentalLocked": locked }))
+                        api.patch::<Value, _>(
+                            &url,
+                            &json!({ "rentalUntil": until, "rentalLocked": locked }),
+                        )
                     });
                 }
                 Err(e) => self.rental.error = e,
@@ -239,17 +256,25 @@ impl Page for DevicesPage {
     fn ui(&mut self, ui: &mut egui::Ui, cx: &mut Ctx) {
         // Auto-odświeżanie co 30 s (tylko gdy strona jest widoczna — `ui()` działa tylko wtedy).
         let loading = self.data.is_loading();
-        if !loading && self.last_request.is_some_and(|t| t.elapsed() >= Duration::from_secs(REFRESH_SECS)) {
+        if !loading
+            && self
+                .last_request
+                .is_some_and(|t| t.elapsed() >= Duration::from_secs(REFRESH_SECS))
+        {
             self.data.invalidate();
         }
-        ui.ctx().request_repaint_after(Duration::from_secs(REFRESH_SECS));
+        ui.ctx()
+            .request_repaint_after(Duration::from_secs(REFRESH_SECS));
         if self.data.needs_load() {
             let api = cx.api.clone();
             self.last_request = Some(Instant::now());
-            self.data.request(ui.ctx(), move || api.get::<Value>("/api/admin/devices").map(parse));
+            self.data.request(ui.ctx(), move || {
+                api.get::<Value>("/api/admin/devices").map(parse)
+            });
         }
         if let Some(e) = self.data.poll_error() {
-            cx.toasts.error(format!("Nie udało się pobrać urządzeń: {e}"));
+            cx.toasts
+                .error(format!("Nie udało się pobrać urządzeń: {e}"));
         }
 
         if let Some(res) = self.act.poll() {
@@ -270,12 +295,17 @@ impl Page for DevicesPage {
             match self.confirm_kind() {
                 ConfirmKind::Unpair => {
                     let url = path(&id, None);
-                    self.start(ui.ctx(), &id, "Urządzenie odpięte", move || api.patch::<Value, _>(&url, &()));
+                    self.start(ui.ctx(), &id, "Urządzenie odpięte", move || {
+                        api.patch::<Value, _>(&url, &())
+                    });
                 }
                 ConfirmKind::Lock(until) => {
                     let url = path(&id, Some("rental"));
                     self.start(ui.ctx(), &id, "Urządzenie zablokowane", move || {
-                        api.patch::<Value, _>(&url, &json!({ "rentalUntil": until, "rentalLocked": true }))
+                        api.patch::<Value, _>(
+                            &url,
+                            &json!({ "rentalUntil": until, "rentalLocked": true }),
+                        )
                     });
                 }
             }
@@ -284,7 +314,9 @@ impl Page for DevicesPage {
             let id = self.typed.tag.clone();
             let api = cx.api.clone();
             let url = path(&id, None);
-            self.start(ui.ctx(), &id, "Urządzenie usunięte", move || api.delete::<Value>(&url));
+            self.start(ui.ctx(), &id, "Urządzenie usunięte", move || {
+                api.delete::<Value>(&url)
+            });
         }
         self.show_rental_dialog(ui.ctx(), cx);
 
@@ -294,16 +326,21 @@ impl Page for DevicesPage {
         let mut pending: Option<Pending> = None;
 
         ui::page(ui, |ui| {
-            ui::page_header(ui, "Urządzenia ESP32", "Zarządzanie kalkulatorami zarejestrowanymi na serwerze", |ui| {
-                if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
-                    self.data.invalidate();
-                }
-            });
+            ui::page_header(
+                ui,
+                "Urządzenia ESP32",
+                "Zarządzanie kalkulatorami zarejestrowanymi na serwerze",
+                |ui| {
+                    if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
+                        self.data.invalidate();
+                    }
+                },
+            );
 
-            if let Some(err) = self.data.error().map(str::to_string) {
-                if ui::error_retry(ui, &err) {
-                    self.data.invalidate();
-                }
+            if let Some(err) = self.data.error().map(str::to_string)
+                && ui::error_retry(ui, &err)
+            {
+                self.data.invalidate();
             }
 
             let Some(d) = data else {
@@ -314,10 +351,34 @@ impl Page for DevicesPage {
             };
 
             ui::columns(ui, 4, |c| {
-                ui::stat(&mut c[0], "Wszystkie urządzenia", &fmt::int(d.total), "", Tone::Neutral);
-                ui::stat(&mut c[1], "Sparowane", &fmt::int(d.paired), "", Tone::Warning);
-                ui::stat(&mut c[2], "Aktywne (5 min)", &fmt::int(d.active), "", Tone::Success);
-                ui::stat(&mut c[3], "Łączna liczba zapytań", &fmt::int(d.requests), "", Tone::Info);
+                ui::stat(
+                    &mut c[0],
+                    "Wszystkie urządzenia",
+                    &fmt::int(d.total),
+                    "",
+                    Tone::Neutral,
+                );
+                ui::stat(
+                    &mut c[1],
+                    "Sparowane",
+                    &fmt::int(d.paired),
+                    "",
+                    Tone::Warning,
+                );
+                ui::stat(
+                    &mut c[2],
+                    "Aktywne (5 min)",
+                    &fmt::int(d.active),
+                    "",
+                    Tone::Success,
+                );
+                ui::stat(
+                    &mut c[3],
+                    "Łączna liczba zapytań",
+                    &fmt::int(d.requests),
+                    "",
+                    Tone::Info,
+                );
             });
 
             let l_all = format!("Wszystkie ({})", d.total);
@@ -334,21 +395,47 @@ impl Page for DevicesPage {
                 })
                 .filter(|x| {
                     needle.is_empty()
-                        || [&x.device_id, &x.email, &x.name, &x.license, &x.ip, &x.firmware].iter().any(|s| s.to_lowercase().contains(&needle))
+                        || [
+                            &x.device_id,
+                            &x.email,
+                            &x.name,
+                            &x.license,
+                            &x.ip,
+                            &x.firmware,
+                        ]
+                        .iter()
+                        .any(|s| s.to_lowercase().contains(&needle))
                 })
                 .collect();
 
             ui::card(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    ui::tabs(ui, &mut self.filter, &[(Filter::All, &l_all), (Filter::Paired, &l_paired), (Filter::Unpaired, &l_free)]);
-                    ui::search(ui, &mut self.search, "Szukaj: ID, e-mail, licencja, IP…", 300.0);
+                    ui::tabs(
+                        ui,
+                        &mut self.filter,
+                        &[
+                            (Filter::All, &l_all),
+                            (Filter::Paired, &l_paired),
+                            (Filter::Unpaired, &l_free),
+                        ],
+                    );
+                    ui::search(
+                        ui,
+                        &mut self.search,
+                        "Szukaj: ID, e-mail, licencja, IP…",
+                        300.0,
+                    );
                     if loading {
                         ui.add(egui::Spinner::new().size(14.0));
                     }
                 });
                 ui.add_space(4.0);
                 if devices.is_empty() {
-                    let msg = if d.devices.is_empty() { "Żadne urządzenie się jeszcze nie kontaktowało" } else { "Brak urządzeń w tej kategorii" };
+                    let msg = if d.devices.is_empty() {
+                        "Żadne urządzenie się jeszcze nie kontaktowało"
+                    } else {
+                        "Brak urządzeń w tej kategorii"
+                    };
                     ui::empty(ui, icons::CPU, msg, "");
                     return;
                 }
@@ -376,7 +463,8 @@ impl Page for DevicesPage {
                     .body(|body| {
                         body.rows(ui::ROW_HEIGHT + 8.0, devices.len(), |mut row| {
                             let dev = devices[row.index()];
-                            let busy_row = busy && self.busy_id.as_deref() == Some(dev.device_id.as_str());
+                            let busy_row =
+                                busy && self.busy_id.as_deref() == Some(dev.device_id.as_str());
                             row.col(|ui| {
                                 ui.label(theme::mono(&dev.device_id).color(p.text));
                                 ui::faint(ui, format!("od {}", fmt::date(&dev.first_seen)));
@@ -384,7 +472,10 @@ impl Page for DevicesPage {
                             row.col(|ui| {
                                 ui.vertical(|ui| {
                                     ui.spacing_mut().item_spacing.y = 2.0;
-                                    ui.label(RichText::new(fmt::relative(&dev.last_seen)).color(p.text_muted));
+                                    ui.label(
+                                        RichText::new(fmt::relative(&dev.last_seen))
+                                            .color(p.text_muted),
+                                    );
                                     if dev.is_active() {
                                         ui::badge(ui, "Aktywne", Tone::Success);
                                     }
@@ -394,13 +485,25 @@ impl Page for DevicesPage {
                                 ui.label(theme::mono(fmt::int(dev.requests)).color(p.accent));
                             });
                             row.col(|ui| {
-                                ui.label(theme::mono(if dev.firmware.is_empty() { "—" } else { &dev.firmware }).color(p.text_muted));
+                                ui.label(
+                                    theme::mono(if dev.firmware.is_empty() {
+                                        "—"
+                                    } else {
+                                        &dev.firmware
+                                    })
+                                    .color(p.text_muted),
+                                );
                             });
                             row.col(|ui| {
                                 if dev.paired && !dev.email.is_empty() {
                                     ui.vertical(|ui| {
                                         ui.spacing_mut().item_spacing.y = 0.0;
-                                        ui.add(egui::Label::new(RichText::new(&dev.email).color(p.text)).truncate());
+                                        ui.add(
+                                            egui::Label::new(
+                                                RichText::new(&dev.email).color(p.text),
+                                            )
+                                            .truncate(),
+                                        );
                                         if !dev.name.is_empty() {
                                             ui::faint(ui, &dev.name);
                                         }
@@ -412,18 +515,38 @@ impl Page for DevicesPage {
                                 }
                             });
                             row.col(|ui| {
-                                ui.label(theme::mono(if dev.license.is_empty() { "—" } else { &dev.license }).color(p.text_muted));
+                                ui.label(
+                                    theme::mono(if dev.license.is_empty() {
+                                        "—"
+                                    } else {
+                                        &dev.license
+                                    })
+                                    .color(p.text_muted),
+                                );
                             });
                             row.col(|ui| {
-                                ui.label(theme::mono(if dev.ip.is_empty() { "—" } else { &dev.ip }).color(p.text_muted));
+                                ui.label(
+                                    theme::mono(if dev.ip.is_empty() { "—" } else { &dev.ip })
+                                        .color(p.text_muted),
+                                );
                             });
                             row.col(|ui| {
                                 if dev.rental_locked {
                                     ui::badge(ui, "Zablokowane", Tone::Danger);
                                 } else if dev.rental_expired() {
-                                    ui::badge(ui, &format!("Wygasł {}", fmt::date(&dev.rental_until)), Tone::Danger);
-                                } else if !dev.rental_until.is_null() && fmt::parse_dt(&dev.rental_until).is_some() {
-                                    ui::badge(ui, &format!("Do {}", fmt::date(&dev.rental_until)), Tone::Warning);
+                                    ui::badge(
+                                        ui,
+                                        &format!("Wygasł {}", fmt::date(&dev.rental_until)),
+                                        Tone::Danger,
+                                    );
+                                } else if !dev.rental_until.is_null()
+                                    && fmt::parse_dt(&dev.rental_until).is_some()
+                                {
+                                    ui::badge(
+                                        ui,
+                                        &format!("Do {}", fmt::date(&dev.rental_until)),
+                                        Tone::Warning,
+                                    );
                                 } else {
                                     ui::faint(ui, "— brak najmu —");
                                 }
@@ -431,22 +554,51 @@ impl Page for DevicesPage {
                             row.col(|ui| {
                                 ui.add_enabled_ui(!busy_row, |ui| {
                                     ui.spacing_mut().item_spacing.x = 0.0;
-                                    if ui::icon_button(ui, icons::CALENDAR_BLANK, "Ustaw / zmień datę końca najmu").clicked() {
+                                    if ui::icon_button(
+                                        ui,
+                                        icons::CALENDAR_BLANK,
+                                        "Ustaw / zmień datę końca najmu",
+                                    )
+                                    .clicked()
+                                    {
                                         pending = Some(Pending::Rental(dev.clone()));
                                     }
                                     if dev.rental_locked {
-                                        if ui::icon_button(ui, icons::LOCK_KEY_OPEN, "Odblokuj dostęp do AI").clicked() {
+                                        if ui::icon_button(
+                                            ui,
+                                            icons::LOCK_KEY_OPEN,
+                                            "Odblokuj dostęp do AI",
+                                        )
+                                        .clicked()
+                                        {
                                             pending = Some(Pending::Unlock(dev.clone()));
                                         }
-                                    } else if ui::icon_button(ui, icons::LOCK, "Zablokuj dostęp do AI natychmiast").clicked() {
+                                    } else if ui::icon_button(
+                                        ui,
+                                        icons::LOCK,
+                                        "Zablokuj dostęp do AI natychmiast",
+                                    )
+                                    .clicked()
+                                    {
                                         pending = Some(Pending::Lock(dev.clone()));
                                     }
                                     if (dev.paired || !dev.license.is_empty())
-                                        && ui::icon_button(ui, icons::LINK_BREAK, "Odepnij (wyzeruj konto i licencję, rekord zostaje)").clicked()
+                                        && ui::icon_button(
+                                            ui,
+                                            icons::LINK_BREAK,
+                                            "Odepnij (wyzeruj konto i licencję, rekord zostaje)",
+                                        )
+                                        .clicked()
                                     {
                                         pending = Some(Pending::Unpair(dev.device_id.clone()));
                                     }
-                                    if ui::icon_button(ui, icons::TRASH, "Usuń rekord z bazy (razem z historią rozwiązań)").clicked() {
+                                    if ui::icon_button(
+                                        ui,
+                                        icons::TRASH,
+                                        "Usuń rekord z bazy (razem z historią rozwiązań)",
+                                    )
+                                    .clicked()
+                                    {
                                         pending = Some(Pending::Delete(dev.device_id.clone()));
                                     }
                                 });
@@ -455,7 +607,10 @@ impl Page for DevicesPage {
                     });
             });
 
-            ui::faint(ui, "Auto-odświeżanie co 30 s. Aktywne = zapytanie w ostatnich 5 min.");
+            ui::faint(
+                ui,
+                "Auto-odświeżanie co 30 s. Aktywne = zapytanie w ostatnich 5 min.",
+            );
             ui::callout(
                 ui,
                 Tone::Info,
@@ -491,16 +646,30 @@ impl Page for DevicesPage {
                 let api = cx.api.clone();
                 let url = path(&dev.device_id, Some("rental"));
                 let until = dev.rental_until.clone();
-                self.start(ui.ctx(), &dev.device_id, "Urządzenie odblokowane", move || {
-                    api.patch::<Value, _>(&url, &json!({ "rentalUntil": until, "rentalLocked": false }))
-                });
+                self.start(
+                    ui.ctx(),
+                    &dev.device_id,
+                    "Urządzenie odblokowane",
+                    move || {
+                        api.patch::<Value, _>(
+                            &url,
+                            &json!({ "rentalUntil": until, "rentalLocked": false }),
+                        )
+                    },
+                );
             }
             Some(Pending::Rental(dev)) => {
                 let current = match &dev.rental_until {
                     Value::String(s) => s.chars().take(10).collect(),
                     _ => String::new(),
                 };
-                self.rental = RentalDialog { open: true, device_id: dev.device_id, input: current, error: String::new(), locked: dev.rental_locked };
+                self.rental = RentalDialog {
+                    open: true,
+                    device_id: dev.device_id,
+                    input: current,
+                    error: String::new(),
+                    locked: dev.rental_locked,
+                };
             }
             Some(Pending::Delete(id)) => {
                 self.typed.open(

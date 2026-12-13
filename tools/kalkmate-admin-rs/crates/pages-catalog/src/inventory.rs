@@ -3,9 +3,9 @@
 //! (pozycja `kalkmate-v1-stock` to stan pokazywany na stronie głównej — /api/admin/stock).
 
 use kalkmate_core::egui::{self, RichText};
-use kalkmate_core::serde_json::{json, Value};
+use kalkmate_core::serde_json::{Value, json};
 use kalkmate_core::theme::{self, pal};
-use kalkmate_core::{enc, fmt, icons, ui, Action, Ctx, Page, Remote, Route, Tone};
+use kalkmate_core::{Action, Ctx, Page, Remote, Route, Tone, enc, fmt, icons, ui};
 
 use crate::common::{i64_of, opt_str, str_of};
 
@@ -45,9 +45,21 @@ fn parse(v: Value) -> Data {
         })
         .unwrap_or_default();
     let stats = v.get("stats").cloned().unwrap_or(Value::Null);
-    let total_items = if stats.get("totalItems").is_some() { i64_of(&stats, "totalItems") } else { items.len() as i64 };
-    let total_units = if stats.get("totalUnits").is_some() { i64_of(&stats, "totalUnits") } else { items.iter().map(|i| i.count).sum() };
-    Data { items, total_items, total_units }
+    let total_items = if stats.get("totalItems").is_some() {
+        i64_of(&stats, "totalItems")
+    } else {
+        items.len() as i64
+    };
+    let total_units = if stats.get("totalUnits").is_some() {
+        i64_of(&stats, "totalUnits")
+    } else {
+        items.iter().map(|i| i.count).sum()
+    };
+    Data {
+        items,
+        total_items,
+        total_units,
+    }
 }
 
 enum Pending {
@@ -86,15 +98,19 @@ impl Page for InventoryPage {
     fn ui(&mut self, ui: &mut egui::Ui, cx: &mut Ctx) {
         if self.data.needs_load() {
             let api = cx.api.clone();
-            self.data.request(ui.ctx(), move || api.get::<Value>("/api/admin/inventory").map(parse));
+            self.data.request(ui.ctx(), move || {
+                api.get::<Value>("/api/admin/inventory").map(parse)
+            });
         }
         if let Some(e) = self.data.poll_error() {
-            cx.toasts.error(format!("Nie udało się pobrać magazynu: {e}"));
+            cx.toasts
+                .error(format!("Nie udało się pobrać magazynu: {e}"));
         }
         if let Some(res) = self.add.poll() {
             match res {
                 Ok(_) => {
-                    cx.toasts.success(format!("Dodano pozycję: {}", self.new_name.trim()));
+                    cx.toasts
+                        .success(format!("Dodano pozycję: {}", self.new_name.trim()));
                     self.new_name.clear();
                     self.new_count.clear();
                     self.new_notes.clear();
@@ -125,7 +141,9 @@ impl Page for InventoryPage {
             let api = cx.api.clone();
             self.busy_id = Some(id.clone());
             self.act_msg = "Pozycja usunięta".into();
-            self.act.start(ui.ctx(), move || api.delete::<Value>(&format!("/api/admin/inventory?id={}", enc(&id))));
+            self.act.start(ui.ctx(), move || {
+                api.delete::<Value>(&format!("/api/admin/inventory?id={}", enc(&id)))
+            });
         }
 
         let loading = self.data.is_loading();
@@ -136,16 +154,21 @@ impl Page for InventoryPage {
         let mut pending: Option<Pending> = None;
 
         ui::page(ui, |ui| {
-            ui::page_header(ui, "Magazyn", "Stan zapasów — ile czego masz na stanie", |ui| {
-                if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
-                    self.data.invalidate();
-                }
-            });
+            ui::page_header(
+                ui,
+                "Magazyn",
+                "Stan zapasów — ile czego masz na stanie",
+                |ui| {
+                    if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
+                        self.data.invalidate();
+                    }
+                },
+            );
 
-            if let Some(err) = self.data.error().map(str::to_string) {
-                if ui::error_retry(ui, &err) {
-                    self.data.invalidate();
-                }
+            if let Some(err) = self.data.error().map(str::to_string)
+                && ui::error_retry(ui, &err)
+            {
+                self.data.invalidate();
             }
 
             let Some(d) = data else {
@@ -156,148 +179,252 @@ impl Page for InventoryPage {
             };
 
             ui::columns(ui, 2, |c| {
-                ui::stat(&mut c[0], "Pozycji w magazynie", &fmt::int(d.total_items), "", Tone::Neutral);
-                ui::stat(&mut c[1], "Łącznie sztuk", &fmt::int(d.total_units), "", Tone::Success);
+                ui::stat(
+                    &mut c[0],
+                    "Pozycji w magazynie",
+                    &fmt::int(d.total_items),
+                    "",
+                    Tone::Neutral,
+                );
+                ui::stat(
+                    &mut c[1],
+                    "Łącznie sztuk",
+                    &fmt::int(d.total_units),
+                    "",
+                    Tone::Success,
+                );
             });
 
-            ui::section(ui, "Pozycje", |ui| {
-                if loading {
-                    ui.add(egui::Spinner::new().size(14.0));
-                }
-            }, |ui| {
-                if d.items.is_empty() {
-                    ui::empty(ui, icons::PACKAGE, "Magazyn pusty", "Dodaj pozycję poniżej.");
-                    return;
-                }
-                ui::table(ui, "inventory")
-                    .column(egui_extras::Column::exact(300.0))
-                    .column(egui_extras::Column::exact(170.0))
-                    .column(egui_extras::Column::remainder().at_least(200.0))
-                    .column(egui_extras::Column::exact(140.0))
-                    .column(egui_extras::Column::exact(170.0))
-                    .header(ui::HEADER_HEIGHT, |mut h| {
-                        h.col(|ui| ui::th(ui, "Nazwa"));
-                        h.col(|ui| ui::th(ui, "Stan"));
-                        h.col(|ui| ui::th(ui, "Notatki"));
-                        h.col(|ui| ui::th(ui, "Aktualizacja"));
-                        h.col(|_| {});
-                    })
-                    .body(|body| {
-                        body.rows(ui::ROW_HEIGHT + 8.0, d.items.len(), |mut row| {
-                            let it = &d.items[row.index()];
-                            let editing = self.editing.as_deref() == Some(it.id.as_str());
-                            let busy_row = busy && self.busy_id.as_deref() == Some(it.id.as_str());
-                            let low = it.count <= LOW_STOCK;
-                            row.col(|ui| {
-                                if editing {
-                                    ui.add(egui::TextEdit::singleline(&mut self.edit_name).desired_width(f32::INFINITY));
-                                } else {
-                                    ui.vertical(|ui| {
-                                        ui.spacing_mut().item_spacing.y = 0.0;
-                                        ui.horizontal(|ui| {
-                                            ui.add(egui::Label::new(theme::strong(&it.name).color(p.text)).truncate());
-                                            if it.id == STOCK_ID {
-                                                ui::badge(ui, "Strona główna", Tone::Info);
-                                            }
-                                        });
-                                        ui.label(theme::mono(&it.id).size(10.5).color(p.text_faint));
-                                    });
-                                }
-                            });
-                            row.col(|ui| {
-                                if editing {
-                                    ui.add(egui::TextEdit::singleline(&mut self.edit_count).desired_width(80.0));
-                                } else {
-                                    ui.spacing_mut().item_spacing.x = 4.0;
-                                    if ui.add_enabled_ui(!busy_row && it.count > 0, |ui| ui::icon_button(ui, icons::MINUS, "−1")).inner.clicked() {
-                                        pending = Some(Pending::Delta(it.id.clone(), -1));
-                                    }
-                                    let color = if low { p.warning } else { p.success };
-                                    let r = ui.add_sized([44.0, 24.0], egui::Label::new(theme::mono(it.count.to_string()).size(18.0).color(color)));
-                                    if low {
-                                        r.on_hover_text("Mało na stanie");
-                                    }
-                                    if ui.add_enabled_ui(!busy_row, |ui| ui::icon_button(ui, icons::PLUS, "+1")).inner.clicked() {
-                                        pending = Some(Pending::Delta(it.id.clone(), 1));
-                                    }
-                                }
-                            });
-                            row.col(|ui| {
-                                if editing {
-                                    ui.add(egui::TextEdit::singleline(&mut self.edit_notes).hint_text("opcjonalne").desired_width(f32::INFINITY));
-                                } else if it.notes.is_empty() {
-                                    ui::faint(ui, "—");
-                                } else {
-                                    ui.add(egui::Label::new(RichText::new(&it.notes).color(p.text_muted)).truncate()).on_hover_text(&it.notes);
-                                }
-                            });
-                            row.col(|ui| {
-                                ui::faint(ui, fmt::datetime(&it.updated));
-                            });
-                            row.col(|ui| {
-                                ui.add_enabled_ui(!busy_row, |ui| {
+            ui::section(
+                ui,
+                "Pozycje",
+                |ui| {
+                    if loading {
+                        ui.add(egui::Spinner::new().size(14.0));
+                    }
+                },
+                |ui| {
+                    if d.items.is_empty() {
+                        ui::empty(
+                            ui,
+                            icons::PACKAGE,
+                            "Magazyn pusty",
+                            "Dodaj pozycję poniżej.",
+                        );
+                        return;
+                    }
+                    ui::table(ui, "inventory")
+                        .column(egui_extras::Column::exact(300.0))
+                        .column(egui_extras::Column::exact(170.0))
+                        .column(egui_extras::Column::remainder().at_least(200.0))
+                        .column(egui_extras::Column::exact(140.0))
+                        .column(egui_extras::Column::exact(170.0))
+                        .header(ui::HEADER_HEIGHT, |mut h| {
+                            h.col(|ui| ui::th(ui, "Nazwa"));
+                            h.col(|ui| ui::th(ui, "Stan"));
+                            h.col(|ui| ui::th(ui, "Notatki"));
+                            h.col(|ui| ui::th(ui, "Aktualizacja"));
+                            h.col(|_| {});
+                        })
+                        .body(|body| {
+                            body.rows(ui::ROW_HEIGHT + 8.0, d.items.len(), |mut row| {
+                                let it = &d.items[row.index()];
+                                let editing = self.editing.as_deref() == Some(it.id.as_str());
+                                let busy_row =
+                                    busy && self.busy_id.as_deref() == Some(it.id.as_str());
+                                let low = it.count <= LOW_STOCK;
+                                row.col(|ui| {
                                     if editing {
-                                        if ui::button_primary(ui, "", "Zapisz").clicked() {
-                                            pending = Some(Pending::SaveEdit);
-                                        }
-                                        if ui::button(ui, "", "Anuluj").clicked() {
-                                            pending = Some(Pending::CancelEdit);
-                                        }
+                                        ui.add(
+                                            egui::TextEdit::singleline(&mut self.edit_name)
+                                                .desired_width(f32::INFINITY),
+                                        );
                                     } else {
-                                        if ui::button(ui, icons::PENCIL_SIMPLE, "Edytuj").clicked() {
-                                            pending = Some(Pending::StartEdit(it.clone()));
+                                        ui.vertical(|ui| {
+                                            ui.spacing_mut().item_spacing.y = 0.0;
+                                            ui.horizontal(|ui| {
+                                                ui.add(
+                                                    egui::Label::new(
+                                                        theme::strong(&it.name).color(p.text),
+                                                    )
+                                                    .truncate(),
+                                                );
+                                                if it.id == STOCK_ID {
+                                                    ui::badge(ui, "Strona główna", Tone::Info);
+                                                }
+                                            });
+                                            ui.label(
+                                                theme::mono(&it.id).size(10.5).color(p.text_faint),
+                                            );
+                                        });
+                                    }
+                                });
+                                row.col(|ui| {
+                                    if editing {
+                                        ui.add(
+                                            egui::TextEdit::singleline(&mut self.edit_count)
+                                                .desired_width(80.0),
+                                        );
+                                    } else {
+                                        ui.spacing_mut().item_spacing.x = 4.0;
+                                        if ui
+                                            .add_enabled_ui(!busy_row && it.count > 0, |ui| {
+                                                ui::icon_button(ui, icons::MINUS, "−1")
+                                            })
+                                            .inner
+                                            .clicked()
+                                        {
+                                            pending = Some(Pending::Delta(it.id.clone(), -1));
                                         }
-                                        if ui::icon_button(ui, icons::TRASH, "Usuń pozycję").clicked() {
-                                            pending = Some(Pending::Delete(it.clone()));
+                                        let color = if low { p.warning } else { p.success };
+                                        let r = ui.add_sized(
+                                            [44.0, 24.0],
+                                            egui::Label::new(
+                                                theme::mono(it.count.to_string())
+                                                    .size(18.0)
+                                                    .color(color),
+                                            ),
+                                        );
+                                        if low {
+                                            r.on_hover_text("Mało na stanie");
+                                        }
+                                        if ui
+                                            .add_enabled_ui(!busy_row, |ui| {
+                                                ui::icon_button(ui, icons::PLUS, "+1")
+                                            })
+                                            .inner
+                                            .clicked()
+                                        {
+                                            pending = Some(Pending::Delta(it.id.clone(), 1));
                                         }
                                     }
                                 });
+                                row.col(|ui| {
+                                    if editing {
+                                        ui.add(
+                                            egui::TextEdit::singleline(&mut self.edit_notes)
+                                                .hint_text("opcjonalne")
+                                                .desired_width(f32::INFINITY),
+                                        );
+                                    } else if it.notes.is_empty() {
+                                        ui::faint(ui, "—");
+                                    } else {
+                                        ui.add(
+                                            egui::Label::new(
+                                                RichText::new(&it.notes).color(p.text_muted),
+                                            )
+                                            .truncate(),
+                                        )
+                                        .on_hover_text(&it.notes);
+                                    }
+                                });
+                                row.col(|ui| {
+                                    ui::faint(ui, fmt::datetime(&it.updated));
+                                });
+                                row.col(|ui| {
+                                    ui.add_enabled_ui(!busy_row, |ui| {
+                                        if editing {
+                                            if ui::button_primary(ui, "", "Zapisz").clicked() {
+                                                pending = Some(Pending::SaveEdit);
+                                            }
+                                            if ui::button(ui, "", "Anuluj").clicked() {
+                                                pending = Some(Pending::CancelEdit);
+                                            }
+                                        } else {
+                                            if ui::button(ui, icons::PENCIL_SIMPLE, "Edytuj")
+                                                .clicked()
+                                            {
+                                                pending = Some(Pending::StartEdit(it.clone()));
+                                            }
+                                            if ui::icon_button(ui, icons::TRASH, "Usuń pozycję")
+                                                .clicked()
+                                            {
+                                                pending = Some(Pending::Delete(it.clone()));
+                                            }
+                                        }
+                                    });
+                                });
                             });
                         });
-                    });
-                ui.add_space(4.0);
-                ui::faint(ui, "Stan ≤ 5 jest podświetlony na pomarańczowo („mało na stanie”). Przyciski +/− zmieniają o 1, edycja pozwala wpisać dowolną liczbę.");
-            });
+                    ui.add_space(4.0);
+                    ui::faint(
+                        ui,
+                        "Stan ≤ 5 jest podświetlony na pomarańczowo („mało na stanie”). Przyciski +/− zmieniają o 1, edycja pozwala wpisać dowolną liczbę.",
+                    );
+                },
+            );
 
-            ui::section(ui, "Dodaj pozycję do magazynu", |_| {}, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 16.0;
-                    ui::field(ui, "Nazwa", |ui| {
-                        ui.add(egui::TextEdit::singleline(&mut self.new_name).hint_text("np. Kalkulator gotowy, PCB v3, Obudowa…").desired_width(340.0));
+            ui::section(
+                ui,
+                "Dodaj pozycję do magazynu",
+                |_| {},
+                |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing.x = 16.0;
+                        ui::field(ui, "Nazwa", |ui| {
+                            ui.add(
+                                egui::TextEdit::singleline(&mut self.new_name)
+                                    .hint_text("np. Kalkulator gotowy, PCB v3, Obudowa…")
+                                    .desired_width(340.0),
+                            );
+                        });
+                        ui::field(ui, "Sztuk", |ui| {
+                            ui.add(
+                                egui::TextEdit::singleline(&mut self.new_count)
+                                    .hint_text("0")
+                                    .desired_width(90.0),
+                            );
+                        });
+                        ui::field(ui, "Notatki (opcjonalne)", |ui| {
+                            ui.add(
+                                egui::TextEdit::singleline(&mut self.new_notes)
+                                    .desired_width(280.0),
+                            );
+                        });
                     });
-                    ui::field(ui, "Sztuk", |ui| {
-                        ui.add(egui::TextEdit::singleline(&mut self.new_count).hint_text("0").desired_width(90.0));
-                    });
-                    ui::field(ui, "Notatki (opcjonalne)", |ui| {
-                        ui.add(egui::TextEdit::singleline(&mut self.new_notes).desired_width(280.0));
-                    });
-                });
-                if !self.new_err.is_empty() {
-                    ui::callout(ui, Tone::Danger, &self.new_err);
-                }
-                ui.add_space(4.0);
-                if ui.add_enabled_ui(!adding, |ui| ui::button_primary(ui, icons::PLUS, if adding { "Dodawanie…" } else { "Dodaj" })).inner.clicked() {
-                    let name = self.new_name.trim().to_string();
-                    let count = match self.new_count.trim() {
-                        "" => Ok(0),
-                        s => s.parse::<i64>().ok().filter(|n| *n >= 0).ok_or("Liczba sztuk musi być liczbą całkowitą ≥ 0."),
-                    };
-                    if name.is_empty() {
-                        self.new_err = "Podaj nazwę pozycji.".into();
-                    } else if let Err(e) = count {
-                        self.new_err = e.into();
-                    } else {
-                        self.new_err.clear();
-                        let api = cx.api.clone();
-                        let notes = self.new_notes.trim().to_string();
-                        let mut body = json!({ "name": name, "count": count.unwrap_or(0) });
-                        if !notes.is_empty() {
-                            body["notes"] = json!(notes);
-                        }
-                        self.add.start(ui.ctx(), move || api.post::<Value, _>("/api/admin/inventory", &body));
+                    if !self.new_err.is_empty() {
+                        ui::callout(ui, Tone::Danger, &self.new_err);
                     }
-                }
-            });
+                    ui.add_space(4.0);
+                    if ui
+                        .add_enabled_ui(!adding, |ui| {
+                            ui::button_primary(
+                                ui,
+                                icons::PLUS,
+                                if adding { "Dodawanie…" } else { "Dodaj" },
+                            )
+                        })
+                        .inner
+                        .clicked()
+                    {
+                        let name = self.new_name.trim().to_string();
+                        let count = match self.new_count.trim() {
+                            "" => Ok(0),
+                            s => s
+                                .parse::<i64>()
+                                .ok()
+                                .filter(|n| *n >= 0)
+                                .ok_or("Liczba sztuk musi być liczbą całkowitą ≥ 0."),
+                        };
+                        if name.is_empty() {
+                            self.new_err = "Podaj nazwę pozycji.".into();
+                        } else if let Err(e) = count {
+                            self.new_err = e.into();
+                        } else {
+                            self.new_err.clear();
+                            let api = cx.api.clone();
+                            let notes = self.new_notes.trim().to_string();
+                            let mut body = json!({ "name": name, "count": count.unwrap_or(0) });
+                            if !notes.is_empty() {
+                                body["notes"] = json!(notes);
+                            }
+                            self.add.start(ui.ctx(), move || {
+                                api.post::<Value, _>("/api/admin/inventory", &body)
+                            });
+                        }
+                    }
+                },
+            );
         });
 
         match pending {
@@ -306,7 +433,10 @@ impl Page for InventoryPage {
                 self.busy_id = Some(id.clone());
                 self.act_msg.clear();
                 self.act.start(ui.ctx(), move || {
-                    api.patch::<Value, _>(&format!("/api/admin/inventory?id={}", enc(&id)), &json!({ "delta": delta }))
+                    api.patch::<Value, _>(
+                        &format!("/api/admin/inventory?id={}", enc(&id)),
+                        &json!({ "delta": delta }),
+                    )
                 });
             }
             Some(Pending::StartEdit(it)) => {
@@ -331,14 +461,25 @@ impl Page for InventoryPage {
                         self.busy_id = Some(id.clone());
                         self.act_msg = "Zapisano zmiany".into();
                         self.editing = None;
-                        self.act.start(ui.ctx(), move || api.patch::<Value, _>(&format!("/api/admin/inventory?id={}", enc(&id)), &body));
+                        self.act.start(ui.ctx(), move || {
+                            api.patch::<Value, _>(
+                                &format!("/api/admin/inventory?id={}", enc(&id)),
+                                &body,
+                            )
+                        });
                     } else {
                         cx.toasts.error("Stan musi być liczbą całkowitą ≥ 0");
                     }
                 }
             }
             Some(Pending::Delete(it)) => {
-                self.confirm.open("Usunąć pozycję z magazynu?", &format!("„{}” zostanie usunięta z magazynu.", it.name), "Usuń", true, it.id);
+                self.confirm.open(
+                    "Usunąć pozycję z magazynu?",
+                    &format!("„{}” zostanie usunięta z magazynu.", it.name),
+                    "Usuń",
+                    true,
+                    it.id,
+                );
             }
             None => {}
         }
