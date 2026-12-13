@@ -153,9 +153,6 @@ impl MessageView {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(crate = "kalkmate_core::serde")]
 struct ThreadMsg {
-    uid: i64,
-    #[serde(default)]
-    folder: String,
     #[serde(default)]
     direction: String,
     #[serde(default)]
@@ -307,22 +304,22 @@ impl MailboxPage {
         ctx.request_repaint_after(Duration::from_secs(30));
 
         // wiadomość otwarta -> oznacz jako przeczytaną + dociągnij rozmowę
-        if self.message.just_loaded() {
-            if let (View::Message(uid), Some(list)) = (self.view, self.list.data_mut()) {
-                if let Some(m) = list.iter_mut().find(|m| m.uid == uid) {
-                    m.seen = true;
-                }
-            }
+        if self.message.just_loaded()
+            && let (View::Message(uid), Some(list)) = (self.view, self.list.data_mut())
+            && let Some(m) = list.iter_mut().find(|m| m.uid == uid)
+        {
+            m.seen = true;
         }
-        if let View::Message(uid) = self.view {
-            if self.message.data().is_some() && self.thread.needs_load() {
-                let api = cx.api.clone();
-                let folder = self.folder_path();
-                self.thread.request(ctx, move || {
-                    let r: ThreadResp = api.get(&format!("/api/admin/mailbox/{uid}/thread?folder={}", enc(folder)))?;
-                    Ok(r.messages)
-                });
-            }
+        if let View::Message(uid) = self.view
+            && self.message.data().is_some()
+            && self.thread.needs_load()
+        {
+            let api = cx.api.clone();
+            let folder = self.folder_path();
+            self.thread.request(ctx, move || {
+                let r: ThreadResp = api.get(&format!("/api/admin/mailbox/{uid}/thread?folder={}", enc(folder)))?;
+                Ok(r.messages)
+            });
         }
 
         if let Some(res) = self.translate.poll() {
@@ -493,10 +490,10 @@ impl MailboxPage {
                         });
                     }
                 }
-                if let Some(html) = msg.html.as_deref().filter(|h| !h.trim().is_empty()) {
-                    if ui.add_enabled_ui(!self.browser.is_running(), |ui| ui::button(ui, icons::ARROW_SQUARE_OUT, "Otwórz w przeglądarce")).inner.clicked() {
-                        open_html(&mut self.browser, ui.ctx(), "poczta", wrap_email_html(html));
-                    }
+                if let Some(html) = msg.html.as_deref().filter(|h| !h.trim().is_empty())
+                    && ui.add_enabled_ui(!self.browser.is_running(), |ui| ui::button(ui, icons::ARROW_SQUARE_OUT, "Otwórz w przeglądarce")).inner.clicked()
+                {
+                    open_html(&mut self.browser, ui.ctx(), "poczta", wrap_email_html(html));
                 }
             });
 
@@ -556,10 +553,10 @@ impl MailboxPage {
             self.reply = None;
         }
         if sent_reply {
-            if let Some(list) = self.list.data_mut() {
-                if let Some(m) = list.iter_mut().find(|m| m.uid == uid) {
-                    m.answered = true;
-                }
+            if let Some(list) = self.list.data_mut()
+                && let Some(m) = list.iter_mut().find(|m| m.uid == uid)
+            {
+                m.answered = true;
             }
             self.thread.invalidate(); // nowa odpowiedź jest już w „Wysłane”
         }
@@ -600,7 +597,6 @@ impl MailboxPage {
                     ui.add_space(4.0);
                     let text = if t.text.trim().is_empty() { "(brak treści)" } else { t.text.trim() };
                     ui.label(RichText::new(text).color(p.text));
-                    let _ = (&t.folder, t.uid);
                 });
         }
     }
@@ -614,7 +610,6 @@ impl Page for MailboxPage {
     fn ui(&mut self, ui: &mut egui::Ui, cx: &mut Ctx) {
         let ctx = ui.ctx().clone();
         self.drive(&ctx, cx);
-        let p = pal(ui);
         egui::Frame::new().inner_margin(Margin { left: 32, right: 32, top: 28, bottom: 24 }).show(ui, |ui| {
             ui.set_max_width(ui::PAGE_MAX_WIDTH);
             ui.spacing_mut().item_spacing.y = 12.0;
@@ -631,7 +626,6 @@ impl Page for MailboxPage {
             if ui::tabs(ui, &mut folder, &opts) {
                 self.change_folder(folder);
             }
-            let _ = p;
             StripBuilder::new(ui).size(Size::exact(LIST_WIDTH)).size(Size::exact(12.0)).size(Size::remainder()).horizontal(|mut strip| {
                 strip.cell(|ui| self.list_pane(ui, cx));
                 strip.empty();

@@ -151,11 +151,10 @@ impl Page for AiPage {
             match res {
                 Ok((id, balance)) => {
                     cx.toasts.success(format!("Zaktualizowano saldo tokenów: {}", tokens(balance)));
-                    if let Some(d) = self.data.data_mut() {
-                        if let Some(u) = d.users.iter_mut().find(|u| u.id == id) {
+                    if let Some(d) = self.data.data_mut()
+                        && let Some(u) = d.users.iter_mut().find(|u| u.id == id) {
                             u.token_balance = balance;
                         }
-                    }
                     self.data.invalidate();
                 }
                 Err(e) => cx.toasts.error(format!("Nie udało się doładować tokenów: {e}")),
@@ -180,11 +179,10 @@ impl Page for AiPage {
                 }
             });
 
-            if let Some(err) = self.data.error().map(str::to_string) {
-                if self.data.data().is_none() && ui::error_retry(ui, &err) {
+            if let Some(err) = self.data.error().map(str::to_string)
+                && self.data.data().is_none() && ui::error_retry(ui, &err) {
                     refresh = true;
                 }
-            }
             let Some(d) = self.data.data().cloned() else {
                 if loading {
                     ui::card(ui, |ui| ui::spinner_row(ui, "Ładowanie statystyk…"));
@@ -231,18 +229,18 @@ impl Page for AiPage {
             }
             let mut open_topup: Option<TopUp> = None;
             ui::section(ui, "Użytkownicy — zużycie tokenów", |ui| {
-                ui::tabs(ui, &mut self.sort, &[(Sort::Cost, "Koszt"), (Sort::Device, "Urządzenie"), (Sort::Chat, "Czat"), (Sort::Consumed, "Tokeny")]);
+                ui::tabs(ui, &mut self.sort, &[(Sort::Consumed, "Tokeny"), (Sort::Chat, "Czat"), (Sort::Device, "Urządzenie"), (Sort::Cost, "Koszt")]);
                 ui::muted(ui, "Sortuj:");
                 ui::search(ui, &mut self.search, "Szukaj po e-mailu lub imieniu…", 240.0);
             }, |ui| {
                 if !q.is_empty() {
-                    ui::faint(ui, format!("{} {} dla „{}”", users.len(), if users.len() == 1 { "wynik" } else { "wyników" }, self.search.trim()));
+                    ui::faint(ui, format!("{} {} dla „{}”", users.len(), if users.len() == 1 { "wynik" } else { "wyników" }, q));
                 }
                 if users.is_empty() {
                     ui::empty(ui, icons::USERS, "Brak użytkowników", "Zmień frazę wyszukiwania.");
                     return;
                 }
-                ui::table(ui, "ai_users")
+                ui::table(ui, "ai_users").id_salt("ai_users")
                     .column(Column::exact(36.0))
                     .column(Column::remainder().at_least(220.0))
                     .column(Column::exact(170.0))
@@ -355,7 +353,7 @@ impl AiPage {
         let tokens_val = t.amount.trim().replace([' ', '\u{a0}'], "").parse::<i64>().ok().filter(|n| *n != 0);
         let mut close = false;
         let mut submit = false;
-        let modal = egui::Modal::new(egui::Id::new("ai_topup_modal")).show(ui.ctx(), |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("insights_ai_topup")).show(ui.ctx(), |ui| {
             ui.set_width(420.0);
             let p = pal(ui);
             ui.label(theme::h2("Doładuj tokeny").color(p.text));
@@ -387,8 +385,8 @@ impl AiPage {
         if modal.should_close() {
             close = true;
         }
-        if submit {
-            if let Some(n) = tokens_val {
+        if submit
+            && let Some(n) = tokens_val {
                 let api = cx.api.clone();
                 let id = t.id.clone();
                 self.topup_action.start(ui.ctx(), move || {
@@ -397,7 +395,6 @@ impl AiPage {
                 });
                 close = true;
             }
-        }
         if !close {
             self.topup = Some(t);
         }

@@ -141,11 +141,12 @@ pub fn html_to_text(html: &str) -> String {
         let mut s = html.to_string();
         // style/script nie niosą treści
         for tag in ["style", "script", "head"] {
-            let lower = s.to_ascii_lowercase();
             let (open, close) = (format!("<{tag}"), format!("</{tag}>"));
-            if let (Some(a), Some(b)) = (lower.find(&open), lower.find(&close)) {
-                if b > a {
-                    s.replace_range(a..b + close.len(), "");
+            loop {
+                let lower = s.to_ascii_lowercase();
+                match (lower.find(&open), lower.find(&close)) {
+                    (Some(a), Some(b)) if b > a => s.replace_range(a..b + close.len(), ""),
+                    _ => break,
                 }
             }
         }

@@ -286,11 +286,10 @@ impl DashboardPage {
         for e in [self.stats.poll_error(), self.ai.poll_error(), self.users.poll_error(), self.orders.poll_error()].into_iter().flatten() {
             cx.toasts.error(e);
         }
-        if self.stock.just_loaded() && !self.stock_dirty {
-            if let Some(s) = self.stock.data() {
+        if self.stock.just_loaded() && !self.stock_dirty
+            && let Some(s) = self.stock.data() {
                 self.stock_text = s.stock.to_string();
             }
-        }
     }
 }
 
@@ -321,11 +320,10 @@ impl Page for DashboardPage {
             });
 
             let analytics = self.analytics.data().cloned();
-            if let Some(err) = self.analytics.error().map(str::to_string) {
-                if analytics.is_none() && ui::error_retry(ui, &err) {
+            if let Some(err) = self.analytics.error().map(str::to_string)
+                && analytics.is_none() && ui::error_retry(ui, &err) {
                     refresh_clicked = true;
                 }
-            }
             let Some(an) = analytics else {
                 if loading {
                     ui::card(ui, |ui| ui::spinner_row(ui, "Ładowanie danych…"));
@@ -552,15 +550,14 @@ impl DashboardPage {
                 ui::faint(ui, "Podaj liczbę całkowitą od 0 do 9999.");
             }
         });
-        if save {
-            if let Some(n) = parsed {
+        if save
+            && let Some(n) = parsed {
                 let api = cx.api.clone();
                 self.stock_save.start(ui.ctx(), move || {
                     let _: Value = api.post("/api/admin/stock", &json!({ "stock": n }))?;
                     Ok(n)
                 });
             }
-        }
     }
 }
 
@@ -594,7 +591,7 @@ fn recent_users(ui: &mut Ui, users: &[RecentUser], total: i64, nav: &mut Option<
             ui::empty(ui, icons::USERS, "Brak użytkowników", "");
             return;
         }
-        ui::table(ui, "dash_users")
+        ui::table(ui, "dash_users").id_salt("dash_users")
             .column(Column::remainder().at_least(160.0))
             .column(Column::remainder().at_least(200.0))
             .column(Column::exact(110.0))
@@ -668,7 +665,7 @@ fn recent_orders(ui: &mut Ui, orders: &[RecentOrder], nav: &mut Option<Route>) {
             ui::empty(ui, icons::RECEIPT, "Brak zamówień", "");
             return;
         }
-        ui::table(ui, "dash_orders")
+        ui::table(ui, "dash_orders").id_salt("dash_orders")
             .column(Column::exact(130.0))
             .column(Column::remainder().at_least(160.0))
             .column(Column::exact(120.0))
@@ -733,7 +730,7 @@ fn ai_card(ui: &mut Ui, ai: &AiStats, nav: &mut Option<Route>) {
             ui.add_space(4.0);
             ui.label(theme::strong("Top użytkownicy AI Chat").color(p.text));
             let top: Vec<&AiTopUser> = ai.top_users.iter().take(5).collect();
-            ui::table(ui, "dash_ai_top")
+            ui::table(ui, "dash_ai_top").id_salt("dash_ai_top")
                 .column(Column::exact(40.0))
                 .column(Column::remainder().at_least(160.0))
                 .column(Column::remainder().at_least(200.0))

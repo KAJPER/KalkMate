@@ -177,11 +177,10 @@ impl Page for AnalyticsPage {
                 days_changed = ui::tabs(ui, &mut self.days, &[(90, "90 dni"), (30, "30 dni"), (7, "7 dni")]);
             });
 
-            if let Some(err) = self.data.error().map(str::to_string) {
-                if self.data.data().is_none() && ui::error_retry(ui, &err) {
+            if let Some(err) = self.data.error().map(str::to_string)
+                && self.data.data().is_none() && ui::error_retry(ui, &err) {
                     refresh = true;
                 }
-            }
             let Some(d) = self.data.data().cloned() else {
                 if loading {
                     ui::card(ui, |ui| ui::spinner_row(ui, "Ładowanie danych…"));
@@ -327,7 +326,7 @@ fn sources_table(ui: &mut Ui, id: &str, first: &str, rows: &[SrcRow]) {
         ui::faint(ui, "Brak danych w tym okresie");
         return;
     }
-    ui::table(ui, id)
+    ui::table(ui, id).id_salt(id)
         .column(Column::remainder().at_least(130.0))
         .column(Column::exact(72.0))
         .column(Column::exact(96.0))
@@ -378,7 +377,7 @@ fn share_table(ui: &mut Ui, id: &str, first: &str, count_label: &str, rows: &[(S
         return;
     }
     let max = rows.iter().map(|r| r.1).max().unwrap_or(1).max(1);
-    ui::table(ui, id)
+    ui::table(ui, id).id_salt(id)
         .column(Column::remainder().at_least(120.0))
         .column(Column::exact(70.0))
         .column(Column::exact(150.0))
@@ -422,7 +421,7 @@ fn funnel_table(ui: &mut Ui, steps: &[FunnelStep]) {
         return;
     }
     let base = steps.first().map(|s| s.unique).unwrap_or(0);
-    ui::table(ui, "funnel")
+    ui::table(ui, "funnel").id_salt("funnel")
         .column(Column::remainder().at_least(110.0))
         .column(Column::exact(90.0))
         .column(Column::exact(90.0))
@@ -658,11 +657,10 @@ impl UtmBuilder {
                 copy = true;
             }
         });
-        if copy {
-            if let Some(l) = link {
+        if copy
+            && let Some(l) = link {
                 ui.ctx().copy_text(l);
                 cx.toasts.success("Skopiowano link z UTM");
             }
-        }
     }
 }

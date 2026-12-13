@@ -168,3 +168,22 @@ pub fn blocks(text: &str) -> Vec<Block> {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_body() {
+        let h = body_html("## Tytuł\nakapit **grube** i [link](https://a.pl)\n\n- a\n- b");
+        assert!(h.contains("<h2") && h.contains("<strong") && h.contains("href=\"https://a.pl\"") && h.contains("<li"));
+        assert_eq!(personalize("Cześć {{imie}}"), "Cześć Jan");
+        assert_eq!(blocks("## H\n\n- x\n- y\n\npara").len(), 3);
+    }
+
+    #[test]
+    fn html_text() {
+        let t = crate::util::html_to_text("<html><head><style>p{}</style></head><body><p>Witaj <b>świecie</b></p><a href=\"https://x.pl\">link</a></body></html>");
+        assert!(t.contains("Witaj") && t.contains("świecie") && !t.contains("p{}"), "{t}");
+    }
+}
