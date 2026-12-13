@@ -203,13 +203,3 @@ pub fn int_y_axis(plot: Plot<'static>, unit: &str) -> Plot<'static> {
     })
     .y_axis_label(label)
 }
-
-/// Wiersz pomocniczy: etykieta z lewej, wartość z prawej.
-pub fn kv_row(ui: &mut Ui, left: impl Into<egui::WidgetText>, right: impl Into<egui::WidgetText>) {
-    ui.horizontal(|ui| {
-        ui.label(left);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(right);
-        });
-    });
-}

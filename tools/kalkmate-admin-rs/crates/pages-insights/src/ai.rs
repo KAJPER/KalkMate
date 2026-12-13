@@ -1,0 +1,474 @@
+//! OpenRouter AI — odpowiednik `/admin/gemini`: realne zużycie tokenów, koszty,
+//! aktywność, tabela użytkowników z doładowaniem tokenów, mnożniki modeli.
+//! API: GET /api/admin/openrouter-stats, PATCH /api/admin/users/{id} (addTokens)
+
+use kalkmate_core::egui::{self, RichText, Ui};
+use kalkmate_core::egui_extras::Column;
+use kalkmate_core::egui_plot::{Bar, BarChart, HoverPosition};
+use kalkmate_core::serde::Deserialize;
+use kalkmate_core::serde_json::{json, Value};
+use kalkmate_core::theme::{self, pal};
+use kalkmate_core::{enc, fmt, icons, ui, Action, Ctx, Page, Remote, Route, Tone};
+
+use crate::common::{self, bar, date_axis, dec, int_y_axis, load, nearest, plot, tokens, usd, Refresh};
+
+const TOKEN_GRANT: f64 = 1_000_000.0;
+/// Kurs orientacyjny USD→PLN użyty w panelu WWW.
+const USD_PLN: f64 = 3.9;
+
+/// Mnożniki kosztu modeli — kopia `website/src/lib/aiModels.ts` (id, nazwa, mnożnik).
+/// Przy zmianie listy na serwerze trzeba zaktualizować także tutaj.
+const MODELS: [(&str, &str, f64); 14] = [
+    ("default", "Domyślny (Gemini 2.5 Pro)", 4.0),
+    ("google/gemini-3.1-pro-preview", "Gemini 3.1 Pro", 5.0),
+    ("google/gemini-3.8-flash", "Gemini 3.8 Flash", 1.6),
+    ("anthropic/claude-opus-5", "Claude Opus 5", 10.7),
+    ("anthropic/claude-sonnet-5", "Claude Sonnet 5", 4.3),
+    ("anthropic/claude-fable-5.1", "Claude Fable 5.1", 21.4),
+    ("openai/gpt-6-astra", "GPT-6 Astra", 21.4),
+    ("openai/gpt-5.6-luna", "GPT-5.6 Luna", 0.5),
+    ("x-ai/grok-4.6", "Grok 4.6", 2.9),
+    ("deepseek/deepseek-v4.1-flash", "DeepSeek V4.1 Flash", 0.5),
+    ("qwen/qwen3.8-flash", "Qwen3.8 Flash", 0.2),
+    ("meta/muse-spark-1.3", "Muse Spark 1.3", 2.0),
+    ("mistralai/mistral-medium-3-5", "Mistral Medium 3.5", 3.2),
+    ("perplexity/sonar-pro", "Sonar Pro", 6.4),
+];
+
+// --- typy odpowiedzi ------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default, rename_all = "camelCase")]
+struct UserStat {
+    id: String,
+    email: String,
+    name: Option<String>,
+    token_balance: f64,
+    tokens_consumed: f64,
+    token_pct: f64,
+    ai_model: String,
+    model_label: String,
+    ai_mode: String,
+    chat_messages: i64,
+    device_solves: i64,
+    #[serde(rename = "estimatedCostUSD")]
+    estimated_cost_usd: f64,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default, rename_all = "camelCase")]
+struct Totals {
+    total_users: i64,
+    total_tokens_consumed: f64,
+    total_chat_messages: i64,
+    total_device_solves: i64,
+    #[serde(rename = "totalEstimatedCostUSD")]
+    total_estimated_cost_usd: f64,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default)]
+struct Day {
+    date: String,
+    chat: i64,
+    device: i64,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default)]
+struct Account {
+    ok: bool,
+    error: Option<String>,
+    #[serde(rename = "usageAllTimeUSD")]
+    usage_all_time: f64,
+    #[serde(rename = "usageDailyUSD")]
+    usage_daily: f64,
+    #[serde(rename = "usageWeeklyUSD")]
+    usage_weekly: f64,
+    #[serde(rename = "usageMonthlyUSD")]
+    usage_monthly: f64,
+    #[serde(rename = "limitUSD")]
+    limit: Option<f64>,
+    #[serde(rename = "limitRemainingUSD")]
+    limit_remaining: Option<f64>,
+    #[serde(rename = "isFreeTier")]
+    is_free_tier: bool,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default, rename_all = "camelCase")]
+struct OrStats {
+    users: Vec<UserStat>,
+    totals: Totals,
+    daily_activity: Vec<Day>,
+    openrouter_account: Account,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Sort {
+    Consumed,
+    Chat,
+    Device,
+    Cost,
+}
+
+struct TopUp {
+    id: String,
+    email: String,
+    amount: String,
+}
+
+// --- strona ----------------------------------------------------------------------------------------------
+
+pub struct AiPage {
+    data: Remote<OrStats>,
+    refresh: Refresh,
+    search: String,
+    sort: Sort,
+    topup: Option<TopUp>,
+    topup_action: Action<(String, f64)>,
+}
+
+impl Default for AiPage {
+    fn default() -> Self {
+        Self { data: Remote::default(), refresh: Refresh::default(), search: String::new(), sort: Sort::Consumed, topup: None, topup_action: Action::default() }
+    }
+}
+
+impl Page for AiPage {
+    fn on_enter(&mut self, _route: &Route) {
+        self.data.invalidate();
+        self.refresh.reset();
+    }
+
+    fn ui(&mut self, ui: &mut Ui, cx: &mut Ctx) {
+        if self.refresh.due(ui) {
+            self.data.invalidate();
+        }
+        load(&mut self.data, ui.ctx(), cx.api, "/api/admin/openrouter-stats");
+
+        if let Some(res) = self.topup_action.poll() {
+            match res {
+                Ok((id, balance)) => {
+                    cx.toasts.success(format!("Zaktualizowano saldo tokenów: {}", tokens(balance)));
+                    if let Some(d) = self.data.data_mut() {
+                        if let Some(u) = d.users.iter_mut().find(|u| u.id == id) {
+                            u.token_balance = balance;
+                        }
+                    }
+                    self.data.invalidate();
+                }
+                Err(e) => cx.toasts.error(format!("Nie udało się doładować tokenów: {e}")),
+            }
+        }
+        if let Some(e) = self.data.poll_error() {
+            cx.toasts.error(e);
+        }
+        self.topup_modal(ui, cx);
+
+        let loading = self.data.is_loading();
+        let mut refresh = false;
+        let p = pal(ui);
+
+        ui::page(ui, |ui| {
+            ui::page_header(ui, "OpenRouter AI", "Realne zużycie tokenów i koszty API", |ui| {
+                if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
+                    refresh = true;
+                }
+                if loading {
+                    ui.add(egui::Spinner::new().size(14.0));
+                }
+            });
+
+            if let Some(err) = self.data.error().map(str::to_string) {
+                if self.data.data().is_none() && ui::error_retry(ui, &err) {
+                    refresh = true;
+                }
+            }
+            let Some(d) = self.data.data().cloned() else {
+                if loading {
+                    ui::card(ui, |ui| ui::spinner_row(ui, "Ładowanie statystyk…"));
+                }
+                return;
+            };
+            let t = &d.totals;
+
+            ui::columns(ui, 5, |c| {
+                ui::stat(&mut c[0], "Użytkownicy", &fmt::int(t.total_users), "z kontem", Tone::Info);
+                ui::stat(&mut c[1], "Tokeny skonsumowane", &tokens(t.total_tokens_consumed), &format!("z {} dostępnych", tokens(t.total_users as f64 * TOKEN_GRANT)), Tone::Accent);
+                ui::stat(&mut c[2], "Wiadomości czatu", &fmt::int(t.total_chat_messages), "zapytań użytkowników", Tone::Success);
+                ui::stat(&mut c[3], "Rozwiązania (kalkulator)", &fmt::int(t.total_device_solves), "rozwiązanych zadań", Tone::Warning);
+                ui::stat(&mut c[4], "Koszt API (szac.)", &usd(t.total_estimated_cost_usd, 4), &format!("≈ {} zł", dec(t.total_estimated_cost_usd * USD_PLN, 2)), Tone::Danger);
+            });
+
+            account_card(ui, &d.openrouter_account, t.total_estimated_cost_usd);
+
+            ui::callout(
+                ui,
+                Tone::Success,
+                &format!(
+                    "Ekonomika tokenów: 1M efektywnych tokenów = ok. $1,40 kosztu API (niezależnie od modelu). Przy subskrypcji 30 zł (~$7,70) marża wynosi ok. 82%. Szacowany przychód przy pełnym zużyciu ({} użytkowników × 30 zł) = {} zł, koszt API {} zł.",
+                    fmt::int(t.total_users),
+                    fmt::int(t.total_users * 30),
+                    dec(t.total_users as f64 * 1.40 * USD_PLN, 2)
+                ),
+            );
+
+            ui::section(ui, "Aktywność (ostatnie 7 dni)", |_| {}, |ui| activity_chart(ui, &d.daily_activity));
+
+            // Tabela użytkowników
+            let q = self.search.trim().to_lowercase();
+            let mut users: Vec<&UserStat> = d
+                .users
+                .iter()
+                .filter(|u| q.is_empty() || u.email.to_lowercase().contains(&q) || u.name.as_deref().unwrap_or("").to_lowercase().contains(&q))
+                .collect();
+            match self.sort {
+                Sort::Consumed => users.sort_by(|a, b| b.tokens_consumed.total_cmp(&a.tokens_consumed)),
+                Sort::Chat => users.sort_by_key(|u| std::cmp::Reverse(u.chat_messages)),
+                Sort::Device => users.sort_by_key(|u| std::cmp::Reverse(u.device_solves)),
+                Sort::Cost => users.sort_by(|a, b| b.estimated_cost_usd.total_cmp(&a.estimated_cost_usd)),
+            }
+            let mut open_topup: Option<TopUp> = None;
+            ui::section(ui, "Użytkownicy — zużycie tokenów", |ui| {
+                ui::tabs(ui, &mut self.sort, &[(Sort::Cost, "Koszt"), (Sort::Device, "Urządzenie"), (Sort::Chat, "Czat"), (Sort::Consumed, "Tokeny")]);
+                ui::muted(ui, "Sortuj:");
+                ui::search(ui, &mut self.search, "Szukaj po e-mailu lub imieniu…", 240.0);
+            }, |ui| {
+                if !q.is_empty() {
+                    ui::faint(ui, format!("{} {} dla „{}”", users.len(), if users.len() == 1 { "wynik" } else { "wyników" }, self.search.trim()));
+                }
+                if users.is_empty() {
+                    ui::empty(ui, icons::USERS, "Brak użytkowników", "Zmień frazę wyszukiwania.");
+                    return;
+                }
+                ui::table(ui, "ai_users")
+                    .column(Column::exact(36.0))
+                    .column(Column::remainder().at_least(220.0))
+                    .column(Column::exact(170.0))
+                    .column(Column::exact(86.0))
+                    .column(Column::exact(210.0))
+                    .column(Column::exact(80.0))
+                    .column(Column::exact(60.0))
+                    .column(Column::exact(80.0))
+                    .column(Column::exact(160.0))
+                    .column(Column::exact(100.0))
+                    .header(ui::HEADER_HEIGHT, |mut h| {
+                        h.col(|ui| ui::th(ui, "#"));
+                        h.col(|ui| ui::th(ui, "Użytkownik"));
+                        h.col(|ui| ui::th(ui, "Model"));
+                        h.col(|ui| ui::th(ui, "Tryb"));
+                        h.col(|ui| ui::th(ui, "Zużycie / 1M"));
+                        h.col(|ui| ui::th(ui, "Pozostało"));
+                        h.col(|ui| ui::th(ui, "Czat"));
+                        h.col(|ui| ui::th(ui, "Urządzenie"));
+                        h.col(|ui| ui::th(ui, "Koszt API"));
+                        h.col(|_| {});
+                    })
+                    .body(|body| {
+                        body.rows(ui::ROW_HEIGHT, users.len(), |mut row| {
+                            let idx = row.index();
+                            let u = users[idx];
+                            row.col(|ui| {
+                                ui.label(theme::mono((idx + 1).to_string()).color(p.text_faint));
+                            });
+                            row.col(|ui| {
+                                ui.add(egui::Label::new(RichText::new(&u.email).color(p.text)).truncate()).on_hover_text(&u.email);
+                                if let Some(n) = u.name.as_deref().filter(|n| !n.is_empty()) {
+                                    ui::faint(ui, format!("({n})"));
+                                }
+                            });
+                            row.col(|ui| {
+                                ui::badge(ui, if u.model_label.is_empty() { "Domyślny" } else { &u.model_label }, Tone::Accent);
+                            });
+                            row.col(|ui| {
+                                if u.ai_mode == "raw" {
+                                    ui::badge(ui, "Czysty AI", Tone::Warning);
+                                } else {
+                                    ui::badge(ui, "Egzamin", Tone::Info);
+                                }
+                            });
+                            row.col(|ui| {
+                                ui.label(theme::mono(format!("{} · {}%", tokens(u.tokens_consumed), dec(u.token_pct, 1))).color(p.text));
+                                let color = if u.token_pct > 80.0 { p.danger } else if u.token_pct > 50.0 { p.warning } else { p.success };
+                                bar(ui, (u.token_pct / 100.0) as f32, color);
+                            });
+                            row.col(|ui| {
+                                ui.label(theme::mono(tokens(u.token_balance)).color(p.success));
+                            });
+                            row.col(|ui| {
+                                ui.label(theme::mono(u.chat_messages.to_string()).color(p.accent));
+                            });
+                            row.col(|ui| {
+                                ui.label(theme::mono(u.device_solves.to_string()).color(p.info));
+                            });
+                            row.col(|ui| {
+                                ui.label(theme::mono(format!("{} ≈ {} zł", usd(u.estimated_cost_usd, 4), dec(u.estimated_cost_usd * USD_PLN, 3))).color(p.text_muted));
+                            });
+                            row.col(|ui| {
+                                if ui::button_ghost(ui, icons::PLUS, "Tokeny").clicked() {
+                                    open_topup = Some(TopUp { id: u.id.clone(), email: u.email.clone(), amount: "1000000".into() });
+                                }
+                            });
+                        });
+                    });
+            });
+            if open_topup.is_some() {
+                self.topup = open_topup;
+            }
+
+            // Mnożniki modeli
+            ui::section(ui, "Mnożniki modeli (koszt efektywny)", |_| {}, |ui| {
+                ui::columns(ui, 3, |c| {
+                    for (i, (id, label, mult)) in MODELS.iter().enumerate() {
+                        let n = d.users.iter().filter(|u| u.ai_model == *id).count();
+                        let tone = if *mult >= 6.0 { Tone::Danger } else if *mult >= 2.0 { Tone::Warning } else { Tone::Success };
+                        let col = &mut c[i % 3];
+                        col.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 2.0;
+                                ui.label(RichText::new(*label).color(p.text));
+                                ui::faint(ui, if n == 0 { "nieużywany".to_string() } else { format!("użytkowników: {n}") });
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                ui::badge(ui, &format!("×{}", dec(*mult, 1).trim_end_matches(",0")), tone);
+                            });
+                        });
+                        col.add_space(4.0);
+                    }
+                });
+                ui::faint(ui, "Mnożnik ×1,0 = Gemini 2.5 Flash (baza $1,40/1M). Efektywne tokeny = realne tokeny × mnożnik. Koszt zawsze: efektywne × $1,40/1M.");
+            });
+        });
+
+        if refresh {
+            self.data.invalidate();
+            self.refresh.reset();
+        }
+    }
+}
+
+impl AiPage {
+    fn topup_modal(&mut self, ui: &mut Ui, cx: &mut Ctx) {
+        let Some(mut t) = self.topup.take() else { return };
+        let busy = self.topup_action.is_running();
+        let tokens_val = t.amount.trim().replace([' ', '\u{a0}'], "").parse::<i64>().ok().filter(|n| *n != 0);
+        let mut close = false;
+        let mut submit = false;
+        let modal = egui::Modal::new(egui::Id::new("ai_topup_modal")).show(ui.ctx(), |ui| {
+            ui.set_width(420.0);
+            let p = pal(ui);
+            ui.label(theme::h2("Doładuj tokeny").color(p.text));
+            ui::muted(ui, &t.email);
+            ui.add_space(6.0);
+            ui::field(ui, "Liczba tokenów (ujemna = odejmij)", |ui| {
+                ui.add(egui::TextEdit::singleline(&mut t.amount).desired_width(f32::INFINITY).hint_text("np. 1000000"));
+            });
+            ui.horizontal(|ui| {
+                for (label, v) in [("+500 tys.", "500000"), ("+1 mln", "1000000"), ("−100 tys.", "-100000")] {
+                    if ui::button_ghost(ui, "", label).clicked() {
+                        t.amount = v.into();
+                    }
+                }
+            });
+            if tokens_val.is_none() {
+                ui::faint(ui, "Podaj liczbę całkowitą różną od zera.");
+            }
+            ui.add_space(8.0);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.add_enabled_ui(tokens_val.is_some() && !busy, |ui| ui::button_primary(ui, icons::PLUS, if busy { "Dodaję…" } else { "Dodaj" })).inner.clicked() {
+                    submit = true;
+                }
+                if ui::button(ui, "", "Anuluj").clicked() {
+                    close = true;
+                }
+            });
+        });
+        if modal.should_close() {
+            close = true;
+        }
+        if submit {
+            if let Some(n) = tokens_val {
+                let api = cx.api.clone();
+                let id = t.id.clone();
+                self.topup_action.start(ui.ctx(), move || {
+                    let res: Value = api.patch(&format!("/api/admin/users/{}", enc(&id)), &json!({ "action": "addTokens", "data": { "tokens": n } }))?;
+                    Ok((id, res.get("tokenBalance").and_then(Value::as_f64).unwrap_or(0.0)))
+                });
+                close = true;
+            }
+        }
+        if !close {
+            self.topup = Some(t);
+        }
+    }
+}
+
+fn account_card(ui: &mut Ui, a: &Account, estimated: f64) {
+    if !a.ok {
+        ui::callout(ui, Tone::Warning, &format!("Nie udało się pobrać realnego stanu konta OpenRouter: {}", a.error.as_deref().unwrap_or("nieznany błąd")));
+        return;
+    }
+    let diff_pct = if a.usage_all_time > 0.0 { (a.usage_all_time - estimated) / a.usage_all_time * 100.0 } else { 0.0 };
+    let big_gap = diff_pct.abs() > 15.0;
+    ui::section(ui, "Prawdziwy stan konta OpenRouter (na żywo)", |ui| {
+        if a.is_free_tier {
+            ui::badge(ui, "free tier", Tone::Warning);
+        }
+    }, |ui| {
+        ui::columns(ui, 4, |c| {
+            ui::stat(&mut c[0], "Dziś", &usd(a.usage_daily, 2), "", Tone::Neutral);
+            ui::stat(&mut c[1], "7 dni", &usd(a.usage_weekly, 2), "", Tone::Neutral);
+            ui::stat(&mut c[2], "30 dni", &usd(a.usage_monthly, 2), "", Tone::Neutral);
+            ui::stat(&mut c[3], "Łącznie (od początku)", &usd(a.usage_all_time, 2), "", Tone::Danger);
+        });
+        if let Some(l) = a.limit {
+            let rest = a.limit_remaining.map(|r| format!(" · pozostało {}", usd(r, 2))).unwrap_or_default();
+            ui::muted(ui, format!("Limit klucza: {}{rest}", usd(l, 2)));
+        }
+        let text = format!(
+            "Nasz szacunek naliczony użytkownikom (od początku): {} vs realny koszt na OpenRouter: {}. {}",
+            usd(estimated, 2),
+            usd(a.usage_all_time, 2),
+            if big_gap {
+                format!(
+                    "Rozjazd {} ok. {}% — sprawdź, czy usage.cost przychodzi z OpenRoutera dla używanych modeli.",
+                    if diff_pct > 0.0 { "niedoszacowania" } else { "przeszacowania" },
+                    dec(diff_pct.abs(), 0)
+                )
+            } else {
+                "Zgodne w granicach błędu.".to_string()
+            }
+        );
+        ui::callout(ui, if big_gap { Tone::Danger } else { Tone::Success }, &text);
+    });
+}
+
+fn hover_x(hp: &HoverPosition<'_>) -> f64 {
+    match hp {
+        HoverPosition::NearDataPoint { position, .. } => position.x,
+        HoverPosition::Elsewhere { position } => position.x,
+    }
+}
+
+fn activity_chart(ui: &mut Ui, daily: &[Day]) {
+    let p = pal(ui);
+    if daily.is_empty() {
+        ui::faint(ui, "Brak danych");
+        return;
+    }
+    let days: Vec<String> = daily.iter().map(|d| d.date.clone()).collect();
+    let chat: Vec<Bar> = daily.iter().enumerate().map(|(i, d)| Bar::new(i as f64, d.chat as f64).fill(p.accent)).collect();
+    let device: Vec<Bar> = daily.iter().enumerate().map(|(i, d)| Bar::new(i as f64, d.device as f64).fill(p.info)).collect();
+    let rows = daily.to_vec();
+    let pl = date_axis(int_y_axis(plot(ui, "ai_activity", 240.0), "zapytań"), &days).label_formatter(move |hp| {
+        let d = rows.get(nearest(hover_x(hp), rows.len()))?;
+        Some(format!("{}\nAI Chat: {}\nKalkulator (urządzenie): {}\nŁącznie: {}", common::full_day(&d.date), d.chat, d.device, d.chat + d.device))
+    });
+    pl.show(ui, |pu| {
+        let chat_chart = BarChart::new("AI Chat", chat).color(p.accent).width(0.6);
+        let device_chart = BarChart::new("Kalkulator (urządzenie)", device).color(p.info).width(0.6).stack_on(&[&chat_chart]);
+        pu.bar_chart(chat_chart);
+        pu.bar_chart(device_chart);
+    });
+}
