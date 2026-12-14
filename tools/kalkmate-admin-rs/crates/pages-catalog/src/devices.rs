@@ -108,6 +108,7 @@ struct RentalDialog {
 
 enum Pending {
     Unpair(String),
+    ResetToken(String),
     Rental(Device),
     Lock(Device),
     Unlock(Device),
@@ -296,6 +297,12 @@ impl Page for DevicesPage {
                 ConfirmKind::Unpair => {
                     let url = path(&id, None);
                     self.start(ui.ctx(), &id, "Urządzenie odpięte", move || {
+                        api.patch::<Value, _>(&url, &())
+                    });
+                }
+                ConfirmKind::ResetToken => {
+                    let url = path(&id, Some("reset_token"));
+                    self.start(ui.ctx(), &id, "Token urządzenia wyzerowany", move || {
                         api.patch::<Value, _>(&url, &())
                     });
                 }
@@ -554,6 +561,15 @@ impl Page for DevicesPage {
                                     {
                                         pending = Some(Pending::Lock(dev.clone()));
                                     }
+                                    if ui::icon_button(
+                                        ui,
+                                        icons::KEY,
+                                        "Zeruj token urządzenia (kalkulator dostanie nowy przy następnym połączeniu)",
+                                    )
+                                    .clicked()
+                                    {
+                                        pending = Some(Pending::ResetToken(dev.device_id.clone()));
+                                    }
                                     if (dev.paired || !dev.license.is_empty())
                                         && ui::icon_button(
                                             ui,
@@ -587,6 +603,16 @@ impl Page for DevicesPage {
                     "Odpiąć urządzenie?",
                     &format!("Urządzenie {id}: wyzeruje konto i licencję. Kalkulator pozostanie w bazie i będzie mógł być sparowany ponownie."),
                     "Odepnij",
+                    true,
+                    id,
+                );
+            }
+            Some(Pending::ResetToken(id)) => {
+                self.set_kind(ConfirmKind::ResetToken);
+                self.confirm.open(
+                    "Wyzerować token urządzenia?",
+                    &format!("Urządzenie {id}: zapisany token zostanie skasowany. Kalkulator dostanie nowy przy następnym połączeniu z serwerem (np. po reflashu, gdy stary token zniknął z pamięci). Konto, licencja i historia zostają."),
+                    "Zeruj token",
                     true,
                     id,
                 );
@@ -647,6 +673,7 @@ impl Page for DevicesPage {
 /// Co potwierdza otwarte okno `ui::Confirm` (odpięcie albo blokada).
 enum ConfirmKind {
     Unpair,
+    ResetToken,
     Lock(Value),
 }
 
