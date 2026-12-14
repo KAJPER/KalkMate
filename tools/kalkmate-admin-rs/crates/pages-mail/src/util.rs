@@ -160,11 +160,13 @@ pub fn html_to_text(html: &str) -> String {
 }
 
 /// Dokument HTML do otwarcia w przeglądarce. Niezaufana treść od nadawcy: CSP blokuje skrypty,
-/// obiekty i ramki (jak sandbox bez allow-scripts w WWW).
+/// obiekty, ramki i WSZYSTKIE zasoby z sieci (zdalne obrazki = śledzenie otwarcia i wyciek IP,
+/// `file://` na Windows = wyciek skrótu NTLM). Usuwamy też `<meta http-equiv>` (np. refresh na phishing).
 pub fn wrap_email_html(html: &str) -> String {
+    let html = strip_meta_http_equiv(html);
     format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
-<meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'\">\
+<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data: cid:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'\">\
 <base target=\"_blank\"><title>Wiadomość</title><style>\
 html{{-webkit-text-size-adjust:100%}}\
 body{{margin:0;padding:12px;font-family:-apple-system,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#222;background:#fff;overflow-wrap:anywhere}}\
@@ -196,5 +198,33 @@ pub fn map_send_err(e: ApiError) -> ApiError {
 }
 
 pub fn file_ext(name: &str) -> String {
-    name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).filter(|e| !e.is_empty() && e.len() < 8).unwrap_or_else(|| "bin".into())
+    name.rsplit_once('.')
+        .map(|(_, e)| e.to_ascii_lowercase())
+        .filter(|e| !e.is_empty() && e.len() < 8 && e.chars().all(|c| c.is_ascii_alphanumeric()))
+        .unwrap_or_else(|| "bin".into())
+}
+
+/// Wycina tagi `<meta ... http-equiv ...>` z treści maila.
+fn strip_meta_http_equiv(html: &str) -> String {
+    let re = regex::Regex::new(r"(?is)<meta\b[^>]*http-equiv[^>]*>").expect("regex");
+    re.replace_all(html, "").into_owned()
+}
+
+#[cfg(test)]
+mod safety_tests {
+    use super::*;
+
+    #[test]
+    fn meta_refresh_usuniety() {
+        let out = wrap_email_html(r#"<p>a</p><META HTTP-EQUIV="refresh" content="0;url=https://x">"#);
+        assert!(!out.to_lowercase().contains("refresh"));
+        assert!(out.contains("default-src 'none'"));
+    }
+
+    #[test]
+    fn rozszerzenie_tylko_alfanumeryczne() {
+        assert_eq!(file_ext("a.PDF"), "pdf");
+        assert_eq!(file_ext("a.e\\xe"), "bin");
+        assert_eq!(file_ext("noext"), "bin");
+    }
 }

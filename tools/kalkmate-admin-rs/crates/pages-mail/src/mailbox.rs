@@ -508,7 +508,11 @@ impl MailboxPage {
                             let (api, folder, index, name) = (cx.api.clone(), self.folder_path(), a.index, name.clone());
                             self.attachment.start(ui.ctx(), move || {
                                 let file = api.get_bytes(&format!("/api/admin/mailbox/{uid}/attachment/{index}?folder={}", enc(folder)))?;
-                                desktop::open_bytes("zalacznik", &file_ext(&name), &file.bytes).map_err(ApiError::Decode)?;
+                                let ext = file_ext(&name);
+                                if !desktop::SAFE_ATTACHMENT_EXT.contains(&ext.as_str()) {
+                                    return Err(ApiError::Message(format!("Załącznika .{ext} nie otwieram bezpośrednio (może być niebezpieczny) — użyj „Zapisz jako…”")));
+                                }
+                                desktop::open_bytes("zalacznik", &ext, &file.bytes).map_err(ApiError::Decode)?;
                                 Ok(None)
                             });
                         }

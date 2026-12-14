@@ -2,9 +2,23 @@
 
 use crate::model::Order;
 
+/// Komórka CSV dla Excela PL. Dane klienta (imię, adres) są niezaufane: wartość
+/// wyglądająca na formułę dostaje apostrof z przodu (Excel pokaże ją jako tekst).
 fn csv_cell(v: &str) -> String {
-    if v.contains(['"', ';', '\n']) { format!("\"{}\"", v.replace('"', "\"\"")) } else { v.to_string() }
+    let v = if looks_like_formula(v) { format!("'{v}") } else { v.to_string() };
+    if v.contains(['"', ';', '\n', '\r']) { format!("\"{}\"", v.replace('"', "\"\"")) } else { v }
 }
+
+/// Czy komórka zostałaby potraktowana przez Excela jako formuła (CSV injection)?
+/// `+48 600…` (telefon) i `-5` to liczby — nie formuły.
+fn looks_like_formula(v: &str) -> bool {
+    match v.chars().next() {
+        Some('=' | '@' | '\t' | '\r') => true,
+        Some('+' | '-') => !v[1..].chars().all(|c| c.is_ascii_digit() || c == ' ' || c == ',' || c == '.'),
+        _ => false,
+    }
+}
+
 
 fn amount_pl(cents: i64) -> String {
     format!("{}{},{:02}", if cents < 0 { "-" } else { "" }, cents.abs() / 100, cents.abs() % 100)
@@ -105,4 +119,18 @@ pub fn packing_html(orders: &[Order]) -> String {
          <tbody>\n{rows}</tbody></table></body></html>",
         n = orders.len(),
     )
+}
+
+#[cfg(test)]
+mod csv_tests {
+    use super::csv_cell;
+
+    #[test]
+    fn formuly_neutralizowane() {
+        assert_eq!(csv_cell("=HYPERLINK(\"x\")"), "\"'=HYPERLINK(\"\"x\"\")\"");
+        assert_eq!(csv_cell("@SUM(A1)"), "'@SUM(A1)");
+        assert_eq!(csv_cell("+48 600 100 200"), "+48 600 100 200");
+        assert_eq!(csv_cell("-cmd|' /C calc'!A0"), "'-cmd|' /C calc'!A0");
+        assert_eq!(csv_cell("Jan Kowalski"), "Jan Kowalski");
+    }
 }

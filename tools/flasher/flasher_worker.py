@@ -408,7 +408,7 @@ class Worker:
         if (a.get("port") and a["port"] != port) or (a.get("mac") and a["mac"] != mac):
             raise CommandError("Urzadzenie zmienilo sie od potwierdzenia - sprobuj jeszcze raz.")
         code = str(a.get("code") or "").strip()
-        if code and not (len(code) == 4 and code.isdigit()):
+        if code and not re.fullmatch(r"[0-9]{4}", code):
             raise CommandError("Kod AI musi miec dokladnie 4 cyfry (albo zostaw pole puste).")
         lang = a.get("lang") or None
         if lang is not None and lang not in fc.LANG_CODES:

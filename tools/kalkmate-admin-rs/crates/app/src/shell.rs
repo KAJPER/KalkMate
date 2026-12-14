@@ -94,11 +94,19 @@ struct LoginState {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         theme::install(&cc.egui_ctx);
+        std::thread::spawn(desktop::purge_temp_files);
         egui_extras::install_image_loaders(&cc.egui_ctx);
         let settings = Settings::load();
         apply_theme(&cc.egui_ctx, &settings.theme);
         let base = std::env::var("KALKMATE_URL").unwrap_or_else(|_| kalkmate_core::api::DEFAULT_BASE_URL.to_string());
-        let session_file = desktop::config_dir().join(if base.contains("localhost") { "session-dev.txt" } else { "session.txt" });
+        // Osobny plik sesji dla każdego serwera — sesja produkcyjna nie trafi na inny adres.
+        let session_name = if base.trim_end_matches('/') == kalkmate_core::api::DEFAULT_BASE_URL.trim_end_matches('/') {
+            "session.txt".to_string()
+        } else {
+            let host: String = base.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+            format!("session-{host}.txt")
+        };
+        let session_file = desktop::config_dir().join(session_name);
         let api = Api::new(base, Some(session_file));
         let mut app = Self {
             api,

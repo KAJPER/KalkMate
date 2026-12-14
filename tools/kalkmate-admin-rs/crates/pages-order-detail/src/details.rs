@@ -89,7 +89,15 @@ pub fn customer_section(ui: &mut Ui, cx: &mut Ctx, o: &Order) {
                     if o.customer_email.is_empty() {
                         ui.label("—");
                     } else {
-                        ui.hyperlink_to(&o.customer_email, format!("mailto:{}", o.customer_email));
+                        // mailto tylko dla zwykłego adresu — bez `?cc=…&body=…` podsuniętych przez klienta.
+                        let plain = o.customer_email.split_once('@').is_some_and(|(a, b)| {
+                            !a.is_empty() && b.contains('.') && !o.customer_email.chars().any(|c| c.is_whitespace() || "?&#%<>\"'".contains(c))
+                        });
+                        if plain {
+                            ui.hyperlink_to(&o.customer_email, format!("mailto:{}", o.customer_email));
+                        } else {
+                            ui.label(&o.customer_email);
+                        }
                         if ui::icon_button(ui, icons::COPY, "Kopiuj adres e-mail").clicked() {
                             ui.ctx().copy_text(o.customer_email.clone());
                             cx.toasts.success("Skopiowano adres e-mail");

@@ -153,17 +153,78 @@ pub fn print_pdf(pdf: &[u8], printer: &str) -> Result<(), String> {
 
 // --- pliki ----------------------------------------------------------------------------------
 
-/// Zapis do pliku tymczasowego (np. PDF do podglądu).
+/// Katalog na pliki tymczasowe aplikacji (podglądy PDF, załączniki, listy kompletacji).
+/// Pliki starsze niż doba są usuwane przy starcie — zawierają dane klientów (RODO).
+fn temp_dir() -> PathBuf {
+    let dir = std::env::temp_dir().join("kalkmate-admin");
+    let _ = std::fs::create_dir_all(&dir);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
+    }
+    dir
+}
+
+/// Usuwa stare pliki tymczasowe (wołane raz przy starcie aplikacji).
+pub fn purge_temp_files() {
+    let Ok(entries) = std::fs::read_dir(temp_dir()) else { return };
+    let day = std::time::Duration::from_secs(24 * 3600);
+    for e in entries.flatten() {
+        let old = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|age| age > day);
+        if old {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
+/// Tylko litery, cyfry, `-` i `_` — nazwy mogą pochodzić z serwera (numer zamówienia, załącznik).
+fn safe_name_part(s: &str, max: usize) -> String {
+    let t: String = s.chars().take(max).map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
+    if t.is_empty() { "plik".into() } else { t }
+}
+
+/// Zapis do pliku tymczasowego (np. PDF do podglądu). Nowy plik, bez nadpisywania istniejących.
 pub fn temp_file(prefix: &str, ext: &str, bytes: &[u8]) -> Result<PathBuf, String> {
-    let name = format!("{prefix}-{}.{ext}", chrono::Local::now().format("%Y%m%d-%H%M%S-%3f"));
-    let path = std::env::temp_dir().join(name);
-    std::fs::write(&path, bytes).map_err(|e| format!("Nie udało się zapisać pliku: {e}"))?;
+    use std::io::Write;
+    let name = format!("{}-{}.{}", safe_name_part(prefix, 60), chrono::Local::now().format("%Y%m%d-%H%M%S-%3f"), safe_name_part(ext, 8));
+    let path = temp_dir().join(name);
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .map_err(|e| format!("Nie udało się zapisać pliku: {e}"))?;
+    f.write_all(bytes).map_err(|e| format!("Nie udało się zapisać pliku: {e}"))?;
+    mark_from_internet(&path);
     Ok(path)
 }
 
+/// Windows: znacznik „z Internetu” (Mark-of-the-Web) — SmartScreen i Office
+/// traktują plik jak pobrany z sieci (np. blokada makr).
+fn mark_from_internet(path: &std::path::Path) {
+    #[cfg(windows)]
+    {
+        let ads = format!("{}:Zone.Identifier", path.display());
+        let _ = std::fs::write(ads, b"[ZoneTransfer]\r\nZoneId=3\r\n");
+    }
+    #[cfg(not(windows))]
+    let _ = path;
+}
+
+/// Rozszerzenia, które wolno otworzyć jednym kliknięciem (dokumenty i obrazy —
+/// nic wykonywalnego ani z makrami). Resztę tylko „Zapisz jako…”.
+pub const SAFE_OPEN_EXT: &[&str] = &["pdf", "png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "txt", "html"];
+
+/// Załączniki z maili (niezaufany nadawca): tylko PDF, obrazy i tekst — bez HTML.
+pub const SAFE_ATTACHMENT_EXT: &[&str] = &["pdf", "png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "txt"];
+
 /// Otwiera plik w domyślnym programie (PDF → przeglądarka PDF, HTML → przeglądarka).
 pub fn open_bytes(prefix: &str, ext: &str, bytes: &[u8]) -> Result<(), String> {
-    let path = temp_file(prefix, ext, bytes)?;
+    let ext = ext.to_ascii_lowercase();
+    if !SAFE_OPEN_EXT.contains(&ext.as_str()) {
+        return Err(format!("Plików .{ext} nie otwieram bezpośrednio — użyj „Zapisz jako…”"));
+    }
+    let path = temp_file(prefix, &ext, bytes)?;
     open::that_detached(&path).map_err(|e| format!("Nie udało się otworzyć pliku: {e}"))
 }
 

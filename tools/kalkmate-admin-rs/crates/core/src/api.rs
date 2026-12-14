@@ -85,15 +85,30 @@ impl Api {
     /// `base` np. `https://kalkmate.pl`. Do testów: zmienna `KALKMATE_URL`.
     pub fn new(base: impl Into<String>, session_file: Option<PathBuf>) -> Self {
         let base = base.into().trim_end_matches('/').to_string();
+        let parsed = base.parse::<reqwest::Url>().ok();
+        // Ciasteczko admina tylko po HTTPS — wyjątek: serwer deweloperski na tym komputerze.
+        let local = parsed.as_ref().and_then(|u| u.host_str()).is_some_and(|h| matches!(h, "localhost" | "127.0.0.1" | "::1" | "[::1]"));
+        let secure = parsed.as_ref().is_some_and(|u| u.scheme() == "https");
         let jar = Arc::new(Jar::default());
         if let Some(value) = session_file.as_ref().and_then(|p| std::fs::read_to_string(p).ok()) {
             let value = value.trim();
             if !value.is_empty()
-                && let Ok(url) = base.parse::<reqwest::Url>() {
-                    jar.add_cookie_str(&format!("{COOKIE_NAME}={value}; Path=/"), &url);
-                }
+                && (secure || local)
+                && let Some(url) = &parsed
+            {
+                let flags = if secure { "; Secure" } else { "" };
+                jar.add_cookie_str(&format!("{COOKIE_NAME}={value}; Path=/; HttpOnly{flags}"), url);
+            }
         }
+        // Przekierowania tylko w obrębie tego samego hosta (bez przenoszenia sesji gdzie indziej).
+        let origin_host = parsed.as_ref().and_then(|u| u.host_str().map(str::to_string));
+        let redirect = reqwest::redirect::Policy::custom(move |attempt| {
+            let same = attempt.url().host_str().map(str::to_string) == origin_host;
+            if attempt.previous().len() >= 5 || !same { attempt.stop() } else { attempt.follow() }
+        });
         let client = Client::builder()
+            .https_only(!local)
+            .redirect(redirect)
             .cookie_provider(jar.clone())
             .user_agent(concat!("KalkMate-Admin-Desktop/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(10))
@@ -133,7 +148,7 @@ impl Api {
                     if let Some(dir) = path.parent() {
                         let _ = std::fs::create_dir_all(dir);
                     }
-                    let _ = std::fs::write(path, v);
+                    write_private(path, v.as_bytes());
                 }
                 None => {
                     let _ = std::fs::remove_file(path);
@@ -316,6 +331,24 @@ pub fn enc(s: &str) -> String {
         }
     }
     out
+}
+
+/// Zapis pliku czytelnego tylko dla właściciela (sesja admina). Na Windows
+/// katalog %APPDATA% i tak jest prywatny dla użytkownika.
+fn write_private(path: &std::path::Path, bytes: &[u8]) {
+    #[cfg(unix)]
+    {
+        use std::io::Write;
+        use std::os::unix::fs::OpenOptionsExt;
+        if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path) {
+            let _ = f.write_all(bytes);
+        }
+        let _ = std::fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(0o600));
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = std::fs::write(path, bytes);
+    }
 }
 
 #[cfg(test)]

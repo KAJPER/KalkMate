@@ -14,9 +14,26 @@ const HEADERS: [&str; 40] = [
     "wniesienie i rozpakowanie", "zwrot palet",
 ];
 
+/// Pole CSV do importu w panelu kuriera. Dane klienta są niezaufane: znaki, od
+/// których Excel zaczyna formułę, są usuwane z początku (apostrof zepsułby import).
 fn field(v: &str) -> String {
-    if v.contains([';', '"', '\n']) { format!("\"{}\"", v.replace('"', "\"\"")) } else { v.to_string() }
+    let mut v = v.to_string();
+    while looks_like_formula(&v) {
+        v.remove(0);
+    }
+    if v.contains([';', '"', '\n', '\r']) { format!("\"{}\"", v.replace('"', "\"\"")) } else { v }
 }
+
+/// Czy komórka zostałaby potraktowana przez Excela jako formuła (CSV injection)?
+/// `+48 600…` (telefon) i `-5` to liczby — nie formuły.
+fn looks_like_formula(v: &str) -> bool {
+    match v.chars().next() {
+        Some('=' | '@' | '\t' | '\r') => true,
+        Some('+' | '-') => !v[1..].chars().all(|c| c.is_ascii_digit() || c == ' ' || c == ',' || c == '.'),
+        _ => false,
+    }
+}
+
 
 /// Nazwa pliku: `furgonetka-<ostatnie 8 znaków id>.csv`.
 pub fn file_name(order: &Order) -> String {

@@ -33,6 +33,7 @@
 # =====================================================================
 
 import os
+import re
 import sys
 import json
 import threading
@@ -807,7 +808,7 @@ class FlasherApp:
             messagebox.showerror("Flash", "Brak urzadzenia albo nie odczytano MAC.")
             return
         code = self.client_code_var.get().strip()
-        if code and not (len(code) == 4 and code.isdigit()):
+        if code and not re.fullmatch(r"[0-9]{4}", code):
             messagebox.showerror("Kod AI", "Kod AI musi miec dokladnie 4 cyfry (albo zostaw pole puste).")
             return
         lang = self._lang_choices.get(self.client_lang_var.get())
