@@ -1,11 +1,10 @@
-import { checkoutUnitCents } from "@/lib/promo";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { checkCouponForCheckout } from "@/lib/coupons";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
-import { PRODUCT_CENTS, currencyForCountry, parseOrderQuantity, type CheckoutCurrency } from "@/lib/checkoutPricing";
+import { getProductCents, currencyForCountry, parseOrderQuantity, type CheckoutCurrency } from "@/lib/checkoutPricing";
 
 // POST /api/coupons/validate — podglad rabatu w sklepie (nie pobiera platnosci).
 // Body: { code: string, country?: string, currency?: 'pln'|'eur', quantity?: 1..5 }
@@ -59,11 +58,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: q.error, reason: "quantity" }, { status: 400 });
     }
     const quantity = q.quantity;
-    // Black Friday: kupony sie nie lacza (ten sam warunek co quoteCheckout).
-    if ((await checkoutUnitCents(currency, quantity, PRODUCT_CENTS[currency])).promo) {
-      return NextResponse.json({ ok: false, error: "Kupony i kody partnerskie nie łączą się z ceną Black Friday.", reason: "invalid" });
-    }
-    const unitCents = PRODUCT_CENTS[currency];
+    // Aktualna cena z panelu (lib/shopPrice.ts) — ta sama co w quoteCheckout.
+    const unitCents = (await getProductCents())[currency];
     const subtotalCents = unitCents * quantity;
     const res = await checkCouponForCheckout(code, subtotalCents, currency, userId);
 

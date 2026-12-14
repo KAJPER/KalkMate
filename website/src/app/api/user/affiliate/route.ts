@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
-import { PRODUCT_CENTS } from "@/lib/checkoutPricing";
+import { getProductCents } from "@/lib/shopPrice";
 import {
   AFFILIATE_TIERS,
   BUYER_DISCOUNT_PCT,
@@ -86,7 +86,7 @@ export async function GET() {
         minCashCents: MIN_CASH_PAYOUT_CENTS,
         minTokenCents: MIN_TOKEN_REDEEM_CENTS,
         tokensPerGrosz: TOKENS_PER_GROSZ,
-        productCents: PRODUCT_CENTS.pln,
+        productCents: (await getProductCents()).pln,
       },
       shareUrl: aff ? `https://kalkmate.pl/?ref=${aff.code}` : null,
     });

@@ -5,6 +5,7 @@ import { ensureDeviceTokenHashColumn } from "@/lib/device-auth";
 import { ensureDeviceLogTable } from "@/lib/deviceLog";
 import { ensureProductSerialTables } from "@/lib/productSerial";
 import { purgeOldFunnelEvents } from "@/lib/funnel";
+import { ensureInventorySchema } from "@/lib/inventory";
 
 // Inicjalizacja bazy przy starcie serwera (wolane z src/instrumentation.ts).
 //
@@ -190,6 +191,7 @@ async function runEnsureSchema(): Promise<void> {
   await ensureDailyUsageTable();
   await ensureDeviceLogTable();
   await ensureProductSerialTables(); // AppSetting + ProductSerial (SN na etykiecie produktowej)
+  await ensureInventorySchema(); // Inventory (kind/perUnit/required/minAlert) + InventoryMovement + seed BOM
 }
 
 // --- Zadania okresowe (raz na dobe) ---------------------------------------

@@ -13,6 +13,7 @@ import {
   ensureOrderPersonalizationColumns, validateOrderUnits, serializeOrderUnits, type OrderUnit,
 } from "@/lib/orderPersonalization";
 import { quoteCheckout, generateOrderNumber, isUniqueViolation } from "@/lib/checkoutPricing";
+import { setOrderUnitCents } from "@/lib/shopPrice";
 
 export async function POST(request: NextRequest) {
   try {
@@ -141,6 +142,10 @@ export async function POST(request: NextRequest) {
       if (quote.couponCode) await releaseCouponReservation({ ref: orderId }).catch(() => {});
       throw e;
     }
+
+    // Zamrozona cena sztuki (lib/shopPrice.ts) — P24 i tak weryfikuje kwote z wiersza
+    // Order, wiec zmiana ceny w panelu nie dotyka tej platnosci; kolumna dla paragonu/prowizji.
+    await setOrderUnitCents(orderId, quote.unitCents).catch((e) => console.error("[P24] unitCents save failed:", e));
 
     // Kupon zapisany przy zamowieniu — webhook P24 zliczy uzycie po oplaceniu.
     if (quote.couponCode) {

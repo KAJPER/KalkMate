@@ -27,7 +27,8 @@ import { getTransactionBySessionId, p24StatusIsPaid, verifyTransaction, type P24
 import { getOrderCoupon, consumeCouponUsage } from "@/lib/coupons";
 import { autoEnqueueOrderReceipt } from "@/lib/fiscal";
 import { readOrderUnits } from "@/lib/orderPersonalization";
-import { alertAdmin, appendOrderAdminNote, formatMinor, PRODUCT_CENTS } from "@/lib/checkoutPricing";
+import { alertAdmin, appendOrderAdminNote, formatMinor } from "@/lib/checkoutPricing";
+import { getOrderUnitCents, getProductCents } from "@/lib/shopPrice";
 import { accrueAffiliateCommission } from "@/lib/affiliates";
 import { giveConsent } from "@/lib/newsletter";
 import { GUEST_NEWSLETTER_NOTE } from "@/lib/guestOrders";
@@ -231,9 +232,11 @@ export async function settleP24OrderPayment(p: {
     if (coupon) {
       const { quantity } = await readOrderUnits(order.id).catch(() => ({ quantity: 1 }));
       const cur = orderCurrency === "eur" ? "eur" : "pln";
+      // Cena zamrozona przy tworzeniu transakcji; stare zamowienia bez kolumny -> aktualna.
+      const unitCents = (await getOrderUnitCents(order.id)) ?? (await getProductCents())[cur];
       await accrueAffiliateCommission({
         orderId: order.id, orderNumber: order.orderNumber, code: coupon.code, units: quantity,
-        productNetCents: PRODUCT_CENTS[cur] * quantity - (coupon.discountCents || 0),
+        productNetCents: unitCents * quantity - (coupon.discountCents || 0),
         currency: cur, buyerUserId: order.userId, buyerEmail: order.customerEmail,
       });
     }

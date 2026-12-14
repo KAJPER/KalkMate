@@ -8,7 +8,7 @@ import {
   languageAlternates,
   languagePathAlternates,
 } from "@/lib/i18n";
-import { BLACK_FRIDAY } from "@/lib/content/promo";
+import { getPriceHistory } from "@/lib/shopPrice";
 import { allPublished } from "@/lib/blog";
 
 // Zastepuje dawny staly public/sitemap.xml. Next.js generuje ten plik pod
@@ -27,7 +27,6 @@ const LAST_MODIFIED = {
   polityka: "2026-12-02",    // src/content/legal/polityka
   wypozyczenie: "2026-11-18",
   reklamacja: "2026-10-17",
-  blackFriday: "2026-11-15",
 } as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -37,9 +36,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const homeAlt = { languages: languageAlternates(siteUrl) };
   const pathAlt = (path: string) => ({ languages: languagePathAlternates(path, siteUrl) });
 
+  // Zmiana ceny w panelu (lib/shopPrice.ts) zmienia tresc stron glownych
+  // (Hero, JSON-LD) — wtedy data ostatniej zmiany ceny, jesli pozniejsza.
+  const lastPriceChange = await getPriceHistory(1).then((h) => h[0]?.changedAt ?? 0).catch(() => 0);
+  const homeModified = lastPriceChange > Date.parse(LAST_MODIFIED.home)
+    ? new Date(lastPriceChange).toISOString().slice(0, 10)
+    : LAST_MODIFIED.home;
   const homes: MetadataRoute.Sitemap = locales.map((l) => ({
     url: localeHomeUrl(l, siteUrl),
-    lastModified: LAST_MODIFIED.home,
+    lastModified: homeModified,
     changeFrequency: "weekly",
     priority: l === "pl" ? 1.0 : 0.9,
     alternates: homeAlt,
@@ -85,16 +90,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.2,
     },
   ];
-  // /black-friday tylko do konca promocji (po niej strona ma noindex —
-  // black-friday/layout.tsx, ten sam warunek). Nowe daty w promo.ts = wraca.
-  if (Date.now() < BLACK_FRIDAY.endsAt) {
-    plOnly.push({
-      url: `${siteUrl}/black-friday`,
-      lastModified: LAST_MODIFIED.blackFriday,
-      changeFrequency: "daily",
-      priority: 0.5,
-    });
-  }
 
   // Blog: lista + kazdy opublikowany wpis (lastModified = updatedAt wpisu —
   // zmienia sie tylko przy edycji z aplikacji admina). Blad bazy nie moze

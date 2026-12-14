@@ -4,7 +4,8 @@
 //
 // Zasady (kontrakt K1):
 //   waluta  = z KRAJU dostawy: PL -> PLN, kazdy inny -> EUR
-//   produkt = 69900 groszy / 16900 centow
+//   produkt = cena z lib/shopPrice.ts (edytowalna w panelu, domyslnie
+//             69900 groszy / 16900 centow), zamrazana przy tworzeniu platnosci
 //   wysylka = PL 0, kraj UE 2000, reszta swiata 3500 (jednostki minimalne waluty)
 // Wartosci `currency` / `shippingCents` przyslane przez klienta IGNORUJEMY —
 // wczesniej dowolna waluta != eur dostawala kwote 69900 (np. 699 HUF).
@@ -17,8 +18,7 @@ import { prisma } from "@/lib/db";
 import { sendMail, CONTACT_EMAIL } from "@/lib/mailer";
 import { checkCouponForCheckout, discountForCoupon, getCoupon, type CouponReasonCode } from "@/lib/coupons";
 import { BUYER_DISCOUNT_PCT, isAffiliateCode } from "@/lib/affiliates";
-import { checkoutUnitCents } from "@/lib/promo";
-import { promoPriceFor } from "@/lib/content/promo";
+import { allowedFrozenUnitCents, getProductCents, parseUnitCents, DEFAULT_PRODUCT_CENTS } from "@/lib/shopPrice";
 
 export const EU_COUNTRIES = new Set([
   "AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE",
@@ -27,7 +27,9 @@ export const EU_COUNTRIES = new Set([
 
 export type CheckoutCurrency = "pln" | "eur";
 
-export const PRODUCT_CENTS: Record<CheckoutCurrency, number> = { pln: 69900, eur: 16900 };
+// Cena produktu NIE jest juz stala — getProductCents() (lib/shopPrice.ts).
+// Domyslna (gdy wlasciciel nic nie ustawil) eksportowana dla testow/parytetu.
+export { DEFAULT_PRODUCT_CENTS, getProductCents };
 
 export function normalizeCountry(country: unknown): string {
   const c = String(country ?? "").trim().toUpperCase();
@@ -87,7 +89,6 @@ export interface CheckoutQuote {
   amount: number;       // subtotal - rabat + wysylka
   couponCode: string;   // znormalizowany kod albo ""
   affiliate: boolean;   // couponCode to kod partnera (lib/affiliates.ts) — bez rezerwacji
-  promo: boolean;       // cena Black Friday (lib/promo.ts)
 }
 
 export type QuoteResult =
@@ -106,8 +107,9 @@ export async function quoteCheckout(input: {
   const country = normalizeCountry(input.country);
   const currency = currencyForCountry(country);
   const quantity = assertQuantity(input.quantity);
-  // Black Friday (lib/promo.ts): cena promocyjna PLN, jesli sztuki sie mieszcza w limicie.
-  const { unitCents, promo } = await checkoutUnitCents(currency, quantity, PRODUCT_CENTS[currency]);
+  // Aktualna cena z panelu (lib/shopPrice.ts). Route zamraza ja w platnosci
+  // (Stripe metadata unit_cents / P24 wiersz Order), webhook sprawdza ja tam.
+  const unitCents = (await getProductCents())[currency];
   const subtotalCents = unitCents * quantity;
   const shippingCents = shippingCentsForCountry(country);
 
@@ -115,9 +117,6 @@ export async function quoteCheckout(input: {
   let couponCode = "";
   let affiliate = false;
   const rawCode = input.couponCode == null ? "" : String(input.couponCode).trim();
-  if (rawCode && promo) {
-    return { ok: false, reason: "invalid", error: "Kupony i kody partnerskie nie łączą się z ceną Black Friday." };
-  }
   if (rawCode) {
     // Kupon od CALEGO subtotalu (procentowy od calosci, kwotowy raz na zamowienie).
     const disc = await checkCouponForCheckout(rawCode, subtotalCents, currency, input.userId);
@@ -138,7 +137,6 @@ export async function quoteCheckout(input: {
       amount: subtotalCents - discountCents + shippingCents,
       couponCode,
       affiliate,
-      promo,
     },
   };
 }
@@ -147,16 +145,36 @@ export async function quoteCheckout(input: {
 // kuponu z metadata. Bez sprawdzania active/expiresAt/maxUses kuponu (mogl
 // wygasnac miedzy utworzeniem platnosci a webhookiem). couponMissing = kod byl
 // w metadata, ale kuponu nie ma juz w bazie (nie da sie przeliczyc rabatu).
-// promo = PaymentIntent powstal jako promocyjny (stripeIntentWasPromo) — cena
-// z chwili utworzenia platnosci, nie z chwili webhooka.
-export async function expectedPaidAmount(country: unknown, couponCode?: string | null, quantity = 1, promo = false): Promise<{
+//
+// Cena sztuki: zamrozona przy tworzeniu platnosci (frozen.unitCents = metadata
+// unit_cents), jesli lib/shopPrice.allowedFrozenUnitCents ja dopuszcza (cena
+// aktualna albo obowiazujaca przy utworzeniu PI wg historii zmian). Spoza
+// historii -> unitCentsRejected (zamowienie DO SPRAWDZENIA) i liczymy po
+// aktualnej cenie. Brak unit_cents (stare PI) = aktualna cena.
+export async function expectedPaidAmount(
+  country: unknown,
+  couponCode?: string | null,
+  quantity = 1,
+  frozen?: { unitCents?: unknown; createdAtMs?: number } | null,
+): Promise<{
   currency: CheckoutCurrency;
   amount: number;
+  unitCents: number;
   discountCents: number;
   couponMissing: boolean;
+  /** metadata podawala cene sztuki spoza dozwolonych (aktualna/historia) albo smieci */
+  unitCentsRejected: boolean;
 }> {
   const currency = currencyForCountry(country);
-  const unit = (promo && promoPriceFor(currency)) || PRODUCT_CENTS[currency];
+  let unit = (await getProductCents())[currency];
+  let unitCentsRejected = false;
+  const rawFrozen = frozen?.unitCents;
+  if (rawFrozen !== undefined && rawFrozen !== null && rawFrozen !== "") {
+    const parsed = parseUnitCents(rawFrozen);
+    const allowed = parsed === null ? null : await allowedFrozenUnitCents(currency, frozen?.createdAtMs ?? 0);
+    if (parsed !== null && allowed?.has(parsed)) unit = parsed;
+    else unitCentsRejected = true;
+  }
   const subtotalCents = unit * assertQuantity(quantity);
   const shippingCents = shippingCentsForCountry(country);
   let discountCents = 0;
@@ -174,7 +192,10 @@ export async function expectedPaidAmount(country: unknown, couponCode?: string |
     if (d === null) couponMissing = !coupon && !affiliate;
     else discountCents = d;
   }
-  return { currency, amount: subtotalCents - discountCents + shippingCents, discountCents, couponMissing };
+  return {
+    currency, amount: subtotalCents - discountCents + shippingCents, unitCents: unit,
+    discountCents, couponMissing, unitCentsRejected,
+  };
 }
 
 export function formatMinor(cents: number, currency: string): string {

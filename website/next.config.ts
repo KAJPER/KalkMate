@@ -72,6 +72,8 @@ const nextConfig: NextConfig = {
       { source: "/index.html", destination: "/", permanent: true },
       { source: "/pl", destination: "/", permanent: true },
       { source: "/pl/:path*", destination: "/:path*", permanent: true },
+      // Black Friday 2026 zakonczony — strona usunieta (stare linki z reklam/maili).
+      { source: "/black-friday", destination: "/", statusCode: 301 },
     ];
   },
   async headers() {

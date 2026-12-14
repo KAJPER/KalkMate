@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdminAuth } from "@/lib/admin-auth";
+import { adminActor } from "@/lib/inventoryActor";
+import { adjustCount, ensureInventorySchema, logMovement } from "@/lib/inventory";
 
 const STOCK_ID = "kalkmate-v1-stock";
 const STOCK_NAME = "KalkMate v3.0 — stan magazynowy (strona główna)";
@@ -29,18 +31,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Nieprawidłowa wartość" }, { status: 400 });
     }
 
-    const exists = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT id FROM Inventory WHERE id = ${STOCK_ID} LIMIT 1
-    `;
-
-    if (exists.length > 0) {
-      await prisma.$executeRaw`
-        UPDATE Inventory SET count = ${stock}, updatedAt = CURRENT_TIMESTAMP WHERE id = ${STOCK_ID}
-      `;
-    } else {
-      await prisma.$executeRaw`
-        INSERT INTO Inventory (id, name, count, notes) VALUES (${STOCK_ID}, ${STOCK_NAME}, ${stock}, NULL)
-      `;
+    await ensureInventorySchema();
+    const actor = await adminActor(req);
+    // Zmiana stanu gotowych kalkulatorow trafia do dziennika ruchow magazynu.
+    const done = await adjustCount(STOCK_ID, { set: stock }, "edit", actor);
+    if (!done) {
+      await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`
+          INSERT INTO Inventory (id, name, count, notes, kind) VALUES (${STOCK_ID}, ${STOCK_NAME}, ${stock}, NULL, 'product')
+        `;
+        await logMovement(tx, { itemId: STOCK_ID, itemName: STOCK_NAME, delta: stock, countAfter: stock, reason: "edit", actor });
+      });
     }
 
     return NextResponse.json({ ok: true, stock });

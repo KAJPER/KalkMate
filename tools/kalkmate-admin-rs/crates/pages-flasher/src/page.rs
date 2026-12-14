@@ -11,10 +11,11 @@ use std::time::{Duration, Instant};
 
 use kalkmate_core::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Sense, Stroke, Vec2};
 use kalkmate_core::theme::{self, pal, Palette};
-use kalkmate_core::{desktop, icons, spawn, ui, Ctx, Page, Route, Task, Toasts, Tone};
+use kalkmate_core::{desktop, icons, Api, spawn, ui, Ctx, Page, Route, Task, Toasts, Tone};
 use serde_json::{json, Map, Value};
 
 use crate::confirm::ConfirmDialog;
+use crate::order_pick::{self, OrderPicker, Source};
 use crate::proto::{self, ConfirmReq, Device, Event, Firmware, Hello, JobDone, JobStarted, KeyInfo, ProdLog, Reply};
 use crate::worker::{Msg, Worker};
 
@@ -178,6 +179,17 @@ pub struct FlasherPage {
     label_id: String,
     label_id_mac: Option<String>,
     label_printing: bool,
+
+    // kod AI z zamówienia
+    picker: OrderPicker,
+    /// Skąd pochodzi kod w polu (ustawiane przez „Użyj”, kasowane po ręcznej zmianie kodu).
+    source: Option<Source>,
+    /// Źródło zamrożone w chwili startu programowania — do notatki po sukcesie.
+    flash_source: Option<Source>,
+    /// Do zapisania w `ui()` (tam jest `Api`): źródło, MAC, wersja firmware.
+    note_todo: Option<(Source, String, String)>,
+    api: Option<Api>,
+    reveal_code: bool,
 
     // ustawienia (edytowane lokalnie, zapis przyciskiem)
     set_esptool: String,
@@ -384,6 +396,13 @@ impl FlasherPage {
                 self.job = Some(j);
             }
             Event::JobDone(d) => {
+                if d.ok
+                    && d.code
+                    && self.picker.add_note
+                    && let Some(src) = self.flash_source.take()
+                {
+                    self.note_todo = Some((src, d.mac.clone(), d.fw_version.clone().unwrap_or_else(|| "?".into())));
+                }
                 if d.ok {
                     self.notices.push((Tone::Success, format!("Zaprogramowano {} ({})", d.mac, d.mode)));
                 } else {
@@ -483,6 +502,8 @@ impl FlasherPage {
     fn start_flash(&mut self) {
         let req = FlashReq { mode: self.mode, code: self.code.trim().to_string(), lang: self.lang.clone(), wipe_rel: self.wipe_rel };
         self.result = None;
+        self.picker.note = None;
+        self.flash_source = self.source.clone().filter(|s| s.matches_code(&req.code));
         self.send("preflight", Value::Object(req.args()));
         self.awaiting_preflight = Some(req);
     }
@@ -624,6 +645,8 @@ impl FlasherPage {
                     ui::callout(ui, Tone::Danger, &format!("BŁĄD — NIE WYSYŁAJ. {}", r.error));
                 }
             }
+            let api = self.api.clone();
+            self.picker.note_status(ui, api.as_ref());
         });
     }
 
@@ -711,10 +734,28 @@ impl FlasherPage {
                     "DEV i PROD_DEV ZAWSZE czyszczą NVS + otadata (token urządzenia, WiFi, kod AI, historia, powiązanie z kontem). Reflash urządzenia ZWRÓCONEGO od klienta: po programowaniu kliknij „Reset tokenu” dla tego MAC w Urządzeniach, inaczej serwer odrzuci nowy token.",
                 );
                 ui.add_space(4.0);
+                if let Some(api) = self.api.clone()
+                    && let Some(pk) = self.picker.show(ui, &api, locked)
+                {
+                    self.code = pk.code;
+                    let mut msg = format!("Kod AI z zamówienia {}", pk.source.label());
+                    match order_pick::lang_for_country(&pk.country) {
+                        Some(l) if self.hello.as_ref().is_some_and(|h| h.langs.iter().any(|x| x.code == l)) => {
+                            self.lang = Some(l.to_string());
+                            msg.push_str(&format!("; język: {l} (kraj {})", pk.country.to_uppercase()));
+                        }
+                        _ => msg.push_str("; język bez zmian"),
+                    }
+                    self.source = Some(pk.source);
+                    self.reveal_code = false;
+                    self.notices.push((Tone::Info, msg));
+                }
+                ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     ui::field(ui, "Kod AI klienta (4 cyfry)", |ui| {
                         ui.add(
                             egui::TextEdit::singleline(&mut self.code)
+                                .password(self.source.is_some() && !self.reveal_code)
                                 .char_limit(4)
                                 .hint_text("puste")
                                 .font(egui::FontId::new(17.0, egui::FontFamily::Monospace))
@@ -723,6 +764,15 @@ impl FlasherPage {
                         );
                     });
                     self.code.retain(|c| c.is_ascii_digit());
+                    if self.source.as_ref().is_some_and(|s| !s.matches_code(&self.code)) {
+                        self.source = None; // kod zmieniony ręcznie — nie pochodzi już z zamówienia
+                    }
+                    if self.source.is_some() {
+                        let (icon, tip) = if self.reveal_code { (icons::EYE_SLASH, "Zasłoń kod") } else { (icons::EYE, "Pokaż kod") };
+                        if ui::icon_button(ui, icon, tip).clicked() {
+                            self.reveal_code = !self.reveal_code;
+                        }
+                    }
                     ui.add_space(12.0);
                     ui::field(ui, "Język kalkulatora", |ui| {
                         let langs = self.hello.as_ref().map(|h| h.langs.clone()).unwrap_or_default();
@@ -747,6 +797,17 @@ impl FlasherPage {
             });
 
             ui.add_space(8.0);
+            if let Some(src) = self.source.clone() {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(icons::LINK).color(p.accent));
+                    ui.label(theme::strong(format!("Kod z: {}", src.label())).color(p.text));
+                    if ui::icon_button(ui, icons::X, "Odłącz kod od zamówienia (kod zostaje w polu)").clicked() {
+                        self.source = None;
+                    }
+                });
+                ui.checkbox(&mut self.picker.add_note, "Po udanym programowaniu dopisz notatkę do zamówienia (bez kodu AI)");
+                ui.add_space(4.0);
+            }
             let block = self.flash_block_reason();
             let danger = self.mode == Mode::ProdRel;
             let text = if self.busy {
@@ -1260,8 +1321,15 @@ impl Page for FlasherPage {
     fn ui(&mut self, ui: &mut egui::Ui, cx: &mut Ctx) {
         self.visible = true;
         let ctx = ui.ctx().clone();
+        self.api = Some(cx.api.clone());
         self.ensure_worker(&ctx);
         self.pump(cx.toasts);
+        if let Some((src, mac, fw)) = self.note_todo.take() {
+            self.picker.start_note(&ctx, cx.api, &src, &mac, &fw);
+        }
+        if let Some((tone, text)) = self.picker.poll_note() {
+            self.notices.push((tone, text));
+        }
 
         if let Some(task) = &mut self.folder_task
             && let Some(res) = task.poll()

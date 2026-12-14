@@ -2,6 +2,7 @@
 //! Silnik: `tools/flasher/flasher.py --worker` (Python, protokół JSON lines).
 
 mod confirm;
+mod order_pick;
 mod page;
 mod proto;
 mod worker;

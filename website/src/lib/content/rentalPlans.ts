@@ -3,8 +3,6 @@
 // (RentalPromo, Hero, BuyNow, FAQ). Bez importow serwerowych — mozna uzywac
 // w komponentach klienckich. Ceny brutto w groszach.
 
-import { BLACK_FRIDAY, bfActive } from "@/lib/content/promo";
-
 export interface RentalPlan {
   id: "week" | "month" | "season";
   days: number;
@@ -21,12 +19,6 @@ export const RENTAL_PLANS: RentalPlan[] = [
 ];
 
 export const RENTAL_DEPOSIT_GROSZE = 30000;
-
-// Cena planu teraz (Black Friday: miesiac taniej — lib/content/promo.ts).
-// Uzywana przez serwer (kwota platnosci) i strone — ta sama funkcja.
-export function rentalFeeNow(plan: RentalPlan, now = Date.now()): number {
-  return bfActive(now) && plan.id === BLACK_FRIDAY.rentalPlanId ? BLACK_FRIDAY.rentalFeeGrosze : plan.feeGrosze;
-}
 
 // "od 79 zł" w wzmiankach na stronie.
 export const RENTAL_FROM_PLN = Math.min(...RENTAL_PLANS.map((p) => p.feeGrosze)) / 100;

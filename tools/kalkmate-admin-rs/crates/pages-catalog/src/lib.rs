@@ -1,5 +1,6 @@
 //! Strony katalogu: LicensesPage, CouponsPage, DevicesPage, InventoryPage.
 
+mod bom;
 mod common;
 mod coupons;
 mod devices;

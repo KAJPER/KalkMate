@@ -1,4 +1,3 @@
-import { stripeIntentWasPromo } from "@/lib/promo";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import type { Prisma } from "@prisma/client";
@@ -17,9 +16,9 @@ import { setOrderPersonalization, setOrderUnits, unitsFromStripeMetadata, type O
 import {
   alertAdmin, appendOrderAdminNote, expectedPaidAmount, formatMinor,
   generateOrderNumber, isUniqueViolation, parseOrderQuantity, warsawDateString,
-  PRODUCT_CENTS,
 } from "@/lib/checkoutPricing";
 import { randomUUID } from "crypto";
+import { setOrderUnitCents } from "@/lib/shopPrice";
 import { markCheckoutCompleted } from "@/lib/abandonedCheckouts";
 
 // Idempotencja na poziomie zdarzenia: tabela poza Prisma schema, tworzona
@@ -196,14 +195,21 @@ async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
   // (nie powinno sie zdarzyc) = liczymy 1 i oznaczamy do sprawdzenia.
   const qParsed = parseOrderQuantity(meta.quantity);
   const quantity = qParsed.ok ? qParsed.quantity : 1;
-  const expected = await expectedPaidAmount(country, meta.coupon_code || null, quantity, stripeIntentWasPromo(meta, pi.created));
+  // Cena sztuki zamrozona przy tworzeniu PI (metadata unit_cents) — przyjeta
+  // tylko, gdy to cena aktualna albo obowiazujaca przy utworzeniu PI wg
+  // historii zmian (lib/shopPrice.ts). pi.created ustawia Stripe.
+  const expected = await expectedPaidAmount(country, meta.coupon_code || null, quantity, {
+    unitCents: meta.unit_cents, createdAtMs: pi.created * 1000,
+  });
   const paidCurrency = String(pi.currency || "").toLowerCase();
-  const amountOk = qParsed.ok && pi.amount === expected.amount && paidCurrency === expected.currency && !expected.couponMissing;
+  const amountOk = qParsed.ok && pi.amount === expected.amount && paidCurrency === expected.currency
+    && !expected.couponMissing && !expected.unitCentsRejected;
   const mismatchNote = amountOk
     ? null
     : `[auto ${dayTag()}] [DO SPRAWDZENIA: kwota/waluta niezgodna — zaplacono ${formatMinor(pi.amount, paidCurrency)}, ` +
       `oczekiwano ${formatMinor(expected.amount, expected.currency)} (kraj ${country}, ilosc ${qParsed.ok ? quantity : `NIEPRAWIDLOWA "${meta.quantity}"`}` +
-      `${meta.coupon_code ? `, kupon ${meta.coupon_code}${expected.couponMissing ? " — brak w bazie" : ""}` : ""}); PI ${pi.id}]`;
+      `${meta.coupon_code ? `, kupon ${meta.coupon_code}${expected.couponMissing ? " — brak w bazie" : ""}` : ""}` +
+      `${expected.unitCentsRejected ? `, cena sztuki z metadata "${String(meta.unit_cents).slice(0, 20)}" spoza cennika/historii` : ""}); PI ${pi.id}]`;
 
   // Personalizacje sztuk: nowy format (personalization / personalization_1..n),
   // fallback na stare pola = 1 sztuka.
@@ -263,6 +269,8 @@ async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
     return;
   }
   const { orderNumber } = created;
+  // Cena sztuki, wg ktorej policzono zamowienie (paragon, prowizja) — lib/shopPrice.ts.
+  await setOrderUnitCents(orderId, expected.unitCents).catch((e) => console.error("[WEBHOOK] unitCents save failed:", e));
 
   // Personalizacja (kod AI + imie na etykiete) — podstawa wylaczenia prawa
   // odstapienia, patrz lib/orderPersonalization.ts. Order nie ma tych kolumn
@@ -339,7 +347,7 @@ async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
   if (meta.coupon_code) {
     await accrueAffiliateCommission({
       orderId, orderNumber, code: meta.coupon_code, units: quantity,
-      productNetCents: PRODUCT_CENTS[expected.currency] * quantity - expected.discountCents,
+      productNetCents: expected.unitCents * quantity - expected.discountCents,
       currency: expected.currency, buyerUserId: existingUser?.id ?? null, buyerEmail: email,
     }).catch((e) => console.error("[WEBHOOK] affiliate commission failed:", e));
   }

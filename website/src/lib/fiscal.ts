@@ -28,7 +28,7 @@ import { requireAdminAuth } from "@/lib/admin-auth";
 import { getOrderCoupon } from "@/lib/coupons";
 import { readOrderUnits } from "@/lib/orderPersonalization";
 import { findRentalByOrderId } from "@/lib/rentals";
-import { BLACK_FRIDAY } from "@/lib/content/promo";
+import { DEFAULT_PRODUCT_CENTS, getOrderUnitCents } from "@/lib/shopPrice";
 import { randomUUID, timingSafeEqual } from "crypto";
 
 export type FiscalJobState =
@@ -111,8 +111,9 @@ export function toAdminView(job: FiscalJob): FiscalJobAdminView {
 const RECLAIM_AFTER_MS = 10 * 60_000;
 export const AGENT_ONLINE_MS = 2 * 60_000;
 
-// Cena JEDNOSTKOWA produktu — ta sama co PRODUCT_CENTS.pln w lib/checkoutPricing.ts.
-export const PRODUCT_PRICE_PLN = 69900;
+// Cena JEDNOSTKOWA produktu: zamrozona w zamowieniu (kolumna "unitCents",
+// lib/shopPrice.ts). Zamowienia sprzed edytowalnej ceny jej nie maja — te
+// byly sprzedawane po cenie domyslnej (DEFAULT_PRODUCT_CENTS.pln).
 const PRODUCT_NAME = (process.env.FISCAL_PRODUCT_NAME || "KalkMate v3 kalkulator AI").slice(0, 40);
 const VAT_RATE = (process.env.FISCAL_VAT_RATE || "23") as ReceiptItem["vat"];
 
@@ -269,9 +270,7 @@ export async function buildOrderReceipt(order: OrderForReceipt): Promise<Receipt
   // łapany: cichy powrót do 1 szt. zrobiłby z ceny pozostałych sztuk „wysyłkę”.
   const { quantity } = await readOrderUnits(order.id);
   const qty = Math.max(1, Math.floor(Number(quantity) || 1));
-  // Cena Black Friday (lib/content/promo.ts): zamowienie zaplacone dokladnie
-  // po cenie promocyjnej (PL: wysylka 0, kupony sie nie lacza).
-  const unitPrice = discount === 0 && order.amount === BLACK_FRIDAY.productPln * qty ? BLACK_FRIDAY.productPln : PRODUCT_PRICE_PLN;
+  const unitPrice = (await getOrderUnitCents(order.id)) ?? DEFAULT_PRODUCT_CENTS.pln;
   const productGross = unitPrice * qty;
   const shipping = order.amount - (productGross - discount);
 
