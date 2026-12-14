@@ -65,6 +65,8 @@ struct LabelsOut {
 }
 
 pub struct OrdersPage {
+    /// Powrót ze szczegółów: odśwież tyle wierszy, ile było załadowanych (bez skoku na górę).
+    refresh_limit: usize,
     list: Remote<ListResponse>,
     /// Parametry ostatniego żądania: (widok, zapytanie, offset).
     req: (View, String, usize),
@@ -92,6 +94,7 @@ pub struct OrdersPage {
 impl Default for OrdersPage {
     fn default() -> Self {
         Self {
+            refresh_limit: 0,
             list: Remote::default(),
             req: (View::All, String::new(), 0),
             want_offset: 0,
@@ -291,8 +294,15 @@ impl Page for OrdersPage {
     fn on_enter(&mut self, route: &kalkmate_core::Route) {
         if *route == kalkmate_core::Route::OrdersToShip {
             self.view = View::ToShip;
+            self.reset_list();
+        } else if !self.orders.is_empty() {
+            // Powrót (np. ze szczegółów zamówienia): zostaw listę i przewinięcie,
+            // tylko odśwież te same wiersze w tle.
+            self.refresh_limit = self.orders.len();
+            self.reload();
+        } else {
+            self.reset_list();
         }
-        self.reset_list();
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, cx: &mut Ctx) {
@@ -321,7 +331,9 @@ impl Page for OrdersPage {
         if self.list.needs_load() {
             let api = cx.api.clone();
             self.req = (self.view, self.query.clone(), self.want_offset);
-            let mut path = format!("/api/admin/orders?limit={PAGE_SIZE}&offset={}&view={}", self.want_offset, self.view.key());
+            let limit = if self.want_offset == 0 { PAGE_SIZE.max(self.refresh_limit).min(200) } else { PAGE_SIZE };
+            self.refresh_limit = 0;
+            let mut path = format!("/api/admin/orders?limit={limit}&offset={}&view={}", self.want_offset, self.view.key());
             if !self.query.is_empty() {
                 path.push_str(&format!("&q={}", enc(&self.query)));
             }

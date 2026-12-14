@@ -397,7 +397,14 @@ impl eframe::App for App {
                 Route::Analytics => &mut self.analytics,
                 Route::Settings => unreachable!(),
             };
-            page.ui(ui, &mut cx);
+            // Osobne ID przewijania dla każdego ekranu: powrót ze szczegółów zamówienia
+            // przywraca listę w tym samym miejscu, a każde zamówienie zaczyna od góry.
+            let scroll_key = match &route {
+                Route::Orders | Route::OrdersToShip => "orders".to_string(),
+                Route::OrderDetail(id) => format!("order:{id}"),
+                other => format!("{other:?}"),
+            };
+            ui.push_id(scroll_key, |ui| page.ui(ui, &mut cx));
         });
 
         if let Some(r) = self.pending_nav.take() {

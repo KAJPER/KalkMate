@@ -62,24 +62,37 @@ impl Flasher {
         if self.is_running() {
             return Err("Programator jest już uruchomiony".into());
         }
-        let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
-        let packaged = exe_dir.join("flasher").join(if cfg!(windows) { "KalkMateFlasher.exe" } else { "KalkMateFlasher" });
-        let child = if packaged.exists() {
-            Command::new(&packaged).current_dir(packaged.parent().unwrap_or(&exe_dir)).spawn()
-        } else if let Some(py) = find_upwards(&exe_dir, "tools/flasher/flasher.py").or_else(|| {
-            std::env::current_dir().ok().and_then(|d| find_upwards(&d, "tools/flasher/flasher.py"))
-        }) {
-            let python = if cfg!(windows) { "python" } else { "python3" };
-            Command::new(python).arg(&py).current_dir(py.parent().unwrap_or(Path::new("."))).spawn()
-        } else {
-            return Err(format!(
-                "Nie znaleziono programatora. Oczekiwano {} (zainstaluj aplikację ponownie).",
-                packaged.display()
-            ));
-        };
+        let child = flasher_command(&[])?.spawn();
         self.child = Some(child.map_err(|e| format!("Nie udało się uruchomić programatora: {e}"))?);
         Ok(())
     }
+}
+
+/// Polecenie uruchamiające silnik programatora z argumentami (np. `--niimbot-back SN 1`):
+/// `flasher/KalkMateFlasher(.exe)` obok aplikacji, a w trybie deweloperskim
+/// `python tools/flasher/flasher.py`. Katalog roboczy = katalog programatora
+/// (tam leży jego `config.json`). Na Windows bez okna konsoli.
+pub fn flasher_command(args: &[&str]) -> Result<Command, String> {
+    let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
+    let packaged = exe_dir.join("flasher").join(if cfg!(windows) { "KalkMateFlasher.exe" } else { "KalkMateFlasher" });
+    let mut cmd = if packaged.exists() {
+        let mut c = Command::new(&packaged);
+        c.current_dir(packaged.parent().unwrap_or(&exe_dir));
+        c
+    } else if let Some(py) = find_upwards(&exe_dir, "tools/flasher/flasher.py").or_else(|| {
+        std::env::current_dir().ok().and_then(|d| find_upwards(&d, "tools/flasher/flasher.py"))
+    }) {
+        let mut c = Command::new(if cfg!(windows) { "python" } else { "python3" });
+        c.arg(&py).current_dir(py.parent().unwrap_or(Path::new(".")));
+        c
+    } else {
+        return Err(format!("Nie znaleziono programatora. Oczekiwano {} (zainstaluj aplikację ponownie).", packaged.display()));
+    };
+    cmd.args(args);
+    if !args.is_empty() {
+        no_console(&mut cmd);
+    }
+    Ok(cmd)
 }
 
 fn find_upwards(start: &Path, rel: &str) -> Option<PathBuf> {
