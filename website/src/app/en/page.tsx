@@ -6,7 +6,7 @@ import Hero from "@/components/Hero";
 import Footer from "@/components/Footer";
 import HtmlLang from "@/components/HtmlLang";
 import { homeJsonLd, ogImages } from "@/lib/seo";
-import { homePromo } from "@/lib/promo";
+import { getProductCents, withCurrentPrice } from "@/lib/shopPrice";
 
 import { getVerifiedAggregateRating } from "@/lib/reviews";
 import { languageAlternates, locales, ogLocale, siteUrlFromHost } from "@/lib/i18n";
@@ -24,7 +24,7 @@ const lang = "en" as const;
 // Dynamiczne (nie staly obiekt) — patrz komentarz w src/app/page.tsx.
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = siteUrlFromHost((await headers()).get("host"));
-  return {
+  return withCurrentPrice({
     // GSC 2026-10: "calculator with camera" 1.5k wyswietlen, poz. 4.9, CTR 8% —
     // fraza na poczatku tytulu, marka na koncu.
     title: "AI Calculator with Camera — Step-by-Step Solutions | KalkMate",
@@ -68,16 +68,16 @@ export async function generateMetadata(): Promise<Metadata> {
         "max-snippet": -1,
       },
     },
-  };
+  });
 }
 
 export default async function EnglishPage() {
   const siteUrl = siteUrlFromHost((await headers()).get("host"));
-  const promo = await homePromo();   // Black Friday (lib/promo.ts)
+  const price = await getProductCents();   // cena z panelu (lib/shopPrice.ts)
   return (
     <>
       <HtmlLang lang="en" />
-      {homeJsonLd(lang, siteUrl, await getVerifiedAggregateRating().catch(() => null), promo.jsonLd).map((json, i) => (
+      {homeJsonLd(lang, siteUrl, await getVerifiedAggregateRating().catch(() => null), price).map((json, i) => (
         <script
           key={i}
           type="application/ld+json"
@@ -86,7 +86,7 @@ export default async function EnglishPage() {
       ))}
       <Navigation lang={lang} />
       <main className="relative overflow-x-clip">
-        <Hero lang={lang} promo={promo.hero} />
+        <Hero lang={lang} price={price} />
         <ClientVideoScroll lang={lang} />
         <HowItWorks lang={lang} />
         <ExamBenefits lang={lang} />

@@ -12,8 +12,7 @@ import { CONSENT_EVENT, hasAnalyticsConsent } from "@/components/consent";
 import { rememberCallback } from "@/app/auth/callback";
 import { localePath, type Locale } from "@/lib/i18n";
 import { RENTAL_FROM_PLN } from "@/lib/content/rentalPlans";
-import { PROMO_TEXT, promoUnitCents } from "@/lib/content/promo";
-import { usePromo } from "@/components/usePromo";
+import { useLowestPrice30d, useProductCents } from "@/components/ShopPriceContext";
 import {
   ALL_COUNTRY_CODES, countryName, flagEmoji, dialCode, regionsFor, showsOptionalRegion, cityWithRegion, postcodeHint,
 } from "@/lib/countries";
@@ -21,7 +20,7 @@ import { readClientAttribution } from "@/lib/clientAttribution";
 import { trackFunnel, trackFunnelOnce, funnelSourceFields } from "@/lib/funnelClient";
 import { OPEN_CHECKOUT_EVENT, publishCheckoutState } from "@/lib/checkoutBus";
 import {
-  EU_COUNTRIES, MAX_ORDER_QUANTITY, PRODUCT_CENTS, PRODUCT_ID, PRODUCT_NAME,
+  EU_COUNTRIES, MAX_ORDER_QUANTITY, PRODUCT_ID, priceLabelEur, priceLabelPln, PRODUCT_NAME,
   clampQuantity, currencyForCountry, formatMoney, shippingCentsFor, type ShopCurrency,
 } from "@/lib/content/shop";
 
@@ -184,7 +183,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Najniższa cena z ostatnich 30 dni",
     production: "/ produkcja",
     productionNote1: "Urządzenia są ", productionNoteHand: "ręcznie składane", productionNote2: ". Czas realizacji do ", productionNoteWeeks: "4 tygodni",
-    orderNowPln: "Zamów teraz · 699 zł", orderNowEur: "Zamów teraz · 169 EUR",
+    orderNowPln: "Zamów teraz · {price}", orderNowEur: "Zamów teraz · {price}",
     addToCart: "Dodaj do koszyka",
     closeAria: "Zamknij",
     shippingDetails: "Dane do wysyłki",
@@ -268,7 +267,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Lowest price in the last 30 days",
     production: "/ production",
     productionNote1: "Devices are ", productionNoteHand: "hand-assembled", productionNote2: ". Lead time up to ", productionNoteWeeks: "4 weeks",
-    orderNowPln: "Order now · 699 zł", orderNowEur: "Order now · 169 EUR",
+    orderNowPln: "Order now · {price}", orderNowEur: "Order now · {price}",
     addToCart: "Add to cart",
     closeAria: "Close",
     shippingDetails: "Shipping details",
@@ -352,7 +351,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Niedrigster Preis der letzten 30 Tage",
     production: "/ Produktion",
     productionNote1: "Die Geräte werden ", productionNoteHand: "handmontiert", productionNote2: ". Lieferzeit bis zu ", productionNoteWeeks: "4 Wochen",
-    orderNowPln: "Jetzt bestellen · 699 zł", orderNowEur: "Jetzt bestellen · 169 EUR",
+    orderNowPln: "Jetzt bestellen · {price}", orderNowEur: "Jetzt bestellen · {price}",
     addToCart: "In den Warenkorb",
     closeAria: "Schließen",
     shippingDetails: "Versanddetails",
@@ -436,7 +435,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Nejnižší cena za posledních 30 dní",
     production: "/ výroba",
     productionNote1: "Zařízení jsou ", productionNoteHand: "ručně sestavována", productionNote2: ". Dodací lhůta až ", productionNoteWeeks: "4 týdny",
-    orderNowPln: "Objednat · 699 zł", orderNowEur: "Objednat · 169 EUR",
+    orderNowPln: "Objednat · {price}", orderNowEur: "Objednat · {price}",
     addToCart: "Přidat do košíku",
     closeAria: "Zavřít",
     shippingDetails: "Doručovací údaje",
@@ -524,7 +523,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Najnižšia cena za posledných 30 dní",
     production: "/ výroba",
     productionNote1: "Zariadenia sú ", productionNoteHand: "ručne zostavované", productionNote2: ". Dodacia lehota až ", productionNoteWeeks: "4 týždne",
-    orderNowPln: "Objednať · 699 zł", orderNowEur: "Objednať · 169 EUR",
+    orderNowPln: "Objednať · {price}", orderNowEur: "Objednať · {price}",
     addToCart: "Pridať do košíka",
     closeAria: "Zavrieť",
     shippingDetails: "Doručovacie údaje",
@@ -608,7 +607,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Mažiausia kaina per pastarąsias 30 dienų",
     production: "/ gamyba",
     productionNote1: "Įrenginiai ", productionNoteHand: "surenkami rankomis", productionNote2: ". Įvykdymo laikas iki ", productionNoteWeeks: "4 savaičių",
-    orderNowPln: "Užsakyti · 699 zł", orderNowEur: "Užsakyti · 169 EUR",
+    orderNowPln: "Užsakyti · {price}", orderNowEur: "Užsakyti · {price}",
     addToCart: "Į krepšelį",
     closeAria: "Uždaryti",
     shippingDetails: "Pristatymo duomenys",
@@ -692,7 +691,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Найніжэйшая цана за апошнія 30 дзён",
     production: "/ вытворчасць",
     productionNote1: "Прылады ", productionNoteHand: "збіраюцца ўручную", productionNote2: ". Тэрмін выканання — да ", productionNoteWeeks: "4 тыдняў",
-    orderNowPln: "Замовіць · 699 zł", orderNowEur: "Замовіць · 169 EUR",
+    orderNowPln: "Замовіць · {price}", orderNowEur: "Замовіць · {price}",
     addToCart: "Дадаць у кошык",
     closeAria: "Закрыць",
     shippingDetails: "Даныя для дастаўкі",
@@ -776,7 +775,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Precio más bajo de los últimos 30 días",
     production: "/ producción",
     productionNote1: "Los dispositivos se ", productionNoteHand: "montan a mano", productionNote2: ". Plazo de entrega de hasta ", productionNoteWeeks: "4 semanas",
-    orderNowPln: "Pedir ahora · 699 zł", orderNowEur: "Pedir ahora · 169 EUR",
+    orderNowPln: "Pedir ahora · {price}", orderNowEur: "Pedir ahora · {price}",
     addToCart: "Añadir al carrito",
     closeAria: "Cerrar",
     shippingDetails: "Datos de envío",
@@ -860,7 +859,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Preço mais baixo dos últimos 30 dias",
     production: "/ produção",
     productionNote1: "Os dispositivos são ", productionNoteHand: "montados à mão", productionNote2: ". Prazo de entrega até ", productionNoteWeeks: "4 semanas",
-    orderNowPln: "Encomendar · 699 zł", orderNowEur: "Encomendar · 169 EUR",
+    orderNowPln: "Encomendar · {price}", orderNowEur: "Encomendar · {price}",
     addToCart: "Adicionar ao carrinho",
     closeAria: "Fechar",
     shippingDetails: "Dados de envio",
@@ -944,7 +943,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Prix le plus bas des 30 derniers jours",
     production: "/ production",
     productionNote1: "Les appareils sont ", productionNoteHand: "assemblés à la main", productionNote2: ". Délai de réalisation jusqu'à ", productionNoteWeeks: "4 semaines",
-    orderNowPln: "Commander · 699 zł", orderNowEur: "Commander · 169 EUR",
+    orderNowPln: "Commander · {price}", orderNowEur: "Commander · {price}",
     addToCart: "Ajouter au panier",
     closeAria: "Fermer",
     shippingDetails: "Informations de livraison",
@@ -1028,7 +1027,7 @@ const content: Record<Locale, {
     lowestPrice30d: "Prezzo più basso degli ultimi 30 giorni",
     production: "/ produzione",
     productionNote1: "I dispositivi sono ", productionNoteHand: "assemblati a mano", productionNote2: ". Tempi di realizzazione fino a ", productionNoteWeeks: "4 settimane",
-    orderNowPln: "Ordina ora · 699 zł", orderNowEur: "Ordina ora · 169 EUR",
+    orderNowPln: "Ordina ora · {price}", orderNowEur: "Ordina ora · {price}",
     addToCart: "Aggiungi al carrello",
     closeAria: "Chiudi",
     shippingDetails: "Dati di spedizione",
@@ -1280,11 +1279,9 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
   const regionLabel =
     formData.country === "US" ? t.regionUS : formData.country === "CA" ? t.regionCA : formData.country === "AU" ? t.regionAU : t.region;
   const currency: ShopCurrency = currencyForCountry(formData.country);
-  // Black Friday (lib/content/promo.ts) — serwer liczy te sama cene przy platnosci.
-  const promo = usePromo();
-  const regularCents = PRODUCT_CENTS[currency];
-  const productCents = promoUnitCents(currency, regularCents, promo);
-  const onPromo = productCents !== regularCents;
+  // Aktualna cena z panelu (ShopPriceProvider, SSR) — serwer liczy te sama przy platnosci.
+  const productCents = useProductCents()[currency];
+  const lowest30dCents = useLowestPrice30d()[currency];
   // Limit ilosci: MAX_ORDER_QUANTITY, a gdy API stanu podaje liczbe — nie wiecej
   // niz stan (przy 0 szt. zostaje 1, jak dotad: zamowienie z czasem realizacji).
   const maxQty = stockLeft !== null && stockLeft >= 1 ? Math.min(MAX_ORDER_QUANTITY, stockLeft) : stockLeft === 0 ? 1 : MAX_ORDER_QUANTITY;
@@ -1976,26 +1973,16 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
 
                 {/* Price */}
                 <div className="px-6 lg:px-8 py-10">
-                  {onPromo ? (
-                    <p className="km-mono-eyebrow">
-                      <span className="bg-[#D8FF3D] text-[#0B0B0B] px-2 py-1">Black Friday</span>
-                      <span className="text-[#F2EDE3]/55 ml-2">{PROMO_TEXT[lang].left(promo.remaining, promo.unitLimit)}</span>
-                    </p>
-                  ) : (
-                    <p className="km-mono-eyebrow text-[#F2EDE3]/55">
-                      {t.preSalePrice}
-                    </p>
-                  )}
+                  <p className="km-mono-eyebrow text-[#F2EDE3]/55">
+                    {t.preSalePrice}
+                  </p>
                   <div className="mt-3 flex items-baseline gap-4">
                     <span className="km-display text-[100px] leading-[0.9] text-[#F2EDE3]">
-                      {String(productCents / 100)}
+                      {productCents % 100 === 0 ? String(productCents / 100) : (productCents / 100).toFixed(2)}
                     </span>
                     <span className="km-display text-3xl text-[#F2EDE3]/45">
                       {showEUR ? "€" : "zł"}
                     </span>
-                    {onPromo && (
-                      <span className="km-display text-4xl text-[#F2EDE3]/40 line-through decoration-2">{regularCents / 100}</span>
-                    )}
                   </div>
                   <p className="mt-3 km-mono-eyebrow text-[#D8FF3D]">
                     {showEUR ? t.shippingEur : t.discountPln}
@@ -2010,8 +1997,8 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                     </p>
                   )}
                   <p className="mt-2 km-mono-eyebrow text-[#F2EDE3]/55 text-[11px]">
-                    {/* Omnibus: najnizsza cena z 30 dni PRZED obnizka = cena regularna. */}
-                    {t.lowestPrice30d}: {fmtMoney(regularCents)}
+                    {/* Omnibus: najnizsza cena z 30 dni (aktualna + historia zmian, lib/shopPrice.ts). */}
+                    {t.lowestPrice30d}: {fmtMoney(lowest30dCents)}
                   </p>
                   {lang === "pl" && !showEUR && (
                     <a
@@ -2050,7 +2037,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                 >
                   <span className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-[#0B0B0B] rounded-full km-blink" />
-                    {(showEUR ? t.orderNowEur : t.orderNowPln).replace(String(regularCents / 100), String(productCents / 100))}
+                    {(showEUR ? t.orderNowEur : t.orderNowPln).replace("{price}", showEUR ? priceLabelEur(productCents) : priceLabelPln(productCents))}
                   </span>
                   <span>→</span>
                 </button>

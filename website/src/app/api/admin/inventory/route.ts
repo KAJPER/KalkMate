@@ -24,6 +24,9 @@ const PROTECTED_IDS = new Set([STOCK_ID]);
 function slugify(s: string) {
   return s
     .toLowerCase()
+    .replace(/ł/g, "l")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 48) || `item-${Date.now()}`;

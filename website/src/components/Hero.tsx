@@ -2,7 +2,7 @@ import { type ReactNode } from "react";
 import { getImageProps } from "next/image";
 import { type Locale } from "@/lib/i18n";
 import { RENTAL_FROM_PLN } from "@/lib/content/rentalPlans";
-import { PRODUCT_CENTS, formatMoney, type ShopCurrency } from "@/lib/content/shop";
+import { DEFAULT_PRODUCT_CENTS, formatMoney, type ShopCurrency } from "@/lib/content/shop";
 
 // Hero: na pierwszym ekranie telefonu (~390x700) ma byc widoczne H1, podtytul
 // z fraza (nauka / przedmioty), cena + "Kup teraz" (#kup-teraz) i linia zaufania.
@@ -457,13 +457,11 @@ const HERO_IMAGE = "/galeria/kalkulator-kalkmate-gotowy-egzemplarz.webp";
 const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const DESKTOP_MQ = "(min-width: 1024px)";
 
-// promo: ceny Black Friday (lib/promo.ts) — strona glowna podaje je w czasie promocji.
-export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { pln: number; eur: number } | null }) {
+// price: aktualna cena z panelu (lib/shopPrice.ts getProductCents) — podaje strona glowna.
+export default function Hero({ lang = "pl", price }: { lang?: Locale; price?: { pln: number; eur: number } | null }) {
   const t = content[lang];
   const currency = heroCurrency(lang);
-  const regularCents = PRODUCT_CENTS[currency];
-  const priceCents = promo ? (currency === "PLN" ? promo.pln : promo.eur) : regularCents;
-  const onPromo = priceCents !== regularCents;
+  const priceCents = price ? (currency === "PLN" ? price.pln : price.eur) : DEFAULT_PRODUCT_CENTS[currency];
 
   // Zdjecie urzadzenia tylko na desktopie (lg+): <picture> z <source media> +
   // preload z media — wczesniej next/image `priority` z sizes "..., 0px"
@@ -525,11 +523,6 @@ export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { 
               <span className="km-display text-[38px] sm:text-[44px] leading-none text-[#F2EDE3]">
                 {formatMoney(priceCents, currency, lang)}
               </span>
-              {onPromo && (
-                <span className="km-display text-xl text-[#F2EDE3]/40 line-through decoration-2" aria-hidden>
-                  {formatMoney(regularCents, currency, lang)}
-                </span>
-              )}
             </p>
             <a
               href="#kup-teraz"

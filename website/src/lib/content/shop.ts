@@ -2,15 +2,17 @@ import { type Locale } from "@/lib/i18n";
 
 // Cennik sklepu po stronie klienta — TYLKO do wyswietlania. Autorytatywna
 // kwote liczy serwer (/api/create-payment-intent, /api/p24/create-transaction)
-// i zwraca ja w odpowiedzi (amount/currency/shippingCents/discountCents);
-// te wartosci sa fallbackiem, gdy serwer ich (jeszcze) nie zwraca.
+// i zwraca ja w odpowiedzi (amount/currency/shippingCents/discountCents).
+// Cena produktu jest edytowalna w panelu (lib/shopPrice.ts): aktualna
+// przychodzi z serwera przez ShopPriceProvider (root layout, SSR) —
+// useProductCents() w komponentach. DEFAULT_PRODUCT_CENTS to tylko fallback.
 
 export type ShopCurrency = "PLN" | "EUR";
 
 export const PRODUCT_ID = "kalkmate-v1";
 export const PRODUCT_NAME = "KalkMate v3.0";
 
-export const PRODUCT_CENTS: Record<ShopCurrency, number> = { PLN: 69900, EUR: 16900 };
+export const DEFAULT_PRODUCT_CENTS: Readonly<Record<ShopCurrency, number>> = { PLN: 69900, EUR: 16900 };
 
 /** Maks. liczba sztuk w jednym zamowieniu (klientowa kopia — serwer ma swoja). */
 export const MAX_ORDER_QUANTITY = 5;
@@ -66,4 +68,20 @@ export function formatMoney(
   } catch {
     return `${(cents / 100).toFixed(digits)} ${cur}`;
   }
+}
+
+/** Kwota bez waluty: "699", "649.50" (przecinek: "649,50" gdy decimalComma). */
+export function amountText(cents: number, decimalComma = false): string {
+  const s = cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+  return decimalComma ? s.replace(".", ",") : s;
+}
+
+/** "699 zł" — zapis ceny w kopiach marketingowych (meta description, przycisk). */
+export function priceLabelPln(cents: number): string {
+  return `${amountText(cents, true)} zł`;
+}
+
+/** "169 EUR" — jw. dla EUR. */
+export function priceLabelEur(cents: number): string {
+  return `${amountText(cents, false)} EUR`;
 }

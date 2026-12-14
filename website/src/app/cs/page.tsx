@@ -6,7 +6,7 @@ import Hero from "@/components/Hero";
 import Footer from "@/components/Footer";
 import HtmlLang from "@/components/HtmlLang";
 import { homeJsonLd, ogImages } from "@/lib/seo";
-import { homePromo } from "@/lib/promo";
+import { getProductCents, withCurrentPrice } from "@/lib/shopPrice";
 import { getVerifiedAggregateRating } from "@/lib/reviews";
 import { languageAlternates, locales, ogLocale, siteUrlFromHost } from "@/lib/i18n";
 import { ClientBuyNow, ClientStickyBuyBar, ClientVideoScroll } from "@/components/ClientShell";
@@ -23,7 +23,7 @@ const lang = "cs" as const;
 // Dynamiczne (nie staly obiekt) — patrz komentarz w src/app/page.tsx.
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = siteUrlFromHost((await headers()).get("host"));
-  return {
+  return withCurrentPrice({
     title: "KalkMate — AI kalkulačka s kamerou | Vyfoť úlohu, získej řešení",
     description:
       "KalkMate je AI kalkulačka s kamerou pro učení a přípravu k maturitě. Vyfoť úlohu — AI ukáže kompletní řešení krok za krokem na OLED displeji. Matematika, fyzika, chemie, biologie. 169 EUR včetně 2 mil. AI tokenů — bez předplatného.",
@@ -65,16 +65,16 @@ export async function generateMetadata(): Promise<Metadata> {
         "max-snippet": -1,
       },
     },
-  };
+  });
 }
 
 export default async function CzechPage() {
   const siteUrl = siteUrlFromHost((await headers()).get("host"));
-  const promo = await homePromo();   // Black Friday (lib/promo.ts)
+  const price = await getProductCents();   // cena z panelu (lib/shopPrice.ts)
   return (
     <>
       <HtmlLang lang="cs" />
-      {homeJsonLd(lang, siteUrl, await getVerifiedAggregateRating().catch(() => null), promo.jsonLd).map((json, i) => (
+      {homeJsonLd(lang, siteUrl, await getVerifiedAggregateRating().catch(() => null), price).map((json, i) => (
         <script
           key={i}
           type="application/ld+json"
@@ -83,7 +83,7 @@ export default async function CzechPage() {
       ))}
       <Navigation lang={lang} />
       <main className="relative overflow-x-clip">
-        <Hero lang={lang} promo={promo.hero} />
+        <Hero lang={lang} price={price} />
         <ClientVideoScroll lang={lang} />
         <HowItWorks lang={lang} />
         <ExamBenefits lang={lang} />

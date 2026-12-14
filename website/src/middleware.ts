@@ -130,6 +130,8 @@ export default async function middleware(request: NextRequest, event: NextFetchE
   //    nie podstawi wlasnej wartosci.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(LANG_HEADER, langFromPath(pathname));
+  // Sciezka dla banerow promocyjnych (components/SiteBanners.tsx: "tylko strona glowna").
+  requestHeaders.set("x-kalkmate-path", pathname);
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

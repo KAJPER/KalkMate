@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import { languageAlternates, locales, ogLocale, siteUrlFromHost } from "@/lib/i18n";
 import { ClientBuyNow, ClientStickyBuyBar, ClientVideoScroll } from "@/components/ClientShell";
 import { diditConfigured } from "@/lib/didit";
-import { homePromo } from "@/lib/promo";
+import { getProductCents, withCurrentPrice } from "@/lib/shopPrice";
 
 const HowItWorks   = dynamic(() => import("@/components/HowItWorks"));
 const ExamBenefits = dynamic(() => import("@/components/ExamBenefits"));
@@ -30,7 +30,7 @@ const lang = "pl" as const;
 // tu ruszane.
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = siteUrlFromHost((await headers()).get("host"));
-  return {
+  return withCurrentPrice({
     // Tylko strona glowna PL (layout.tsx ma ogolny tytul dla podstron). Fraza
     // "nauka / matura" + "kamera" w tytule; opis ~152 zn. z "rozwiazanie krok po
     // kroku" i "alternatywa dla korepetycji" (pozycjonowanie: pomoc w nauce).
@@ -56,18 +56,18 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${siteUrl}/`,
       siteName: "KalkMate",
     },
-  };
+  });
 }
 
 export default async function Home() {
   const siteUrl = siteUrlFromHost((await headers()).get("host"));
-  // Black Friday (lib/promo.ts): cena w Hero i w danych dla Google.
-  const promo = await homePromo();
+  // Aktualna cena z panelu (lib/shopPrice.ts): Hero i dane dla Google.
+  const price = await getProductCents();
   return (
     <>
       {homeJsonLd(
         lang, siteUrl, await getVerifiedAggregateRating().catch(() => null),
-        promo.jsonLd,
+        price,
       ).map((json, i) => (
         <script
           key={i}
@@ -77,7 +77,7 @@ export default async function Home() {
       ))}
       <Navigation lang={lang} />
       <main className="relative overflow-x-clip">
-        <Hero lang={lang} promo={promo.hero} />
+        <Hero lang={lang} price={price} />
         <ClientVideoScroll lang={lang} />
         <HowItWorks lang={lang} />
         <ExamBenefits lang={lang} />

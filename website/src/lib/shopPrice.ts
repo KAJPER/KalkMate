@@ -22,6 +22,9 @@
 
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
+import { amountText, priceLabelEur, priceLabelPln } from "@/lib/content/shop";
+
+export { priceLabelEur, priceLabelPln };
 
 export type PriceCurrency = "pln" | "eur";
 export type ProductCents = Record<PriceCurrency, number>;
@@ -215,6 +218,33 @@ export async function allowedFrozenUnitCents(
   return allowed;
 }
 
+/**
+ * Omnibus: najnizsza cena z ostatnich 30 dni (aktualna + ceny obowiazujace
+ * w tym oknie wg historii zmian). Pokazywana przy cenie w BuyNow.
+ */
+export async function getLowestPrice30d(now = Date.now()): Promise<ProductCents> {
+  const current = await getProductCents();
+  const low = { ...current };
+  try {
+    await ensureShopPriceTables();
+    const since = now - 30 * 24 * 60 * 60_000;
+    const rows = await prisma.$queryRaw<HistoryRow[]>`
+      SELECT * FROM "ShopPriceHistory" WHERE "changedAt" >= ${since} LIMIT 500`;
+    for (const e of rows.map(toEntry)) {
+      for (const c of ["pln", "eur"] as const) low[c] = Math.min(low[c], e.old[c], e.new[c]);
+    }
+  } catch (e) {
+    console.error("[shopPrice] lowest30d failed:", e);
+  }
+  return low;
+}
+
+/** Cena dla strony (root layout -> ShopPriceProvider): aktualna + najnizsza z 30 dni. */
+export async function getPublicShopPrice(): Promise<{ cents: ProductCents; lowest30d: ProductCents }> {
+  const [cents, lowest30d] = await Promise.all([getProductCents(), getLowestPrice30d()]);
+  return { cents, lowest30d };
+}
+
 /** Zamrozona cena sztuki z metadata ("69900") -> liczba albo null (brak/smieci). */
 export function parseUnitCents(raw: unknown): number | null {
   if (typeof raw === "number") return isValidPriceCents(raw) ? raw : null;
@@ -246,17 +276,6 @@ export async function getOrderUnitCents(orderId: string): Promise<number | null>
 // Kopie marketingowe maja wpisane "699 zł" / "169 EUR" — podmieniamy na
 // aktualna cene przy renderowaniu.
 
-function amountText(cents: number, decimalComma: boolean): string {
-  const s = cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
-  return decimalComma ? s.replace(".", ",") : s;
-}
-
-export function priceLabelPln(cents: number): string {
-  return `${amountText(cents, true)} zł`;
-}
-export function priceLabelEur(cents: number): string {
-  return `${amountText(cents, false)} EUR`;
-}
 
 const DEFAULT_PLN_RE = /\b699(?: zł| PLN)/g;
 const DEFAULT_EUR_RE = /\b169 EUR\b/g;

@@ -88,10 +88,15 @@ function returnPolicy(countries: string[], siteUrl: string, locale: Locale) {
  * CustomerReview (lib/reviews.ts getVerifiedAggregateRating() — null ponizej
  * 5 opinii). Podany = zastepuje ocene z content/reviews.ts (bez mieszania).
  */
-// promo: ceny Black Friday (lib/promo.ts) — Google pokazuje w wynikach cene,
-// ktora klient faktycznie zaplaci, wazna do konca promocji.
-export interface JsonLdPromo { pricePln: number; priceEur: number; validUntil: string }
-export function productJsonLd(locale: Locale, siteUrl: string = SITE_URL, verifiedRating?: VerifiedRating | null, promo?: JsonLdPromo | null) {
+// price: aktualna cena z panelu (lib/shopPrice.ts, grosze/centy) — Google
+// pokazuje w wynikach cene, ktora klient faktycznie zaplaci. Brak = domyslna.
+export interface JsonLdPrice { pln: number; eur: number }
+const DEFAULT_JSONLD_PRICE: JsonLdPrice = { pln: 69900, eur: 16900 };
+function offerPrice(cents: number): string {
+  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+}
+export function productJsonLd(locale: Locale, siteUrl: string = SITE_URL, verifiedRating?: VerifiedRating | null, price?: JsonLdPrice | null) {
+  const p = price ?? DEFAULT_JSONLD_PRICE;
   // /be: Bialorus nie jest krajem wysylki — strona domyslnie pokazuje
   // Polske i cene w PLN, wiec dane strukturalne musza sie z tym zgadzac.
   const isPl = locale === "pl" || locale === "be";
@@ -116,10 +121,10 @@ export function productJsonLd(locale: Locale, siteUrl: string = SITE_URL, verifi
       "@type": "Offer",
       url: localeHomeUrl(locale, siteUrl),
       priceCurrency: isPl ? "PLN" : "EUR",
-      price: promo ? String((isPl ? promo.pricePln : promo.priceEur) / 100) : isPl ? "699" : "169",
+      price: offerPrice(isPl ? p.pln : p.eur),
       // Zawsze koniec przyszlego roku — stala data po uplywie robi z ceny
       // "nieaktualna" i Google przestaje pokazywac wynik z cena.
-      priceValidUntil: promo ? promo.validUntil : `${new Date().getFullYear() + 1}-12-31`,
+      priceValidUntil: `${new Date().getFullYear() + 1}-12-31`,
       shippingDetails: isPl
         ? [shippingDetails("PLN", "0", ["PL"], [1, 2])]
         : [shippingDetails("EUR", "20", EU_NON_PL, [3, 8]), shippingDetails("EUR", "35", WORLD_MAIN, [5, 15])],
@@ -195,10 +200,10 @@ export function webPageJsonLd(locale: Locale, siteUrl: string = SITE_URL) {
 }
 
 /** Tablica skryptów JSON-LD jako stringi gotowe do wstrzyknięcia. */
-export function homeJsonLd(locale: Locale, siteUrl: string = SITE_URL, verifiedRating?: VerifiedRating | null, promo?: JsonLdPromo | null): string[] {
+export function homeJsonLd(locale: Locale, siteUrl: string = SITE_URL, verifiedRating?: VerifiedRating | null, price?: JsonLdPrice | null): string[] {
   return [
     webPageJsonLd(locale, siteUrl),
-    productJsonLd(locale, siteUrl, verifiedRating, promo),
+    productJsonLd(locale, siteUrl, verifiedRating, price),
     { ...faqJsonLd(locale), inLanguage: locale },
   ].map((o) => JSON.stringify(o));
 }

@@ -9,6 +9,9 @@ import PageTracker from "@/components/PageTracker";
 import { organizationJsonLd } from "@/lib/seo";
 import { isLocale, defaultLocale } from "@/lib/i18n";
 import { HtmlLangFromPath } from "@/components/HtmlLang";
+import { ShopPriceProvider } from "@/components/ShopPriceContext";
+import SiteBanners from "@/components/SiteBanners";
+import { getPublicShopPrice, withCurrentPrice } from "@/lib/shopPrice";
 
 // Fonty: display "swap" + adjustFontFallback (domyslnie true w next/font/google
 // — fallback z dopasowanymi metrykami), wiec H1 Hero (element LCP) maluje sie
@@ -41,7 +44,7 @@ const jetbrains = JetBrains_Mono({
 // i pnlabs.pl przekierowuja 301 na kalkmate.pl w src/middleware.ts.
 // metadataBase sluzy tylko jako fallback dla wzglednych URLi; kazda strona
 // podaje pelny, absolutny canonical.
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   // GSC 2026-10: "inteligentny kalkulator" (poz. 7.7), "kalkulator z aparatem/ze zdjecia"
   // (poz. 7.4) — frazy w tytule, marka na koncu ("kalkulator ai" i tak poz. 1.2).
   title: "Inteligentny kalkulator AI z aparatem | KalkMate",
@@ -127,6 +130,11 @@ export const metadata: Metadata = {
   },
 };
 
+// Opis z cena ("699 zł …") — podmieniany na aktualna cene z panelu (lib/shopPrice.ts).
+export async function generateMetadata(): Promise<Metadata> {
+  return withCurrentPrice(baseMetadata);
+}
+
 export const viewport: Viewport = {
   themeColor: "#0B0B0B",
 };
@@ -142,6 +150,8 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const headerLang = (await headers()).get("x-kalkmate-lang");
   const lang = isLocale(headerLang) ? headerLang : defaultLocale;
+  // Cena kalkulatora z panelu (lib/shopPrice.ts) — w HTML od razu (SSR), bez migniecia.
+  const shopPrice = await getPublicShopPrice();
   return (
     <html lang={lang} className="dark">
       <head>
@@ -160,11 +170,15 @@ export default async function RootLayout({
         {/* PRZED {children}: efekty rodzenstwa ida w kolejnosci, wiec HtmlLang
             konkretnej strony (np. /koszyk z jezykiem z parametru) moze to nadpisac. */}
         <HtmlLangFromPath />
+        {/* Banery promocyjne (lib/siteBanners.ts) — tylko strony publiczne, nad naglowkiem. */}
+        <SiteBanners />
         <SessionProvider>
-          <CartProvider>
-            {children}
-            <ClientCartDrawer />
-          </CartProvider>
+          <ShopPriceProvider price={shopPrice}>
+            <CartProvider>
+              {children}
+              <ClientCartDrawer />
+            </CartProvider>
+          </ShopPriceProvider>
         </SessionProvider>
         <PageTracker />
         <ClientClarityAnalytics />

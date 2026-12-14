@@ -397,7 +397,7 @@ impl InventoryPage {
                     ui.label(theme::label("Możesz złożyć").color(p.text_muted));
                     let tone = if b.required == 0 || b.count == 0 { p.warning } else { p.text };
                     ui.label(RichText::new(bom::kalkulatorow(b.count)).text_style(theme::ts_stat()).color(tone));
-                    ui.label(theme::small(&bottleneck_note(&b)).color(p.text_muted));
+                    ui.label(theme::small(bottleneck_note(&b)).color(p.text_muted));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.add_enabled_ui(b.required > 0, |ui| {
@@ -479,13 +479,12 @@ impl InventoryPage {
         let parts = d.parts();
         let b = bom::buildable(&d.lines());
         let title = format!("Części ({})", parts.len());
+        let mut add_clicked = false;
         ui::section(
             ui,
             &title,
             |ui| {
-                if ui::button(ui, icons::PLUS, "Dodaj pozycję").clicked() {
-                    *pending = Some(Pending::OpenAdd);
-                }
+                add_clicked = ui::button(ui, icons::PLUS, "Dodaj pozycję").clicked();
                 ui::icon_button(
                     ui,
                     icons::INFO,
@@ -577,6 +576,9 @@ impl InventoryPage {
                     });
             },
         );
+        if add_clicked {
+            *pending = Some(Pending::OpenAdd);
+        }
     }
 
     fn others_section(
@@ -796,7 +798,7 @@ impl InventoryPage {
         let adding = self.editor.id.is_none();
         let mut submit = false;
         let mut cancel = false;
-        let modal = egui::Modal::new(egui::Id::new("inv_editor")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("inv_editor")).show(ctx, |ui| {
             ui.set_width(480.0);
             let p = pal(ui);
             ui.spacing_mut().item_spacing.y = 12.0;
@@ -906,7 +908,7 @@ impl InventoryPage {
         let stock = d.stock().map(|s| s.count).unwrap_or(0);
         let mut confirm = false;
         let mut cancel = false;
-        let modal = egui::Modal::new(egui::Id::new("inv_build")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("inv_build")).show(ctx, |ui| {
             ui.set_width(520.0);
             let p = pal(ui);
             ui.spacing_mut().item_spacing.y = 12.0;

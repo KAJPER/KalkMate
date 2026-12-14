@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import PromoBar from "@/components/PromoBar";
 import { useCart } from "@/components/CartContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { localeHome, localeLabel, type Locale } from "@/lib/i18n";
@@ -162,13 +161,16 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-300 ${
+      // sticky (nie fixed): baner promocyjny z root layoutu (SiteBanners) stoi NAD
+      // naglowkiem w normalnym przeplywie i odsuwa go w dol, a po przewinieciu
+      // naglowek przykleja sie do gory jak dawniej. Ujemny margines = naglowek
+      // nie zajmuje miejsca w przeplywie (tresc pod nim jak przy fixed).
+      className={`sticky top-0 -mb-[65px] z-40 transition-colors duration-300 ${
         scrolled
           ? "bg-[#0B0B0B]/85 backdrop-blur-md border-b border-[rgba(242,237,227,0.10)]"
           : "bg-transparent border-b border-transparent"
       }`}
     >
-      <PromoBar lang={lang} />
       <div className="mx-auto max-w-[1400px] px-5 lg:px-10">
         <div className="flex items-center justify-between h-16">
           <a href={onHome ? "#top" : homePath} className="flex items-baseline gap-2 group">
@@ -288,7 +290,7 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
       </div>
 
       {menuOpen && (
-        <div className="lg:hidden border-t border-[rgba(242,237,227,0.10)] bg-[#0B0B0B]">
+        <div className="lg:hidden absolute inset-x-0 top-full border-t border-[rgba(242,237,227,0.10)] bg-[#0B0B0B]">
           <div className="px-5 py-6 flex flex-col gap-4">
             {links.map((l, i) => (
               <a
