@@ -180,6 +180,33 @@ export function BasisTable({ head, rows }: { head: [string, string]; rows: [stri
   );
 }
 
+// Tabela z dowolna liczba kolumn (np. lista cookies / kluczy pamieci
+// przegladarki w polityce prywatnosci). Pierwsza kolumna czcionka mono.
+export function DataTable({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
+  return (
+    <div className="overflow-x-auto mt-4 border border-[rgba(242,237,227,0.10)] bg-[#0E0E0E]">
+      <table className="min-w-full text-[13px]">
+        <thead>
+          <tr className="border-b border-[rgba(242,237,227,0.10)]">
+            {head.map((h) => (
+              <th key={h} className="px-3 py-3 text-left km-mono-eyebrow text-[#D8FF3D] align-bottom">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="text-[#F2EDE3]/75">
+          {rows.map((cells, i) => (
+            <tr key={i} className="border-t border-[rgba(242,237,227,0.06)] align-top">
+              {cells.map((c, j) => (
+                <td key={j} className={j === 0 ? "px-3 py-2.5 font-mono text-[12px] text-[#F2EDE3]/85 break-all min-w-[120px]" : "px-3 py-2.5"}>{c}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // Ramka z danymi kontaktowymi (np. organ nadzorczy PUODO).
 export function InfoBox({ title, children }: { title: string; children: React.ReactNode }) {
   return (

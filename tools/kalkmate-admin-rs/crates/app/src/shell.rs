@@ -5,6 +5,7 @@ use kalkmate_core::egui::{self, Align, CornerRadius, Layout, Margin, RichText, S
 use kalkmate_core::theme::{self, pal};
 use kalkmate_core::{icons, ui, Action, Api, Ctx, Page, Route, Toasts, Tone};
 
+use kalkmate_pages_blog::BlogPage;
 use kalkmate_pages_catalog::{CouponsPage, DevicesPage, InventoryPage, LicensesPage};
 use kalkmate_pages_flasher::FlasherPage;
 use kalkmate_pages_insights::{AiPage, AnalyticsPage, DashboardPage, UsersPage};
@@ -30,6 +31,7 @@ fn nav_groups() -> Vec<(&'static str, Vec<NavItem>)> {
             item(Route::Orders, icons::SHOPPING_CART, "Zamówienia"),
             item(Route::Coupons, icons::TICKET, "Kupony"),
             item(Route::Analytics, icons::CHART_LINE_UP, "Analityka"),
+            item(Route::Blog, icons::NEWSPAPER, "Blog"),
         ]),
         ("Klienci", vec![
             item(Route::Users, icons::USERS, "Użytkownicy"),
@@ -78,6 +80,7 @@ pub struct App {
     remote: RemotePage,
     backups: BackupsPage,
     analytics: AnalyticsPage,
+    blog: BlogPage,
     flasher: FlasherPage,
 }
 
@@ -121,6 +124,7 @@ impl App {
             remote: Default::default(),
             backups: Default::default(),
             analytics: Default::default(),
+            blog: Default::default(),
             flasher: Default::default(),
         };
         if let Ok(start) = std::env::var("KALKMATE_START")
@@ -148,6 +152,7 @@ impl App {
             Route::Remote => &mut self.remote,
             Route::Backups => &mut self.backups,
             Route::Analytics => &mut self.analytics,
+            Route::Blog => &mut self.blog,
             Route::Flasher => &mut self.flasher,
             Route::Settings => return None,
         })
@@ -390,6 +395,7 @@ impl eframe::App for App {
                 Route::Remote => &mut self.remote,
                 Route::Backups => &mut self.backups,
                 Route::Analytics => &mut self.analytics,
+            Route::Blog => &mut self.blog,
                 Route::Flasher => &mut self.flasher,
                 Route::Settings => unreachable!(),
             };
@@ -434,7 +440,7 @@ fn nav_button(ui: &mut egui::Ui, icon: &str, label: &str, active: bool) -> egui:
     let p = pal(ui);
     let (fg, bg) = if active { (p.accent, p.accent_soft) } else { (p.text_muted, egui::Color32::TRANSPARENT) };
     let w = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 31.0), egui::Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 29.0), egui::Sense::click());
     let hovered = resp.hovered();
     let fill = if active { bg } else if hovered { p.surface_alt } else { egui::Color32::TRANSPARENT };
     ui.painter().rect_filled(rect, CornerRadius::same(8), fill);
@@ -462,6 +468,7 @@ fn route_from_str(s: &str) -> Option<Route> {
         "remote" => Route::Remote,
         "backups" => Route::Backups,
         "analytics" => Route::Analytics,
+        "blog" => Route::Blog,
         "settings" => Route::Settings,
         "flasher" => Route::Flasher,
         s if s.starts_with("order:") => Route::OrderDetail(s[6..].to_string()),

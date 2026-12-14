@@ -1,0 +1,8 @@
+[package]
+name = "kalkmate-pages-blog"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+kalkmate-core.workspace = true
+chrono.workspace = true

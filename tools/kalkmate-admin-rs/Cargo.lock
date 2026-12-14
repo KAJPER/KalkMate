@@ -1903,6 +1903,7 @@ dependencies = [
  "egui_extras",
  "image",
  "kalkmate-core",
+ "kalkmate-pages-blog",
  "kalkmate-pages-catalog",
  "kalkmate-pages-flasher",
  "kalkmate-pages-insights",
@@ -1929,6 +1930,14 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "kalkmate-pages-blog"
+version = "2.0.0"
+dependencies = [
+ "chrono",
+ "kalkmate-core",
 ]
 
 [[package]]

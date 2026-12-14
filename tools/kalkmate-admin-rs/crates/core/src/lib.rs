@@ -44,6 +44,8 @@ pub enum Route {
     Remote,
     Backups,
     Analytics,
+    /// Blog (SEO): lista wpisów i edytor Markdown.
+    Blog,
     /// Programator kalkulatorów (wgrywanie firmware, Flash Encryption).
     Flasher,
     Settings,
