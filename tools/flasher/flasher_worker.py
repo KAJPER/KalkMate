@@ -39,7 +39,10 @@ Komendy (stdin):
   set_firmware_dir {dir}       -> folder z bootloader.bin + partitions.bin + firmware.bin
   firmware_info / key_info     -> odswiez zdarzenie firmware / key
   generate_key {confirm}       -> NOWY klucz FE (confirm musi byc "NOWY KLUCZ"); nigdy nie nadpisuje
-  label_ports                  -> porty Bluetooth drukarki Niimbot
+  label_ports {probe}          -> porty Bluetooth drukarki Niimbot (od razu), a gdy probe
+                                  (domyslnie tak) - w tle sonda portow: wyniki w logu,
+                                  dzialajacy port wybrany/zapisany, drugie zdarzenie
+                                  label_ports z polem "probe"
   print_label {device_id}      -> etykieta ID (Code 128) na Niimbot
   production_log {limit}       -> ostatnie wpisy production_log.csv
   preflight {mode, code, lang, wipe_rel}
@@ -66,6 +69,10 @@ CONFIG_KEYS = ("esptool", "espefuse", "espsecure", "baud",
 BAUDS = (115200, 230400, 460800, 921600, 1500000, 2000000)
 TYPED_PROD_REL = "PROD_REL"
 TYPED_NEW_KEY = "NOWY KLUCZ"
+# Po wydruku etykiety polaczenie z drukarka zostaje otwarte tyle sekund
+# (kolejna etykieta bez zestawiania Bluetooth od nowa). Krotko: w tym czasie
+# port COM jest zajety dla --niimbot-back z aplikacji admina.
+LABEL_KEEP_ALIVE = 30
 
 
 class CommandError(Exception):
@@ -157,6 +164,7 @@ class Worker:
         self.dev_msg = ""
         self.dev_others = 0
         self._label_busy = False
+        self._label_probing = False
         self._status = ("OCZEKUJE NA URZADZENIE...", "idle")
 
     # -- wyjscie -----------------------------------------------------------
@@ -359,14 +367,32 @@ class Worker:
                 self.log(f"[!] Wykrywanie portow: {e}", "warn")
 
     # -- etykiety (Niimbot) -----------------------------------------------------
-    def label_ports(self):
+    def _bt_ports(self):
         nl = self.h.nl
-        ports = nl.bluetooth_ports() if nl else []
+        try:
+            return nl.bluetooth_ports() if nl else []
+        except Exception as e:  # noqa: BLE001
+            self.log(f"[!] Porty Bluetooth: {e}", "warn")
+            return []
+
+    def _set_label_port(self, port, why):
+        self.cfg["label_printer_port"] = port
+        try:
+            self.save_config()
+        except OSError as e:
+            self.log(f"[!] Nie zapisano config.json: {e}", "warn")
+        self.log(f"[i] Drukarka etykiet: {port} ({why})", "ok")
+        self.emit_config()
+
+    def label_ports(self, probe=False):
+        nl = self.h.nl
+        ports = self._bt_ports()
         cur = self.cfg.get("label_printer_port", "")
         if cur and cur not in ports:
             ports.append(cur)
         if not cur and ports:
-            # jak w GUI Tk: pierwszy port BT zostaje wybrany (i zapisany)
+            # jak w GUI Tk: pierwszy port BT zostaje wybrany (i zapisany);
+            # sonda nizej poprawi wybor, jesli to akurat port "przychodzacy"
             self.cfg["label_printer_port"] = ports[0]
             try:
                 self.save_config()
@@ -374,18 +400,53 @@ class Worker:
                 self.log(f"[!] Nie zapisano config.json: {e}", "warn")
             self.emit_config()
         self.emit("label_ports", ports=ports, selected=self.cfg.get("label_printer_port", ""))
+        if probe and ports and nl is not None and hasattr(nl, "probe_ports") and not self._label_probing:
+            self._label_probing = True
+            threading.Thread(target=self._probe_label_ports, args=(list(ports),), daemon=True).start()
         return ports
 
+    def _probe_label_ports(self, ports):
+        """(watek) Windows tworzy DWA porty COM dla sparowanej drukarki - dziala tylko
+        "wychodzacy". Sprawdz wszystkie rownolegle (GET_INFO) i wybierz dzialajacy."""
+        nl = self.h.nl
+        try:
+            self.log(f"[i] Sprawdzam porty drukarki etykiet: {', '.join(ports)}...", "dev")
+            results = nl.probe_ports(ports, details=False, pings=1)
+            for r in results:
+                self.log("[i] " + nl.describe_probe(r), "ok" if r.get("ok") else "dev")
+            ok = [r["port"] for r in results if r.get("ok")]
+            cur = self.cfg.get("label_printer_port", "")
+            if ok and cur not in ok:
+                self._set_label_port(ok[0], "odpowiada na sonde")
+            elif not ok:
+                self.log("[!] Zaden port Bluetooth nie odpowiada jak drukarka Niimbot "
+                         "(wlaczona? nie polaczona z telefonem?)", "warn")
+            self.emit("label_ports", ports=ports, selected=self.cfg.get("label_printer_port", ""),
+                      probe=[{"port": r["port"], "ok": bool(r.get("ok")), "model": r.get("model"),
+                              "rtt_ms": (r.get("rtt_ms") or [None, None, None])[1],
+                              "error": r.get("error", "")} for r in results])
+        except Exception as e:  # noqa: BLE001
+            self.log(f"[!] Sonda portow drukarki: {e}", "warn")
+        finally:
+            self._label_probing = False
+
     def print_label(self, dev, fw_version=None):
-        """Druk etykiety; bledy tylko do logu (jak FlasherApp._print_label). Zwraca (ok, blad)."""
+        """Druk etykiety; bledy tylko do logu (jak FlasherApp._print_label). Zwraca (ok, blad).
+        Polaczenie z drukarka zostaje otwarte LABEL_KEEP_ALIVE s; gdy wybrany port nie
+        odpowiada, probowane sa pozostale porty Bluetooth (dzialajacy zostaje zapisany)."""
         port = self.cfg.get("label_printer_port") or ""
         try:
             if not port:
                 self.log("[!] Etykieta: nie wybrano portu drukarki", "warn")
                 return False, "nie wybrano portu drukarki"
             self.log(f"[i] Drukuje etykiete ID {dev} na {port}...", "dev")
-            self.h.nl.print_id_label(port, dev, fw_version)
+            used = self.h.nl.print_id_label(port, dev, fw_version, keep_alive=LABEL_KEEP_ALIVE,
+                                            candidates=self._bt_ports(),
+                                            log=lambda m: self.log(m, "dev"))
             self.log(f"[i] Etykieta ID {dev} wydrukowana", "ok")
+            if used and used != port:
+                self._set_label_port(used, f"{port} nie odpowiadal")
+                self.emit("label_ports", ports=self._bt_ports(), selected=used)
             return True, ""
         except Exception as e:  # noqa: BLE001
             self.log(f"[!] Etykieta ID {dev}: {e}", "warn")
@@ -710,7 +771,8 @@ class Worker:
         return {"sha256": sha, "path": key_file}
 
     def cmd_label_ports(self, a):
-        return {"ports": self.label_ports()}
+        probe = a.get("probe", True)
+        return {"ports": self.label_ports(probe=probe is not False)}
 
     def cmd_print_label(self, a):
         nl = self.h.nl
@@ -762,7 +824,9 @@ class Worker:
         self.log_startup_info()
         if self.h.nl is not None:
             try:
-                self.label_ports()
+                # Sonda tylko gdy nie ma sprawdzonego portu (nie budzimy drukarki co start).
+                cur = self.cfg.get("label_printer_port", "")
+                self.label_ports(probe=not cur or cur not in self._bt_ports())
             except Exception as e:  # noqa: BLE001
                 self.log(f"[!] Porty drukarki etykiet: {e}", "warn")
         poller = threading.Thread(target=self._poll_loop, daemon=True)
@@ -787,6 +851,12 @@ class Worker:
             if t is not None and t.is_alive():
                 # NIGDY nie przerywamy flashowania (eFuse!) - czekamy na koniec.
                 t.join()
+            close = getattr(self.h.nl, "close_connections", None)
+            if close is not None:
+                try:
+                    close()        # zwolnij port COM drukarki
+                except Exception:  # noqa: BLE001
+                    pass
         return 0
 
 

@@ -19,6 +19,9 @@
 #    python flasher.py --worker   (bez okna: protokol JSON lines dla ekranu
 #                                  "Programator" w aplikacji KalkMate Admin,
 #                                  patrz flasher_worker.py)
+#    python flasher.py --niimbot-back <SN> [kopie]   (etykieta na tyl, Niimbot)
+#    python flasher.py --niimbot-diag [PORT]         (ktory port COM drukarki
+#                                  Niimbot dziala + czasy odpowiedzi)
 #
 #  Tryby:
 #    DEV         - tylko firmware, bez Flash Encryption (dla prototypow).
@@ -104,6 +107,10 @@ try:
     import niimbot_label as nl
 except ImportError:  # pragma: no cover
     nl = None
+# Dlugo zyjace procesy (okno Tk, --worker) trzymaja polaczenie z drukarka tyle
+# sekund po wydruku. Krotko, bo w tym czasie port COM jest zajety dla innych
+# procesow (np. --niimbot-back z aplikacji admina czeka wtedy na zwolnienie).
+LABEL_KEEP_ALIVE = 30
 
 # === Konfiguracja ===
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -749,8 +756,15 @@ class FlasherApp:
                 self.log("[!] Etykieta: nie wybrano portu drukarki", "#FA0")
                 return
             self.log(f"[i] Drukuje etykiete ID {dev} na {port}...", "#8AB")
-            nl.print_id_label(port, dev, fw_version)
+            # Polaczenie zostaje otwarte LABEL_KEEP_ALIVE s (kolejna etykieta bez
+            # ponownego zestawiania Bluetooth); martwy port -> nastepny port BT.
+            used = nl.print_id_label(port, dev, fw_version, keep_alive=LABEL_KEEP_ALIVE,
+                                     candidates=nl.bluetooth_ports(),
+                                     log=lambda m: self.log(m, "#8AB"))
             self.log(f"[i] Etykieta ID {dev} wydrukowana", "#0F0")
+            if used and used != port:
+                self.log(f"[i] Drukarka odpowiada na {used} (nie {port}) - zapamietuje {used}", "#FA0")
+                self.ui(self.label_port_var.set, used)
         except Exception as e:  # noqa: BLE001
             self.log(f"[!] Etykieta ID {dev}: {e}", "#FA0")
         finally:
@@ -907,13 +921,50 @@ class FlasherApp:
                 self.ui(self._enable_flash_if_device)
 
 
+def _ensure_stdout():
+    """Exe --windowed nie ma konsoli: sys.stdout to None. Gdy uruchomiono z okna
+    cmd/PowerShell bez przekierowania - podepnij sie do jego konsoli (AttachConsole),
+    inaczej wypisuj w prozni (aplikacja admina i tak przekierowuje potoki)."""
+    if sys.stdout is not None:
+        return
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            if ctypes.windll.kernel32.AttachConsole(-1):
+                sys.stdout = open("CONOUT$", "w", errors="replace")
+                if sys.stderr is None:
+                    sys.stderr = sys.stdout
+                return
+        except Exception:  # noqa: BLE001
+            pass
+    sys.stdout = open(os.devnull, "w")
+    if sys.stderr is None:
+        sys.stderr = sys.stdout
+
+
+def _save_label_port(cfg, port):
+    """Zapamietaj dzialajacy port drukarki w config.json (cache dla kolejnych wydrukow)."""
+    cfg["label_printer_port"] = port
+    try:
+        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+    except OSError:
+        pass
+
+
+def _err(msg):
+    if sys.stderr is not None:
+        print(msg, file=sys.stderr, flush=True)
+
+
 def _cli_niimbot_back(argv):
     """KalkMateFlasher.exe --niimbot-back <SN> [kopie] — etykieta na tyl na Niimbot
     (wolane z aplikacji KalkMate Admin). Port z config.json (label_printer_port),
-    a gdy pusty — pierwszy port Bluetooth. Exit 0 = OK; blad = ostatnia linia wyjscia."""
+    a gdy pusty albo martwy — kolejne porty Bluetooth (dzialajacy zostaje zapisany).
+    Kopie drukowane jednym zadaniem (licznik kopii drukarki - obraz idzie raz).
+    Exit 0 = OK; blad = ostatnia linia "BLAD: ..." (czyta ja aplikacja admina)."""
     import re
-    if sys.stdout is None:  # exe --windowed bez przekierowania wyjscia
-        sys.stdout = open(os.devnull, "w")
+    _ensure_stdout()
     if nl is None:
         print("BLAD: brak modulu etykiet (Pillow)")
         return 2
@@ -925,23 +976,56 @@ def _cli_niimbot_back(argv):
         copies = max(1, min(10, int(argv[1]))) if len(argv) > 1 else 1
     except ValueError:
         copies = 1
+    img = nl.render_back_label(sn)     # przed otwarciem portu
     cfg = load_config()
-    port = cfg.get("label_printer_port") or next(iter(nl.bluetooth_ports()), "")
-    if not port:
+    port = cfg.get("label_printer_port") or ""
+    try:
+        cands = nl.bluetooth_ports()
+    except Exception:  # noqa: BLE001
+        cands = []
+    if not port and not cands:
         print("BLAD: brak portu drukarki Niimbot (sparuj ja przez Bluetooth)")
         return 3
     try:
-        nl.print_image_on(port, nl.render_back_label(sn), copies)
+        # port_busy_wait: port moze chwilowo trzymac programator (worker) po swoim wydruku
+        used = nl.print_image_on(port or cands[0], img, copies, candidates=cands,
+                                 port_busy_wait=LABEL_KEEP_ALIVE + 5, log=_err)
     except Exception as e:  # noqa: BLE001
         print(f"BLAD: {e}")
         return 1
-    print(f"OK {port} SN {sn} x{copies}")
+    if used != port:
+        _save_label_port(cfg, used)
+    print(f"OK {used} SN {sn} x{copies}")
     return 0
+
+
+def _cli_niimbot_diag(argv):
+    """KalkMateFlasher.exe --niimbot-diag [PORT] [--list] — lista portow COM, sonda
+    kazdego portu Bluetooth (model, firmware, bateria, klapka/etykiety, czas
+    odpowiedzi). Dzialajacy port trafia do config.json, gdy obecny nie dziala."""
+    _ensure_stdout()
+    if nl is None:
+        print("BLAD: brak modulu etykiet (Pillow)")
+        return 2
+    port = next((a for a in argv if not a.startswith("-")), None)
+    probe = "--list" not in argv
+    cfg = load_config()
+    cur = cfg.get("label_printer_port") or ""
+    print(f"Port drukarki w config.json: {cur or '(brak)'}  ({CONFIG_PATH})")
+    ok = nl.diag(port, out=lambda m: print(m, flush=True), probe=probe)
+    if not probe:
+        return 0
+    if ok and cur not in ok:
+        _save_label_port(cfg, ok[0])
+        print(f"Zapisano w config.json: label_printer_port = {ok[0]}")
+    return 0 if ok else 1
 
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--niimbot-back":
         sys.exit(_cli_niimbot_back(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == "--niimbot-diag":
+        sys.exit(_cli_niimbot_diag(sys.argv[2:]))
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
         # Programator wbudowany w aplikacje KalkMate Admin: protokol JSON lines
         # na stdin/stdout, ten sam silnik (flasher_common) co okno Tk.

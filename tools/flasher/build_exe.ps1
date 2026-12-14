@@ -9,7 +9,8 @@
 #  Wymaga:  python + pip: pyinstaller, esptool (4.x), pyserial
 #           zbudowany firmware w ..\..\.pio\build\esp32s3 (pio run -e esp32s3)
 #
-#  Co JEST w paczce:  flasher.py (+ flasher_worker.py dla --worker),
+#  Co JEST w paczce:  flasher.py (+ flasher_worker.py dla --worker,
+#                     niimbot_label.py + Pillow dla etykiet Niimbot),
 #                     esptool/espefuse/espsecure (pip), pyserial,
 #                     tkinter, firmware\{bootloader,partitions,firmware}.bin
 #  Czego NIE MA:      config.json, production_log.csv, keys\ - to zyje w
@@ -109,4 +110,13 @@ $ErrorActionPreference = "Stop"
 $first = @($wout)[0]
 Write-Host $first
 if ($workerExit -ne 0 -or $first -notmatch '"ev":"hello"') { throw "Test --worker nie przeszedl (exit $workerExit)" }
+# Modul etykiet Niimbot (Pillow + pyserial list_ports) musi byc w paczce:
+# --niimbot-diag --list tylko wypisuje porty (bez laczenia z drukarka).
+Write-Host "Test modulu etykiet Niimbot (--niimbot-diag --list):"
+$ErrorActionPreference = "Continue"
+$dout = (& $exe --niimbot-diag --list 2>&1 | ForEach-Object { "$_" }) -join "`n"
+$diagExit = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+Write-Host $dout
+if ($diagExit -ne 0 -or $dout -notmatch "Porty szeregowe") { throw "Test --niimbot-diag nie przeszedl (exit $diagExit)" }
 Write-Host "BUILD OK" -ForegroundColor Green
