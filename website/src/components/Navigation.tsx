@@ -180,7 +180,7 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
             </span>
           </a>
 
-          <nav className="hidden lg:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-8 whitespace-nowrap">
             {links.map((l, i) => (
               <a
                 key={l.href}
@@ -209,8 +209,8 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
             )}
           </nav>
 
-          <div className="hidden lg:flex items-center gap-5">
-            <span className="km-mono-eyebrow text-[#F2EDE3]/55 tabular-nums">
+          <div className="hidden lg:flex items-center gap-4 xl:gap-5 whitespace-nowrap">
+            <span className="km-mono-eyebrow text-[#F2EDE3]/55 tabular-nums hidden 2xl:inline">
               {`${localeLabel[lang]} · ${clock}`}
             </span>
             <LanguageSwitcher current={lang} path={switchPath} />
