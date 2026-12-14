@@ -271,10 +271,17 @@ impl App {
                     });
                 });
                 ui.add_space(14.0);
-                egui::ScrollArea::vertical().auto_shrink([false, false]).max_height(ui.available_height() - 118.0).show(ui, |ui| {
+                // Tryb kompaktowy: gdy pełne menu nie mieści się w oknie (np. 900 px
+                // wysokości), niższe pozycje i mniejsze odstępy zamiast przewijania.
+                let groups = nav_groups();
+                let list_h = ui.available_height() - 118.0;
+                let n_items: usize = groups.iter().map(|(_, items)| items.len()).sum();
+                let full_h = groups.len() as f32 * 42.0 + n_items as f32 * (NAV_ROW_H + 2.0);
+                let (row_h, group_gap) = if full_h > list_h { (NAV_ROW_H_COMPACT, 2.0) } else { (NAV_ROW_H, 6.0) };
+                egui::ScrollArea::vertical().auto_shrink([false, false]).max_height(list_h).show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
-                    for (group, items) in nav_groups() {
-                        ui.add_space(6.0);
+                    for (group, items) in groups {
+                        ui.add_space(group_gap);
                         ui.horizontal(|ui| {
                             ui.add_space(10.0);
                             ui.label(theme::label(group).color(p.text_faint));
@@ -285,7 +292,7 @@ impl App {
                                 (Route::OrderDetail(_) | Route::OrdersToShip, Route::Orders) => true,
                                 (a, b) => a == b,
                             };
-                            if nav_button(ui, it.icon, it.label, active).clicked() {
+                            if nav_button_h(ui, it.icon, it.label, active, row_h).clicked() {
                                 self.pending_nav = Some(it.route.clone());
                             }
                         }
@@ -450,11 +457,18 @@ fn brand(ui: &mut egui::Ui, size: f32) {
     ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "K", egui::FontId::new(size * 0.6, theme::semibold()), p.brand);
 }
 
+const NAV_ROW_H: f32 = 29.0;
+const NAV_ROW_H_COMPACT: f32 = 26.0;
+
 fn nav_button(ui: &mut egui::Ui, icon: &str, label: &str, active: bool) -> egui::Response {
+    nav_button_h(ui, icon, label, active, NAV_ROW_H)
+}
+
+fn nav_button_h(ui: &mut egui::Ui, icon: &str, label: &str, active: bool, height: f32) -> egui::Response {
     let p = pal(ui);
     let (fg, bg) = if active { (p.accent, p.accent_soft) } else { (p.text_muted, egui::Color32::TRANSPARENT) };
     let w = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 29.0), egui::Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, height), egui::Sense::click());
     let hovered = resp.hovered();
     let fill = if active { bg } else if hovered { p.surface_alt } else { egui::Color32::TRANSPARENT };
     ui.painter().rect_filled(rect, CornerRadius::same(8), fill);

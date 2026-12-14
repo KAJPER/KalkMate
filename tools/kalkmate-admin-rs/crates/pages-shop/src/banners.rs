@@ -57,8 +57,6 @@ struct Banner {
     pages: String,
     #[serde(default)]
     status: String,
-    #[serde(default)]
-    version: i64,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -309,12 +307,13 @@ impl BannersSection {
         }
     }
 
-    fn open_site(cx: &Ctx, home_only: bool, lang: &str) {
+    /// Strona główna w danym języku (baner „tylko strona główna” też tam widać).
+    fn open_site(cx: &Ctx, lang: &str) {
         let base = cx.api.base_url().trim_end_matches('/');
         let path = match lang {
             "en" => "/en",
             "de" => "/de",
-            _ if home_only => "/",
+            "fr" => "/fr",
             _ => "/",
         };
         desktop::open_url(&format!("{base}{path}"));
@@ -438,7 +437,7 @@ impl BannersSection {
                                     self.editor = Some(Editor::from_banner(b));
                                 }
                                 if ui::icon_button(ui, icons::EYE, "Podgląd na stronie").clicked() {
-                                    Self::open_site(cx, b.pages == "home", "pl");
+                                    Self::open_site(cx, "pl");
                                 }
                                 if ui::icon_button(ui, icons::TRASH, "Usuń").clicked() {
                                     self.confirm.open(
@@ -458,7 +457,7 @@ impl BannersSection {
             self.data.invalidate();
         }
         if open_home {
-            Self::open_site(cx, false, "pl");
+            Self::open_site(cx, "pl");
         }
         if new_banner {
             self.err.clear();
@@ -473,12 +472,14 @@ impl BannersSection {
         let mut close = false;
         let mut save: Option<(String, Value)> = None;
 
+        // Szerokość liczona przed ramką (z marginesami), żeby edytor nie wychodził poza kartę.
+        let outer_w = ui.available_width() - 28.0;
         egui::Frame::new()
             .fill(p.surface_alt)
             .corner_radius(CornerRadius::same(10))
             .inner_margin(Margin::same(14))
             .show(ui, |ui| {
-                ui.set_width(ui.available_width());
+                ui.set_width(outer_w);
                 ui.spacing_mut().item_spacing.y = 10.0;
                 ui.label(theme::h2(&title).color(p.text));
 
@@ -494,7 +495,8 @@ impl BannersSection {
                     for (i, (code, name)) in [("pl", "Tekst PL (wymagany)"), ("en", "Tekst EN"), ("de", "Tekst DE")].into_iter().enumerate() {
                         let t = match code { "pl" => &mut ed.text.pl, "en" => &mut ed.text.en, _ => &mut ed.text.de };
                         ui::field(&mut cols[i], name, |ui| {
-                            ui.add(egui::TextEdit::singleline(t).char_limit(200).desired_width(f32::INFINITY).hint_text(match code {
+                            let w = ui.available_width() - 8.0;
+                            ui.add(egui::TextEdit::singleline(t).char_limit(200).desired_width(w).hint_text(match code {
                                 "pl" => "Święta −10% na KalkMate",
                                 "en" => "Christmas −10% on KalkMate",
                                 _ => "Weihnachten −10% auf KalkMate",
@@ -545,7 +547,7 @@ impl BannersSection {
 
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 16.0;
-                    ui::field(ui, "Początek (RRRR-MM-DD GG:MM, puste = od zaraz)", |ui| {
+                    ui::field(ui, "Początek (czas polski, puste = od zaraz)", |ui| {
                         ui.add(egui::TextEdit::singleline(&mut ed.starts).hint_text("2026-12-15 00:00").desired_width(170.0).font(egui::TextStyle::Monospace));
                     });
                     ui::field(ui, "Koniec (puste = bez końca)", |ui| {
@@ -554,6 +556,10 @@ impl BannersSection {
                     ui::field(ui, "Priorytet", |ui| {
                         ui.add(egui::TextEdit::singleline(&mut ed.priority).desired_width(60.0).font(egui::TextStyle::Monospace));
                     });
+                });
+
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 16.0;
                     ui::field(ui, "Strony", |ui| {
                         ui::tabs(ui, &mut ed.home_only, &[(false, "Wszystkie"), (true, "Tylko główna")]);
                     });
@@ -584,7 +590,7 @@ impl BannersSection {
                         .on_hover_text("Otwiera stronę w przeglądarce — baner widać po zapisaniu, gdy jest aktywny w tej chwili")
                         .clicked()
                     {
-                        Self::open_site(cx, ed.home_only, self.preview_lang);
+                        Self::open_site(cx, self.preview_lang);
                     }
                 });
             });
@@ -664,8 +670,9 @@ fn preview_bar(ui: &mut egui::Ui, ed: &Editor, lang: &str, bg: Color32, fg: Colo
         "de" => ("Code:", "Kopieren"),
         _ => ("Code:", "Copy"),
     };
+    let inner_w = ui.available_width() - 28.0;
     egui::Frame::new().fill(bg).corner_radius(CornerRadius::same(4)).inner_margin(Margin::symmetric(14, 9)).show(ui, |ui| {
-        ui.set_width(ui.available_width());
+        ui.set_width(inner_w);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             let main = RichText::new(if text.is_empty() { "(wpisz tekst)" } else { text }).family(theme::semibold()).color(fg);

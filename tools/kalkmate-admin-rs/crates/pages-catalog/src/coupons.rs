@@ -297,7 +297,7 @@ impl Page for CouponsPage {
                     ui::icon_button(
                         ui,
                         icons::INFO,
-                        "Kod: A-Z, 0-9, - i _ (min. 3 znaki). Kupon kwotowy działa tylko dla zamówień w PLN (kalkulator 699 zł). Limit i data wygaśnięcia są opcjonalne.",
+                        "Kod: A-Z, 0-9, - i _ (min. 3 znaki). Kupon kwotowy działa tylko dla zamówień w PLN. Limit i data wygaśnięcia są opcjonalne.",
                     );
                 },
                 |ui| {
