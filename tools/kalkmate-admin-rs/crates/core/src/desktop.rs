@@ -99,7 +99,7 @@ fn find_upwards(start: &Path, rel: &str) -> Option<PathBuf> {
 /// Lista drukarek systemowych.
 pub fn printers() -> Vec<String> {
     let out = if cfg!(windows) {
-        Command::new("powershell")
+        no_console(&mut Command::new("powershell"))
             .args(["-NoProfile", "-Command", "Get-Printer | Select-Object -ExpandProperty Name"])
             .output()
     } else {
@@ -124,7 +124,7 @@ pub fn print_pdf(pdf: &[u8], printer: &str) -> Result<(), String> {
         if !sumatra.exists() {
             return Err("Brak SumatraPDF.exe obok aplikacji (potrzebny do cichego druku)".into());
         }
-        Command::new(sumatra)
+        no_console(&mut Command::new(sumatra))
             .args(["-print-to", printer, "-print-settings", "portrait,monochrome,fit,1x", "-silent"])
             .arg(&file)
             .status()
@@ -184,4 +184,15 @@ pub fn open_many_dialog(filter_name: &str, ext: &[&str]) -> Vec<(String, Vec<u8>
         .into_iter()
         .filter_map(|p| Some((p.file_name()?.to_string_lossy().into_owned(), std::fs::read(&p).ok()?)))
         .collect()
+}
+
+/// Na Windows proces potomny (PowerShell, SumatraPDF) nie otwiera czarnego okna konsoli.
+fn no_console(cmd: &mut Command) -> &mut Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
 }

@@ -188,8 +188,8 @@ fn fonts() -> FontDefinitions {
 }
 
 fn style_for(p: &Palette, dark: bool) -> egui::Style {
-    let mut s = egui::Style::default();
-    s.text_styles = [
+    let mut s = egui::Style {
+        text_styles: [
         (TextStyle::Small, FontId::new(SIZE_SMALL, FontFamily::Proportional)),
         (TextStyle::Body, FontId::new(SIZE_BODY, FontFamily::Proportional)),
         (TextStyle::Button, FontId::new(SIZE_BODY, medium())),
@@ -198,8 +198,10 @@ fn style_for(p: &Palette, dark: bool) -> egui::Style {
         (ts_h2(), FontId::new(SIZE_H2, semibold())),
         (ts_label(), FontId::new(11.0, medium())),
         (ts_stat(), FontId::new(SIZE_STAT, semibold())),
-    ]
-    .into();
+        ]
+        .into(),
+        ..Default::default()
+    };
 
     let sp = &mut s.spacing;
     sp.item_spacing = egui::vec2(8.0, 8.0);

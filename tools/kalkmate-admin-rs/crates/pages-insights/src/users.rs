@@ -238,15 +238,15 @@ impl Page for UsersPage {
                     return;
                 }
                 ui::table(ui, "users_table").id_salt("users_table")
-                    .column(Column::remainder().at_least(170.0))
-                    .column(Column::remainder().at_least(210.0))
+                    .column(Column::remainder().at_least(150.0))
+                    .column(Column::remainder().at_least(180.0))
                     .column(Column::exact(100.0))
-                    .column(Column::exact(120.0))
+                    .column(Column::exact(100.0))
                     .column(Column::exact(70.0))
-                    .column(Column::exact(100.0))
-                    .column(Column::exact(130.0))
-                    .column(Column::exact(100.0))
-                    .column(Column::exact(260.0))
+                    .column(Column::exact(90.0))
+                    .column(Column::exact(110.0))
+                    .column(Column::exact(90.0))
+                    .column(Column::exact(120.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
                         h.col(|ui| ui::th(ui, "Użytkownik"));
                         h.col(|ui| ui::th(ui, "E-mail"));
@@ -300,7 +300,7 @@ impl Page for UsersPage {
                                 ui.label(theme::mono(u.orders_count.to_string()).color(if u.orders_count > 0 { p.text } else { p.text_faint }));
                             });
                             row.col(|ui| {
-                                if ui::button_ghost(ui, icons::PENCIL_SIMPLE, "Edytuj").clicked() {
+                                if ui::button_ghost(ui, icons::PENCIL_SIMPLE, "").on_hover_text("Edytuj").clicked() {
                                     let status = u.subscription.as_ref().map(|s| s.status.clone()).unwrap_or_default();
                                     open_edit = Some(EditState {
                                         id: u.id.clone(),
@@ -311,10 +311,10 @@ impl Page for UsersPage {
                                         has_sub: u.subscription.is_some(),
                                     });
                                 }
-                                if ui::button_ghost(ui, icons::RECEIPT, "Zakupy").clicked() {
+                                if ui::button_ghost(ui, icons::RECEIPT, "").on_hover_text("Zakupy").clicked() {
                                     open_purchases = Some((u.id.clone(), u.email.clone()));
                                 }
-                                if ui::button_ghost(ui, icons::TRASH, "Usuń").clicked() {
+                                if ui::button_ghost(ui, icons::TRASH, "").on_hover_text("Usuń").clicked() {
                                     ask_delete = Some((u.id.clone(), u.email.clone()));
                                 }
                             });

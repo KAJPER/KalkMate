@@ -13,7 +13,7 @@ use kalkmate_core::{fmt, icons, ui, Action, Api, ApiError, Ctx, Page, Route, Tas
 
 const SCREEN_W: usize = 256;
 const SCREEN_H: usize = 64;
-const SCALE: f32 = 3.0;
+const MAX_SCALE: f32 = 3.0;
 const POLL_EVERY: Duration = Duration::from_millis(500);
 
 /// Wartości enuma KalkKey z src/input.h — muszą zgadzać się 1:1 z urządzeniem.
@@ -125,6 +125,11 @@ impl Drop for RemotePage {
 }
 
 impl Page for RemotePage {
+    fn on_leave(&mut self) {
+        // Jak odmontowanie strony w WWW: wyjście ze strony kończy sesję od razu.
+        self.stop();
+    }
+
     fn on_enter(&mut self, _route: &Route) {
         // Po powrocie na stronę zawsze zaczynamy od czystej sesji (jak odmontowanie strony w WWW).
         self.stop();
@@ -269,11 +274,12 @@ impl Page for RemotePage {
                 }
             });
 
-            ui.horizontal_wrapped(|ui| {
+            ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing = vec2(20.0, 20.0);
                 // Ekran OLED
                 ui::section(ui, "Ekran", |_| {}, |ui| {
-                    let size = vec2(SCREEN_W as f32 * SCALE, SCREEN_H as f32 * SCALE);
+                    let scale = ((ui.available_width() - 20.0) / SCREEN_W as f32).clamp(1.0, MAX_SCALE).floor();
+                    let size = vec2(SCREEN_W as f32 * scale, SCREEN_H as f32 * scale);
                     egui::Frame::new().fill(Color32::BLACK).stroke(egui::Stroke::new(1.0, p.border_strong)).corner_radius(6).inner_margin(8).show(ui, |ui| {
                         let signal = session == Session::Live && !self.waiting;
                         match (&self.texture, signal) {

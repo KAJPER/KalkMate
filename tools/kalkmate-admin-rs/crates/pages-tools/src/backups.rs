@@ -90,11 +90,10 @@ impl Page for BackupsPage {
                 }
             });
 
-            if let Some(err) = self.status.error().map(str::to_string) {
-                if ui::error_retry(ui, &err) {
+            if let Some(err) = self.status.error().map(str::to_string)
+                && ui::error_retry(ui, &err) {
                     self.status.invalidate();
                 }
-            }
 
             let Some(st) = self.status.data().cloned() else {
                 if loading {
@@ -153,7 +152,7 @@ impl Page for BackupsPage {
                                     self.download.start(ui.ctx(), move || {
                                         let file = api.get_bytes(&format!("/api/admin/backups/{}", enc(&name)))?;
                                         desktop::save_dialog(&name, "Kopia bazy", &["gz"], &file.bytes)
-                                            .map_err(|e| kalkmate_core::ApiError::Decode(e))
+                                            .map_err(kalkmate_core::ApiError::Decode)
                                     });
                                 }
                             });

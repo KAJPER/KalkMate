@@ -288,7 +288,10 @@ impl OrdersPage {
 }
 
 impl Page for OrdersPage {
-    fn on_enter(&mut self, _route: &kalkmate_core::Route) {
+    fn on_enter(&mut self, route: &kalkmate_core::Route) {
+        if *route == kalkmate_core::Route::OrdersToShip {
+            self.view = View::ToShip;
+        }
         self.reset_list();
     }
 

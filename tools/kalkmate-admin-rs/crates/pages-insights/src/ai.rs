@@ -196,7 +196,7 @@ impl Page for AiPage {
                 ui::stat(&mut c[1], "Tokeny skonsumowane", &tokens(t.total_tokens_consumed), &format!("z {} dostępnych", tokens(t.total_users as f64 * TOKEN_GRANT)), Tone::Accent);
                 ui::stat(&mut c[2], "Wiadomości czatu", &fmt::int(t.total_chat_messages), "zapytań użytkowników", Tone::Success);
                 ui::stat(&mut c[3], "Rozwiązania (kalkulator)", &fmt::int(t.total_device_solves), "rozwiązanych zadań", Tone::Warning);
-                ui::stat(&mut c[4], "Koszt API (szac.)", &usd(t.total_estimated_cost_usd, 4), &format!("≈ {} zł", dec(t.total_estimated_cost_usd * USD_PLN, 2)), Tone::Danger);
+                ui::stat(&mut c[4], "Koszt API (szac.)", &usd(t.total_estimated_cost_usd, 2), &format!("≈ {} zł", dec(t.total_estimated_cost_usd * USD_PLN, 2)), Tone::Danger);
             });
 
             account_card(ui, &d.openrouter_account, t.total_estimated_cost_usd);

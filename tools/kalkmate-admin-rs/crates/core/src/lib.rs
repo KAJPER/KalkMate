@@ -27,6 +27,8 @@ pub use ui::Tone;
 pub enum Route {
     Dashboard,
     Orders,
+    /// Zamówienia od razu w widoku „Do wysłania” (np. z kafelka na dashboardzie).
+    OrdersToShip,
     /// Szczegóły zamówienia (id z bazy).
     OrderDetail(String),
     Licenses,
@@ -78,4 +80,7 @@ pub trait Page {
 
     /// Wołane przy wejściu na stronę (np. by odświeżyć dane albo przyjąć id z `Route`).
     fn on_enter(&mut self, _route: &Route) {}
+
+    /// Wołane przy wyjściu ze strony (np. by zakończyć sesję zdalnej pomocy).
+    fn on_leave(&mut self) {}
 }

@@ -29,6 +29,8 @@ pub enum ApiError {
     Network(String),
     /// Odpowiedź nie pasuje do oczekiwanego formatu.
     Decode(String),
+    /// Błąd lokalny (druk, plik, walidacja) — pokazywany dosłownie.
+    Message(String),
 }
 
 impl std::fmt::Display for ApiError {
@@ -39,6 +41,7 @@ impl std::fmt::Display for ApiError {
             ApiError::Http { message, .. } => write!(f, "{message}"),
             ApiError::Network(e) => write!(f, "Brak połączenia z serwerem: {e}"),
             ApiError::Decode(e) => write!(f, "Nieoczekiwana odpowiedź serwera: {e}"),
+            ApiError::Message(m) => write!(f, "{m}"),
         }
     }
 }
@@ -85,11 +88,10 @@ impl Api {
         let jar = Arc::new(Jar::default());
         if let Some(value) = session_file.as_ref().and_then(|p| std::fs::read_to_string(p).ok()) {
             let value = value.trim();
-            if !value.is_empty() {
-                if let Ok(url) = base.parse::<reqwest::Url>() {
+            if !value.is_empty()
+                && let Ok(url) = base.parse::<reqwest::Url>() {
                     jar.add_cookie_str(&format!("{COOKIE_NAME}={value}; Path=/"), &url);
                 }
-            }
         }
         let client = Client::builder()
             .cookie_provider(jar.clone())
@@ -231,7 +233,9 @@ impl Api {
         let resp = self.send(req)?;
         let text = resp.text().map_err(|e| ApiError::Network(short_err(&e)))?;
         let text = if text.trim().is_empty() { "null".to_string() } else { text };
-        serde_json::from_str(&text).map_err(|e| ApiError::Decode(e.to_string()))
+        let mut value: serde_json::Value = serde_json::from_str(&text).map_err(|e| ApiError::Decode(e.to_string()))?;
+        strip_nulls(&mut value);
+        serde_json::from_value(value).map_err(|e| ApiError::Decode(e.to_string()))
     }
 
     fn download(&self, req: RequestBuilder) -> ApiResult<Download> {
@@ -246,6 +250,20 @@ impl Api {
         let filename = get("content-disposition").and_then(|cd| parse_filename(&cd));
         let bytes = resp.bytes().map_err(|e| ApiError::Network(short_err(&e)))?.to_vec();
         Ok(Download { bytes, content_type, filename, headers })
+    }
+}
+
+/// Serwer bywa niekonsekwentny i zamiast pominąć pole wysyła `null` tam, gdzie
+/// strona oczekuje liczby/tekstu. Usuwamy pola `null` z obiektów: wtedy działa
+/// `#[serde(default)]`, a pola `Option` dostają `None`.
+fn strip_nulls(v: &mut serde_json::Value) {
+    match v {
+        serde_json::Value::Object(map) => {
+            map.retain(|_, x| !x.is_null());
+            map.values_mut().for_each(strip_nulls);
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(strip_nulls),
+        _ => {}
     }
 }
 
@@ -276,13 +294,12 @@ pub fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(b) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+        if bytes[i] == b'%' && i + 2 < bytes.len()
+            && let Ok(b) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
                 out.push(b);
                 i += 3;
                 continue;
             }
-        }
         out.push(bytes[i]);
         i += 1;
     }
@@ -299,4 +316,20 @@ pub fn enc(s: &str) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn nulls_become_defaults() {
+        #[derive(serde::Deserialize, Default)]
+        #[serde(default)]
+        struct Cost { total: f64, label: Option<String> }
+        let mut v = serde_json::json!({"total": null, "label": null, "list": [{"x": null}]});
+        strip_nulls(&mut v);
+        let c: Cost = serde_json::from_value(v).unwrap();
+        assert_eq!(c.total, 0.0);
+        assert!(c.label.is_none());
+    }
 }

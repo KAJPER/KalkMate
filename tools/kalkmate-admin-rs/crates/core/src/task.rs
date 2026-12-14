@@ -64,11 +64,9 @@ impl<T> Default for Remote<T> {
 }
 
 impl<T: Send + 'static> Remote<T> {
-    /// Uruchamia ładowanie (jeśli już trwa — nic nie robi).
+    /// Uruchamia ładowanie. Jeśli poprzednie jeszcze trwa, jego wynik zostanie
+    /// pominięty — liczy się zawsze NAJNOWSZE żądanie (np. po zmianie filtra).
     pub fn request(&mut self, ctx: &egui::Context, f: impl FnOnce() -> Result<T, ApiError> + Send + 'static) {
-        if self.task.is_some() {
-            return;
-        }
         self.requested = true;
         self.task = Some(spawn(ctx, f));
     }
@@ -90,8 +88,8 @@ impl<T: Send + 'static> Remote<T> {
     }
 
     fn poll(&mut self) {
-        if let Some(task) = &mut self.task {
-            if let Some(result) = task.poll() {
+        if let Some(task) = &mut self.task
+            && let Some(result) = task.poll() {
                 self.task = None;
                 match result {
                     Ok(v) => {
@@ -107,7 +105,6 @@ impl<T: Send + 'static> Remote<T> {
                     }
                 }
             }
-        }
     }
 
     pub fn is_loading(&mut self) -> bool {

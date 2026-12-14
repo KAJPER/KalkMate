@@ -165,6 +165,7 @@ pub fn plot(ui: &Ui, id: &str, height: f32) -> Plot<'static> {
         .grid_color(p.border)
         .legend(Legend::default().position(kalkmate_core::egui_plot::Corner::LeftTop))
         .include_y(0.0)
+        .include_y(1.0) // same zera → zakres 0..1, a nie -3..3
         .set_margin_fraction(Vec2::new(0.03, 0.12))
 }
 
@@ -196,7 +197,7 @@ pub fn int_y_axis(plot: Plot<'static>, unit: &str) -> Plot<'static> {
     let label = unit.to_string();
     let unit = unit.to_string();
     plot.y_axis_formatter(move |mark: GridMark, _range: &RangeInclusive<f64>| {
-        if (mark.value - mark.value.round()).abs() > 0.01 {
+        if mark.value < -0.01 || (mark.value - mark.value.round()).abs() > 0.01 {
             return String::new();
         }
         if unit.is_empty() { fmt::int(mark.value.round() as i64) } else { format!("{} {unit}", fmt::int(mark.value.round() as i64)) }

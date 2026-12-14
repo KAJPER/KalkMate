@@ -441,14 +441,14 @@ impl Page for DevicesPage {
                 }
                 ui::table(ui, "devices")
                     .column(egui_extras::Column::exact(150.0))
-                    .column(egui_extras::Column::exact(130.0))
-                    .column(egui_extras::Column::exact(80.0))
-                    .column(egui_extras::Column::exact(80.0))
-                    .column(egui_extras::Column::remainder().at_least(170.0))
-                    .column(egui_extras::Column::exact(150.0))
-                    .column(egui_extras::Column::exact(110.0))
-                    .column(egui_extras::Column::exact(150.0))
-                    .column(egui_extras::Column::exact(150.0))
+                    .column(egui_extras::Column::exact(105.0))
+                    .column(egui_extras::Column::exact(70.0))
+                    .column(egui_extras::Column::exact(70.0))
+                    .column(egui_extras::Column::remainder().at_least(160.0))
+                    .column(egui_extras::Column::exact(120.0))
+                    .column(egui_extras::Column::exact(100.0))
+                    .column(egui_extras::Column::exact(120.0))
+                    .column(egui_extras::Column::exact(140.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
                         h.col(|ui| ui::th(ui, "Device ID (MAC)"));
                         h.col(|ui| ui::th(ui, "Ostatnio"));

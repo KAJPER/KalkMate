@@ -664,3 +664,18 @@ impl UtmBuilder {
             }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn utm_link() {
+        let mut b = UtmBuilder { campaign: "Film Promo Październik".into(), ..Default::default() };
+        assert_eq!(b.link().unwrap(), "https://kalkmate.pl/?utm_source=tiktok&utm_medium=social&utm_campaign=film-promo-pazdziernik");
+        b.url = "https://kalkmate.pl/?a=1&utm_source=x".into();
+        assert_eq!(b.link().unwrap(), "https://kalkmate.pl/?a=1&utm_source=tiktok&utm_medium=social&utm_campaign=film-promo-pazdziernik");
+        b.url = "nie adres".into();
+        assert!(b.link().is_none());
+    }
+}

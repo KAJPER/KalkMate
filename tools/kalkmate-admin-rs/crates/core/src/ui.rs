@@ -46,11 +46,12 @@ impl Tone {
 
 /// Przewijany obszar strony z marginesami i maks. szerokością treści.
 pub fn page<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
-    egui::ScrollArea::vertical()
+    // `both`: przy wąskim oknie szeroka tabela przewija się w poziomie zamiast wychodzić poza ekran.
+    egui::ScrollArea::both()
         .auto_shrink([false, false])
         .show(ui, |ui| {
             egui::Frame::new().inner_margin(Margin { left: 32, right: 32, top: 28, bottom: 40 }).show(ui, |ui| {
-                ui.set_max_width(PAGE_MAX_WIDTH);
+                ui.set_max_width(ui.available_width().min(PAGE_MAX_WIDTH));
                 ui.spacing_mut().item_spacing.y = 16.0;
                 add(ui)
             })
@@ -105,9 +106,10 @@ pub fn section<R>(ui: &mut Ui, title: &str, actions: impl FnOnce(&mut Ui), add: 
 }
 
 /// Kafelek ze statystyką (liczba + etykieta + podpowiedź).
-pub fn stat(ui: &mut Ui, label: &str, value: &str, hint: &str, tone: Tone) {
+pub fn stat(ui: &mut Ui, label: &str, value: &str, hint: &str, tone: Tone) -> Response {
     let p = pal(ui);
-    card(ui, |ui| {
+    card_frame(ui).show(ui, |ui| {
+        ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 6.0;
         ui.label(theme::label(label).color(p.text_muted));
         let color = if tone == Tone::Neutral { p.text } else { tone.colors(p).0 };
@@ -115,7 +117,8 @@ pub fn stat(ui: &mut Ui, label: &str, value: &str, hint: &str, tone: Tone) {
         if !hint.is_empty() {
             ui.label(theme::small(hint).color(p.text_faint));
         }
-    });
+    })
+    .response
 }
 
 /// Siatka równych kolumn (np. kafelki statystyk). `n` kolumn, zawija przy wąskim oknie.
@@ -153,12 +156,15 @@ pub fn kv_grid(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug, add: imp
 
 pub fn badge(ui: &mut Ui, text: &str, tone: Tone) -> Response {
     let (fg, bg) = tone.colors(pal(ui));
-    egui::Frame::new()
-        .fill(bg)
-        .corner_radius(CornerRadius::same(255))
-        .inner_margin(Margin::symmetric(8, 2))
-        .show(ui, |ui| ui.label(RichText::new(text).text_style(egui::TextStyle::Small).family(theme::medium()).color(fg)))
-        .response
+    let font = egui::FontId::new(ui.style().text_styles[&egui::TextStyle::Small].size, theme::medium());
+    let galley = ui.painter().layout_no_wrap(text.to_string(), font, fg);
+    let pad = Vec2::new(8.0, 3.0);
+    let (rect, resp) = ui.allocate_exact_size(galley.size() + pad * 2.0, Sense::hover());
+    if ui.is_rect_visible(rect) {
+        ui.painter().rect_filled(rect, CornerRadius::same(255), bg);
+        ui.painter().galley(rect.min + pad, galley, fg);
+    }
+    resp
 }
 
 // --- przyciski --------------------------------------------------------------------------
@@ -357,8 +363,9 @@ pub fn divider(ui: &mut Ui) {
 /// Gotowy `TableBuilder` w stylu panelu (paski, wysokość wierszy, przewijanie).
 /// Nagłówki pisz przez [`th`]. Przykład w `pages` → Kopie bazy.
 pub fn table(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug) -> egui_extras::TableBuilder<'_> {
-    ui.push_id(id, |_| {});
     egui_extras::TableBuilder::new(ui)
+        .id_salt(id)
+        .vscroll(false)
         .striped(true)
         .resizable(false)
         .cell_layout(Layout::left_to_right(Align::Center))
@@ -374,6 +381,22 @@ pub fn th(ui: &mut Ui, text: &str) {
 }
 
 pub const ROW_HEIGHT: f32 = 40.0;
+
+/// Pasek postępu (0.0–1.0) z opcjonalnym opisem po prawej, np. „12 / 40”.
+pub fn progress(ui: &mut Ui, fraction: f32, text: &str) {
+    let p = pal(ui);
+    ui.horizontal(|ui| {
+        let w = (ui.available_width() - if text.is_empty() { 0.0 } else { 90.0 }).max(60.0);
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 8.0), Sense::hover());
+        ui.painter().rect_filled(rect, CornerRadius::same(4), p.surface_alt);
+        let mut fill = rect;
+        fill.set_width(rect.width() * fraction.clamp(0.0, 1.0));
+        ui.painter().rect_filled(fill, CornerRadius::same(4), p.accent);
+        if !text.is_empty() {
+            ui.label(theme::mono(text).color(p.text_muted));
+        }
+    });
+}
 pub const HEADER_HEIGHT: f32 = 30.0;
 
 // --- okna dialogowe ---------------------------------------------------------------------------

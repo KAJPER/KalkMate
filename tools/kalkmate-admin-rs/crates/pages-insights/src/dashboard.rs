@@ -355,7 +355,7 @@ impl Page for DashboardPage {
                 ui::stat(&mut c[1], "Zwrócono", &fmt::money(an.total_refunded, "pln"), &format!("{} anulowanych — pieniądze oddane", an.refunded_orders), Tone::Danger);
                 ui::stat(&mut c[2], "Zamówienia", &fmt::int(an.total_orders), &format!("{} oczekujących", an.pending_orders), Tone::Info);
                 if clickable_stat(&mut c[3], "Do wysyłki", &fmt::int(an.unfulfilled_orders), &format!("{} wysłanych · kliknij, aby otworzyć", an.fulfilled_orders), Tone::Warning) {
-                    nav = Some(Route::Orders);
+                    nav = Some(Route::OrdersToShip);
                 }
                 ui::stat(&mut c[4], "Wizyty", &visits.map(fmt::int).unwrap_or_else(|| "—".into()), "Wejścia na stronę", Tone::Accent);
             });

@@ -48,7 +48,6 @@ fn nav_groups() -> Vec<(&'static str, Vec<NavItem>)> {
         ("System", vec![
             item(Route::Ai, icons::ROBOT, "OpenRouter AI"),
             item(Route::Backups, icons::DATABASE, "Kopie bazy"),
-            item(Route::Settings, icons::GEAR_SIX, "Ustawienia"),
         ]),
     ]
 }
@@ -123,18 +122,17 @@ impl App {
             backups: Default::default(),
             analytics: Default::default(),
         };
-        if let Ok(start) = std::env::var("KALKMATE_START") {
-            if let Some(r) = route_from_str(&start) {
-                app.route = r;
+        if let Ok(start) = std::env::var("KALKMATE_START")
+            && let Some(r) = route_from_str(&start) {
+                app.go(r);
             }
-        }
         app
     }
 
     fn page_mut(&mut self, route: &Route) -> Option<&mut dyn Page> {
         Some(match route {
             Route::Dashboard => &mut self.dashboard,
-            Route::Orders => &mut self.orders,
+            Route::Orders | Route::OrdersToShip => &mut self.orders,
             Route::OrderDetail(_) => &mut self.order_detail,
             Route::Licenses => &mut self.licenses,
             Route::Coupons => &mut self.coupons,
@@ -154,6 +152,12 @@ impl App {
     }
 
     fn go(&mut self, route: Route) {
+        if route != self.route {
+            let old = self.route.clone();
+            if let Some(page) = self.page_mut(&old) {
+                page.on_leave();
+            }
+        }
         if let Some(page) = self.page_mut(&route) {
             page.on_enter(&route);
         }
@@ -236,11 +240,21 @@ impl App {
                     brand(ui, 28.0);
                     ui.label(theme::strong("KalkMate").size(16.0).color(p.text));
                     ui.label(theme::small("Admin").color(p.text_faint));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        let dark = ui.visuals().dark_mode;
+                        let (ti, tip) = if dark { (icons::SUN, "Jasny motyw") } else { (icons::MOON, "Ciemny motyw") };
+                        if ui::icon_button(ui, ti, tip).clicked() {
+                            self.settings.theme = if dark { "light".into() } else { "dark".into() };
+                            self.settings.save();
+                            apply_theme(ui.ctx(), &self.settings.theme);
+                        }
+                    });
                 });
                 ui.add_space(14.0);
-                egui::ScrollArea::vertical().auto_shrink([false, false]).max_height(ui.available_height() - 132.0).show(ui, |ui| {
+                egui::ScrollArea::vertical().auto_shrink([false, false]).max_height(ui.available_height() - 118.0).show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
                     for (group, items) in nav_groups() {
-                        ui.add_space(8.0);
+                        ui.add_space(6.0);
                         ui.horizontal(|ui| {
                             ui.add_space(10.0);
                             ui.label(theme::label(group).color(p.text_faint));
@@ -248,7 +262,7 @@ impl App {
                         ui.add_space(2.0);
                         for it in items {
                             let active = match (&self.route, &it.route) {
-                                (Route::OrderDetail(_), Route::Orders) => true,
+                                (Route::OrderDetail(_) | Route::OrdersToShip, Route::Orders) => true,
                                 (a, b) => a == b,
                             };
                             if nav_button(ui, it.icon, it.label, active).clicked() {
@@ -262,12 +276,8 @@ impl App {
                         let api = self.api.clone();
                         std::thread::spawn(move || api.logout());
                     }
-                    let dark = ui.visuals().dark_mode;
-                    let (ti, tl) = if dark { (icons::SUN, "Jasny motyw") } else { (icons::MOON, "Ciemny motyw") };
-                    if nav_button(ui, ti, tl, false).clicked() {
-                        self.settings.theme = if dark { "light".into() } else { "dark".into() };
-                        self.settings.save();
-                        apply_theme(ui.ctx(), &self.settings.theme);
+                    if nav_button(ui, icons::GEAR_SIX, "Ustawienia", self.route == Route::Settings).clicked() {
+                        self.pending_nav = Some(Route::Settings);
                     }
                     let running = self.flasher.is_running();
                     let fl = nav_button(ui, icons::CPU, if running { "Programator (działa)" } else { "Programator" }, false)
@@ -370,7 +380,7 @@ impl eframe::App for App {
             let mut cx = Ctx::new(api, toasts, settings, flasher, nav);
             let page: &mut dyn Page = match &route {
                 Route::Dashboard => &mut self.dashboard,
-                Route::Orders => &mut self.orders,
+                Route::Orders | Route::OrdersToShip => &mut self.orders,
                 Route::OrderDetail(_) => &mut self.order_detail,
                 Route::Licenses => &mut self.licenses,
                 Route::Coupons => &mut self.coupons,
@@ -417,7 +427,7 @@ fn nav_button(ui: &mut egui::Ui, icon: &str, label: &str, active: bool) -> egui:
     let p = pal(ui);
     let (fg, bg) = if active { (p.accent, p.accent_soft) } else { (p.text_muted, egui::Color32::TRANSPARENT) };
     let w = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 34.0), egui::Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 31.0), egui::Sense::click());
     let hovered = resp.hovered();
     let fill = if active { bg } else if hovered { p.surface_alt } else { egui::Color32::TRANSPARENT };
     ui.painter().rect_filled(rect, CornerRadius::same(8), fill);
