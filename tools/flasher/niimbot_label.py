@@ -291,6 +291,8 @@ ROW_INTERVAL = 0.010          # odstep miedzy pakietami wierszy (niimbluelib pac
 STATUS_POLL = 0.3             # odpytywanie PrintStatus (niimbluelib statusPollIntervalMs)
 PRINTHEAD_PX = 576            # B1 Pro: 576 punktow (heartbeat "printer info" z B1 Pro fw 2.12)
 OPEN_BACKOFF = (0.5, 1.0, 2.0)  # przerwy miedzy probami otwarcia portu
+OPEN_BUDGET = 12.0              # max laczny czas prob otwarcia (martwy port BT na Windows
+                                # potrafi blokowac CreateFile kilka sekund na probe)
 
 
 class NiimbotError(RuntimeError):
@@ -511,7 +513,8 @@ class NiimbotPrinter:
 
     # -- port ------------------------------------------------------------------
     def _open(self, tries, backoff, busy_wait):
-        deadline_busy = time.monotonic() + busy_wait
+        start = time.monotonic()
+        deadline_busy = start + busy_wait
         attempt = 0
         while True:
             try:
@@ -521,7 +524,9 @@ class NiimbotPrinter:
                 attempt += 1
                 if kind == "missing":
                     raise NiimbotConnectError(_open_error_text(self.port, e)) from e
-                more = attempt < tries or (kind == "busy" and time.monotonic() < deadline_busy)
+                now = time.monotonic()
+                more = (attempt < tries and now - start < OPEN_BUDGET) or \
+                    (kind == "busy" and now < deadline_busy)
                 if not more:
                     raise NiimbotConnectError(_open_error_text(self.port, e)) from e
                 delay = backoff[min(attempt - 1, len(backoff) - 1)] if backoff else 0.5
@@ -661,6 +666,8 @@ class NiimbotPrinter:
             raise NiimbotConnectError(
                 f"Drukarka na {self.port} nie odpowiada (port otwarty, ale brak odpowiedzi - "
                 "to drugi, 'przychodzacy' port Bluetooth? wybierz inny albo uruchom --niimbot-diag)") from e
+        except NiimbotError as e:   # np. zapis/odczyt padl - lacze BT nie wstalo
+            raise NiimbotConnectError(str(e)) from e
         self.protocol = None
         if self.connect_result == 3:
             try:
@@ -846,7 +853,7 @@ class NiimbotPrinter:
                 d = None
             if d is not None and len(d) >= 4:
                 page = struct.unpack(">H", d[:2])[0]
-                if len(d) >= 10 and d[6]:
+                if len(d) == 10 and d[6]:     # niimbluelib: bajt bledu tylko w 10-bajtowej odpowiedzi
                     c = d[6]
                     raise NiimbotPrintError(f"Blad druku: {PRINT_ERRORS.get(c, 'kod %d' % c)}", c)
                 if page != last:
@@ -911,14 +918,16 @@ class _Pool:
                 self.close()
                 return
             self._cancel_timer()
-            self.timer = threading.Timer(keep_alive, self._expire)
-            self.timer.daemon = True
-            self.timer.start()
+            t = threading.Timer(keep_alive, lambda: self._expire(t))
+            t.daemon = True
+            self.timer = t
+            t.start()
 
-    def _expire(self):
+    def _expire(self, t):
         with _print_lock:
-            self.timer = None
-            self.close()
+            if self.timer is t:      # nie zamykaj, jesli w miedzyczasie ktos uzyl polaczenia
+                self.timer = None
+                self.close()
 
     def _cancel_timer(self):
         if self.timer is not None:
