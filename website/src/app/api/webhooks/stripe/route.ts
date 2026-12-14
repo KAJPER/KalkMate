@@ -16,7 +16,7 @@ import { getTokenPack } from "@/lib/tokenPacks";
 import { setOrderPersonalization, setOrderUnits, unitsFromStripeMetadata, type OrderUnit } from "@/lib/orderPersonalization";
 import {
   alertAdmin, appendOrderAdminNote, expectedPaidAmount, formatMinor,
-  generateOrderNumber, isUniqueViolation, parseOrderQuantity,
+  generateOrderNumber, isUniqueViolation, parseOrderQuantity, warsawDateString,
   PRODUCT_CENTS,
 } from "@/lib/checkoutPricing";
 import { randomUUID } from "crypto";
@@ -146,7 +146,7 @@ export async function POST(request: NextRequest) {
 }
 
 function dayTag(): string {
-  return new Date().toISOString().slice(0, 10);
+  return warsawDateString();
 }
 
 // Zamowienie oplacone przez Stripe. Numer zamowienia z crypto; kolizja UNIQUE
