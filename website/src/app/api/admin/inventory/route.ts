@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAdminAuth } from "@/lib/admin-auth";
 import { adminActor } from "@/lib/inventoryActor";
 import {
-  KINDS, STOCK_ID, adjustCount, ensureInventorySchema, listItems, logMovement, normPerUnit,
+  STOCK_ID, adjustCount, ensureInventorySchema, listItems, logMovement, normPerUnit,
   summarize, type InventoryKind,
 } from "@/lib/inventory";
 
