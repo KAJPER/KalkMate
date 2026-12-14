@@ -207,7 +207,7 @@ const doc: LegalDoc = {
           <P>
             Od Didit otrzymujemy wyłącznie wynik weryfikacji oraz imię i nazwisko z dokumentu (żeby porównać je
             z danymi najemcy) i informację, czy masz ukończone 18 lat. Zdjęć dokumentu ani twarzy nie przechowujemy
-            u siebie — przechowuje je Didit zgodnie ze swoją polityką prywatności i umową powierzenia.
+            u siebie, a Didit usuwa je niezwłocznie po zakończeniu weryfikacji.
           </P>
 
           <SubH>3.9. Zdjęcia zadań i rozwiązania z kalkulatora KalkMate</SubH>
@@ -393,7 +393,7 @@ const doc: LegalDoc = {
             <li><B>Newsletter:</B> do wycofania zgody. Dowód udzielenia i wycofania zgody przechowujemy przez okres przedawnienia roszczeń (do 6 lat) lub do usunięcia konta; adres wypisany z newslettera lub przypomnień pozostaje na liście wypisanych, żeby nie wysyłać do niego ponownie.</li>
             <li><B>Niedokończone płatności kartą:</B> 30 dni.</li>
             <li><B>Opinie:</B> opublikowana opinia — do czasu jej usunięcia na Twoje żądanie (lub przez nas); pozostałe dane prośby o opinię — razem z danymi zamówienia.</li>
-            <li><B>Wynik weryfikacji tożsamości</B> (imię i nazwisko z dokumentu, wynik)<B>:</B> razem z danymi wypożyczenia; zdjęcia przechowuje wyłącznie Didit, zgodnie z umową powierzenia.</li>
+            <li><B>Wynik weryfikacji tożsamości</B> (imię i nazwisko z dokumentu, wynik)<B>:</B> razem z danymi wypożyczenia; zdjęć dokumentu i twarzy nie przechowujemy, a Didit usuwa je niezwłocznie po weryfikacji.</li>
             <li><B>Wypożyczenia</B> (dane najemcy, rozliczenie kaucji)<B>:</B> przez czas najmu, a następnie do upływu terminu przedawnienia roszczeń (co do zasady 6 lat, a w zakresie dokumentów księgowych — 5 lat od końca roku podatkowego).</li>
             <li><B>Rozmowy z czatu na stronie</B> (e-mail, treść, przebieg wizyty)<B>:</B> 12 miesięcy od ostatniej wiadomości w rozmowie, potem usuwane automatycznie; wcześniej — na Twoje żądanie.</li>
             <li><B>Korespondencja e-mail:</B> przez czas potrzebny do załatwienia sprawy, a następnie do upływu terminu przedawnienia ewentualnych roszczeń.</li>
@@ -414,9 +414,9 @@ const doc: LegalDoc = {
             <li><B>InPost</B> – dostawa do Paczkomatów; mapa wyboru Paczkomatu (InPost Geowidget) ładowana jest z serwerów InPost dopiero po jej otwarciu w formularzu zamówienia.</li>
             <li><B>Pośrednicy wysyłkowi i przewoźnicy</B> – Base Courier (dawniej BLPaczka) i Furgonetka (nadawanie przesyłek) oraz przewoźnicy realizujący dostawę (InPost, DPD, UPS, GLS i inni wskazani w informacji o wysyłce); przy wysyłce poza UE — także agencje i organy celne kraju odbiorcy.</li>
             <li><B>Dostawca hostingu poczty e-mail</B> – seohost.pl – SEOHOST Sp. z o.o., ul. Obornicka 330, 60-689 Poznań (KRS 0000939910, NIP 9721323212) (wysyłka wiadomości transakcyjnych, newslettera i obsługa skrzynki kontakt@kalkmate.pl).</li>
-            <li><B>Dostawca serwera (VPS)</B> – OVH Sp. z o.o., ul. Swobodna 1, 50-088 Wrocław (KRS 0000220286, NIP 8992520556), centrum danych na terenie Unii Europejskiej (przechowywanie bazy danych, zdjęć zadań i plików Serwisu).</li>
+            <li><B>Dostawca serwera (VPS)</B> – OVH Sp. z o.o., ul. Swobodna 1, 50-088 Wrocław (KRS 0000220286, NIP 8992520556), centrum danych w Mediolanie (Włochy, UE) (przechowywanie bazy danych, zdjęć zadań i plików Serwisu).</li>
                         <li><B>OpenRouter, Inc.</B> (USA) – pośrednik w dostępie do modeli AI; otrzymuje treść wiadomości z AI Chat w panelu oraz zdjęcia i treść zadań przesłane z kalkulatora KalkMate (pkt 3.9), a zapasowo — wiadomości z czatu na stronie. Nie przekazujemy mu adresu e-mail.</li>
-            <li><B>Dostawcy modeli AI</B> (za pośrednictwem OpenRouter) – domyślnie Google (Gemini); jeśli w panelu użytkownika wybrano inny model — jego dostawca (obecnie do wyboru są m.in. modele Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI i Perplexity) lub podmiot udostępniający ten model na zlecenie OpenRouter. Otrzymują treść zapytania, w tym zdjęcie lub treść zadania z kalkulatora, wyłącznie w celu wygenerowania odpowiedzi.</li>
+            <li><B>Dostawcy modeli AI</B> (za pośrednictwem OpenRouter) – domyślnie Google (Gemini); jeśli w panelu użytkownika wybrano inny model — jego dostawca (obecnie do wyboru są m.in. modele Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI i Perplexity) lub podmiot udostępniający ten model na zlecenie OpenRouter. Otrzymują treść zapytania, w tym zdjęcie lub treść zadania z kalkulatora, wyłącznie w celu wygenerowania odpowiedzi; w ustawieniach OpenRouter wyłączyliśmy wykorzystywanie zapytań do trenowania modeli, a modele DeepSeek i Qwen są obsługiwane przez dostawców wybranych przez OpenRouter, nie przez ich chińskich twórców.</li>
             <li><B>Anthropic, PBC</B> (USA) – model AI Claude: odpowiedzi w czacie na stronie (pkt 3.6), szkice odpowiedzi na korespondencję (pkt 3.15) oraz tłumaczenie treści newslettera.</li>
             <li><B>Google</B> – logowanie przez konto Google (jeśli je wybierzesz) oraz okno „Opinie konsumenckie Google” po zakupie (pkt 3.5).</li>
             <li><B>Didit</B> – dostawca weryfikacji tożsamości (dokument + selfie) przy wypożyczeniu bez kaucji, tylko za Twoją wyraźną zgodą (pkt 3.8).</li>

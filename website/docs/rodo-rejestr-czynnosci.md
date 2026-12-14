@@ -10,7 +10,7 @@ Kacper Popko, działalność gospodarcza „KAJPA Kacper Popko”, ul. Zastawie 
 
 | Skrót | Podmiot | Rola | Kraj / transfer |
 |---|---|---|---|
-| VPS | OVH Sp. z o.o. (Wrocław, KRS 0000220286) — VPS: baza SQLite, zdjęcia zadań, pliki | procesor | UE (sprawdzić region VPS w panelu OVH) |
+| VPS | OVH Sp. z o.o. (Wrocław, KRS 0000220286) — VPS: baza SQLite, zdjęcia zadań, pliki | procesor | UE — centrum danych Mediolan (Włochy) |
 | BKP | prywatny serwer domowy Administratora (cel `rclone` z `BACKUP_RCLONE_REMOTE`) — kopie bazy, rotacja 90 dni | administrator (nie podmiot zewnętrzny) | PL |
 | MAIL | SEOHOST Sp. z o.o., ul. Obornicka 330, Poznań (KRS 0000939910) — SMTP noreply@, IMAP kontakt@ | procesor | PL |
 | P24 | PayPro SA (Przelewy24), Poznań | odrębny administrator / procesor | PL |
@@ -21,11 +21,11 @@ Kacper Popko, działalność gospodarcza „KAJPA Kacper Popko”, ul. Zastawie 
 | FUR | Furgonetka — nadawanie przesyłek | procesor | PL |
 | KUR | DPD, UPS, GLS i inni przewoźnicy; agencje i organy celne kraju odbiorcy | odrębni administratorzy | spoza EOG: art. 49 ust. 1 lit. b RODO |
 | OR | OpenRouter, Inc. | procesor | USA — SCC [DO UZUPEŁNIENIA: potwierdzić DPA] |
-| LLM | dostawcy modeli przez OpenRouter (domyślnie Google Gemini; do wyboru Anthropic, OpenAI, xAI, DeepSeek, Alibaba, Meta, Mistral, Perplexity) | podprocesorzy OR | USA / inne (DeepSeek, Alibaba — Chiny?) — **sprawdzić** |
+| LLM | dostawcy modeli przez OpenRouter (domyślnie Google Gemini; do wyboru Anthropic, OpenAI, xAI, DeepSeek, Alibaba, Meta, Mistral, Perplexity) | podprocesorzy OR | USA / UE; trening na zapytaniach wyłączony w OpenRouter; DeepSeek/Qwen obsługiwane przez dostawców OpenRouter (nie przez twórców w Chinach) |
 | ANT | Anthropic, PBC (Claude) — czat na stronie, szkice maili, tłumaczenia newslettera, asystent admina | procesor | USA — DPA Anthropic, SCC |
 | GGL | Google — logowanie OAuth; Google Customer Reviews (opt-in po zakupie) | odrębny administrator | USA — DPF |
 | MSC | Microsoft Clarity | współadministrator/procesor wg warunków Clarity | USA — DPF |
-| DID | Didit — weryfikacja tożsamości (dokument + selfie) | procesor | [DO UZUPEŁNIENIA] |
+| DID | Didit — weryfikacja tożsamości (dokument + selfie); dane usuwane niezwłocznie po weryfikacji | procesor | UE |
 | ACC | CashDirector S.A., Al. Jerozolimskie 96, Warszawa (KRS 0000424600) — system księgowy | procesor | PL |
 | URZ | US, KAS, organy celne, sądy | odrębni administratorzy | PL / kraj odbiorcy |
 
@@ -59,9 +59,9 @@ Kacper Popko, działalność gospodarcza „KAJPA Kacper Popko”, ul. Zastawie 
 | 24 | Google Customer Reviews | ankieta Google po zakupie (opt-in w oknie Google) | 6.1.f przekazanie do widżetu; dalej Google jako administrator (zgoda w oknie) | kupujący | e-mail, nr zamówienia, kraj, szac. data dostawy, GTIN | GGL | — (u Google) | `BuyNow.tsx` (`surveyoptin`) |
 | 25 | Program partnerski | kod, prowizje, wypłaty | 6.1.b, 6.1.c | partnerzy | kod, prowizje, IBAN, właściciel rachunku, pełnoletność, dane podatkowe | VPS, BKP, bank, URZ | czas uczestnictwa; wypłaty — 5 lat od końca roku | `affiliates.ts` |
 | 26 | Wypożyczenie | umowa najmu, kaucja, opłaty, zwrot | 6.1.b; roszczenia 6.1.f | najemcy (pełnoletni) | imię, nazwisko, adres, e-mail, telefon, paczkomat, Device ID, okres, płatności, zdjęcia zwrotu | VPS, BKP, P24, INP, MAIL | do przedawnienia (6 lat), dok. księgowe 5 lat | `rentals.ts`, `deviceRental.ts`, `rentalPayment.ts`, `rentalChargesServer.ts` |
-| 27 | Weryfikacja tożsamości (najem bez kaucji) | zastąpienie kaucji | 9.2.a + 6.1.a | najemcy, którzy wybrali | u Didit: zdjęcie dokumentu, selfie (biometria); u nas: wynik, imię i nazwisko z dokumentu, 18+ | DID | wynik — z danymi najmu; zdjęcia — tylko Didit | `didit.ts` |
+| 27 | Weryfikacja tożsamości (najem bez kaucji) | zastąpienie kaucji | 9.2.a + 6.1.a | najemcy, którzy wybrali | u Didit: zdjęcie dokumentu, selfie (biometria); u nas: wynik, imię i nazwisko z dokumentu, 18+ | DID | wynik — z danymi najmu; zdjęcia — Didit usuwa po weryfikacji | `didit.ts` |
 | 28 | Kopie zapasowe | ciągłość działania | 6.1.f | wszyscy w bazie | cała baza SQLite (gzip, chmod 600, **nieszyfrowana**) | VPS, BKP | lokalnie 30 dni (min. 7 kopii); poza serwerem — `rclone copy` **bez rotacji** | `dbBackup.ts` |
-| 29 | Bezpieczeństwo, limity zapytań | ochrona przed nadużyciami | 6.1.f | wszyscy | IP w pamięci procesu (limity), logi serwera | VPS | pamięć procesu; logi nginx — [DO UZUPEŁNIENIA] | `rate-limit.ts` |
+| 29 | Bezpieczeństwo, limity zapytań | ochrona przed nadużyciami | 6.1.f | wszyscy | IP w pamięci procesu (limity), logi serwera | VPS | pamięć procesu; logi nginx — 14 dni (logrotate) | `rate-limit.ts` |
 
 ## Cookies i pamięć przeglądarki (stan kodu)
 
@@ -88,9 +88,4 @@ TLS (także urządzenie–serwer), bcrypt, sesje HttpOnly/Secure, 2FA w panelu a
 
 ## Do uzupełnienia przez właściciela
 
-- Dostawca VPS i kraj centrum danych; zdalny cel kopii `rclone` i okres przechowywania kopii poza serwerem.
-- Pełna nazwa i adres operatora seohost.pl; czy jest umowa powierzenia.
-- Biuro rachunkowe / system księgowy (jeśli jest).
-- Kraj przetwarzania i DPA Didit; DPA OpenRouter i ustawienia retencji/treningu u dostawców modeli.
-- Retencja logów nginx/systemd.
-- Kto ponosi cła i podatki importowe przy wysyłce poza UE (regulamin §4).
+- Potwierdzić zaakceptowane umowy powierzenia (DPA) w panelach: OVH, seohost, CashDirector, OpenRouter, Didit.
