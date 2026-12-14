@@ -241,3 +241,22 @@ describe("P24 webhook: order settlement", () => {
     expect(customerMails()).toHaveLength(0);
   });
 });
+
+describe("P24 webhook: price changed in the admin while the transfer was pending", () => {
+  it("order created at the old price (69900), owner changes the price, webhook pays 69900 -> paid, no mismatch alert", async () => {
+    const { setProductCents, invalidateProductPriceCache } = await import("@/lib/shopPrice");
+    const { id, sessionId } = await pendingOrder({ amount: 69900 });
+    await setProductCents({ pln: 59900, eur: 14900 }, { actor: "test" });
+    try {
+      const res = await POST(req(notification({ sessionId, amount: 69900, originAmount: 69900 })));
+      expect(res.status).toBe(200);
+      const o = await getOrder(id);
+      expect(o!.status).toBe("paid");
+      expect(o!.adminNotes ?? "").not.toMatch(/DO SPRAWDZENIA/);
+      expect(alertMails().filter(([m]) => /niezgodn/i.test(String(m.subject)))).toHaveLength(0);
+    } finally {
+      await prisma.$executeRawUnsafe(`DELETE FROM "AppSetting" WHERE "key" = 'productCents'`);
+      invalidateProductPriceCache();
+    }
+  });
+});

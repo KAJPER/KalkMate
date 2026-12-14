@@ -1910,6 +1910,7 @@ dependencies = [
  "kalkmate-pages-mail",
  "kalkmate-pages-order-detail",
  "kalkmate-pages-orders",
+ "kalkmate-pages-shop",
  "kalkmate-pages-tools",
 ]
 
@@ -2000,6 +2001,14 @@ name = "kalkmate-pages-orders"
 version = "2.0.0"
 dependencies = [
  "chrono",
+ "kalkmate-core",
+]
+
+[[package]]
+name = "kalkmate-pages-shop"
+version = "2.0.0"
+dependencies = [
+ "egui_extras",
  "kalkmate-core",
 ]
 

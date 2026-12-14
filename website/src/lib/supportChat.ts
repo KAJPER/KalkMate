@@ -16,7 +16,7 @@
 import { createHmac, createHash, randomBytes, randomUUID, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/db";
 import { aiKnowledge } from "@/lib/mailReply";
-import { SHOP_FACTS } from "@/lib/adminAssistant";
+import { shopFacts } from "@/lib/adminAssistant";
 import { aiText, historyForModel } from "@/lib/claude";
 
 export const SUPPORT_LIMITS = {
@@ -341,7 +341,7 @@ export async function askSupportAi(chat: SupportChatRow, history: SupportMessage
   const messages = historyForModel(history.slice(-SUPPORT_LIMITS.historyForModel));
   if (!messages.length) throw new Error("Brak wiadomości klienta");
   const reply = await aiText({
-    knowledge: `${await aiKnowledge()}\n\n${SHOP_FACTS}`,
+    knowledge: `${await aiKnowledge()}\n\n${await shopFacts()}`,
     system: systemPrompt(chat, page),
     messages,
     maxTokens: 1500,

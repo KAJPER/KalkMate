@@ -21,3 +21,4 @@ kalkmate-pages-catalog = { path = "../pages-catalog" }
 kalkmate-pages-tools = { path = "../pages-tools" }
 kalkmate-pages-flasher = { path = "../pages-flasher" }
 kalkmate-pages-blog = { path = "../pages-blog" }
+kalkmate-pages-shop = { path = "../pages-shop" }

@@ -1,0 +1,8 @@
+[package]
+name = "kalkmate-pages-shop"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+kalkmate-core.workspace = true
+egui_extras.workspace = true

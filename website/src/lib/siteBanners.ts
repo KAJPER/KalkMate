@@ -137,7 +137,6 @@ export function normalizeBannerLink(raw: unknown): { ok: true; url: string } | {
   const url = raw.trim();
   if (!url) return { ok: true, url: "" };
   if (url.length > MAX_URL) return { ok: false, error: `Link może mieć najwyżej ${MAX_URL} znaków.` };
-  // eslint-disable-next-line no-control-regex
   if (/[\s\\<>"'\u0000-\u001f]/.test(url)) return { ok: false, error: "Link zawiera niedozwolone znaki." };
   if (url.startsWith("/")) {
     if (url.startsWith("//")) return { ok: false, error: "Link względny musi zaczynać się od jednego „/”." };
@@ -158,7 +157,6 @@ export function normalizeBannerLink(raw: unknown): { ok: true; url: string } | {
 function cleanText(v: unknown, max: number, field: string): { ok: true; value: string } | { ok: false; error: string } {
   if (v == null) return { ok: true, value: "" };
   if (typeof v !== "string") return { ok: false, error: `${field}: musi być tekstem.` };
-  // eslint-disable-next-line no-control-regex
   const value = v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
   if (value.length > max) return { ok: false, error: `${field}: najwyżej ${max} znaków.` };
   return { ok: true, value };

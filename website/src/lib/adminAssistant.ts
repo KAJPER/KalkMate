@@ -8,6 +8,7 @@
 // tokenow, urzadzenia), zeby model nie zmyslal statusow. Nic tu nie wysyla
 // maili ani niczego nie zmienia w bazie — tylko odczyt.
 
+import { applyPriceToText, getProductCents } from "@/lib/shopPrice";
 import { prisma } from "@/lib/db";
 import { aiKnowledge } from "@/lib/mailReply";
 import { faqs } from "@/lib/content/faq";
@@ -176,6 +177,7 @@ const faqText = faqs.pl.map((f) => `P: ${f.q}\nO: ${f.a}`).join("\n\n");
 // Fakty sklepowe, ktorych nie ma w KALKMATE_KNOWLEDGE (to jest pod szkic
 // odpowiedzi w Poczcie). Zrodla: components/BuyNow.tsx, lib/tokenPacks.ts,
 // lib/seo.ts (wysylka), lib/content/faq.ts.
+// Ceny "699 zł / 169 EUR" ponizej podmienia shopFacts() na aktualne z panelu.
 export const SHOP_FACTS = `=== SKLEP, CENY, WYSYŁKA ===
 - Cena kalkulatora: 699 zł (Polska) / 169 EUR (zagranica). Sprzedaż na kalkmate.pl (także kalkmate.eu), strona w 11 językach.
 - Wysyłka: Polska — InPost (Paczkomat) za darmo; UE — 20 EUR; reszta świata — 35 EUR. Jedna paczka niezależnie od liczby sztuk.
@@ -186,6 +188,11 @@ export const SHOP_FACTS = `=== SKLEP, CENY, WYSYŁKA ===
 
 === FAQ ZE STRONY (PL) ===
 ${faqText}`;
+
+/** SHOP_FACTS z aktualna cena kalkulatora (lib/shopPrice.ts). */
+export async function shopFacts(): Promise<string> {
+  return applyPriceToText(SHOP_FACTS, await getProductCents());
+}
 
 function systemPrompt(dbBlock: string): string {
   return `Jesteś wewnętrznym asystentem zespołu KalkMate (kalkulator edukacyjny z AI, kalkmate.pl). Rozmawiasz z właścicielem sklepu, NIE z klientem.
@@ -214,7 +221,7 @@ export async function askAssistant(messages: AssistantMessage[]): Promise<{ repl
   const { block, lookups } = await lookupContext(history.filter((m) => m.role === "user").map((m) => m.content).join("\n"));
 
   const reply = await aiText({
-    knowledge: `${await aiKnowledge()}\n\n${SHOP_FACTS}`,
+    knowledge: `${await aiKnowledge()}\n\n${await shopFacts()}`,
     system: systemPrompt(block),
     messages: history,
     maxTokens: 6000,

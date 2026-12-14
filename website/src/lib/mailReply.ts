@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 
 import { aiText, MAIL_MODEL } from "@/lib/claude";
 import { siteKnowledge } from "@/lib/knowledgeBase";
+import { applyPriceToText, getProductCents } from "@/lib/shopPrice";
 import { RENTAL_CHARGES_SINCE } from "@/lib/content/rentalCharges";
 
 // Baza wiedzy o produkcie dla AI — skondensowane z publicznej strony pomocy
@@ -126,9 +127,10 @@ function describeOrder(o: OrderContext): string {
 // Pelna baza wiedzy dla AI: recznie pisane zasady/fakty (KALKMATE_KNOWLEDGE)
 // + aktualna tresc strony (regulamin, polityka prywatnosci, pomoc, oferta) —
 // patrz lib/knowledgeBase.ts. Uzywana tez przez czat pomocy i asystenta admina.
+// "169 EUR" w wiedzy recznej = aktualna cena z panelu (lib/shopPrice.ts).
 export async function aiKnowledge(): Promise<string> {
   const site = await siteKnowledge();
-  return `${KALKMATE_KNOWLEDGE}${
+  return `${applyPriceToText(KALKMATE_KNOWLEDGE, await getProductCents())}${
     site
       ? `
 

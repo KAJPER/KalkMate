@@ -12,6 +12,7 @@ use kalkmate_pages_insights::{AiPage, AnalyticsPage, DashboardPage, UsersPage};
 use kalkmate_pages_mail::{MailboxPage, NewsletterPage};
 use kalkmate_pages_order_detail::OrderDetailPage;
 use kalkmate_pages_orders::OrdersPage;
+use kalkmate_pages_shop::ShopPage;
 use kalkmate_pages_tools::{BackupsPage, CapturesPage, LabelsPage, RemotePage};
 
 struct NavItem {
@@ -30,6 +31,7 @@ fn nav_groups() -> Vec<(&'static str, Vec<NavItem>)> {
             item(Route::Dashboard, icons::SQUARES_FOUR, "Dashboard"),
             item(Route::Orders, icons::SHOPPING_CART, "Zamówienia"),
             item(Route::Coupons, icons::TICKET, "Kupony"),
+            item(Route::Shop, icons::STOREFRONT, "Sklep"),
             item(Route::Analytics, icons::CHART_LINE_UP, "Analityka"),
             item(Route::Blog, icons::NEWSPAPER, "Blog"),
         ]),
@@ -81,6 +83,7 @@ pub struct App {
     backups: BackupsPage,
     analytics: AnalyticsPage,
     blog: BlogPage,
+    shop: ShopPage,
     flasher: FlasherPage,
 }
 
@@ -133,6 +136,7 @@ impl App {
             backups: Default::default(),
             analytics: Default::default(),
             blog: Default::default(),
+            shop: Default::default(),
             flasher: Default::default(),
         };
         if let Ok(start) = std::env::var("KALKMATE_START")
@@ -161,6 +165,7 @@ impl App {
             Route::Backups => &mut self.backups,
             Route::Analytics => &mut self.analytics,
             Route::Blog => &mut self.blog,
+            Route::Shop => &mut self.shop,
             Route::Flasher => &mut self.flasher,
             Route::Settings => return None,
         })
@@ -403,7 +408,8 @@ impl eframe::App for App {
                 Route::Remote => &mut self.remote,
                 Route::Backups => &mut self.backups,
                 Route::Analytics => &mut self.analytics,
-            Route::Blog => &mut self.blog,
+                Route::Blog => &mut self.blog,
+                Route::Shop => &mut self.shop,
                 Route::Flasher => &mut self.flasher,
                 Route::Settings => unreachable!(),
             };
@@ -477,6 +483,7 @@ fn route_from_str(s: &str) -> Option<Route> {
         "backups" => Route::Backups,
         "analytics" => Route::Analytics,
         "blog" => Route::Blog,
+        "shop" => Route::Shop,
         "settings" => Route::Settings,
         "flasher" => Route::Flasher,
         s if s.starts_with("order:") => Route::OrderDetail(s[6..].to_string()),

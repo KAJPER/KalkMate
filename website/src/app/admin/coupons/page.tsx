@@ -237,7 +237,7 @@ export default function CouponsPage() {
 
           {type === "fixed" && (
             <p className="text-xs text-[#E0E0E0]/40">
-              Kupon kwotowy działa tylko dla zamówień w PLN (kalkulator 699 zł).
+              Kupon kwotowy działa tylko dla zamówień w PLN (cena kalkulatora w złotówkach).
             </p>
           )}
 

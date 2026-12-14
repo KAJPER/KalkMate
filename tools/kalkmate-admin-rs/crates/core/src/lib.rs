@@ -48,6 +48,8 @@ pub enum Route {
     Blog,
     /// Programator kalkulatorów (wgrywanie firmware, Flash Encryption).
     Flasher,
+    /// Sklep: cena kalkulatora (PLN/EUR) i banery promocyjne na stronie.
+    Shop,
     Settings,
 }
 
