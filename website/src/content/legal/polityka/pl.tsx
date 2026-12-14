@@ -1,14 +1,21 @@
-import { A, B, BasisTable, CompanyBox, Gap, InfoBox, Mono, P, SubH, UL, ULWide, type LegalDoc } from "@/components/legal/LegalPage";
+import { A, B, BasisTable, CompanyBox, DataTable, Gap, InfoBox, Mono, P, SubH, UL, ULWide, type LegalDoc } from "@/components/legal/LegalPage";
 
 // Polityka prywatnosci — wersja polska (WIAZACA). Tlumaczenia w sasiednich
 // plikach (en.tsx, de.tsx, ...) maja te same sekcje i kotwice (sek-3, sek-9
 // sa linkowane z regulaminu, bannera cookies i czatu).
+//
+// Zrodla faktow (stan na 2026-12-14): docs/analityka-konwersji.md,
+// docs/rodo-rejestr-czynnosci.md (rejestr czynnosci przetwarzania) i kod
+// (lib/attribution.ts, lib/funnel.ts, lib/newsletter.ts, lib/abandonedCheckouts.ts,
+// lib/paymentReminders.ts, lib/reviews.ts, lib/supportChat.ts, lib/claude.ts,
+// lib/captures.ts, lib/dbBackup.ts, components/CookieBanner.tsx, BuyNow.tsx).
+// Zmiana w kodzie, ktora zmienia zakres danych = zmiana tutaj i w rejestrze.
 const doc: LegalDoc = {
   metaTitle: "Polityka prywatności: RODO i cookies | KalkMate",
   metaDescription:
-    "Jak KalkMate chroni Twoje dane: co zbieramy i po co, jak długo przechowujemy, cookies i Microsoft Clarity, czat z AI oraz Twoje prawa wynikające z RODO.",
+    "Jak KalkMate chroni Twoje dane: co zbieramy i po co, jak długo przechowujemy, statystyki bez cookies, Microsoft Clarity, newsletter, czat z AI oraz Twoje prawa wynikające z RODO.",
   badge: "RODO · zgodne z UE 2016/679",
-  dateLabel: "Aktualizacja · 2026-12-02",
+  dateLabel: "Aktualizacja · 2026-12-14",
   eyebrow: "[ prywatność ] · 14 sekcji",
   h1: "Polityka",
   h1Accent: "prywatności",
@@ -20,15 +27,17 @@ const doc: LegalDoc = {
         <>
           <P>
             Niniejsza Polityka Prywatności określa zasady przetwarzania i ochrony danych osobowych
-            Użytkowników korzystających z serwisu KalkMate.pl (dalej: „Serwis”), prowadzonego przez
-            KalkMate (dalej: „Administrator”).
+            Użytkowników korzystających z serwisu KalkMate.pl (dalej: „Serwis”), w tym sklepu internetowego,
+            panelu klienta, czatu z asystentem, bloga oraz usług dostępnych z kalkulatora KalkMate
+            (dalej łącznie: „Usługi”).
           </P>
           <Gap>
             <P>
               Administrator przykłada szczególną wagę do poszanowania prywatności Użytkowników
               oraz bezpieczeństwa ich danych osobowych. Dane osobowe przetwarzane są zgodnie z
               Rozporządzeniem Parlamentu Europejskiego i Rady (UE) 2016/679 z dnia 27 kwietnia 2016 r.
-              (RODO) oraz przepisami prawa krajowego.
+              (RODO) oraz przepisami prawa krajowego, w tym ustawy z dnia 12 lipca 2024 r. — Prawo komunikacji
+              elektronicznej (w zakresie cookies i marketingu elektronicznego).
             </P>
           </Gap>
         </>
@@ -38,7 +47,10 @@ const doc: LegalDoc = {
       id: "sek-2", eyebrow: "02", short: "Administrator danych", title: "Administrator", accent: "danych",
       body: (
         <>
-          <P>Administratorem danych osobowych zbieranych za pośrednictwem Serwisu jest:</P>
+          <P>
+            Administratorem danych osobowych zbieranych za pośrednictwem Serwisu jest <B>Kacper Popko</B>{" "}
+            prowadzący działalność gospodarczą pod firmą <B>KAJPA Kacper Popko</B> (dalej: „Administrator”):
+          </P>
           <CompanyBox
             rows={[
               { label: "NIP", value: "9662222951", mono: true },
@@ -50,7 +62,10 @@ const doc: LegalDoc = {
             ]}
           />
           <Gap size={5}>
-            <P>Kontakt z Administratorem w sprawach przetwarzania danych osobowych możliwy jest poprzez:</P>
+            <P>
+              Administrator nie wyznaczył inspektora ochrony danych. Kontakt z Administratorem w sprawach
+              przetwarzania danych osobowych możliwy jest poprzez:
+            </P>
           </Gap>
           <UL>
             <li>e-mail: <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>,</li>
@@ -64,34 +79,94 @@ const doc: LegalDoc = {
       id: "sek-3", eyebrow: "03", short: "Zakres zbieranych danych", title: "Zakres", accent: "danych",
       body: (
         <>
-          <P>W ramach działalności Serwisu zbieramy następujące kategorie danych osobowych:</P>
+          <P>
+            W ramach działalności Serwisu przetwarzamy niżej opisane kategorie danych. Cele, podstawy prawne
+            i okresy przechowywania zebrano w sekcjach 4 i 5, a odbiorców danych — w sekcji 6.
+          </P>
 
-          <SubH>3.1. Dane podawane przez użytkownika</SubH>
+          <SubH>3.1. Dane podawane przez Ciebie (zamówienie, konto, kontakt)</SubH>
           <UL>
-            <li>imię i nazwisko,</li>
-            <li>adres email,</li>
-            <li>numer telefonu,</li>
-            <li>adres punktu odbioru InPost (Paczkomat).</li>
+            <li>imię i nazwisko, adres e-mail, numer telefonu,</li>
+            <li>adres punktu odbioru InPost (Paczkomat), a przy wysyłce za granicę — adres dostawy (ulica, kod pocztowy, miejscowość, kraj),</li>
+            <li>dane personalizacji egzemplarza: wybrany przez Ciebie kod odblokowania funkcji AI oraz imię lub nick drukowany na etykiecie urządzenia,</li>
+            <li>kod rabatowy lub kod partnerski użyty w zamówieniu,</li>
+            <li>
+              przy zakładaniu konta: adres e-mail, hasło (przechowujemy wyłącznie jego skrót bcrypt), opcjonalnie imię;
+              przy logowaniu przez Google — adres e-mail, imię i nazwisko oraz zdjęcie profilowe przekazane przez Google,
+            </li>
+            <li>treści zapisywane w koncie: notatki i sprawdziany synchronizowane z kalkulatorem, rozmowy z AI Chat w panelu (wraz z dołączonymi obrazami), wybrany model AI i język,</li>
+            <li>treść korespondencji z nami (e-mail, formularz kontaktowy, reklamacja).</li>
           </UL>
 
-          <SubH>3.2. Dane zbierane automatycznie</SubH>
+          <SubH>3.2. Statystyka odwiedzin (bez cookies)</SubH>
+          <P>
+            Przy wyświetleniu podstrony Twoja przeglądarka wysyła do naszego serwera krótki komunikat. Zapisujemy:
+          </P>
           <UL>
-            <li>adres IP,</li>
-            <li>typ i wersja przeglądarki,</li>
-            <li>system operacyjny,</li>
-            <li>dane o aktywności w Serwisie (odwiedzane strony, czas wizyty),</li>
-            <li>informacje techniczne o urządzeniu.</li>
+            <li>skrót (hash) adresu IP — 16 znaków skrótu SHA-256 z tajnym kluczem; samego adresu IP nie zapisujemy,</li>
+            <li>informację o przeglądarce (user-agent), adres odwiedzonej podstrony (bez parametrów z tokenami i danymi płatności) i domenę,</li>
+            <li>
+              przy pierwszej podstronie wizyty: adres strony, z której przyszedłeś (referrer), parametry kampanii
+              z adresu (<Mono>utm_source</Mono>, <Mono>utm_medium</Mono>, <Mono>utm_campaign</Mono>) oraz to, czy adres zawierał
+              identyfikator kliknięcia reklamy (np. <Mono>gclid</Mono>, <Mono>fbclid</Mono> — samej wartości nie zapisujemy);
+              na tej podstawie ustalamy źródło wejścia (wyszukiwarka, reklama, media społecznościowe, e-mail, czat AI,
+              link polecający, wejście bezpośrednie).
+            </li>
           </UL>
+          <P>
+            Ten mechanizm nie zapisuje ani nie odczytuje niczego z Twojego urządzenia. Jeżeli Twoja przeglądarka
+            wysyła sygnał „Do Not Track”, odwiedziny nie są rejestrowane. Skrót IP jest daną spseudonimizowaną — traktujemy
+            go jak dane osobowe. Dane przechowujemy 180 dni.
+          </P>
 
-          <SubH>3.3. Dane transakcyjne</SubH>
+          <SubH>3.3. Anonimowa analityka zakupów</SubH>
+          <P>
+            Żeby wiedzieć, na którym etapie zakupu klienci rezygnują, zliczamy anonimowe zdarzenia: wejście na stronę
+            główną, wyświetlenie sekcji zakupu, przewinięcie strony (25/50/75/100%), obejrzane sekcje, kliknięcia
+            oznaczonych przycisków, rozwinięcia pytań FAQ, otwarcie i wysłanie formularza zamówienia, zmianę ilości lub
+            kraju, wynik sprawdzenia kodu rabatowego (bez treści kodu), rodzaj błędu w formularzu, zamknięcie okna
+            zamówienia i rozpoczęcie płatności. Do każdego zdarzenia zapisujemy tylko: język strony, typ urządzenia
+            (telefon/komputer), kraj dostawy wybrany w formularzu, operatora płatności, przybliżony czas od załadowania
+            strony, kanał wejścia i nazwę kampanii (<Mono>utm_campaign</Mono>).
+          </P>
+          <P>
+            Nie zapisujemy adresu IP, user-agenta, żadnego identyfikatora osoby, urządzenia ani sesji, danych
+            z formularza ani cookies — zdarzeń jednej osoby nie da się ze sobą połączyć. Dane te nie pozwalają
+            Cię zidentyfikować, dlatego są zbierane niezależnie od wyboru w banerze cookies. Usuwamy je
+            automatycznie po 395 dniach (13 miesięcy).
+          </P>
+
+          <SubH>3.4. Źródło zamówienia</SubH>
+          <P>
+            Przy złożeniu zamówienia zapisujemy, skąd do nas trafiłeś — pierwsze i ostatnie wejście
+            (kanał, źródło, medium, kampania, pierwsza odwiedzona podstrona, data). Jeżeli zgodziłeś się na cookies
+            analityczne, Twoja przeglądarka pamięta te informacje (klucz <Mono>km-attr</Mono>, do 90 dni) i przekazuje je
+            z zamówieniem. Bez tej zgody nic nie zapisujemy na urządzeniu, a źródło ustalamy, porównując skrót IP
+            z zamówienia ze statystyką odwiedzin z ostatnich 30 dni (pkt 3.2). Informację o źródle przechowujemy razem
+            z danymi zamówienia i wykorzystujemy wyłącznie do oceny skuteczności kanałów sprzedaży i rozliczeń programu
+            partnerskiego — nie do reklam ani profilowania.
+          </P>
+
+          <SubH>3.5. Dane transakcyjne</SubH>
           <UL>
-            <li>historia zamówień,</li>
-            <li>dane płatności (przetwarzane przez Stripe),</li>
-            <li>informacje o saldzie, zakupach i aktywacjach tokenów AI (w tym aktywowanych kodach licencji z pudełka),</li>
-            <li>historia konwersacji z AI Chat.</li>
+            <li>historia zamówień, statusy realizacji, numery i statusy przesyłek,</li>
+            <li>
+              dane płatności — przetwarzane przez Przelewy24 (BLIK, przelew, karta) oraz Stripe (karty i inne metody
+              dostępne w formularzu płatności, np. Klarna — w zamówieniach zagranicznych oraz przy zakupie pakietów tokenów AI);
+              nie otrzymujemy ani nie przechowujemy pełnych numerów kart płatniczych,
+            </li>
+            <li>faktury i paragony fiskalne,</li>
+            <li>informacje o saldzie, zakupach i aktywacjach tokenów AI (w tym aktywowanych kodach licencji z pudełka).</li>
           </UL>
+          <P>
+            Po udanym zakupie może wyświetlić się okno Google „Opinie konsumenckie Google” z pytaniem, czy chcesz
+            otrzymać od Google ankietę o zakupie. Aby je wyświetlić, przekazujemy do skryptu Google adres e-mail, numer
+            zamówienia, kraj dostawy i szacowaną datę dostawy. Ankietę Google wysyła tylko, jeśli wyrazisz na to zgodę
+            w tym oknie; od tej chwili Google przetwarza dane jako odrębny administrator, zgodnie
+            z <A href="https://policies.google.com/privacy">polityką prywatności Google</A>.
+          </P>
 
-          <SubH>3.4. Czat z asystentem AI na stronie</SubH>
+          <SubH>3.6. Czat z asystentem AI na stronie</SubH>
           <P>Gdy rozpoczynasz rozmowę w okienku czatu na stronie (regulamin §8), przetwarzamy:</P>
           <UL>
             <li>adres e-mail podany przy rozpoczęciu rozmowy,</li>
@@ -106,23 +181,23 @@ const doc: LegalDoc = {
           </UL>
           <P>
             Potwierdzenie „Nie jestem robotem” wykonuje obliczenie w Twojej przeglądarce — nie korzysta z usług
-            zewnętrznych firm i nie zapisuje cookies. Treść wiadomości jest przekazywana do dostawcy modelu AI
-            (zob. sekcja 6) wyłącznie w celu wygenerowania odpowiedzi.
+            zewnętrznych firm i nie zapisuje cookies. Treść rozmowy (bez adresu e-mail) jest przekazywana do dostawcy
+            modelu AI — Anthropic (Claude), a zapasowo OpenRouter (zob. sekcja 6) — wyłącznie w celu wygenerowania odpowiedzi.
           </P>
 
-          <SubH>3.5. Wypożyczenie kalkulatora</SubH>
+          <SubH>3.7. Wypożyczenie kalkulatora</SubH>
           <P>Przy wypożyczeniu (regulamin §10) przetwarzamy dane najemcy (osoby pełnoletniej):</P>
           <UL>
             <li>imię i nazwisko, adres zamieszkania, e-mail i numer telefonu,</li>
             <li>wybrany Paczkomat, okres najmu, numer wypożyczonego kalkulatora (Device ID),</li>
-            <li>dane płatności i rozliczenia kaucji (przez Przelewy24).</li>
+            <li>dane płatności i rozliczenia kaucji oraz opłat za braki, uszkodzenia lub opóźnienie (przez Przelewy24), wraz ze zdjęciami zwróconego kalkulatora dokumentującymi obciążenie.</li>
           </UL>
           <P>
             Celem jest wykonanie umowy najmu, wysyłka, przypomnienia o końcu najmu, rozliczenie kaucji oraz — w razie
             braku zwrotu — dochodzenie roszczeń.
           </P>
 
-          <SubH>3.6. Weryfikacja tożsamości (wypożyczenie bez kaucji)</SubH>
+          <SubH>3.8. Weryfikacja tożsamości (wypożyczenie bez kaucji)</SubH>
           <P>
             Jeżeli wybierzesz wypożyczenie bez kaucji, Twoją tożsamość weryfikuje <B>Didit</B> na podstawie zdjęcia
             dokumentu tożsamości i selfie (porównanie twarzy, sprawdzenie, że to żywa osoba). Dane biometryczne są
@@ -135,7 +210,7 @@ const doc: LegalDoc = {
             u siebie — przechowuje je Didit zgodnie ze swoją polityką prywatności i umową powierzenia.
           </P>
 
-          <SubH>3.7. Zdjęcia zadań i rozwiązania z kalkulatora KalkMate</SubH>
+          <SubH>3.9. Zdjęcia zadań i rozwiązania z kalkulatora KalkMate</SubH>
           <P>
             Gdy rozwiązujesz zadanie kalkulatorem KalkMate powiązanym z Twoim kontem, kalkulator przesyła na
             nasz serwer zdjęcie zadania zrobione wbudowaną kamerą (plik JPEG) albo treść zadania wpisaną z
@@ -145,7 +220,7 @@ const doc: LegalDoc = {
             <li>zdjęcie zadania lub wpisaną treść zadania oraz wygenerowane rozwiązanie, z datą i godziną,</li>
             <li>ustawienia kalkulatora użyte przy rozwiązywaniu (język odpowiedzi, poziom szczegółowości),</li>
             <li>powiązanie z Twoim kontem — zdjęcie i rozwiązanie przypisujemy do konta, z którym kalkulator był powiązany w chwili wysłania zadania,</li>
-            <li>identyfikator kalkulatora (Device ID), wersję jego oprogramowania, ostatni adres IP, z którego kalkulator łączył się z serwerem, oraz techniczny dziennik zdarzeń urządzenia (np. restarty, błędy Wi-Fi).</li>
+            <li>identyfikator kalkulatora (Device ID), wersję jego oprogramowania, ostatni adres IP, z którego kalkulator łączył się z serwerem, oraz techniczny dziennik zdarzeń urządzenia (np. restarty, błędy Wi-Fi; przechowujemy tylko ostatnie wpisy).</li>
           </UL>
           <P>
             Zdjęcie służy do rozwiązania zadania, ale może przypadkowo obejmować dane osobowe — np. Twoje pismo
@@ -169,6 +244,78 @@ const doc: LegalDoc = {
             i rozwiązań przechowujemy przez czas prowadzenia konta i usuwamy razem z nim. Usunięcia zdjęć lub
             historii przed tymi terminami możesz zażądać, pisząc na <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
           </P>
+
+          <SubH>3.10. Zdalna pomoc na kalkulatorze</SubH>
+          <P>
+            Jeżeli sam włączysz w kalkulatorze tryb „Zdalna pomoc” (Ustawienia → WiFi i konto), na czas sesji
+            przesyłamy do panelu administracyjnego podgląd ekranu kalkulatora, a pracownik pomocy może zdalnie naciskać
+            klawisze. Przez cały czas trwania sesji w rogu ekranu widoczny jest znacznik; sesja wygasa automatycznie.
+            Podgląd ekranu nie jest archiwizowany — każdy kolejny obraz zastępuje poprzedni.
+          </P>
+
+          <SubH>3.11. Newsletter i zgoda marketingowa</SubH>
+          <P>
+            Newsletter (informacje o nowościach, promocjach i kuponach) wysyłamy wyłącznie osobom, które zaznaczyły
+            dobrowolną zgodę — przy rejestracji, w formularzu zamówienia lub w panelu klienta. Jako dowód zgody
+            zapisujemy: adres e-mail, datę, miejsce wyrażenia zgody, treść zgody i adres IP (przy zamówieniu
+            gościa bez konta — bez adresu IP). Przy wysyłce przetwarzamy też imię i język, a linki w newsletterze
+            zawierają oznaczenie kampanii (<Mono>utm_source=newsletter</Mono>), dzięki któremu widzimy łączną liczbę wejść
+            z danego wydania. Nie śledzimy otwarć wiadomości.
+          </P>
+          <P>
+            Zgodę możesz wycofać w każdej chwili — linkiem „wypisz się” w każdej wiadomości lub w panelu klienta.
+            Bez zgody wysyłamy wyłącznie wiadomości serwisowe dotyczące produktu, który posiadasz (np. ważna
+            informacja o aktualizacji), bez treści reklamowych.
+          </P>
+
+          <SubH>3.12. Przypomnienia o niedokończonej płatności</SubH>
+          <UL>
+            <li>
+              <B>Zamówienie z płatnością BLIK lub przelewem (Przelewy24)</B>, które nie zostało opłacone, przypominamy
+              jednym e-mailem z linkiem do dokończenia płatności (kilka godzin po złożeniu zamówienia). Nieopłacone
+              zamówienie anulujemy automatycznie po 30 dniach.
+            </li>
+            <li>
+              <B>Płatność kartą (Stripe)</B> — gdy rozpoczniesz płatność i jej nie dokończysz, zapisujemy adres e-mail,
+              imię, język, kraj, kwotę i skład koszyka i wysyłamy <B>jedno</B> przypomnienie (2–48 godzin później, najwyżej
+              jedno na 7 dni), bez rabatów i treści reklamowych. W wiadomości jest link „wypisz się”; wypisanie
+              zapamiętujemy (sam adres e-mail), żeby więcej nie przypominać. Wpisy o porzuconych płatnościach usuwamy po 30 dniach.
+            </li>
+          </UL>
+
+          <SubH>3.13. Prośby o opinię i publikacja opinii</SubH>
+          <P>
+            5–14 dni po dostarczeniu opłaconego zamówienia możemy wysłać jedną prośbę o opinię (nie częściej niż raz na
+            60 dni na ten sam adres; adresów wypisanych z newslettera nie prosimy). Jeżeli wystawisz opinię, zapisujemy
+            ocenę, treść, podpis (np. „Jan K.”), język i datę. Opinię publikujemy na stronie (wraz z podpisem, oceną
+            i datą) tylko za Twoją zgodą zaznaczoną w formularzu opinii i po sprawdzeniu przez nas, że nie narusza
+            regulaminu. Opinie mogą wystawiać wyłącznie osoby, które kupiły i otrzymały produkt (link z zamówienia).
+          </P>
+
+          <SubH>3.14. Program partnerski</SubH>
+          <P>
+            Jeżeli uczestniczysz w programie partnerskim (regulamin §9), przetwarzamy Twój kod partnerski, zamówienia
+            złożone z kodem (bez danych kupujących — widzisz tylko liczbę i wartość), naliczone prowizje oraz — przy
+            wypłacie — imię i nazwisko właściciela rachunku, numer rachunku (IBAN) i dane potrzebne do rozliczeń
+            podatkowych. Kod partnerski z linku polecającego (<Mono>?ref=</Mono>) przeglądarka pamięta do 30 dni, żeby
+            rabat zadziałał przy zamówieniu (sekcja 9).
+          </P>
+
+          <SubH>3.15. Korespondencja i obsługa klienta</SubH>
+          <P>
+            Wiadomości wysłane na <Mono>kontakt@kalkmate.pl</Mono> lub przez formularz kontaktowy przechowujemy w skrzynce
+            pocztowej. Aby szybciej odpowiadać, możemy przygotować <B>szkic</B> odpowiedzi przy pomocy modelu AI
+            (Anthropic — Claude, a zapasowo OpenRouter), przekazując mu treść wiadomości oraz dane Twoich zamówień
+            potrzebne do odpowiedzi. Szkic zawsze czyta, poprawia i wysyła człowiek — AI nie wysyła wiadomości samodzielnie
+            i nie podejmuje decyzji w Twojej sprawie.
+          </P>
+
+          <SubH>3.16. Wysyłki zagraniczne i odprawa celna</SubH>
+          <P>
+            Przy wysyłce za granicę przekazujemy przewoźnikowi (zob. sekcja 6) imię i nazwisko, adres dostawy, telefon
+            i e-mail odbiorcy. Przy wysyłce poza Unię Europejską przewoźnik i organy celne kraju odbiorcy otrzymują
+            dodatkowo dokumenty celne (opis i wartość towaru, dane odbiorcy) — jest to niezbędne do wykonania umowy.
+          </P>
         </>
       ),
     },
@@ -180,25 +327,43 @@ const doc: LegalDoc = {
           <BasisTable
             head={["Cel przetwarzania", "Podstawa prawna RODO"]}
             rows={[
-              ["Realizacja umowy sprzedaży", "Art. 6 ust. 1 lit. b) RODO"],
-              ["Obsługa płatności", "Art. 6 ust. 1 lit. b) RODO"],
-              ["Świadczenie usługi AI Chat", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Realizacja umowy sprzedaży, w tym personalizacja egzemplarza (kod AI, imię na etykiecie)", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Obsługa płatności (Przelewy24, Stripe)", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Prowadzenie konta, logowanie (także przez Google), notatki i sprawdziany", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Świadczenie usługi AI Chat w panelu", "Art. 6 ust. 1 lit. b) RODO"],
               ["Rozwiązywanie zadań kalkulatorem KalkMate (przesłanie zdjęcia lub treści zadania do modelu AI, historia zadań i zdjęć w panelu użytkownika)", "Art. 6 ust. 1 lit. b) RODO"],
               ["Przechowywanie i przeglądanie zdjęć zadań w celu diagnozowania błędów, obsługi zgłoszeń i zapobiegania nadużyciom", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
+              ["Zdalna pomoc na kalkulatorze (na Twoje żądanie)", "Art. 6 ust. 1 lit. b) RODO"],
               ["Czat z asystentem AI na stronie (rozmowa, e-mail, odpowiedź mailem)", "Art. 6 ust. 1 lit. b) RODO (usługa na Twoje żądanie)"],
               ["Przegląd rozmów z czatu w celu ulepszania obsługi i asystenta", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
               ["Przypisanie przebiegu wizyty i nagrania Clarity do rozmowy", "Art. 6 ust. 1 lit. a) RODO (zgoda na cookies analityczne)"],
-              ["Wysyłka produktów", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Wysyłka produktów, w tym wysyłka zagraniczna i odprawa celna", "Art. 6 ust. 1 lit. b) i c) RODO"],
               ["Wypożyczenie kalkulatora (umowa najmu, kaucja, przypomnienia)", "Art. 6 ust. 1 lit. b) RODO"],
               ["Weryfikacja tożsamości przez Didit (wypożyczenie bez kaucji)", "Art. 9 ust. 2 lit. a) i art. 6 ust. 1 lit. a) RODO (wyraźna zgoda)"],
-              ["Dochodzenie roszczeń z najmu (brak zwrotu, uszkodzenia)", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
-              ["Obsługa reklamacji", "Art. 6 ust. 1 lit. c) RODO (obowiązek prawny)"],
-              ["Wystawianie faktur", "Art. 6 ust. 1 lit. c) RODO (obowiązek prawny)"],
-              ["Marketing bezpośredni", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
-              ["Analityka i statystyki", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
-              ["Newsletter (jeśli wyrażono zgodę)", "Art. 6 ust. 1 lit. a) RODO (zgoda)"],
+              ["Dochodzenie roszczeń i obrona przed roszczeniami (m.in. z najmu)", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
+              ["Obsługa reklamacji i korespondencji, w tym szkice odpowiedzi przygotowywane z pomocą AI", "Art. 6 ust. 1 lit. b), c) i f) RODO"],
+              ["Wystawianie faktur i paragonów, przechowywanie dokumentacji księgowej", "Art. 6 ust. 1 lit. c) RODO (obowiązek prawny)"],
+              ["Program partnerski (kod, prowizje, wypłaty)", "Art. 6 ust. 1 lit. b) i c) RODO"],
+              ["Newsletter i informacje handlowe e-mailem", "Art. 6 ust. 1 lit. a) RODO (zgoda) w zw. z art. 398 Prawa komunikacji elektronicznej"],
+              ["Przechowywanie dowodu zgody marketingowej i listy wypisanych adresów", "Art. 6 ust. 1 lit. c) i f) RODO (rozliczalność)"],
+              ["Przypomnienie o nieopłaconym zamówieniu (Przelewy24)", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Jedno przypomnienie o niedokończonej płatności kartą (Stripe)", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes; możliwość wypisania)"],
+              ["Prośba o opinię po dostawie", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
+              ["Publikacja opinii z podpisem", "Art. 6 ust. 1 lit. a) RODO (zgoda)"],
+              ["Statystyka odwiedzin bez cookies (skrót IP, podstrona, źródło wejścia)", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
+              ["Ustalenie źródła zamówienia na podstawie statystyki odwiedzin", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
+              ["Zapamiętanie źródła wejścia w przeglądarce (km-attr) i Microsoft Clarity", "Art. 6 ust. 1 lit. a) RODO (zgoda na cookies analityczne)"],
+              ["Anonimowa analityka zakupów (lejek)", "Dane anonimowe — RODO nie ma zastosowania"],
+              ["Kopie zapasowe, bezpieczeństwo, limity zapytań, zapobieganie nadużyciom", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
             ]}
           />
+          <Gap>
+            <P>
+              Podanie danych jest dobrowolne, ale niezbędne do zawarcia i wykonania umowy (np. bez adresu dostawy nie
+              wyślemy zamówienia). Podanie danych na potrzeby newslettera, opinii i weryfikacji tożsamości jest w pełni
+              dobrowolne.
+            </P>
+          </Gap>
         </>
       ),
     },
@@ -211,17 +376,26 @@ const doc: LegalDoc = {
             niezbędny do realizacji celów przetwarzania:
           </P>
           <ULWide>
-            <li><B>Dane transakcyjne i faktury:</B> 5 lat od końca roku kalendarzowego, w którym powstał obowiązek podatkowy.</li>
+            <li><B>Dane transakcyjne, faktury i paragony:</B> 5 lat od końca roku kalendarzowego, w którym powstał obowiązek podatkowy.</li>
             <li><B>Dane dotyczące umowy:</B> przez okres obowiązywania umowy oraz przez czas wymagany przepisami prawa (np. 6 lat w związku z przedawnieniem roszczeń).</li>
+            <li><B>Źródło zamówienia:</B> razem z danymi zamówienia.</li>
+            <li><B>Konto, notatki, sprawdziany:</B> do usunięcia konta (możesz to zrobić samodzielnie w panelu). Zamówienia pozostają wtedy zachowane bez powiązania z kontem — w zakresie wymaganym przepisami.</li>
             <li><B>Dane związane z tokenami AI</B> (saldo, zakupy pakietów, aktywowane kody)<B>:</B> przez czas prowadzenia konta oraz 3 lata po jego usunięciu.</li>
-            <li><B>Historia AI Chat:</B> przez czas prowadzenia konta (do usunięcia rozmowy lub konta przez użytkownika) oraz do 30 dni po usunięciu konta.</li>
+            <li><B>Historia AI Chat:</B> do usunięcia rozmowy lub konta przez użytkownika.</li>
             <li><B>Zdjęcia zadań z kalkulatora:</B> 180 dni od wykonania zdjęcia, potem usuwane automatycznie; wcześniej — po usunięciu konta lub na Twoje żądanie.</li>
             <li><B>Historia zadań i rozwiązań z kalkulatora</B> (wpisana treść zadania, rozwiązanie, data)<B>:</B> przez czas prowadzenia konta; usuwana razem z kontem lub wcześniej — na Twoje żądanie.</li>
-            <li><B>Dane marketingowe (zgoda):</B> do momentu wycofania zgody lub wniesienia sprzeciwu.</li>
-            <li><B>Dane analityczne:</B> do 25 miesięcy od ostatniej aktywności.</li>
+            <li><B>Statystyka odwiedzin</B> (skrót IP, przeglądarka, podstrony, źródło wejścia)<B>:</B> 180 dni, potem usuwana automatycznie.</li>
+            <li><B>Anonimowa analityka zakupów:</B> 395 dni (13 miesięcy), potem usuwana automatycznie.</li>
+            <li><B>Microsoft Clarity</B> (tylko za zgodą)<B>:</B> zgodnie z zasadami Microsoft — nagrania sesji co do zasady do 30 dni, dane zbiorcze do 13 miesięcy.</li>
+            <li><B>Newsletter:</B> do wycofania zgody. Dowód udzielenia i wycofania zgody przechowujemy przez okres przedawnienia roszczeń (do 6 lat) lub do usunięcia konta; adres wypisany z newslettera lub przypomnień pozostaje na liście wypisanych, żeby nie wysyłać do niego ponownie.</li>
+            <li><B>Niedokończone płatności kartą:</B> 30 dni.</li>
+            <li><B>Opinie:</B> opublikowana opinia — do czasu jej usunięcia na Twoje żądanie (lub przez nas); pozostałe dane prośby o opinię — razem z danymi zamówienia.</li>
             <li><B>Wynik weryfikacji tożsamości</B> (imię i nazwisko z dokumentu, wynik)<B>:</B> razem z danymi wypożyczenia; zdjęcia przechowuje wyłącznie Didit, zgodnie z umową powierzenia.</li>
             <li><B>Wypożyczenia</B> (dane najemcy, rozliczenie kaucji)<B>:</B> przez czas najmu, a następnie do upływu terminu przedawnienia roszczeń (co do zasady 6 lat, a w zakresie dokumentów księgowych — 5 lat od końca roku podatkowego).</li>
             <li><B>Rozmowy z czatu na stronie</B> (e-mail, treść, przebieg wizyty)<B>:</B> 12 miesięcy od ostatniej wiadomości w rozmowie, potem usuwane automatycznie; wcześniej — na Twoje żądanie.</li>
+            <li><B>Korespondencja e-mail:</B> przez czas potrzebny do załatwienia sprawy, a następnie do upływu terminu przedawnienia ewentualnych roszczeń.</li>
+            <li><B>Program partnerski:</B> przez czas uczestnictwa, a dane wypłat — 5 lat od końca roku podatkowego.</li>
+            <li><B>Kopie zapasowe bazy danych:</B> kopie na serwerze — 30 dni (zawsze co najmniej 7 ostatnich); kopie poza serwerem — [DO UZUPEŁNIENIA: okres przechowywania kopii poza serwerem]. Dane usunięte z bazy znikają z kopii wraz z ich rotacją.</li>
           </ULWide>
         </>
       ),
@@ -232,23 +406,29 @@ const doc: LegalDoc = {
         <>
           <P>Dane osobowe mogą być udostępniane następującym kategoriom odbiorców:</P>
           <ULWide>
-            <li><B>Stripe</B> – operator płatności (przetwarzanie transakcji kartami płatniczymi, w tym zakupów pakietów tokenów AI).</li>
-            <li><B>InPost</B> – firma kurierska (dostawa produktów do Paczkomatów).</li>
-            <li><B>Resend</B> – usługa email (wysyłka wiadomości transakcyjnych i magic links).</li>
-            <li><B>Google AI (Gemini)</B> – dostawca usługi AI Chat (przetwarzanie zapytań w chatbocie).</li>
-            <li><B>Didit</B> – dostawca weryfikacji tożsamości (dokument + selfie) przy wypożyczeniu bez kaucji, tylko za Twoją wyraźną zgodą (pkt 3.6).</li>
-            <li><B>OpenRouter, Inc.</B> (USA) – pośrednik w dostępie do modeli AI (m.in. Google Gemini); otrzymuje treść wiadomości z czatu na stronie i AI Chat oraz zdjęcia i treść zadań przesłane z kalkulatora KalkMate (pkt 3.7) w celu wygenerowania odpowiedzi. Nie przekazujemy mu adresu e-mail.</li>
+            <li><B>PayPro SA (Przelewy24)</B>, Poznań – operator płatności BLIK, przelewów i kart, także przy wypożyczeniu i rozliczeniu kaucji.</li>
+            <li><B>Stripe</B> (Stripe Payments Europe Ltd., Irlandia) – operator płatności kartami i innymi metodami w zamówieniach zagranicznych oraz przy zakupie pakietów tokenów AI. Jeśli wybierzesz płatność odroczoną <B>Klarna</B>, Klarna przetwarza Twoje dane jako odrębny administrator (w tym w celu oceny zdolności płatniczej).</li>
+            <li><B>InPost</B> – dostawa do Paczkomatów; mapa wyboru Paczkomatu (InPost Geowidget) ładowana jest z serwerów InPost dopiero po jej otwarciu w formularzu zamówienia.</li>
+            <li><B>Pośrednicy wysyłkowi i przewoźnicy</B> – Base Courier (dawniej BLPaczka) i Furgonetka (nadawanie przesyłek) oraz przewoźnicy realizujący dostawę (InPost, DPD, UPS, GLS i inni wskazani w informacji o wysyłce); przy wysyłce poza UE — także agencje i organy celne kraju odbiorcy.</li>
+            <li><B>Dostawca hostingu poczty e-mail</B> – seohost.pl [DO UZUPEŁNIENIA: pełna nazwa i adres operatora] (wysyłka wiadomości transakcyjnych, newslettera i obsługa skrzynki kontakt@kalkmate.pl).</li>
+            <li><B>Dostawca serwera (VPS)</B> – [DO UZUPEŁNIENIA: nazwa dostawcy i kraj centrum danych] (przechowywanie bazy danych, zdjęć zadań i plików Serwisu).</li>
+            <li><B>Dostawca przestrzeni na kopie zapasowe poza serwerem</B> – [DO UZUPEŁNIENIA: dostawca i lokalizacja].</li>
+            <li><B>OpenRouter, Inc.</B> (USA) – pośrednik w dostępie do modeli AI; otrzymuje treść wiadomości z AI Chat w panelu oraz zdjęcia i treść zadań przesłane z kalkulatora KalkMate (pkt 3.9), a zapasowo — wiadomości z czatu na stronie. Nie przekazujemy mu adresu e-mail.</li>
             <li><B>Dostawcy modeli AI</B> (za pośrednictwem OpenRouter) – domyślnie Google (Gemini); jeśli w panelu użytkownika wybrano inny model — jego dostawca (obecnie do wyboru są m.in. modele Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI i Perplexity) lub podmiot udostępniający ten model na zlecenie OpenRouter. Otrzymują treść zapytania, w tym zdjęcie lub treść zadania z kalkulatora, wyłącznie w celu wygenerowania odpowiedzi.</li>
-            <li><B>Microsoft Clarity</B> – narzędzie analityczne (mapy ciepła, nagrania sesji) wykorzystywane wyłącznie po wyrażeniu zgody na cookies analityczne — zob. sekcja 9.</li>
-            <li><B>Dostawca hostingu</B> – przechowywanie danych na serwerach VPS.</li>
-            <li><B>Dostawca bazy danych PostgreSQL</B> – przechowywanie danych użytkowników.</li>
-            <li><B>Podmioty uprawnione na mocy prawa</B> – organy państwowe, sądy (jeśli wymagają tego przepisy).</li>
+            <li><B>Anthropic, PBC</B> (USA) – model AI Claude: odpowiedzi w czacie na stronie (pkt 3.6), szkice odpowiedzi na korespondencję (pkt 3.15) oraz tłumaczenie treści newslettera.</li>
+            <li><B>Google</B> – logowanie przez konto Google (jeśli je wybierzesz) oraz okno „Opinie konsumenckie Google” po zakupie (pkt 3.5).</li>
+            <li><B>Didit</B> – dostawca weryfikacji tożsamości (dokument + selfie) przy wypożyczeniu bez kaucji, tylko za Twoją wyraźną zgodą (pkt 3.8).</li>
+            <li><B>Microsoft Clarity</B> (Microsoft Corporation) – narzędzie analityczne (mapy ciepła, nagrania sesji) wykorzystywane wyłącznie po wyrażeniu zgody na cookies analityczne — zob. sekcja 9.</li>
+            <li><B>Biuro rachunkowe / dostawca systemu księgowego</B> – [DO UZUPEŁNIENIA lub usunąć] (prowadzenie księgowości, dane z faktur).</li>
+            <li><B>Podmioty uprawnione na mocy prawa</B> – organy państwowe, w tym skarbowe i celne, sądy (jeśli wymagają tego przepisy).</li>
           </ULWide>
           <Gap size={5}>
             <P>
-              Wszyscy odbiorcy danych działają na podstawie umów powierzenia przetwarzania
-              danych osobowych i są zobowiązani do zachowania ich poufności oraz stosowania
-              odpowiednich środków bezpieczeństwa.
+              Podmioty przetwarzające dane na nasze zlecenie działają na podstawie umów powierzenia przetwarzania
+              danych osobowych i są zobowiązane do zachowania ich poufności oraz stosowania odpowiednich środków
+              bezpieczeństwa. Operatorzy płatności, przewoźnicy, Google (w zakresie ankiety), Klarna oraz organy
+              publiczne mogą być odrębnymi administratorami danych — przetwarzają je wtedy według własnych zasad.
+              Nie sprzedajemy danych osobowych.
             </P>
           </Gap>
         </>
@@ -259,13 +439,17 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Niektórzy dostawcy usług (np. Stripe, Google AI, OpenRouter, dostawcy modeli AI, Microsoft Clarity) mogą przetwarzać
-            dane poza Europejskim Obszarem Gospodarczym (EOG). W takich przypadkach:
+            Niektórzy odbiorcy (m.in. OpenRouter, Anthropic, dostawcy modeli AI, Google, Microsoft, Stripe w zakresie
+            spółek z grupy w USA) mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym (EOG), w szczególności
+            w USA. W takich przypadkach:
           </P>
           <UL>
-            <li>Zapewniamy odpowiednie zabezpieczenia zgodnie z RODO (standardowe klauzule umowne zatwierdzone przez Komisję Europejską).</li>
-            <li>Transfer odbywa się wyłącznie do krajów zapewniających odpowiedni poziom ochrony danych lub do podmiotów stosujących odpowiednie gwarancje.</li>
+            <li>transfer odbywa się na podstawie decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony (w przypadku podmiotów certyfikowanych w ramach EU-US Data Privacy Framework) albo standardowych klauzul umownych zatwierdzonych przez Komisję Europejską,</li>
+            <li>przy wysyłce zamówienia do kraju spoza EOG dane odbiorcy przekazujemy przewoźnikowi i organom celnym tego kraju, ponieważ jest to niezbędne do wykonania umowy (art. 49 ust. 1 lit. b RODO).</li>
           </UL>
+          <Gap>
+            <P>Kopię zastosowanych zabezpieczeń możesz otrzymać, pisząc na <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.</P>
+          </Gap>
         </>
       ),
     },
@@ -288,7 +472,11 @@ const doc: LegalDoc = {
           </P>
 
           <SubH>8.3. Usunięcie („prawo do bycia zapomnianym”) — art. 17 RODO</SubH>
-          <P>W określonych przypadkach mają Państwo prawo żądać usunięcia danych osobowych.</P>
+          <P>
+            W określonych przypadkach mają Państwo prawo żądać usunięcia danych osobowych. Konto możesz usunąć
+            samodzielnie w panelu klienta — usuwamy wtedy konto, notatki, sprawdziany, rozmowy AI Chat, historię
+            i zdjęcia zadań z kalkulatora oraz zgody; zamówienia zachowujemy w zakresie wymaganym przepisami.
+          </P>
 
           <SubH>8.4. Ograniczenie przetwarzania — art. 18 RODO</SubH>
           <P>W określonych sytuacjach możecie Państwo żądać ograniczenia przetwarzania danych.</P>
@@ -302,13 +490,17 @@ const doc: LegalDoc = {
           <SubH>8.6. Sprzeciw — art. 21 RODO</SubH>
           <P>
             Macie Państwo prawo wnieść sprzeciw wobec przetwarzania danych w celach marketingowych
-            lub na podstawie prawnie uzasadnionego interesu.
+            lub na podstawie prawnie uzasadnionego interesu (np. statystyka odwiedzin, ustalenie źródła zamówienia,
+            przypomnienie o płatności, prośba o opinię). Z przypomnień o płatności i próśb o opinię wypiszesz się
+            linkiem w wiadomości.
           </P>
 
           <SubH>8.7. Cofnięcie zgody — art. 7 ust. 3 RODO</SubH>
           <P>
             Jeśli przetwarzanie odbywa się na podstawie zgody, macie Państwo prawo ją cofnąć
-            w dowolnym momencie.
+            w dowolnym momencie (newsletter — link „wypisz się” lub panel klienta; cookies analityczne — sekcja 9;
+            publikacja opinii i weryfikacja tożsamości — e-mailem). Cofnięcie zgody nie wpływa na zgodność
+            z prawem przetwarzania przed jej cofnięciem.
           </P>
 
           <SubH>8.8. Skarga do organu nadzorczego — art. 77 RODO</SubH>
@@ -333,46 +525,64 @@ const doc: LegalDoc = {
       id: "sek-9", eyebrow: "09", short: "Cookies", title: "Cookies", accent: "",
       body: (
         <>
-          <SubH>9.1. Czym są cookies</SubH>
+          <SubH>9.1. Czym są cookies i pamięć przeglądarki</SubH>
           <P>
             Cookies to małe pliki tekstowe zapisywane na urządzeniu użytkownika podczas
-            odwiedzania strony internetowej.
+            odwiedzania strony internetowej. Podobnie działa pamięć przeglądarki (localStorage, sessionStorage) —
+            poniżej opisujemy oba mechanizmy łącznie.
           </P>
 
-          <SubH>9.2. Jakie cookies stosujemy</SubH>
+          <SubH>9.2. Kategorie i zgoda</SubH>
           <ULWide>
-            <li><B>Niezbędne</B> — zapewniają podstawowe funkcjonalności strony (sesja użytkownika, koszyk, logowanie).</li>
-            <li><B>Funkcjonalne</B> — zapamiętują Wasze preferencje (np. tryb ciemny).</li>
-            <li><B>Analityczne</B> — pomagają nam zrozumieć, jak użytkownicy korzystają ze strony (mapy ciepła, nagrania sesji, statystyki odwiedzin). Wykorzystujemy do tego <B>Microsoft Clarity</B> (Microsoft Corporation).</li>
-            <li><B>Marketingowe</B> — używane do personalizacji reklam (tylko za zgodą).</li>
+            <li><B>Niezbędne</B> — konieczne do działania funkcji, o które prosisz (logowanie, koszyk, formularz zamówienia, płatność, czat, zapamiętanie Twojego wyboru w banerze). Nie wymagają zgody.</li>
+            <li><B>Analityczne</B> — Microsoft Clarity (mapy ciepła, nagrania sesji), zapamiętanie źródła wejścia oraz przebieg wizyty przy rozmowie w czacie. Używamy ich <B>wyłącznie po kliknięciu „Akceptuję wszystkie”</B> w bannerze zgody.</li>
           </ULWide>
+          <P>
+            Nie używamy cookies reklamowych ani pikseli sieci reklamowych. Statystyka odwiedzin (pkt 3.2)
+            i anonimowa analityka zakupów (pkt 3.3) działają bez cookies i bez zapisu na urządzeniu.
+          </P>
 
-          <SubH>9.3. Microsoft Clarity</SubH>
+          <SubH>9.3. Lista cookies i kluczy pamięci przeglądarki</SubH>
+          <DataTable
+            head={["Nazwa", "Rodzaj", "Cel", "Czas", "Kategoria"]}
+            rows={[
+              ["kalkmate-cookie-consent", "localStorage", "Twój wybór w bannerze zgody (wersja, wybór, data)", "do zmiany wyboru", "niezbędne"],
+              ["next-auth.session-token / __Secure-next-auth.session-token", "cookie (HttpOnly)", "sesja zalogowanego użytkownika", "30 dni", "niezbędne"],
+              ["next-auth.csrf-token, next-auth.callback-url (także z prefiksem __Host- / __Secure-)", "cookie", "ochrona logowania przed atakami CSRF, powrót po zalogowaniu", "sesja przeglądarki", "niezbędne"],
+              ["next-auth.state, next-auth.pkce.code_verifier", "cookie", "zabezpieczenie logowania przez Google", "do 15 min", "niezbędne"],
+              ["km_post_auth_redirect", "localStorage", "powrót na właściwą stronę po rejestracji lub potwierdzeniu e-maila", "24 h", "niezbędne"],
+              ["km_cart", "localStorage", "zawartość koszyka", "do opróżnienia koszyka", "niezbędne"],
+              ["km_checkout_ctx", "sessionStorage", "kraj i e-mail z formularza na czas przekierowania do płatności", "do zamknięcia karty", "niezbędne"],
+              ["__stripe_mid, __stripe_sid", "cookie (Stripe)", "zapobieganie oszustwom przy płatności kartą — ustawiane przez Stripe po otwarciu formularza zamówienia (lub po zgodzie analitycznej, gdy wyświetla się informacja o płatności Klarna)", "1 rok / 30 min", "niezbędne"],
+              ["km_ref", "localStorage", "kod partnerski z linku polecającego, żeby rabat zadziałał przy zamówieniu", "30 dni", "niezbędne (na Twoje żądanie — wejście z linku z kodem)"],
+              ["kalkmate-panel-lang", "localStorage", "język panelu klienta", "do zmiany", "niezbędne"],
+              ["km-support-chat", "localStorage", "identyfikator Twojej rozmowy w czacie (kontynuacja po przeładowaniu)", "do kliknięcia „Zakończ”", "niezbędne"],
+              ["km-support-journey", "sessionStorage", "przebieg wizyty dołączany do rozmowy w czacie (pkt 3.6)", "do zamknięcia karty", "analityczne (zgoda)"],
+              ["km-attr", "localStorage", "pierwsze i ostatnie źródło wejścia, przekazywane z zamówieniem (pkt 3.4)", "90 dni", "analityczne (zgoda)"],
+              ["_clck, _clsk, CLID, ANONCHK, MR, SM, MUID", "cookie (Microsoft Clarity)", "rozpoznanie powracającego użytkownika, nagrania sesji, mapy ciepła", "od sesji do 1 roku (wg Microsoft)", "analityczne (zgoda)"],
+            ]}
+          />
+          <P>
+            Okno „Opinie konsumenckie Google” po zakupie (pkt 3.5) ładuje skrypt Google, który może zapisać
+            własne cookies Google zgodnie z polityką Google. Panel administracyjny (tylko dla personelu) używa
+            osobnego cookie sesji.
+          </P>
+
+          <SubH>9.4. Microsoft Clarity</SubH>
           <P>
             Microsoft Clarity ładowany jest wyłącznie po wyrażeniu zgody na cookies analityczne
-            w bannerze zgody („Akceptuję wszystkie”). Narzędzie zapisuje na urządzeniu m.in.
-            cookies <Mono>_clck</Mono>, <Mono>_clsk</Mono>, <Mono>CLID</Mono>, <Mono>ANONCHK</Mono>,{" "}
-            <Mono>MR</Mono> i <Mono>SM</Mono>, służące do rozpoznania
-            powracającego użytkownika, nagrywania sesji i generowania map ciepła. Dane
-            przetwarzane są przez Microsoft Corporation zgodnie z{" "}
+            w bannerze zgody („Akceptuję wszystkie”). Nie nagrywamy panelu klienta, stron logowania i rejestracji,
+            parowania kalkulatora ani formularza opinii, a nagrywanie zatrzymuje się, gdy adres strony zawiera tokeny
+            lub dane płatności. Dane przetwarzane są przez Microsoft Corporation zgodnie z{" "}
             <A href="https://learn.microsoft.com/en-us/clarity/faq">polityką prywatności Microsoft Clarity</A>.
-            Zgodę można wycofać w dowolnym momencie, czyszcząc dane bannera zgody
-            w ustawieniach przeglądarki (localStorage) i wybierając „Tylko niezbędne”.
           </P>
 
-          <SubH>9.4. Pamięć przeglądarki używana przez czat</SubH>
+          <SubH>9.5. Zmiana decyzji i zarządzanie cookies</SubH>
           <P>
-            Czat z asystentem zapisuje w pamięci przeglądarki (localStorage) identyfikator Twojej rozmowy, żeby
-            można ją było kontynuować po przeładowaniu strony — to niezbędne do działania usługi, o którą prosisz,
-            i znika po kliknięciu „Zakończ”. Tylko po zgodzie na cookies analityczne czat zapisuje też w sessionStorage
-            (do zamknięcia karty) listę odwiedzonych podstron i sekcji, o której mowa w punkcie 3.4.
-          </P>
-
-          <SubH>9.5. Zarządzanie cookies</SubH>
-          <P>
-            Możecie Państwo zarządzać cookies poprzez ustawienia przeglądarki. Należy jednak
-            pamiętać, że wyłączenie cookies może wpłynąć na funkcjonalność Serwisu
-            (np. logowanie, koszyk zakupowy).
+            Zgodę możesz wycofać w dowolnym momencie: usuń dane strony kalkmate.pl w ustawieniach przeglądarki
+            (cookies i dane witryn) — baner zgody wyświetli się ponownie i możesz wybrać „Tylko niezbędne”.
+            Możecie Państwo także blokować cookies w ustawieniach przeglądarki; wyłączenie cookies niezbędnych
+            może jednak uniemożliwić logowanie, korzystanie z koszyka lub złożenie zamówienia.
           </P>
         </>
       ),
@@ -396,13 +606,15 @@ const doc: LegalDoc = {
             <P>W szczególności stosujemy:</P>
           </Gap>
           <UL>
-            <li>szyfrowanie połączeń SSL/TLS (HTTPS),</li>
+            <li>szyfrowanie połączeń SSL/TLS (HTTPS), także między kalkulatorem a serwerem,</li>
             <li>bezpieczne przechowywanie haseł (algorytm bcrypt z solą),</li>
             <li>zabezpieczenie sesji użytkownika (ciasteczka HttpOnly, Secure),</li>
-            <li>ograniczenie dostępu do danych wyłącznie dla upoważnionych osób,</li>
+            <li>pseudonimizację adresów IP w statystykach (skrót z tajnym kluczem),</li>
+            <li>ograniczenie dostępu do danych wyłącznie dla upoważnionych osób, z dwuetapowym logowaniem do panelu administracyjnego,</li>
+            <li>limity liczby zapytań i ochronę przed automatami,</li>
             <li>regularne aktualizacje oprogramowania i systemu,</li>
             <li>monitorowanie bezpieczeństwa infrastruktury,</li>
-            <li>regularne kopie zapasowe bazy danych.</li>
+            <li>codzienne kopie zapasowe bazy danych z dostępem ograniczonym do Administratora.</li>
           </UL>
         </>
       ),
@@ -418,10 +630,12 @@ const doc: LegalDoc = {
           </P>
           <Gap>
             <P>
-              AI Chat (Google Gemini) oraz asystent w czacie na stronie są narzędziami
+              AI Chat w panelu, rozwiązywanie zadań z kalkulatora oraz asystent w czacie na stronie są narzędziami
               wspomagającymi, które odpowiadają na zapytania użytkowników, ale nie podejmują
               zautomatyzowanych decyzji mających wpływ prawny. Przebieg wizyty przypisany do
               rozmowy (tylko za zgodą) służy wyłącznie dopasowaniu odpowiedzi i ulepszaniu strony.
+              Ustalenie źródła zamówienia i statystyki odwiedzin służą wyłącznie ocenie kanałów sprzedaży — nie
+              tworzymy na ich podstawie profili klientów ani nie kierujemy do nich reklam.
               O tym, że rozmawiasz z AI, informujemy w okienku czatu.
             </P>
           </Gap>
@@ -440,7 +654,8 @@ const doc: LegalDoc = {
           <Gap>
             <P>
               Nie zbieramy świadomie danych osobowych dzieci poniżej 13. roku życia bez
-              zgody rodziców/opiekunów.
+              zgody rodziców/opiekunów. Zgodę na newsletter, publikację opinii lub cookies analityczne
+              osoba poniżej 16 lat może wyrazić wyłącznie za zgodą rodzica lub opiekuna prawnego.
             </P>
           </Gap>
         </>
@@ -467,6 +682,11 @@ const doc: LegalDoc = {
               <A href="/polityka-prywatnosci">kalkmate.pl/polityka-prywatnosci</A>
             </P>
           </Gap>
+          <SubH>Historia zmian</SubH>
+          <UL>
+            <li><B>2026-12-14</B> — statystyka odwiedzin bez cookies, anonimowa analityka zakupów, źródło zamówienia, newsletter i zgoda marketingowa, przypomnienia o płatności, prośby o opinię, Opinie konsumenckie Google, Anthropic (Claude), przewoźnicy i odprawa celna, zdalna pomoc, lista cookies i pamięci przeglądarki; poprawione dane dostawców (poczta e-mail, baza danych).</li>
+            <li><B>2026-12-02</B> — zdjęcia zadań z kalkulatora.</li>
+          </UL>
         </>
       ),
     },
@@ -484,7 +704,7 @@ const doc: LegalDoc = {
             <li><A href="/pomoc#kontakt">Formularz kontaktowy</A>{" "}dostępny na stronie.</li>
           </UL>
           <Gap size={5}>
-            <P>Zobowiązujemy się odpowiedzieć na Państwa zapytania w ciągu 30 dni od ich otrzymania.</P>
+            <P>Odpowiadamy bez zbędnej zwłoki, nie później niż w ciągu miesiąca od otrzymania żądania (art. 12 ust. 3 RODO).</P>
           </Gap>
         </>
       ),
@@ -496,7 +716,7 @@ const doc: LegalDoc = {
       do ochrony Państwa prywatności i bezpieczeństwa danych osobowych.
     </>
   ),
-  footerNote: "Ostatnia aktualizacja · 2026-12-02 (zdjęcia zadań z kalkulatora)",
+  footerNote: "Ostatnia aktualizacja · 2026-12-14 (statystyki, newsletter, przypomnienia, opinie, cookies)",
   otherDocLabel: "→ Regulamin",
   homeLabel: "← Strona główna",
 };

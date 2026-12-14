@@ -3,6 +3,7 @@
 mod ai;
 mod analytics;
 mod common;
+mod conversion;
 mod dashboard;
 mod users;
 pub use ai::AiPage;

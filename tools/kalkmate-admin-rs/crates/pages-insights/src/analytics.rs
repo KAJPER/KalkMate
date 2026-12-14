@@ -1,6 +1,7 @@
-//! Analityka ruchu — odpowiednik `/admin/analytics`: wejścia, źródła i sprzedaż,
-//! kampanie UTM + generator linków, lejek, urządzenia, godziny.
-//! API: GET /api/admin/analytics/visits?days=7|30|90
+//! Analityka — dwie zakładki: „Konwersja” (lejek zamówienia, odpadanie, podziały, zaangażowanie)
+//! i „Ruch i źródła” (odpowiednik `/admin/analytics`: wejścia, źródła i sprzedaż, kampanie UTM +
+//! generator linków, urządzenia, godziny).
+//! API: GET /api/admin/conversion?days=7|30|90, GET /api/admin/analytics/visits?days=7|30|90
 
 use kalkmate_core::egui::{self, RichText, Sense, Ui, Vec2};
 use kalkmate_core::egui_extras::Column;
@@ -11,6 +12,7 @@ use kalkmate_core::{fmt, icons, ui, Ctx, Page, Remote, Route, Tone};
 use std::ops::RangeInclusive;
 
 use crate::common::{self, bar, date_axis, dec, int_y_axis, legend_dot, load, nearest, pct, plot, Refresh};
+use crate::conversion::{Conversion, ConversionView};
 
 // --- typy odpowiedzi -------------------------------------------------------------------------------
 
@@ -115,14 +117,6 @@ struct Sources {
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(crate = "kalkmate_core::serde", default)]
-struct FunnelStep {
-    page: String,
-    views: i64,
-    unique: i64,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(crate = "kalkmate_core::serde", default, rename_all = "camelCase")]
 struct VisitData {
     overview: Overview,
@@ -130,7 +124,6 @@ struct VisitData {
     top_pages: Vec<TopPage>,
     referrers: Vec<Referrer>,
     devices: Devices,
-    funnel: Vec<FunnelStep>,
     hourly: Vec<Hour>,
     by_domain: Vec<Domain>,
     sources: Option<Sources>,
@@ -138,8 +131,17 @@ struct VisitData {
 
 // --- strona -------------------------------------------------------------------------------------------
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum View {
+    Conversion,
+    Traffic,
+}
+
 pub struct AnalyticsPage {
     data: Remote<VisitData>,
+    conv: Remote<Conversion>,
+    conv_view: ConversionView,
+    view: View,
     days: u32,
     refresh: Refresh,
     utm: UtmBuilder,
@@ -147,22 +149,31 @@ pub struct AnalyticsPage {
 
 impl Default for AnalyticsPage {
     fn default() -> Self {
-        Self { data: Remote::default(), days: 30, refresh: Refresh::default(), utm: UtmBuilder::default() }
+        Self { data: Remote::default(), conv: Remote::default(), conv_view: ConversionView::default(), view: View::Conversion, days: 30, refresh: Refresh::default(), utm: UtmBuilder::default() }
     }
 }
 
 impl Page for AnalyticsPage {
     fn on_enter(&mut self, _route: &Route) {
         self.data.invalidate();
+        self.conv.invalidate();
         self.refresh.reset();
     }
 
     fn ui(&mut self, ui: &mut Ui, cx: &mut Ctx) {
         if self.refresh.due(ui) {
             self.data.invalidate();
+            self.conv.invalidate();
         }
-        load(&mut self.data, ui.ctx(), cx.api, &format!("/api/admin/analytics/visits?days={}", self.days));
-        let loading = self.data.is_loading();
+        // Ładujemy tylko to, co jest aktualnie pokazywane.
+        match self.view {
+            View::Conversion => load(&mut self.conv, ui.ctx(), cx.api, &format!("/api/admin/conversion?days={}", self.days)),
+            View::Traffic => load(&mut self.data, ui.ctx(), cx.api, &format!("/api/admin/analytics/visits?days={}", self.days)),
+        }
+        let loading = match self.view {
+            View::Conversion => self.conv.is_loading(),
+            View::Traffic => self.data.is_loading(),
+        };
         let mut refresh = false;
         let mut days_changed = false;
 
@@ -176,6 +187,21 @@ impl Page for AnalyticsPage {
                 }
                 days_changed = ui::tabs(ui, &mut self.days, &[(90, "90 dni"), (30, "30 dni"), (7, "7 dni")]);
             });
+
+            ui::tabs(ui, &mut self.view, &[(View::Conversion, "Konwersja"), (View::Traffic, "Ruch i źródła")]);
+
+            if self.view == View::Conversion {
+                if let Some(err) = self.conv.error().map(str::to_string)
+                    && self.conv.data().is_none() && ui::error_retry(ui, &err) {
+                        refresh = true;
+                    }
+                match self.conv.data().cloned() {
+                    Some(c) => self.conv_view.ui(ui, &c, self.days),
+                    None if loading => ui::card(ui, |ui| ui::spinner_row(ui, "Ładowanie danych…")),
+                    None => {}
+                }
+                return;
+            }
 
             if let Some(err) = self.data.error().map(str::to_string)
                 && self.data.data().is_none() && ui::error_retry(ui, &err) {
@@ -260,10 +286,7 @@ impl Page for AnalyticsPage {
             }
 
             ui::columns(ui, 2, |c| {
-                ui::section(&mut c[0], "Lejek konwersji", |ui| { ui::icon_button(ui, icons::INFO, "Ile unikalnych wizyt na kluczowych stronach"); }, |ui| {
-                    funnel_table(ui, &d.funnel);
-                });
-                ui::section(&mut c[1], "Typy urządzeń", |_| {}, |ui| devices_view(ui, &d.devices));
+                ui::section(&mut c[0], "Typy urządzeń", |_| {}, |ui| devices_view(ui, &d.devices));
                 ui::section(&mut c[1], "Aktywność wg godziny", |ui| { ui::icon_button(ui, icons::INFO, "Kiedy użytkownicy odwiedzają stronę"); }, |ui| {
                     hourly_chart(ui, &d.hourly);
                 });
@@ -274,6 +297,7 @@ impl Page for AnalyticsPage {
 
         if refresh || days_changed {
             self.data.invalidate();
+            self.conv.invalidate();
             self.refresh.reset();
         }
     }
@@ -388,58 +412,6 @@ fn share_table(ui: &mut Ui, id: &str, first: &str, count_label: &str, rows: &[(S
                 row.col(|ui| {
                     ui.label(theme::mono(format!("{:>3}%", pct(*n, total))).color(p.text_muted));
                     bar(ui, *n as f32 / max as f32, color);
-                });
-            });
-        });
-}
-
-fn funnel_label(page: &str) -> String {
-    match page {
-        "/" => "Strona główna".into(),
-        "/koszyk" => "Koszyk".into(),
-        "/auth/signin" => "Logowanie".into(),
-        "/panel" => "Panel klienta".into(),
-        other => other.to_string(),
-    }
-}
-
-fn funnel_table(ui: &mut Ui, steps: &[FunnelStep]) {
-    let p = pal(ui);
-    if steps.is_empty() {
-        ui::faint(ui, "Brak danych");
-        return;
-    }
-    let base = steps.first().map(|s| s.unique).unwrap_or(0);
-    ui::table(ui, "funnel").id_salt("funnel")
-        .column(Column::remainder().at_least(110.0).clip(true))
-        .column(Column::exact(90.0))
-        .column(Column::exact(90.0))
-        .column(Column::exact(190.0))
-        .header(ui::HEADER_HEIGHT, |mut h| {
-            h.col(|ui| ui::th(ui, "Strona"));
-            h.col(|ui| right(ui, |ui| ui::th(ui, "Unikalni")));
-            h.col(|ui| right(ui, |ui| ui::th(ui, "Odsłony")));
-            h.col(|ui| ui::th(ui, "% z głównej"));
-        })
-        .body(|body| {
-            body.rows(ui::ROW_HEIGHT, steps.len(), |mut row| {
-                let s = &steps[row.index()];
-                row.col(|ui| {
-                    ui.label(RichText::new(funnel_label(&s.page)).color(p.text));
-                });
-                row.col(|ui| right(ui, |ui| {
-                    ui.label(theme::mono(fmt::int(s.unique)).color(p.text));
-                }));
-                row.col(|ui| right(ui, |ui| {
-                    ui.label(theme::mono(fmt::int(s.views)).color(p.text_muted));
-                }));
-                row.col(|ui| {
-                    if base > 0 {
-                        ui.label(theme::mono(format!("{:>3}%", pct(s.unique, base))).color(p.text_muted));
-                        bar(ui, (s.unique as f32 / base as f32).max(0.02), p.accent);
-                    } else {
-                        ui.label(RichText::new("—").color(p.text_faint));
-                    }
                 });
             });
         });
