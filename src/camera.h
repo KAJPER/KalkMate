@@ -224,8 +224,15 @@ inline void camSaveFocus() {
     const int lo = s->get_reg(s, 0x3602, 0xff);
     if (hi < 0 || lo < 0) return;
     const int pos = ((hi & 0x3f) << 4) | ((lo >> 4) & 0x0f);
-    Serial.printf("[CAM] ostrosc z podgladu: VCM=%d (0x3603=0x%02x 0x3602=0x%02x)\n", pos, hi, lo);
-    if (pos > 0) _camFocusPos = (int16_t)pos;
+    // fw 2.2.14: tylko gdy ciagly AF podgladu zglasza "ostro" (0x3029 = 0x10).
+    // Test 2026-12-14: OK po ~1.3 s podgladu — AF jeszcze szukal, przeniesiona
+    // pozycja byla na bliska odleglosc, a kadr daleko -> cale zdjecie nieostre.
+    // W trakcie szukania zdjecie robi pelny AF (wolniej, ale ostro).
+    const int st = s->get_reg(s, _CAM_AF_FW_STATUS, 0xff);
+    const bool focused = st == _CAM_AF_ST_FOCUSED;
+    Serial.printf("[CAM] ostrosc z podgladu: VCM=%d (0x3603=0x%02x 0x3602=0x%02x) AF=0x%02x%s\n",
+                  pos, hi, lo, st, focused ? "" : " — jeszcze szuka, zdjecie z pelnym AF");
+    if (pos > 0 && focused) _camFocusPos = (int16_t)pos;
 #endif
 }
 
@@ -329,8 +336,10 @@ static bool _camGainsPlausible(const uint16_t g[3]) {
 #ifndef KALK_CAM_MAX_EXPOSURE_MS
 #define KALK_CAM_MAX_EXPOSURE_MS 30
 #endif
+// fw 2.2.14: 6x (bylo 10x) — przy ~10x pionowe paski szumu kolumnowego
+// (test 2026-12-14). Ponad to czas naswietlania sie wydluza.
 #ifndef KALK_CAM_MAX_GAIN16
-#define KALK_CAM_MAX_GAIN16 160    // 10x
+#define KALK_CAM_MAX_GAIN16 96     // 6x
 #endif
 #define _CAM_XCLK_HZ 10000000.0   // = config.xclk_freq_hz
 struct _CamAecState {
