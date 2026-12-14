@@ -6,9 +6,9 @@ import * as client from "@/lib/content/shop";
 // Te testy pilnuja, zeby kopie sie nie rozjechaly.
 
 describe("client shop.ts vs server checkoutPricing.ts", () => {
-  it("product prices agree (client keys are upper-case)", () => {
-    expect(client.PRODUCT_CENTS.PLN).toBe(server.PRODUCT_CENTS.pln);
-    expect(client.PRODUCT_CENTS.EUR).toBe(server.PRODUCT_CENTS.eur);
+  it("default product prices agree (client keys are upper-case)", () => {
+    expect(client.DEFAULT_PRODUCT_CENTS.PLN).toBe(server.DEFAULT_PRODUCT_CENTS.pln);
+    expect(client.DEFAULT_PRODUCT_CENTS.EUR).toBe(server.DEFAULT_PRODUCT_CENTS.eur);
   });
 
   it("MAX_ORDER_QUANTITY agrees", () => {

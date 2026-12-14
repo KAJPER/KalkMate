@@ -1,15 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  EU_COUNTRIES, MAX_ORDER_QUANTITY, PRODUCT_CENTS, currencyForCountry, expectedPaidAmount,
+  DEFAULT_PRODUCT_CENTS, EU_COUNTRIES, MAX_ORDER_QUANTITY, currencyForCountry, expectedPaidAmount,
   normalizeCountry, parseOrderQuantity, quoteCheckout, shippingCentsForCountry,
 } from "@/lib/checkoutPricing";
-import { BLACK_FRIDAY } from "@/lib/content/promo";
-import { prisma, seedCoupon, seedOrder } from "./helpers/db";
+import { prisma, seedCoupon } from "./helpers/db";
 
-// Cena regularna: pinujemy zegar poza oknem Black Friday (Date only — Prisma
-// potrzebuje prawdziwych timerow).
-const OUTSIDE_PROMO = new Date("2026-10-01T12:00:00Z");
-const INSIDE_PROMO = new Date("2026-11-28T12:00:00+01:00");
+// Staly zegar (Date only — Prisma potrzebuje prawdziwych timerow).
+const NOW = new Date("2026-12-14T12:00:00Z");
 
 beforeAll(async () => {
   await seedCoupon({ code: "TEN", type: "percent", value: 10 });
@@ -25,7 +22,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(OUTSIDE_PROMO);
+  vi.setSystemTime(NOW);
 });
 afterAll(() => { vi.useRealTimers(); });
 
@@ -92,7 +89,7 @@ describe("quoteCheckout: amounts", () => {
     const q = await quote("PL");
     expect(q).toMatchObject({
       country: "PL", currency: "pln", quantity: 1, unitCents: 69900, subtotalCents: 69900,
-      shippingCents: 0, discountCents: 0, amount: 69900, couponCode: "", affiliate: false, promo: false,
+      shippingCents: 0, discountCents: 0, amount: 69900, couponCode: "", affiliate: false,
     });
   });
   it("EU (DE), qty 1: 169 EUR + 20 EUR shipping", async () => {
@@ -125,8 +122,8 @@ describe("quoteCheckout: amounts", () => {
   it.each([0, MAX_ORDER_QUANTITY + 1, -1, 1.5, NaN, Infinity])("rejects quantity %s with RangeError", async (q) => {
     await expect(quoteCheckout({ country: "PL", quantity: q })).rejects.toBeInstanceOf(RangeError);
   });
-  it("PRODUCT_CENTS constants", () => {
-    expect(PRODUCT_CENTS).toEqual({ pln: 69900, eur: 16900 });
+  it("DEFAULT_PRODUCT_CENTS (price when the owner never set one)", () => {
+    expect(DEFAULT_PRODUCT_CENTS).toEqual({ pln: 69900, eur: 16900 });
   });
 });
 
@@ -183,44 +180,6 @@ describe("quoteCheckout: coupons", () => {
   });
 });
 
-describe("Black Friday promo", () => {
-  beforeEach(() => { vi.setSystemTime(INSIDE_PROMO); });
-
-  it("inside the window: PLN 549 / EUR 129 per unit, shipping unchanged", async () => {
-    const pl = await quote("PL", 2);
-    expect(pl).toMatchObject({ promo: true, unitCents: BLACK_FRIDAY.productPln, amount: 54900 * 2 });
-    const de = await quote("DE", 1);
-    expect(de).toMatchObject({ promo: true, unitCents: BLACK_FRIDAY.productEur, amount: 12900 + 2000 });
-  });
-
-  it("coupons do not combine with the promo price", async () => {
-    const r = await quoteCheckout({ country: "PL", couponCode: "TEN" });
-    expect(r).toMatchObject({ ok: false, reason: "invalid" });
-  });
-
-  it("whole quantity must fit in the remaining promo pool, otherwise regular price", async () => {
-    const id = await seedOrder({
-      status: "paid", amount: 54900 * 49, currency: "pln", quantity: BLACK_FRIDAY.unitLimit - 1,
-      createdAt: new Date(BLACK_FRIDAY.startsAt + 3600_000),
-    });
-    try {
-      expect((await quote("PL", 1)).promo).toBe(true);
-      const two = await quote("PL", 2);
-      expect(two.promo).toBe(false);
-      expect(two.unitCents).toBe(69900);
-    } finally {
-      await prisma.order.delete({ where: { id } });
-    }
-  });
-
-  it("quote == expectedPaidAmount(promo=true) for the same inputs", async () => {
-    const q = await quote("DE", 3);
-    const e = await expectedPaidAmount("DE", null, 3, true);
-    expect(e.amount).toBe(q.amount);
-    expect(e.currency).toBe(q.currency);
-  });
-});
-
 describe("expectedPaidAmount", () => {
   it("equals quoteCheckout().amount for the full country x quantity x coupon matrix", async () => {
     for (const country of ["PL", "pl", "", "DE", "fr", "US", "GB", "UA"]) {
@@ -271,11 +230,5 @@ describe("expectedPaidAmount", () => {
     await expect(expectedPaidAmount("PL", null, 0)).rejects.toBeInstanceOf(RangeError);
     await expect(expectedPaidAmount("PL", null, MAX_ORDER_QUANTITY + 1)).rejects.toBeInstanceOf(RangeError);
     await expect(expectedPaidAmount("PL", null, 1.5)).rejects.toBeInstanceOf(RangeError);
-  });
-
-  it("promo flag outside the promo window prices at the promo unit only when asked (paid intent was promo)", async () => {
-    // webhook semantic: price frozen at PI creation, not at webhook time
-    const e = await expectedPaidAmount("PL", null, 1, true);
-    expect(e.amount).toBe(BLACK_FRIDAY.productPln);
   });
 });
