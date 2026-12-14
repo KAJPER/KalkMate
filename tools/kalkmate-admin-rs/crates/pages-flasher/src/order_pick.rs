@@ -366,10 +366,10 @@ impl OrderPicker {
                         }
                     });
                 });
-                ui.horizontal(|ui| {
-                    ui::search(ui, &mut self.query, "Numer zamówienia (KM-…) — Enter szuka poza „Do wysłania”", 330.0);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui::search(ui, &mut self.query, "Numer zamówienia (KM-…)", 260.0);
                     let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    let go = ui::button(ui, icons::MAGNIFYING_GLASS, "Szukaj").clicked();
+                    let go = ui::button(ui, icons::MAGNIFYING_GLASS, "Szukaj").on_hover_text("Szuka też zamówień spoza „Do wysłania” (puste pole = do wysłania)").clicked();
                     if (go || enter && self.query.trim() != self.loaded_q) && !locked {
                         reload = true;
                     }
