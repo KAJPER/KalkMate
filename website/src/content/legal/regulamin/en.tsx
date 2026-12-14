@@ -79,7 +79,10 @@ const doc: LegalDoc = {
           <li>
             Parcels to countries outside the European Union are subject to customs clearance in the recipient’s country.
             The Seller provides the carrier and customs authorities with the data and documents needed for clearance.
-            [DO UZUPEŁNIENIA: who bears customs duties, import taxes and clearance fees in the recipient’s country].
+            The product price and delivery cost do not include import charges of the recipient’s country. Customs duties,
+            import taxes (e.g. import VAT) and carrier or customs clearance fees are borne by the Buyer — their amount and
+            exemption thresholds depend on the law of the recipient’s country and are collected by the carrier or customs
+            office on delivery. Before purchase the Buyer may ask the Seller for estimated charges for their country.
           </li>
           <li>The Buyer receives the shipment tracking number once the parcel has been dispatched.</li>
         </OL>

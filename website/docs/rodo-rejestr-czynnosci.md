@@ -10,9 +10,9 @@ Kacper Popko, działalność gospodarcza „KAJPA Kacper Popko”, ul. Zastawie 
 
 | Skrót | Podmiot | Rola | Kraj / transfer |
 |---|---|---|---|
-| VPS | [DO UZUPEŁNIENIA: dostawca serwera] — baza SQLite, zdjęcia zadań, pliki | procesor | [DO UZUPEŁNIENIA] |
-| BKP | [DO UZUPEŁNIENIA: zdalny cel `rclone` z `BACKUP_RCLONE_REMOTE`, np. Google Drive] — kopie bazy | procesor | [DO UZUPEŁNIENIA]; jeśli Google — USA, DPF/SCC |
-| MAIL | seohost.pl (h24.seohost.pl) [DO UZUPEŁNIENIA: pełna nazwa] — SMTP noreply@, IMAP kontakt@ | procesor | PL |
+| VPS | OVH Sp. z o.o. (Wrocław, KRS 0000220286) — VPS: baza SQLite, zdjęcia zadań, pliki | procesor | UE (sprawdzić region VPS w panelu OVH) |
+| BKP | prywatny serwer domowy Administratora (cel `rclone` z `BACKUP_RCLONE_REMOTE`) — kopie bazy, rotacja 90 dni | administrator (nie podmiot zewnętrzny) | PL |
+| MAIL | SEOHOST Sp. z o.o., ul. Obornicka 330, Poznań (KRS 0000939910) — SMTP noreply@, IMAP kontakt@ | procesor | PL |
 | P24 | PayPro SA (Przelewy24), Poznań | odrębny administrator / procesor | PL |
 | STR | Stripe Payments Europe Ltd. (+ Stripe, Inc.) | odrębny administrator | IE; USA — DPF/SCC |
 | KLA | Klarna (przez Stripe, tylko gdy wybrana) | odrębny administrator | SE |
@@ -26,7 +26,7 @@ Kacper Popko, działalność gospodarcza „KAJPA Kacper Popko”, ul. Zastawie 
 | GGL | Google — logowanie OAuth; Google Customer Reviews (opt-in po zakupie) | odrębny administrator | USA — DPF |
 | MSC | Microsoft Clarity | współadministrator/procesor wg warunków Clarity | USA — DPF |
 | DID | Didit — weryfikacja tożsamości (dokument + selfie) | procesor | [DO UZUPEŁNIENIA] |
-| ACC | [DO UZUPEŁNIENIA: biuro rachunkowe / system księgowy, jeśli jest] | procesor | — |
+| ACC | CashDirector S.A., Al. Jerozolimskie 96, Warszawa (KRS 0000424600) — system księgowy | procesor | PL |
 | URZ | US, KAS, organy celne, sądy | odrębni administratorzy | PL / kraj odbiorcy |
 
 ## Rejestr

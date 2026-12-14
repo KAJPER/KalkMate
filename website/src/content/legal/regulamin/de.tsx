@@ -79,7 +79,11 @@ const doc: LegalDoc = {
           <li>
             Sendungen in Länder außerhalb der Europäischen Union unterliegen der Zollabfertigung im Land des Empfängers. Der
             Verkäufer übermittelt dem Versanddienstleister und den Zollbehörden die für die Abfertigung erforderlichen Daten
-            und Dokumente. [DO UZUPEŁNIENIA: wer Zölle, Einfuhrsteuern und Abfertigungsgebühren im Land des Empfängers trägt].
+            und Dokumente. Produktpreis und Versandkosten enthalten keine Einfuhrabgaben des Empfängerlandes. Zölle,
+            Einfuhrsteuern (z. B. Einfuhrumsatzsteuer) sowie Abfertigungsgebühren des Versanddienstleisters oder der
+            Zollbehörde trägt der Käufer — ihre Höhe und Freigrenzen richten sich nach dem Recht des Empfängerlandes und
+            werden bei der Zustellung vom Versanddienstleister oder der Zollbehörde erhoben. Vor dem Kauf kann der Käufer
+            beim Verkäufer die voraussichtlichen Abgaben für sein Land erfragen.
           </li>
           <li>Der Käufer erhält die Sendungsnummer zur Sendungsverfolgung nach dem Versand.</li>
         </OL>

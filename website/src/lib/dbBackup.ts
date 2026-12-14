@@ -152,13 +152,24 @@ export function pruneBackups(): string[] {
   return removed;
 }
 
-function uploadOffsite(file: string): Promise<void> {
-  const remote = process.env.BACKUP_RCLONE_REMOTE;
-  if (!remote) return Promise.resolve();
+// Kopie poza serwerem trzymamy OFFSITE_KEEP_DAYS dni (polityka prywatnosci podaje ten okres).
+// Kasujemy tylko pliki kopii KalkMate (wzorzec nazwy) i tylko po udanym wyslaniu nowej kopii,
+// wiec zawsze zostaje swieza kopia, a inne pliki w katalogu docelowym sa nietkniete.
+const OFFSITE_KEEP_DAYS = Math.max(7, Number(process.env.BACKUP_RCLONE_KEEP_DAYS) || 90);
+
+function rclone(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    execFile("rclone", ["copy", file, remote], { timeout: 10 * 60_000 }, (err, _out, stderr) =>
+    execFile("rclone", args, { timeout: 10 * 60_000 }, (err, _out, stderr) =>
       err ? reject(new Error(`${err.message} ${stderr}`.slice(0, 500))) : resolve());
   });
+}
+
+async function uploadOffsite(file: string): Promise<void> {
+  const remote = process.env.BACKUP_RCLONE_REMOTE;
+  if (!remote) return;
+  await rclone(["copy", file, remote]);
+  await rclone(["delete", remote, "--min-age", `${OFFSITE_KEEP_DAYS}d`, "--include", "kalkmate-*.db.gz", "--max-depth", "1"])
+    .catch((e) => console.error("[backup] rotacja kopii poza serwerem nie powiodla sie:", e));
 }
 
 // Wolane co godzine z crona: kopia, jesli ostatnia ma ponad 20 h.

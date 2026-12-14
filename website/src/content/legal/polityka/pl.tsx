@@ -398,7 +398,7 @@ const doc: LegalDoc = {
             <li><B>Rozmowy z czatu na stronie</B> (e-mail, treść, przebieg wizyty)<B>:</B> 12 miesięcy od ostatniej wiadomości w rozmowie, potem usuwane automatycznie; wcześniej — na Twoje żądanie.</li>
             <li><B>Korespondencja e-mail:</B> przez czas potrzebny do załatwienia sprawy, a następnie do upływu terminu przedawnienia ewentualnych roszczeń.</li>
             <li><B>Program partnerski:</B> przez czas uczestnictwa, a dane wypłat — 5 lat od końca roku podatkowego.</li>
-            <li><B>Kopie zapasowe bazy danych:</B> kopie na serwerze — 30 dni (zawsze co najmniej 7 ostatnich); kopie poza serwerem — [DO UZUPEŁNIENIA: okres przechowywania kopii poza serwerem]. Dane usunięte z bazy znikają z kopii wraz z ich rotacją.</li>
+            <li><B>Kopie zapasowe bazy danych:</B> kopie na serwerze — 30 dni (zawsze co najmniej 7 ostatnich); kopie poza serwerem (na prywatnym serwerze Administratora w Polsce) — 90 dni. Dane usunięte z bazy znikają z kopii wraz z ich rotacją.</li>
           </ULWide>
         </>
       ),
@@ -413,16 +413,15 @@ const doc: LegalDoc = {
             <li><B>Stripe</B> (Stripe Payments Europe Ltd., Irlandia) – operator płatności kartami i innymi metodami w zamówieniach zagranicznych oraz przy zakupie pakietów tokenów AI. Jeśli wybierzesz płatność odroczoną <B>Klarna</B>, Klarna przetwarza Twoje dane jako odrębny administrator (w tym w celu oceny zdolności płatniczej).</li>
             <li><B>InPost</B> – dostawa do Paczkomatów; mapa wyboru Paczkomatu (InPost Geowidget) ładowana jest z serwerów InPost dopiero po jej otwarciu w formularzu zamówienia.</li>
             <li><B>Pośrednicy wysyłkowi i przewoźnicy</B> – Base Courier (dawniej BLPaczka) i Furgonetka (nadawanie przesyłek) oraz przewoźnicy realizujący dostawę (InPost, DPD, UPS, GLS i inni wskazani w informacji o wysyłce); przy wysyłce poza UE — także agencje i organy celne kraju odbiorcy.</li>
-            <li><B>Dostawca hostingu poczty e-mail</B> – seohost.pl [DO UZUPEŁNIENIA: pełna nazwa i adres operatora] (wysyłka wiadomości transakcyjnych, newslettera i obsługa skrzynki kontakt@kalkmate.pl).</li>
-            <li><B>Dostawca serwera (VPS)</B> – [DO UZUPEŁNIENIA: nazwa dostawcy i kraj centrum danych] (przechowywanie bazy danych, zdjęć zadań i plików Serwisu).</li>
-            <li><B>Dostawca przestrzeni na kopie zapasowe poza serwerem</B> – [DO UZUPEŁNIENIA: dostawca i lokalizacja].</li>
-            <li><B>OpenRouter, Inc.</B> (USA) – pośrednik w dostępie do modeli AI; otrzymuje treść wiadomości z AI Chat w panelu oraz zdjęcia i treść zadań przesłane z kalkulatora KalkMate (pkt 3.9), a zapasowo — wiadomości z czatu na stronie. Nie przekazujemy mu adresu e-mail.</li>
+            <li><B>Dostawca hostingu poczty e-mail</B> – seohost.pl – SEOHOST Sp. z o.o., ul. Obornicka 330, 60-689 Poznań (KRS 0000939910, NIP 9721323212) (wysyłka wiadomości transakcyjnych, newslettera i obsługa skrzynki kontakt@kalkmate.pl).</li>
+            <li><B>Dostawca serwera (VPS)</B> – OVH Sp. z o.o., ul. Swobodna 1, 50-088 Wrocław (KRS 0000220286, NIP 8992520556), centrum danych na terenie Unii Europejskiej (przechowywanie bazy danych, zdjęć zadań i plików Serwisu).</li>
+                        <li><B>OpenRouter, Inc.</B> (USA) – pośrednik w dostępie do modeli AI; otrzymuje treść wiadomości z AI Chat w panelu oraz zdjęcia i treść zadań przesłane z kalkulatora KalkMate (pkt 3.9), a zapasowo — wiadomości z czatu na stronie. Nie przekazujemy mu adresu e-mail.</li>
             <li><B>Dostawcy modeli AI</B> (za pośrednictwem OpenRouter) – domyślnie Google (Gemini); jeśli w panelu użytkownika wybrano inny model — jego dostawca (obecnie do wyboru są m.in. modele Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI i Perplexity) lub podmiot udostępniający ten model na zlecenie OpenRouter. Otrzymują treść zapytania, w tym zdjęcie lub treść zadania z kalkulatora, wyłącznie w celu wygenerowania odpowiedzi.</li>
             <li><B>Anthropic, PBC</B> (USA) – model AI Claude: odpowiedzi w czacie na stronie (pkt 3.6), szkice odpowiedzi na korespondencję (pkt 3.15) oraz tłumaczenie treści newslettera.</li>
             <li><B>Google</B> – logowanie przez konto Google (jeśli je wybierzesz) oraz okno „Opinie konsumenckie Google” po zakupie (pkt 3.5).</li>
             <li><B>Didit</B> – dostawca weryfikacji tożsamości (dokument + selfie) przy wypożyczeniu bez kaucji, tylko za Twoją wyraźną zgodą (pkt 3.8).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – narzędzie analityczne (mapy ciepła, nagrania sesji) wykorzystywane wyłącznie po wyrażeniu zgody na cookies analityczne — zob. sekcja 9.</li>
-            <li><B>Biuro rachunkowe / dostawca systemu księgowego</B> – [DO UZUPEŁNIENIA lub usunąć] (prowadzenie księgowości, dane z faktur).</li>
+            <li><B>Dostawca systemu księgowego</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Warszawa (KRS 0000424600, NIP 5222885734) — system księgowy online (prowadzenie księgowości, dane z faktur).</li>
             <li><B>Podmioty uprawnione na mocy prawa</B> – organy państwowe, w tym skarbowe i celne, sądy (jeśli wymagają tego przepisy).</li>
           </ULWide>
           <Gap size={5}>

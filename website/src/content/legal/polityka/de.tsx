@@ -368,7 +368,7 @@ const doc: LegalDoc = {
             <li><B>Gespräche im Website-Chat</B> (E-Mail, Inhalt, Besuchsverlauf)<B>:</B> 12 Monate ab der letzten Nachricht im Gespräch, danach automatische Löschung; früher auf Ihren Wunsch.</li>
             <li><B>E-Mail-Korrespondenz:</B> solange zur Bearbeitung der Angelegenheit erforderlich und danach bis zum Ablauf der Verjährungsfrist möglicher Ansprüche.</li>
             <li><B>Partnerprogramm:</B> für die Dauer der Teilnahme; Auszahlungsdaten — 5 Jahre ab Ende des Steuerjahres.</li>
-            <li><B>Datenbanksicherungen:</B> Sicherungen auf dem Server — 30 Tage (immer mindestens die 7 neuesten); Sicherungen außerhalb des Servers — [DO UZUPEŁNIENIA: Aufbewahrungsdauer der externen Sicherungen]. Aus der Datenbank gelöschte Daten verschwinden mit der Rotation der Sicherungen.</li>
+            <li><B>Datenbanksicherungen:</B> Sicherungen auf dem Server — 30 Tage (immer mindestens die 7 neuesten); Sicherungen außerhalb des Servers (auf einem eigenen privaten Server des Verantwortlichen in Polen) — 90 Tage. Aus der Datenbank gelöschte Daten verschwinden mit der Rotation der Sicherungen.</li>
           </ULWide>
         </>
       ),
@@ -383,15 +383,14 @@ const doc: LegalDoc = {
             <li><B>Stripe</B> (Stripe Payments Europe Ltd., Irland) – Zahlungsdienstleister für Karten und weitere Methoden bei Auslandsbestellungen und KI-Token-Paketen. Wenn Sie den Rechnungskauf mit <B>Klarna</B> wählen, verarbeitet Klarna Ihre Daten als eigenständiger Verantwortlicher (auch zur Bonitätsprüfung).</li>
             <li><B>InPost</B> – Zustellung an Paketautomaten; die Karte zur Auswahl des Paketautomaten (InPost Geowidget) wird erst geladen, wenn Sie sie im Bestellformular öffnen.</li>
             <li><B>Versandvermittler und Versanddienstleister</B> – Base Courier (früher BLPaczka) und Furgonetka (Buchung von Sendungen) sowie die zustellenden Versanddienstleister (InPost, DPD, UPS, GLS und weitere in der Versandmitteilung genannte); bei Versand außerhalb der EU — auch Zollagenten und Zollbehörden des Ziellandes.</li>
-            <li><B>E-Mail-Hosting-Anbieter</B> – seohost.pl [DO UZUPEŁNIENIA: vollständiger Name und Anschrift des Betreibers] (Versand von Transaktions-E-Mails und Newsletter, Postfach kontakt@kalkmate.pl).</li>
-            <li><B>Server-Anbieter (VPS)</B> – [DO UZUPEŁNIENIA: Name des Anbieters und Land des Rechenzentrums] (Speicherung der Datenbank, Aufgabenfotos und Dateien des Dienstes).</li>
-            <li><B>Anbieter des Speichers für externe Datensicherungen</B> – [DO UZUPEŁNIENIA: Anbieter und Standort].</li>
-            <li><B>OpenRouter, Inc.</B> (USA) – Vermittler beim Zugang zu KI-Modellen; erhält Nachrichten aus dem AI Chat im Kundenbereich sowie Fotos und Texte von Aufgaben aus dem KalkMate-Rechner (Punkt 3.7), ersatzweise auch Nachrichten aus dem Website-Chat. Ihre E-Mail-Adresse übermitteln wir nicht.</li>
+            <li><B>E-Mail-Hosting-Anbieter</B> – seohost.pl – SEOHOST Sp. z o.o., ul. Obornicka 330, 60-689 Poznań, Polen (KRS 0000939910, NIP 9721323212) (Versand von Transaktions-E-Mails und Newsletter, Postfach kontakt@kalkmate.pl).</li>
+            <li><B>Server-Anbieter (VPS)</B> – OVH Sp. z o.o., ul. Swobodna 1, 50-088 Wrocław, Polen (KRS 0000220286, NIP 8992520556), Rechenzentrum in der Europäischen Union (Speicherung der Datenbank, Aufgabenfotos und Dateien des Dienstes).</li>
+                        <li><B>OpenRouter, Inc.</B> (USA) – Vermittler beim Zugang zu KI-Modellen; erhält Nachrichten aus dem AI Chat im Kundenbereich sowie Fotos und Texte von Aufgaben aus dem KalkMate-Rechner (Punkt 3.7), ersatzweise auch Nachrichten aus dem Website-Chat. Ihre E-Mail-Adresse übermitteln wir nicht.</li>
             <li><B>Anbieter von KI-Modellen</B> (über OpenRouter) – standardmäßig Google (Gemini); wenn im Kundenbereich ein anderes Modell gewählt wurde — dessen Anbieter (derzeit u. a. Modelle von Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI und Perplexity) oder eine Stelle, die dieses Modell im Auftrag von OpenRouter bereitstellt. Sie erhalten den Inhalt der Anfrage, einschließlich Foto oder Text der Aufgabe aus dem Rechner, ausschließlich zur Generierung einer Antwort.</li>
             <li><B>Anthropic, PBC</B> (USA) – das KI-Modell Claude: Antworten im Website-Chat (Punkt 3.6), Antwortentwürfe für Korrespondenz (Punkt 3.13) und Übersetzung von Newsletter-Inhalten.</li>
             <li><B>Google</B> – Anmeldung mit einem Google-Konto (falls gewählt) und das Fenster „Google Kundenrezensionen“ nach einem Kauf (Punkt 3.5).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – Analysewerkzeug (Heatmaps, Sitzungsaufzeichnungen), das nur nach Einwilligung in Analyse-Cookies eingesetzt wird — siehe Abschnitt 9.</li>
-            <li><B>Buchhaltungsbüro / Anbieter der Buchhaltungssoftware</B> – [DO UZUPEŁNIENIA oder entfernen] (Buchführung, Rechnungsdaten).</li>
+            <li><B>Anbieter der Buchhaltungssoftware</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Warschau, Polen (KRS 0000424600, NIP 5222885734) — Online-Buchhaltungssystem (Buchführung, Rechnungsdaten).</li>
             <li><B>Gesetzlich befugte Stellen</B> – Behörden, einschließlich Steuer- und Zollbehörden, und Gerichte (soweit gesetzlich vorgeschrieben).</li>
           </ULWide>
           <Gap size={5}>

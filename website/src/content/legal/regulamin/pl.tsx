@@ -124,8 +124,11 @@ const doc: LegalDoc = {
           <li>Dostawa zagraniczna (kraje UE): 20 EUR. Dostawa poza UE: 35 EUR. Przesyłki zagraniczne doręcza pod wskazany adres przewoźnik wybrany przez Sprzedawcę (np. DPD, UPS, GLS).</li>
           <li>
             Przesyłki do krajów spoza Unii Europejskiej podlegają odprawie celnej w kraju odbiorcy. Sprzedawca przekazuje
-            przewoźnikowi i organom celnym dane i dokumenty niezbędne do odprawy. [DO UZUPEŁNIENIA: kto ponosi cła, podatki
-            importowe i opłaty za odprawę w kraju odbiorcy].
+            przewoźnikowi i organom celnym dane i dokumenty niezbędne do odprawy. Cena produktu i koszt dostawy nie obejmują
+            należności przywozowych kraju odbiorcy. Cła, podatki importowe (np. VAT importowy) oraz opłaty przewoźnika lub
+            urzędu celnego za odprawę ponosi Kupujący — ich wysokość i progi zwolnień zależą od przepisów kraju odbiorcy
+            i są pobierane przez przewoźnika lub urząd celny przy doręczeniu. Przed zakupem Kupujący może zapytać Sprzedawcę
+            o szacunkowe opłaty dla swojego kraju.
           </li>
           <li>Kupujący otrzymuje numer śledzenia przesyłki po jej nadaniu.</li>
         </OL>

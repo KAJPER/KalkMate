@@ -357,7 +357,7 @@ const doc: LegalDoc = {
             <li><B>Website chat conversations</B> (e-mail, content, visit path)<B>:</B> 12 months from the last message in the conversation, then deleted automatically; earlier at your request.</li>
             <li><B>E-mail correspondence:</B> as long as needed to handle the matter and then until the limitation period for possible claims expires.</li>
             <li><B>Referral program:</B> for the duration of participation; payout data — 5 years from the end of the tax year.</li>
-            <li><B>Database backups:</B> backups on the server — 30 days (always at least the 7 most recent); off-server backups — [DO UZUPEŁNIENIA: retention of off-server backups]. Data deleted from the database disappear from backups as they rotate.</li>
+            <li><B>Database backups:</B> backups on the server — 30 days (always at least the 7 most recent); off-server backups (on the Controller’s own private server in Poland) — 90 days. Data deleted from the database disappear from backups as they rotate.</li>
           </ULWide>
         </>
       ),
@@ -372,15 +372,14 @@ const doc: LegalDoc = {
             <li><B>Stripe</B> (Stripe Payments Europe Ltd., Ireland) – payment operator for cards and other methods in international orders and AI token packs. If you choose <B>Klarna</B> pay-later, Klarna processes your data as an independent controller (including for creditworthiness assessment).</li>
             <li><B>InPost</B> – delivery to parcel lockers; the locker selection map (InPost Geowidget) is loaded from InPost’s servers only when you open it in the order form.</li>
             <li><B>Shipping intermediaries and carriers</B> – Base Courier (formerly BLPaczka) and Furgonetka (shipment booking) and the carriers delivering the parcel (InPost, DPD, UPS, GLS and others named in the shipping notice); for shipments outside the EU — also customs agents and authorities of the destination country.</li>
-            <li><B>E-mail hosting provider</B> – seohost.pl [DO UZUPEŁNIENIA: full name and address of the operator] (sending transactional e-mails and the newsletter, the kontakt@kalkmate.pl mailbox).</li>
-            <li><B>Server (VPS) provider</B> – [DO UZUPEŁNIENIA: provider name and data centre country] (storing the database, task photos and Service files).</li>
-            <li><B>Off-server backup storage provider</B> – [DO UZUPEŁNIENIA: provider and location].</li>
-            <li><B>OpenRouter, Inc.</B> (USA) – intermediary providing access to AI models; receives AI Chat messages from the panel and task photos and text sent from the KalkMate calculator (point 3.7), and as a fallback — website chat messages. We do not send it your e-mail address.</li>
+            <li><B>E-mail hosting provider</B> – seohost.pl – SEOHOST Sp. z o.o., ul. Obornicka 330, 60-689 Poznań, Poland (KRS 0000939910, NIP 9721323212) (sending transactional e-mails and the newsletter, the kontakt@kalkmate.pl mailbox).</li>
+            <li><B>Server (VPS) provider</B> – OVH Sp. z o.o., ul. Swobodna 1, 50-088 Wrocław, Poland (KRS 0000220286, NIP 8992520556), data centre in the European Union (storing the database, task photos and Service files).</li>
+                        <li><B>OpenRouter, Inc.</B> (USA) – intermediary providing access to AI models; receives AI Chat messages from the panel and task photos and text sent from the KalkMate calculator (point 3.7), and as a fallback — website chat messages. We do not send it your e-mail address.</li>
             <li><B>AI model providers</B> (via OpenRouter) – by default Google (Gemini); if another model is selected in the customer panel — its provider (currently models from Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI and Perplexity, among others, are available) or an entity serving that model on behalf of OpenRouter. They receive the content of the request, including the task photo or text from the calculator, solely to generate a reply.</li>
             <li><B>Anthropic, PBC</B> (USA) – the Claude AI model: replies in the website chat (point 3.6), draft replies to correspondence (point 3.13) and translation of newsletter content.</li>
             <li><B>Google</B> – sign-in with a Google account (if you choose it) and the “Google Customer Reviews” window after a purchase (point 3.5).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – analytics tool (heatmaps, session recordings) used only after consent to analytics cookies — see section 9.</li>
-            <li><B>Accounting office / accounting software provider</B> – [DO UZUPEŁNIENIA or remove] (bookkeeping, invoice data).</li>
+            <li><B>Accounting software provider</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Warsaw, Poland (KRS 0000424600, NIP 5222885734) — online accounting system (bookkeeping, invoice data).</li>
             <li><B>Entities authorised by law</B> – public authorities, including tax and customs authorities, and courts (where required by law).</li>
           </ULWide>
           <Gap size={5}>
