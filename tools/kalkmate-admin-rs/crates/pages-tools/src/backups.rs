@@ -132,7 +132,7 @@ impl Page for BackupsPage {
                 }
                 let downloading = self.download.is_running();
                 ui::table(ui, "backups")
-                    .column(egui_extras::Column::remainder().at_least(260.0))
+                    .column(egui_extras::Column::remainder().at_least(260.0).clip(true))
                     .column(egui_extras::Column::exact(170.0))
                     .column(egui_extras::Column::exact(100.0))
                     .column(egui_extras::Column::exact(60.0))

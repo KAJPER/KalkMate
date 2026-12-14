@@ -466,7 +466,7 @@ impl OrdersPage {
             .column(egui_extras::Column::exact(28.0))
             .column(egui_extras::Column::exact(150.0))
             .column(egui_extras::Column::exact(125.0))
-            .column(egui_extras::Column::remainder().at_least(170.0))
+            .column(egui_extras::Column::remainder().at_least(170.0).clip(true))
             .column(egui_extras::Column::exact(80.0))
             .column(egui_extras::Column::exact(110.0))
             .column(egui_extras::Column::exact(95.0))

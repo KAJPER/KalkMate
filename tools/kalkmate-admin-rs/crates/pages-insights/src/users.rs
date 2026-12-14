@@ -238,8 +238,8 @@ impl Page for UsersPage {
                     return;
                 }
                 ui::table(ui, "users_table").id_salt("users_table")
-                    .column(Column::remainder().at_least(140.0))
-                    .column(Column::remainder().at_least(170.0))
+                    .column(Column::remainder().at_least(140.0).clip(true))
+                    .column(Column::remainder().at_least(170.0).clip(true))
                     .column(Column::exact(90.0))
                     .column(Column::exact(90.0))
                     .column(Column::exact(70.0))
@@ -492,7 +492,7 @@ fn purchases_body(ui: &mut Ui, d: &Purchases) {
         ui::table(ui, "purchases_orders").id_salt("purchases_orders")
             .column(Column::exact(120.0))
             .column(Column::exact(100.0))
-            .column(Column::remainder().at_least(80.0))
+            .column(Column::remainder().at_least(80.0).clip(true))
             .column(Column::exact(100.0))
             .column(Column::exact(120.0))
             .header(ui::HEADER_HEIGHT, |mut h| {
@@ -530,7 +530,7 @@ fn purchases_body(ui: &mut Ui, d: &Purchases) {
         ui::table(ui, "purchases_tokens").id_salt("purchases_tokens")
             .column(Column::exact(120.0))
             .column(Column::exact(100.0))
-            .column(Column::remainder().at_least(80.0))
+            .column(Column::remainder().at_least(80.0).clip(true))
             .column(Column::exact(120.0))
             .header(ui::HEADER_HEIGHT, |mut h| {
                 h.col(|ui| ui::th(ui, "Tokeny"));
@@ -565,7 +565,7 @@ fn purchases_body(ui: &mut Ui, d: &Purchases) {
     } else {
         ui::table(ui, "purchases_licenses").id_salt("purchases_licenses")
             .column(Column::exact(170.0))
-            .column(Column::remainder().at_least(100.0))
+            .column(Column::remainder().at_least(100.0).clip(true))
             .column(Column::exact(80.0))
             .column(Column::exact(100.0))
             .header(ui::HEADER_HEIGHT, |mut h| {

@@ -141,7 +141,7 @@ pub fn plot(ui: &Ui, id: &str, height: f32) -> Plot<'static> {
 /// Oś X z datami (`dd.mm`) dla serii indeksowanej 0..n; etykiety co kilka dni.
 pub fn date_axis(plot: Plot<'static>, days: &[String]) -> Plot<'static> {
     let n = days.len();
-    let step = n.div_ceil(8).max(1);
+    let step = n.div_ceil(6).max(1); // ≤6 etykiet — gęściej egui_plot je ukrywa
     let labels: Vec<String> = days.iter().map(|d| short_day(d)).collect();
     plot.x_grid_spacer(move |_input: GridInput| {
         (0..n).step_by(step).map(|i| GridMark { value: i as f64, step_size: step as f64 }).collect()

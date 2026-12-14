@@ -930,7 +930,7 @@ impl NewsletterPage {
             let mut toggle: Option<(String, bool)> = None;
             ui::table(ui, "nl_recipients")
                 .max_scroll_height(380.0)
-                .column(Column::remainder().at_least(180.0))
+                .column(Column::remainder().at_least(180.0).clip(true))
                 .column(Column::exact(210.0))
                 .column(Column::exact(40.0))
                 .column(Column::exact(100.0))
@@ -1065,7 +1065,7 @@ impl NewsletterPage {
             let mut act: Option<(String, &'static str)> = None;
             ui::table(ui, "nl_campaigns")
                 .max_scroll_height(420.0)
-                .column(Column::remainder().at_least(200.0))
+                .column(Column::remainder().at_least(200.0).clip(true))
                 .column(Column::exact(140.0))
                 .column(Column::exact(190.0))
                 .column(Column::exact(210.0))

@@ -134,8 +134,8 @@ impl Page for CapturesPage {
             if !self.device.is_empty() {
                 sub.push_str(&format!(" · po filtrze: {}", fmt::int(d.stats.filtered)));
             }
-            let devices: Vec<(String, i64)> = d.stats.by_device.iter().map(|x| (x.device_id.clone(), x.count as i64)).collect();
-            (sub, d.stats.total as i64, devices)
+            let devices: Vec<(String, i64)> = d.stats.by_device.iter().map(|x| (x.device_id.clone(), x.count)).collect();
+            (sub, d.stats.total, devices)
         });
         let subtitle = head.as_ref().map_or("Zdjęcia zadań wysłane do AI przez urządzenia", |h| h.0.as_str());
 

@@ -316,7 +316,7 @@ fn sources_table(ui: &mut Ui, id: &str, first: &str, rows: &[SrcRow]) {
         return;
     }
     ui::table(ui, id).id_salt(id)
-        .column(Column::remainder().at_least(130.0))
+        .column(Column::remainder().at_least(130.0).clip(true))
         .column(Column::exact(72.0))
         .column(Column::exact(96.0))
         .column(Column::exact(120.0))
@@ -367,7 +367,7 @@ fn share_table(ui: &mut Ui, id: &str, first: &str, count_label: &str, rows: &[(S
     }
     let max = rows.iter().map(|r| r.1).max().unwrap_or(1).max(1);
     ui::table(ui, id).id_salt(id)
-        .column(Column::remainder().at_least(120.0))
+        .column(Column::remainder().at_least(120.0).clip(true))
         .column(Column::exact(70.0))
         .column(Column::exact(150.0))
         .header(ui::HEADER_HEIGHT, |mut h| {
@@ -411,7 +411,7 @@ fn funnel_table(ui: &mut Ui, steps: &[FunnelStep]) {
     }
     let base = steps.first().map(|s| s.unique).unwrap_or(0);
     ui::table(ui, "funnel").id_salt("funnel")
-        .column(Column::remainder().at_least(110.0))
+        .column(Column::remainder().at_least(110.0).clip(true))
         .column(Column::exact(90.0))
         .column(Column::exact(90.0))
         .column(Column::exact(190.0))

@@ -514,7 +514,7 @@ impl LicensesPage {
                     .column(egui_extras::Column::exact(100.0))
                     .column(egui_extras::Column::exact(80.0))
                     .column(egui_extras::Column::exact(150.0))
-                    .column(egui_extras::Column::remainder().at_least(220.0))
+                    .column(egui_extras::Column::remainder().at_least(220.0).clip(true))
                     .column(egui_extras::Column::exact(44.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
                         h.col(|ui| ui::th(ui, "Kod"));

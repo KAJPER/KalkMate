@@ -244,7 +244,7 @@ impl Page for AiPage {
                     return;
                 }
                 ui::table(ui, "ai_users").id_salt("ai_users")
-                    .column(Column::remainder().at_least(170.0))
+                    .column(Column::remainder().at_least(170.0).clip(true))
                     .column(Column::exact(165.0))
                     .column(Column::exact(170.0))
                     .column(Column::exact(80.0))
@@ -266,7 +266,7 @@ impl Page for AiPage {
                         body.rows(ui::ROW_HEIGHT, users.len(), |mut row| {
                             let u = users[row.index()];
                             row.col(|ui| {
-                                ui.add(egui::Label::new(RichText::new(&u.email).color(p.text)).truncate()).on_hover_text(&u.email);
+                                ui.label(RichText::new(&u.email).color(p.text)).on_hover_text(&u.email);
                                 if let Some(n) = u.name.as_deref().filter(|n| !n.is_empty()) {
                                     ui::faint(ui, format!("({n})"));
                                 }
@@ -462,7 +462,7 @@ fn activity_chart(ui: &mut Ui, daily: &[Day]) {
     let chat: Vec<Bar> = daily.iter().enumerate().map(|(i, d)| Bar::new(i as f64, d.chat as f64).fill(p.accent)).collect();
     let device: Vec<Bar> = daily.iter().enumerate().map(|(i, d)| Bar::new(i as f64, d.device as f64).fill(p.info)).collect();
     let rows = daily.to_vec();
-    let pl = date_axis(int_y_axis(plot(ui, "ai_activity", 150.0), "zapytań"), &days).label_formatter(move |hp| {
+    let pl = date_axis(int_y_axis(plot(ui, "ai_activity", 120.0), "zapytań"), &days).label_formatter(move |hp| {
         let d = rows.get(nearest(hover_x(hp), rows.len()))?;
         Some(format!("{}\nAI Chat: {}\nKalkulator (urządzenie): {}\nŁącznie: {}", common::full_day(&d.date), d.chat, d.device, d.chat + d.device))
     });

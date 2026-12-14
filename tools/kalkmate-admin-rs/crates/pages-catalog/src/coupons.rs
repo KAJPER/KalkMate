@@ -424,7 +424,7 @@ impl Page for CouponsPage {
                         .column(egui_extras::Column::exact(100.0))
                         .column(egui_extras::Column::exact(120.0))
                         .column(egui_extras::Column::exact(110.0))
-                        .column(egui_extras::Column::remainder().at_least(280.0))
+                        .column(egui_extras::Column::remainder().at_least(280.0).clip(true))
                         .column(egui_extras::Column::exact(70.0))
                         .header(ui::HEADER_HEIGHT, |mut h| {
                             h.col(|ui| ui::th(ui, "Kod"));

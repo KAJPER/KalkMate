@@ -209,7 +209,7 @@ impl Page for InventoryPage {
                     ui::table(ui, "inventory")
                         .column(egui_extras::Column::exact(300.0))
                         .column(egui_extras::Column::exact(170.0))
-                        .column(egui_extras::Column::remainder().at_least(200.0))
+                        .column(egui_extras::Column::remainder().at_least(200.0).clip(true))
                         .column(egui_extras::Column::exact(140.0))
                         .column(egui_extras::Column::exact(150.0))
                         .header(ui::HEADER_HEIGHT, |mut h| {
