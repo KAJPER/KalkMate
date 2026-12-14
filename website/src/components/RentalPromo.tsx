@@ -84,6 +84,7 @@ export default function RentalPromo({ identityAvailable }: { identityAvailable: 
         <div className="mt-12 flex flex-wrap items-center gap-3">
           <a
             href="/wypozyczenie"
+            data-cta="rental_go"
             className="group inline-flex items-center gap-3 bg-[#D8FF3D] text-[#0B0B0B] px-7 py-4 km-mono-eyebrow hover:bg-[#F2EDE3] transition-colors"
           >
             Wypożycz od {RENTAL_FROM_PLN} zł
@@ -91,6 +92,7 @@ export default function RentalPromo({ identityAvailable }: { identityAvailable: 
           </a>
           <a
             href="#kup-teraz"
+            data-cta="rental_buy"
             className="inline-flex items-center gap-2 px-6 py-4 km-mono-eyebrow text-[#F2EDE3]/80 border border-[rgba(242,237,227,0.18)] hover:border-[#D8FF3D] hover:text-[#F2EDE3] transition-colors"
           >
             Wolę kupić na stałe

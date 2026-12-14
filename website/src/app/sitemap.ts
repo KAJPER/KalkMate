@@ -9,6 +9,7 @@ import {
   languagePathAlternates,
 } from "@/lib/i18n";
 import { BLACK_FRIDAY } from "@/lib/content/promo";
+import { allPublished } from "@/lib/blog";
 
 // Zastepuje dawny staly public/sitemap.xml. Next.js generuje ten plik pod
 // /sitemap.xml z tej konwencji (public/sitemap.xml musial zostac usuniety,
@@ -95,5 +96,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  return [...homes, ...pomoc, ...legal, ...plOnly];
+  // Blog: lista + kazdy opublikowany wpis (lastModified = updatedAt wpisu —
+  // zmienia sie tylko przy edycji z aplikacji admina). Blad bazy nie moze
+  // wywrocic calej mapy strony.
+  const blog: MetadataRoute.Sitemap = [];
+  try {
+    const posts = await allPublished();
+    if (posts.length > 0) {
+      blog.push({
+        url: `${siteUrl}/blog`,
+        lastModified: posts.reduce((m, p) => (p.updatedAt > m ? p.updatedAt : m), posts[0].updatedAt),
+        changeFrequency: "weekly",
+        priority: 0.7,
+      });
+      for (const p of posts) {
+        blog.push({
+          url: `${siteUrl}/blog/${p.slug}`,
+          lastModified: p.updatedAt,
+          changeFrequency: "monthly",
+          priority: 0.6,
+        });
+      }
+    }
+  } catch (e) {
+    console.error("[sitemap] blog", e);
+  }
+
+  return [...homes, ...pomoc, ...legal, ...plOnly, ...blog];
 }

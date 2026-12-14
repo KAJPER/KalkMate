@@ -11,6 +11,7 @@ export default function FAQItem({ item, n }: { item: { q: string; a: string }; n
   return (
     <div className="border-b border-[rgba(242,237,227,0.10)]">
       <button
+        data-faq={n} // anonimowy lejek: otwarcie pytania (LandingAnalytics)
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panelId}

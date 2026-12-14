@@ -4,6 +4,7 @@ import { ensureDailyUsageTable, purgeOldDailyUsage } from "@/lib/aiCost";
 import { ensureDeviceTokenHashColumn } from "@/lib/device-auth";
 import { ensureDeviceLogTable } from "@/lib/deviceLog";
 import { ensureProductSerialTables } from "@/lib/productSerial";
+import { purgeOldFunnelEvents } from "@/lib/funnel";
 
 // Inicjalizacja bazy przy starcie serwera (wolane z src/instrumentation.ts).
 //
@@ -205,6 +206,12 @@ async function runMaintenance(): Promise<void> {
     await purgeOldDailyUsage(90);
   } catch (e) {
     console.error("[dbInit] daily usage purge fail:", e);
+  }
+  try {
+    const n = await purgeOldFunnelEvents();
+    if (n > 0) console.log(`[dbInit] usunieto ${n} starych zdarzen lejka`);
+  } catch (e) {
+    console.error("[dbInit] funnel purge fail:", e);
   }
 }
 

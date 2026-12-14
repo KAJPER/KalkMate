@@ -1,6 +1,9 @@
 // Lejek zakupowy (bez cookies i danych osobowych — dziala bez zgody na
 // analityke). Zdarzenia sa anonimowe: event + jezyk + kraj + typ urzadzenia
-// (+ dostawca platnosci). Zadnego IP, sesji ani identyfikatorow.
+// (+ dostawca platnosci, + opcjonalnie: detail = krotka etykieta z bialej
+// listy, channel/campaign = zrodlo wejscia TEJ odslony). Zadnego IP, sesji
+// ani identyfikatorow — zdarzen tej samej osoby nie da sie ze soba powiazac.
+// Opis i podstawa prawna: docs/analityka-konwersji.md.
 //
 // Tabela "FunnelEvent" tworzona surowym SQL (jak CouponReservation w
 // lib/coupons.ts) — produkcyjnej bazy nie ruszamy przez prisma migrate.
@@ -11,15 +14,24 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
 import { isLocale, localeFromPathname, type Locale } from "@/lib/i18n";
 import { warsawDay, warsawDayStartMs } from "@/app/api/admin/_lib/stats";
+import { classify, type Channel } from "@/lib/attribution";
 
 /** Zdarzenia wysylane z przegladarki (/api/funnel). */
-export const CLIENT_FUNNEL_EVENTS = ["view_buy", "sticky_click", "form_open", "form_submit"] as const;
+export const CLIENT_FUNNEL_EVENTS = [
+  // kroki lejka
+  "landing_view", "view_buy", "sticky_click", "form_open", "form_submit",
+  // mikro-zdarzenia CRO (wymagaja / dopuszczaja "detail" z bialej listy)
+  "scroll_depth", "section_view", "cta_click", "faq_open", "plan_interact",
+  "coupon_result", "checkout_error", "checkout_close",
+] as const;
 /** Zdarzenia zapisywane tylko po stronie serwera. */
 export const SERVER_FUNNEL_EVENTS = ["payment_start"] as const;
 export type FunnelEvent = (typeof CLIENT_FUNNEL_EVENTS)[number] | (typeof SERVER_FUNNEL_EVENTS)[number];
 export type FunnelDevice = "mobile" | "desktop";
 /** Klucze w statystykach: zdarzenia + "paid" (oplacone zamowienia z tabeli Order). */
-export type FunnelKey = FunnelEvent | "paid";
+// Panel "Lejek" (FunnelPanel, /api/admin/funnel) zna tylko te kroki — pozostale
+// zdarzenia raportuje /api/admin/conversion (lib/conversion.ts).
+export type FunnelKey = "view_buy" | "sticky_click" | "form_open" | "form_submit" | "payment_start" | "paid";
 export const FUNNEL_KEYS: FunnelKey[] = ["view_buy", "sticky_click", "form_open", "form_submit", "payment_start", "paid"];
 
 export function isClientFunnelEvent(v: unknown): v is (typeof CLIENT_FUNNEL_EVENTS)[number] {
@@ -52,6 +64,87 @@ function normCountry(v: unknown): string | null {
   return /^[A-Z]{2}$/.test(c) || c === "OTHER" ? c : null;
 }
 
+// --- Biala lista wartosci "detail" ------------------------------------------
+// Kazde zdarzenie ma swoj zbior dozwolonych etykiet; wszystko inne jest
+// odrzucane (serwer nie przyjmuje wolnego tekstu od klienta).
+export const TIME_BUCKETS = ["lt10s", "10-30s", "30-60s", "1-3m", "3-10m", "gt10m"] as const;
+export const SCROLL_MILESTONES = ["25", "50", "75", "100"] as const;
+export const LANDING_SECTIONS = ["jak-dziala", "przedmioty", "hardware", "galeria", "opinie", "wypozyczenie", "faq"] as const;
+export const CTA_IDS = ["hero_buy", "hero_how", "hero_rent", "nav_rent", "rental_go", "rental_buy", "footer_buy", "buy_order", "buy_cart"] as const;
+export const COUPON_RESULTS = ["ok", "invalid", "rejected", "error"] as const;
+export const CHECKOUT_ERRORS = [
+  "pickup_point", "address", "region", "personalize_code", "personalize_name", "personalize_consent",
+  "server", "connection", "coupon_rejected", "payment_failed",
+] as const;
+export const CHECKOUT_STAGES = ["form", "map", "payment", "processing", "error", "success", "pending"] as const;
+const PLAN_RE = /^(qty_[1-9]|country_pl|country_intl|coupon_toggle)$/;
+const FAQ_RE = /^([1-9]|[1-3][0-9])$/;
+
+const DETAIL_RULES: Record<string, { required: boolean; test: (d: string) => boolean }> = {
+  landing_view:    { required: false, test: () => false },
+  sticky_click:    { required: false, test: () => false },
+  view_buy:        { required: false, test: (d) => (TIME_BUCKETS as readonly string[]).includes(d) },
+  form_open:       { required: false, test: (d) => (TIME_BUCKETS as readonly string[]).includes(d) },
+  form_submit:     { required: false, test: (d) => (TIME_BUCKETS as readonly string[]).includes(d) },
+  scroll_depth:    { required: true, test: (d) => (SCROLL_MILESTONES as readonly string[]).includes(d) },
+  section_view:    { required: true, test: (d) => (LANDING_SECTIONS as readonly string[]).includes(d) },
+  cta_click:       { required: true, test: (d) => (CTA_IDS as readonly string[]).includes(d) },
+  faq_open:        { required: true, test: (d) => FAQ_RE.test(d) },
+  plan_interact:   { required: true, test: (d) => PLAN_RE.test(d) },
+  coupon_result:   { required: true, test: (d) => (COUPON_RESULTS as readonly string[]).includes(d) },
+  checkout_error:  { required: true, test: (d) => (CHECKOUT_ERRORS as readonly string[]).includes(d) },
+  checkout_close:  { required: true, test: (d) => (CHECKOUT_STAGES as readonly string[]).includes(d) },
+  payment_start:   { required: false, test: () => false },
+};
+
+/** Zwraca: string (poprawna etykieta), null (brak/odrzucona, ale zdarzenie bez wymogu), undefined (zdarzenie do odrzucenia). */
+export function normDetail(event: string, v: unknown): string | null | undefined {
+  const rule = DETAIL_RULES[event];
+  if (!rule) return undefined;
+  if (typeof v === "string" && v.length <= 24 && rule.test(v)) return v;
+  return rule.required ? undefined : null;
+}
+
+const CHANNELS = new Set<string>(["search", "paid", "social", "email", "ai", "referral", "direct"]);
+export function normChannel(v: unknown): Channel | null {
+  return typeof v === "string" && CHANNELS.has(v) ? (v as Channel) : null;
+}
+// Kampania z utm_campaign: male litery/cyfry/._-+ i spacja, max 40 znakow
+// (jak clean() w attribution.ts) — wolny tekst z URL, wiec w API top-20.
+export function normCampaign(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  return v.trim().toLowerCase().replace(/[^\p{L}\p{N}._\-+ ]/gu, "").slice(0, 40) || null;
+}
+
+/**
+ * Zrodlo odslony z parametrow wyslanych przez klienta: `q` = tylko utm_* i
+ * flagi identyfikatorow reklam (bez wartosci), `rf` = sama nazwa hosta
+ * referrera. Wynik: kanal + kampania (nic wiecej nie jest zapisywane).
+ */
+export function classifySource(q: unknown, rf: unknown): { channel: Channel | null; campaign: string | null } {
+  const search = typeof q === "string" ? q.slice(0, 300) : "";
+  const host = typeof rf === "string" && /^[a-z0-9.\-]{1,100}$/i.test(rf) ? rf : "";
+  const t = classify(search, host ? `https://${host}/` : "");
+  return { channel: t ? normChannel(t.channel) : null, campaign: t?.campaign ? normCampaign(t.campaign) : null };
+}
+
+// Zdarzenia serwerowe: zrodlo z formularza klienta (body.funnelSource) albo,
+// awaryjnie, z UTM w adresie strony z naglowka Referer (bez UTM = brak).
+export function funnelSourceFromRequest(bodySource: unknown, h: Headers): { channel: Channel | null; campaign: string | null } {
+  if (bodySource && typeof bodySource === "object") {
+    const b = bodySource as Record<string, unknown>;
+    if (typeof b.q === "string" || typeof b.rf === "string") return classifySource(b.q, b.rf);
+  }
+  try {
+    const ref = h.get("referer");
+    if (ref) {
+      const u = new URL(ref);
+      if (/[?&](utm_|gclid=|gbraid=|wbraid=|msclkid=|ttclid=|fbclid=)/.test(u.search)) return classifySource(u.search, "");
+    }
+  } catch { /* zly Referer */ }
+  return { channel: null, campaign: null };
+}
+
 let _ready = false;
 async function ensureFunnelTable(): Promise<void> {
   if (_ready) return;
@@ -65,6 +158,16 @@ async function ensureFunnelTable(): Promise<void> {
       "provider"  TEXT,
       "createdAt" BIGINT NOT NULL
     )`);
+  // Kolumny dodane pozniej (CRO) — istniejaca tabela produkcyjna dostaje je
+  // przez ALTER (CREATE TABLE IF NOT EXISTS ich nie doda).
+  const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("FunnelEvent")`);
+  const have = new Set(cols.map((c) => c.name));
+  for (const c of ["detail", "channel", "campaign"]) {
+    if (!have.has(c)) {
+      try { await prisma.$executeRawUnsafe(`ALTER TABLE "FunnelEvent" ADD COLUMN "${c}" TEXT`); } catch { /* wyscig dwoch procesow */ }
+    }
+  }
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "FunnelEvent_event_createdAt" ON "FunnelEvent" ("event", "createdAt")`);
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "FunnelEvent_createdAt" ON "FunnelEvent" ("createdAt")`);
   _ready = true;
 }
@@ -75,15 +178,21 @@ export interface FunnelEventInput {
   country?: unknown;
   device?: FunnelDevice | null;
   provider?: "stripe" | "p24" | null;
+  detail?: unknown;
+  channel?: unknown;
+  campaign?: unknown;
 }
 
 export async function recordFunnelEvent(e: FunnelEventInput): Promise<void> {
   await ensureFunnelTable();
   const lang = isLocale(e.lang) ? e.lang : null;
   const device = e.device === "mobile" || e.device === "desktop" ? e.device : null;
+  const detail = normDetail(e.event, e.detail);
+  if (detail === undefined) return; // zdarzenie wymaga poprawnego "detail"
   await prisma.$executeRaw`
-    INSERT INTO "FunnelEvent" ("id", "event", "lang", "country", "device", "provider", "createdAt")
-    VALUES (${randomUUID()}, ${e.event}, ${lang}, ${normCountry(e.country)}, ${device}, ${e.provider ?? null}, ${Date.now()})`;
+    INSERT INTO "FunnelEvent" ("id", "event", "lang", "country", "device", "provider", "createdAt", "detail", "channel", "campaign")
+    VALUES (${randomUUID()}, ${e.event}, ${lang}, ${normCountry(e.country)}, ${device}, ${e.provider ?? null}, ${Date.now()},
+            ${detail}, ${normChannel(e.channel)}, ${normCampaign(e.campaign)})`;
 }
 
 type Counts = Record<FunnelKey, number>;
@@ -169,4 +278,16 @@ export function lastDaysRange(n: number, now: number = Date.now()): { fromMs: nu
   const [y, m, d] = warsawDay(now).split("-").map(Number);
   const first = new Date(Date.UTC(y, m - 1, d) - (n - 1) * 86_400_000).toISOString().slice(0, 10);
   return { fromMs: warsawDayStartMs(first), toMs: now };
+}
+
+// --- Retencja -------------------------------------------------------------
+// Zdarzenia sa anonimowe, ale i tak nie trzymamy ich w nieskonczonosc: 13
+// miesiecy (porownanie rok do roku, np. sezon maturalny) i kasujemy.
+// Wywolywane raz na dobe z dbInit.runMaintenance().
+export const FUNNEL_RETENTION_DAYS = 395;
+
+export async function purgeOldFunnelEvents(days = FUNNEL_RETENTION_DAYS): Promise<number> {
+  await ensureFunnelTable();
+  const cutoff = Date.now() - days * 86_400_000;
+  return prisma.$executeRaw`DELETE FROM "FunnelEvent" WHERE "createdAt" < ${cutoff}`;
 }

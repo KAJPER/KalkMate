@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { localePath, type Locale } from "@/lib/i18n";
 
 // Wersja firmware w stopce — RECZNIE, razem z FW_VERSION w src/main.cpp przy
@@ -414,7 +415,7 @@ export default function Footer({ lang = "pl" }: { lang?: Locale }) {
               <li><a href="#przedmioty" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.subjects}</a></li>
               <li><a href="#hardware" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.hardware}</a></li>
               <li><a href="#galeria" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.gallery}</a></li>
-              <li><a href="#kup-teraz" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.order}</a></li>
+              <li><a href="#kup-teraz" data-cta="footer_buy" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.order}</a></li>
             </ul>
           </div>
 
@@ -425,6 +426,9 @@ export default function Footer({ lang = "pl" }: { lang?: Locale }) {
               <li><a href="/panel" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.panel}</a></li>
               <li><a href="/claim" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.activation}</a></li>
               <li><a href={localePath(lang, "/pomoc")} className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.help}</a></li>
+              {lang === "pl" && (
+                <li><Link href="/blog" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">Blog</Link></li>
+              )}
             </ul>
           </div>
 

@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import PromoBar from "@/components/PromoBar";
 import { useCart } from "@/components/CartContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { localeLabel, type Locale } from "@/lib/i18n";
+import { localeHome, localeLabel, type Locale } from "@/lib/i18n";
 import { RENTAL_FROM_PLN } from "@/lib/content/rentalPlans";
 
 const links = [
@@ -134,6 +135,12 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
   const [menuOpen, setMenuOpen] = useState(false);
   const [clock, setClock] = useState("");
   const { totalItems, openDrawer } = useCart();
+  // Kotwice sekcji (#jak-dziala...) istnieja tylko na stronie glownej — na
+  // podstronach (blog, regulamin...) prowadza z powrotem na strone glowna.
+  const pathname = usePathname();
+  const homePath = localeHome(lang);
+  const onHome = pathname === homePath;
+  const anchor = (h: string) => (onHome ? h : `${homePath}${h}`);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -164,7 +171,7 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
       <PromoBar lang={lang} />
       <div className="mx-auto max-w-[1400px] px-5 lg:px-10">
         <div className="flex items-center justify-between h-16">
-          <a href="#top" className="flex items-baseline gap-2 group">
+          <a href={onHome ? "#top" : homePath} className="flex items-baseline gap-2 group">
             <span className="km-display text-[26px] tracking-tight leading-none text-[#F2EDE3]">
               Kalk<span className="italic text-[#D8FF3D]">Mate</span>
             </span>
@@ -177,7 +184,7 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
             {links.map((l, i) => (
               <a
                 key={l.href}
-                href={l.href}
+                href={anchor(l.href)}
                 className="group flex items-baseline gap-1.5 text-[13.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3] transition-colors"
               >
                 <span className="km-mono-eyebrow text-[#F2EDE3]/55 group-hover:text-[#D8FF3D] transition-colors">
@@ -189,9 +196,15 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
             {lang === "pl" && (
               <Link
                 href="/#wypozyczenie"
+                data-cta="nav_rent"
                 className="text-[13.5px] text-[#0B0B0B] bg-[#D8FF3D] px-2.5 py-1 hover:bg-[#F2EDE3] transition-colors"
               >
                 Wypożycz
+              </Link>
+            )}
+            {lang === "pl" && (
+              <Link href="/blog" className="text-[13.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3] transition-colors">
+                Blog
               </Link>
             )}
           </nav>
@@ -280,7 +293,7 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
             {links.map((l, i) => (
               <a
                 key={l.href}
-                href={l.href}
+                href={anchor(l.href)}
                 onClick={() => setMenuOpen(false)}
                 className="flex items-baseline gap-2 text-lg text-[#F2EDE3]"
               >
@@ -296,6 +309,16 @@ export default function Navigation({ lang = "pl", switchPath }: { lang?: Locale;
               >
                 <span className="km-mono-eyebrow">★</span>
                 <span className="km-display text-2xl">Wypożycz od {RENTAL_FROM_PLN} zł</span>
+              </Link>
+            )}
+            {lang === "pl" && (
+              <Link
+                href="/blog"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-baseline gap-2 text-lg text-[#F2EDE3]"
+              >
+                <span className="km-mono-eyebrow text-[#D8FF3D]">06</span>
+                <span className="km-display text-2xl">Blog</span>
               </Link>
             )}
             <a

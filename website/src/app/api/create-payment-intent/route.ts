@@ -11,7 +11,7 @@ import {
 import { validateOrderUnits, stripePersonalizationMetadata } from "@/lib/orderPersonalization";
 import { quoteCheckout } from "@/lib/checkoutPricing";
 import { randomUUID } from "crypto";
-import { funnelContextFromHeaders, recordFunnelEvent } from "@/lib/funnel";
+import { funnelContextFromHeaders, funnelSourceFromRequest, recordFunnelEvent } from "@/lib/funnel";
 import { recordCheckoutStart } from "@/lib/abandonedCheckouts";
 
 export async function POST(request: NextRequest) {
@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Lejek (lib/funnel.ts) — blad nie blokuje platnosci.
-    recordFunnelEvent({ event: "payment_start", provider: "stripe", country: resolvedCountry, ...funnelContextFromHeaders(request.headers) })
+    recordFunnelEvent({ event: "payment_start", provider: "stripe", country: resolvedCountry, ...funnelContextFromHeaders(request.headers), ...funnelSourceFromRequest(body?.funnelSource, request.headers) })
       .catch((e) => console.error("[checkout] funnel event failed:", e));
 
     // Porzucone platnosci (lib/abandonedCheckouts.ts) — jedno przypomnienie,
