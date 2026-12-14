@@ -42,8 +42,9 @@ class FakeNiimbot:
             raise ValueError(f"Niepoprawne ID kalkulatora: {mac!r}")
         return dev
 
-    def print_id_label(self, port, dev, fw_version=None):
+    def print_id_label(self, port, dev, fw_version=None, **kw):
         self.printed.append((port, dev, fw_version))
+        return port
 
 
 class WorkerTestBase(unittest.TestCase):
