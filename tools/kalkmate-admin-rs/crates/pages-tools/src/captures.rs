@@ -9,7 +9,7 @@ use kalkmate_core::egui::{self, vec2, Align2, Sense};
 use kalkmate_core::serde::Deserialize;
 use kalkmate_core::serde_json::Value;
 use kalkmate_core::theme::{self, pal};
-use kalkmate_core::{desktop, enc, fmt, icons, ui, Action, Api, ApiError, Ctx, Page, Remote, Task, Tone};
+use kalkmate_core::{desktop, enc, fmt, icons, ui, Action, Api, ApiError, Ctx, Page, Remote, Task};
 
 const MAX_INFLIGHT: usize = 4;
 
@@ -129,10 +129,39 @@ impl Page for CapturesPage {
         let mut new_device: Option<String> = None;
         let mut open_req: Option<String> = None;
 
+        let head = self.data.data().map(|d| {
+            let mut sub = format!("{} zdjęć · {} urządzeń · {:.1} MB", fmt::int(d.stats.total), fmt::int(d.stats.unique_devices), d.stats.total_size_kb / 1024.0);
+            if !self.device.is_empty() {
+                sub.push_str(&format!(" · po filtrze: {}", fmt::int(d.stats.filtered)));
+            }
+            let devices: Vec<(String, i64)> = d.stats.by_device.iter().map(|x| (x.device_id.clone(), x.count as i64)).collect();
+            (sub, d.stats.total as i64, devices)
+        });
+        let subtitle = head.as_ref().map_or("Zdjęcia zadań wysłane do AI przez urządzenia", |h| h.0.as_str());
+
         ui::page(ui, |ui| {
-            ui::page_header(ui, "Galeria zdjęć", "Zdjęcia zadań wysłane do AI przez urządzenia", |ui| {
+            ui::page_header(ui, "Galeria zdjęć", subtitle, |ui| {
                 if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
                     refresh = true;
+                }
+                if let Some((_, total, devices)) = &head {
+                    let selected = if self.device.is_empty() {
+                        format!("Wszystkie urządzenia ({total})")
+                    } else {
+                        let n = devices.iter().find(|d| d.0.eq_ignore_ascii_case(&self.device)).map_or(0, |d| d.1);
+                        format!("{} ({})", self.device, n)
+                    };
+                    egui::ComboBox::from_id_salt("captures_device").selected_text(selected).width(260.0).show_ui(ui, |ui| {
+                        if ui.selectable_label(self.device.is_empty(), format!("Wszystkie urządzenia ({total})")).clicked() {
+                            new_device = Some(String::new());
+                        }
+                        for (id, count) in devices {
+                            let on = self.device.eq_ignore_ascii_case(id);
+                            if ui.selectable_label(on, format!("{id} ({count})")).clicked() {
+                                new_device = Some(id.clone());
+                            }
+                        }
+                    });
                 }
             });
 
@@ -148,40 +177,10 @@ impl Page for CapturesPage {
                 return;
             };
 
-            ui::columns(ui, 4, |c| {
-                ui::stat(&mut c[0], "Wszystkie zdjęcia", &fmt::int(data.stats.total), "", Tone::Info);
-                ui::stat(&mut c[1], if self.device.is_empty() { "Pokazane" } else { "Po filtrze" }, &fmt::int(data.stats.filtered), "", Tone::Success);
-                ui::stat(&mut c[2], "Urządzenia", &fmt::int(data.stats.unique_devices), "", Tone::Warning);
-                ui::stat(&mut c[3], "Całkowity rozmiar", &format!("{:.1} MB", data.stats.total_size_kb / 1024.0), "", Tone::Neutral);
-            });
-
             ui::card(ui, |ui| {
-                ui::field(ui, "Filtruj po urządzeniu", |ui| {
-                    let selected = if self.device.is_empty() {
-                        format!("Wszystkie ({})", data.stats.total)
-                    } else {
-                        let n = data.stats.by_device.iter().find(|d| d.device_id.eq_ignore_ascii_case(&self.device)).map_or(0, |d| d.count);
-                        format!("{} ({})", self.device, n)
-                    };
-                    egui::ComboBox::from_id_salt("captures_device").selected_text(selected).width(320.0).show_ui(ui, |ui| {
-                        if ui.selectable_label(self.device.is_empty(), format!("Wszystkie ({})", data.stats.total)).clicked() {
-                            new_device = Some(String::new());
-                        }
-                        for d in &data.stats.by_device {
-                            let on = self.device.eq_ignore_ascii_case(&d.device_id);
-                            if ui.selectable_label(on, format!("{} ({})", d.device_id, d.count)).clicked() {
-                                new_device = Some(d.device_id.clone());
-                            }
-                        }
-                    });
-                });
-            });
-
-            ui::section(ui, "Zdjęcia", |ui| {
                 if loading {
                     ui.add(egui::Spinner::new().size(14.0));
                 }
-            }, |ui| {
                 if data.items.is_empty() {
                     ui::empty(ui, icons::IMAGES, "Brak zdjęć", "Brak zdjęć w wybranej kategorii.");
                     return;

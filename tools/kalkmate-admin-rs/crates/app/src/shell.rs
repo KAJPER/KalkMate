@@ -1,11 +1,12 @@
 //! Powłoka aplikacji: logowanie, menu boczne, routing, ustawienia.
 
-use kalkmate_core::desktop::{self, Flasher, Settings};
+use kalkmate_core::desktop::{self, Settings};
 use kalkmate_core::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Vec2};
 use kalkmate_core::theme::{self, pal};
 use kalkmate_core::{icons, ui, Action, Api, Ctx, Page, Route, Toasts, Tone};
 
 use kalkmate_pages_catalog::{CouponsPage, DevicesPage, InventoryPage, LicensesPage};
+use kalkmate_pages_flasher::FlasherPage;
 use kalkmate_pages_insights::{AiPage, AnalyticsPage, DashboardPage, UsersPage};
 use kalkmate_pages_mail::{MailboxPage, NewsletterPage};
 use kalkmate_pages_order_detail::OrderDetailPage;
@@ -56,7 +57,6 @@ pub struct App {
     api: Api,
     toasts: Toasts,
     settings: Settings,
-    flasher: Flasher,
     route: Route,
     pending_nav: Option<Route>,
     login: LoginState,
@@ -78,6 +78,7 @@ pub struct App {
     remote: RemotePage,
     backups: BackupsPage,
     analytics: AnalyticsPage,
+    flasher: FlasherPage,
 }
 
 #[derive(Default)]
@@ -100,7 +101,6 @@ impl App {
             api,
             toasts: Toasts::default(),
             settings,
-            flasher: Flasher::default(),
             route: Route::Dashboard,
             pending_nav: None,
             login: LoginState::default(),
@@ -121,6 +121,7 @@ impl App {
             remote: Default::default(),
             backups: Default::default(),
             analytics: Default::default(),
+            flasher: Default::default(),
         };
         if let Ok(start) = std::env::var("KALKMATE_START")
             && let Some(r) = route_from_str(&start) {
@@ -147,6 +148,7 @@ impl App {
             Route::Remote => &mut self.remote,
             Route::Backups => &mut self.backups,
             Route::Analytics => &mut self.analytics,
+            Route::Flasher => &mut self.flasher,
             Route::Settings => return None,
         })
     }
@@ -279,23 +281,16 @@ impl App {
                     if nav_button(ui, icons::GEAR_SIX, "Ustawienia", self.route == Route::Settings).clicked() {
                         self.pending_nav = Some(Route::Settings);
                     }
-                    let running = self.flasher.is_running();
-                    let fl = nav_button(ui, icons::CPU, if running { "Programator (działa)" } else { "Programator" }, false)
+                    let busy = self.flasher.is_busy();
+                    let fl = nav_button(ui, icons::CPU, if busy { "Programator (programuje…)" } else { "Programator" }, self.route == Route::Flasher)
                         .on_hover_text("Wgrywanie firmware na kalkulatory (Ctrl+Shift+P)");
                     if fl.clicked() {
-                        self.launch_flasher();
+                        self.pending_nav = Some(Route::Flasher);
                     }
                     ui.add_space(4.0);
                     ui::divider(ui);
                 });
             });
-    }
-
-    fn launch_flasher(&mut self) {
-        match self.flasher.launch() {
-            Ok(()) => self.toasts.success("Uruchomiono programator"),
-            Err(e) => self.toasts.error(e),
-        }
     }
 
     // --- ustawienia ----------------------------------------------------------------------------
@@ -359,7 +354,7 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::P)) {
-            self.launch_flasher();
+            self.pending_nav = Some(Route::Flasher);
         }
 
         if self.api.needs_login() {
@@ -376,8 +371,8 @@ impl eframe::App for App {
                 return;
             }
             let route = self.route.clone();
-            let (api, toasts, settings, flasher, nav) = (&self.api, &mut self.toasts, &mut self.settings, &mut self.flasher, &mut self.pending_nav);
-            let mut cx = Ctx::new(api, toasts, settings, flasher, nav);
+            let (api, toasts, settings, nav) = (&self.api, &mut self.toasts, &mut self.settings, &mut self.pending_nav);
+            let mut cx = Ctx::new(api, toasts, settings, nav);
             let page: &mut dyn Page = match &route {
                 Route::Dashboard => &mut self.dashboard,
                 Route::Orders | Route::OrdersToShip => &mut self.orders,
@@ -395,6 +390,7 @@ impl eframe::App for App {
                 Route::Remote => &mut self.remote,
                 Route::Backups => &mut self.backups,
                 Route::Analytics => &mut self.analytics,
+                Route::Flasher => &mut self.flasher,
                 Route::Settings => unreachable!(),
             };
             // Osobne ID przewijania dla każdego ekranu: powrót ze szczegółów zamówienia
@@ -407,6 +403,10 @@ impl eframe::App for App {
             ui.push_id(scroll_key, |ui| page.ui(ui, &mut cx));
         });
 
+        // Programowanie trwa także na innych ekranach — wynik jako powiadomienie.
+        if self.route != Route::Flasher {
+            self.flasher.background(&mut self.toasts);
+        }
         if let Some(r) = self.pending_nav.take() {
             self.go(r);
         }
@@ -463,6 +463,7 @@ fn route_from_str(s: &str) -> Option<Route> {
         "backups" => Route::Backups,
         "analytics" => Route::Analytics,
         "settings" => Route::Settings,
+        "flasher" => Route::Flasher,
         s if s.starts_with("order:") => Route::OrderDetail(s[6..].to_string()),
         _ => return None,
     })

@@ -102,19 +102,21 @@ impl Page for LabelsPage {
             ui::page_header(
                 ui,
                 "Krajalnica etykiet",
-                &format!("Arkusz A4 z etykietami InPost (siatka 2×2) → PDF z każdą etykietą na osobnej stronie, max {LABEL_MAX_W_MM:.0}×{LABEL_MAX_H_MM:.0} mm, gotowy do drukarki etykiet"),
-                |_| {},
+                "Arkusz A4 z etykietami InPost → PDF, jedna etykieta na stronę",
+                |ui| {
+                    ui::icon_button(ui, icons::INFO, &format!("Wejście: arkusz A4 z etykietami InPost (siatka 2×2).\nWyjście: PDF z każdą etykietą na osobnej stronie, max {LABEL_MAX_W_MM:.0}×{LABEL_MAX_H_MM:.0} mm, gotowy do drukarki etykiet."));
+                },
             );
 
             ui::section(ui, "Arkusz etykiet", |_| {}, |ui| {
                 // Strefa wyboru pliku
-                let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 120.0), Sense::click());
+                let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 96.0), Sense::click());
                 let hot = hovering_file || resp.hovered();
                 ui.painter().rect_filled(rect, 10, if hovering_file { p.accent_soft } else { p.surface_alt });
                 ui.painter().rect_stroke(rect, 10, egui::Stroke::new(1.0, if hot { p.accent } else { p.border_strong }), egui::StrokeKind::Inside);
                 let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::centered_and_justified(egui::Direction::TopDown)));
                 inner.vertical_centered(|ui| {
-                    ui.add_space(26.0);
+                    ui.add_space(18.0);
                     match &self.file {
                         Some(f) => {
                             ui.label(theme::strong(&f.name).color(p.text));
@@ -160,10 +162,7 @@ impl Page for LabelsPage {
                     ui::callout(
                         ui,
                         Tone::Success,
-                        &format!(
-                            "{} {} źródłowych → {} stron wynikowych (po 4 na arkusz). Jeśli ostatni arkusz miał mniej niż 4 etykiety, na końcu mogą być 1–3 puste strony — pomiń je przy drukowaniu.",
-                            r.source_pages, plural, r.output_pages
-                        ),
+                        &format!("{} {} źródłowych → {} stron wynikowych. Na końcu mogą być 1–3 puste strony — pomiń je przy drukowaniu.", r.source_pages, plural, r.output_pages),
                     );
                     if let Some(path) = &r.saved {
                         ui::faint(ui, format!("Zapisano: {}", path.display()));

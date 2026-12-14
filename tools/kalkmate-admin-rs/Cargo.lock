@@ -1904,6 +1904,7 @@ dependencies = [
  "image",
  "kalkmate-core",
  "kalkmate-pages-catalog",
+ "kalkmate-pages-flasher",
  "kalkmate-pages-insights",
  "kalkmate-pages-mail",
  "kalkmate-pages-order-detail",
@@ -1942,6 +1943,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kalkmate-pages-flasher"
+version = "2.0.0"
+dependencies = [
+ "egui_extras",
+ "kalkmate-core",
+ "rfd",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kalkmate-pages-insights"
 version = "2.0.0"
 dependencies = [
@@ -1970,6 +1982,7 @@ version = "2.0.0"
 dependencies = [
  "chrono",
  "kalkmate-core",
+ "kalkmate-product-label",
  "reqwest",
 ]
 
@@ -1989,6 +2002,15 @@ dependencies = [
  "egui_extras",
  "kalkmate-core",
  "lopdf",
+]
+
+[[package]]
+name = "kalkmate-product-label"
+version = "2.0.0"
+dependencies = [
+ "flate2",
+ "image",
+ "ttf-parser",
 ]
 
 [[package]]

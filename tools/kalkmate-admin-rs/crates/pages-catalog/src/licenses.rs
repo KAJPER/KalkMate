@@ -246,10 +246,6 @@ impl Page for LicensesPage {
         let p = pal(ui);
         let busy = self.busy.is_some();
         let data = self.list.data().cloned();
-        let (c_total, c_used, c_unused) = data
-            .as_ref()
-            .map(|d| (d.counts_total, d.counts_used, d.counts_unused))
-            .unwrap_or_default();
 
         ui::page(ui, |ui| {
             ui::page_header(
@@ -263,42 +259,28 @@ impl Page for LicensesPage {
                 },
             );
 
-            ui::columns(ui, 3, |c| {
-                ui::stat(
-                    &mut c[0],
-                    "Wszystkie licencje",
-                    &fmt::int(c_total),
-                    "",
-                    Tone::Neutral,
-                );
-                ui::stat(&mut c[1], "Użyte", &fmt::int(c_used), "", Tone::Success);
-                ui::stat(&mut c[2], "Dostępne", &fmt::int(c_unused), "", Tone::Info);
-            });
-
             // --- generowanie -------------------------------------------------------------
+            let help = format!(
+                "Kod: 16 znaków (a-z, 0-9, -+=%), dostęp do AI Chat na wybrany okres.\nArkusz PDF: karty 35×50 mm z liniami do wycięcia — przód (kod) + tył (instrukcja aktywacji), {CARDS_PER_SHEET} kart na arkusz A4."
+            );
             ui::section(
                 ui,
                 "Generuj nowe licencje",
-                |_| {},
                 |ui| {
-                    ui::muted(
-                        ui,
-                        "Format: 16 znaków (a-z, 0-9, -+=%). Dostęp: AI Chat przez wybrany okres.",
-                    );
-                    ui.add_space(4.0);
-                    ui::field(ui, "Okres dostępu", |ui| {
+                    ui::icon_button(ui, icons::INFO, &help);
+                },
+                |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing.x = 12.0;
                         ui::tabs(
                             ui,
                             &mut self.period,
                             &[
-                                (Period::Week, "Tydzień (7 dni)"),
-                                (Period::Month, "Miesiąc (30 dni)"),
-                                (Period::Quarter, "3 miesiące (90 dni)"),
+                                (Period::Week, "7 dni"),
+                                (Period::Month, "30 dni"),
+                                (Period::Quarter, "90 dni"),
                             ],
                         );
-                    });
-                    ui.add_space(4.0);
-                    ui.horizontal(|ui| {
                         for n in [1usize, 5, 10] {
                             let label = format!("Generuj {n}");
                             if ui
@@ -310,24 +292,15 @@ impl Page for LicensesPage {
                             }
                         }
                         if self.busy == Some(Busy::Codes) {
-                            ui::spinner_row(ui, "Generowanie licencji…");
+                            ui::spinner_row(ui, "Generowanie…");
                         }
                     });
-                    ui.add_space(6.0);
-                    ui::divider(ui);
-                    ui.add_space(6.0);
-                    ui.label(theme::strong("Arkusz PDF do druku").color(p.text));
-                    ui::muted(
-                        ui,
-                        format!(
-                            "Karty 35×50 mm z liniami do wycięcia — przód (kod) + tył (instrukcja aktywacji), {CARDS_PER_SHEET} kart na arkusz A4."
-                        ),
-                    );
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Liczba arkuszy A4:").color(p.text_muted));
+                    ui.add_space(4.0);
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(theme::strong("Arkusz PDF").color(p.text));
                         if ui
                             .add_enabled_ui(!busy && self.sheets > 1, |ui| {
-                                ui::icon_button(ui, icons::MINUS, "Mniej")
+                                ui::icon_button(ui, icons::MINUS, "Mniej arkuszy")
                             })
                             .inner
                             .clicked()
@@ -337,14 +310,17 @@ impl Page for LicensesPage {
                         ui.label(theme::mono(self.sheets.to_string()).color(p.text));
                         if ui
                             .add_enabled_ui(!busy && self.sheets < MAX_SHEETS, |ui| {
-                                ui::icon_button(ui, icons::PLUS, "Więcej")
+                                ui::icon_button(ui, icons::PLUS, "Więcej arkuszy")
                             })
                             .inner
                             .clicked()
                         {
                             self.sheets += 1;
                         }
-                        ui::faint(ui, format!("= {} licencji", self.sheets * CARDS_PER_SHEET));
+                        ui::faint(
+                            ui,
+                            format!("A4 = {} licencji", self.sheets * CARDS_PER_SHEET),
+                        );
                         let label = if self.busy == Some(Busy::Sheet) {
                             "Generuję…"
                         } else {

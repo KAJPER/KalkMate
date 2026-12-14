@@ -191,70 +191,40 @@ impl Page for AnalyticsPage {
             let p = pal(ui);
 
             let ov = &d.overview;
-            ui::columns(ui, 4, |c| {
+            ui::columns(ui, 3, |c| {
                 ui::stat(&mut c[0], "Wyświetlenia (okres)", &fmt::int(ov.total_views), &format!("śr. {}/dzień", fmt::int(ov.avg_daily_views)), Tone::Neutral);
                 ui::stat(&mut c[1], "Unikalni odwiedzający", &fmt::int(ov.unique_visitors), &format!("ostatnie {days} dni"), Tone::Accent);
-                ui::stat(&mut c[2], "Dzisiaj", &fmt::int(ov.today_views), &format!("{} unikalnych", fmt::int(ov.today_unique)), Tone::Neutral);
                 let cmp = if ov.yesterday_views <= 0 {
-                    "brak danych"
-                } else if ov.today_views > ov.yesterday_views {
-                    "▲ więcej niż wczoraj"
+                    format!("{} unikalnych · wczoraj brak danych", fmt::int(ov.today_unique))
                 } else {
-                    "▼ mniej niż wczoraj"
+                    format!(
+                        "{} unikalnych · wczoraj {} {}",
+                        fmt::int(ov.today_unique),
+                        fmt::int(ov.yesterday_views),
+                        if ov.today_views > ov.yesterday_views { "▲" } else { "▼" }
+                    )
                 };
-                ui::stat(&mut c[3], "Wczoraj", &fmt::int(ov.yesterday_views), cmp, Tone::Neutral);
+                ui::stat(&mut c[2], "Dzisiaj", &fmt::int(ov.today_views), &cmp, Tone::Neutral);
             });
-
-            if let Some(src) = &d.sources {
-                ui::columns(ui, 2, |c| {
-                    ui::section(&mut c[0], "Źródła i sprzedaż — kanały", |_| {}, |ui| {
-                        let extra = if src.unattributed > 0 {
-                            format!(" {} z {} zamówień bez źródła (sprzed włączenia śledzenia).", src.unattributed, src.total_orders)
-                        } else {
-                            String::new()
-                        };
-                        ui::muted(ui, format!("Wejścia na stronę i opłacone zamówienia wg ostatniego źródła przed zakupem.{extra}"));
-                        let rows: Vec<SrcRow> = src.channels.iter().map(|x| SrcRow { name: x.label.clone(), sub: None, agg: x.agg.clone() }).collect();
-                        sources_table(ui, "src_channels", "Kanał", &rows);
-                    });
-                    ui::section(&mut c[1], "Źródła — szczegóły", |_| {}, |ui| {
-                        ui::muted(ui, "Konkretne serwisy (google, tiktok, chatgpt…) i strony polecające.");
-                        let rows: Vec<SrcRow> = src.top.iter().map(|x| SrcRow { name: x.source.clone(), sub: Some(x.label.clone()), agg: x.agg.clone() }).collect();
-                        sources_table(ui, "src_top", "Źródło", &rows);
-                    });
-                });
-                ui::columns(ui, 2, |c| {
-                    ui::section(&mut c[0], "Kampanie (UTM)", |_| {}, |ui| {
-                        ui::muted(ui, "Linki z parametrem utm_campaign — newslettery, posty, reklamy.");
-                        let rows: Vec<SrcRow> = src.campaigns.iter().map(|x| SrcRow { name: x.campaign.clone(), sub: Some(x.source.clone()), agg: x.agg.clone() }).collect();
-                        sources_table(ui, "src_campaigns", "Kampania", &rows);
-                    });
-                    self.utm.ui(&mut c[1], cx);
-                });
-            }
 
             ui::section(ui, &format!("Ruch dzienny — ostatnie {days} dni"), |_| {}, |ui| daily_chart(ui, &d.daily));
 
-            if !d.by_domain.is_empty() {
-                ui::section(ui, "Ruch wg domeny", |_| {}, |ui| {
-                    for pair in d.by_domain.chunks(2) {
-                        ui::columns(ui, 2, |c| {
-                            for (i, dm) in pair.iter().enumerate() {
-                                ui::card(&mut c[i], |ui| {
-                                    ui.horizontal(|ui| {
-                                        ui.label(theme::mono(&dm.domain).color(p.text));
-                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                            ui::faint(ui, format!("{}%", pct(dm.views, ov.total_views)));
-                                        });
-                                    });
-                                    ui.label(RichText::new(fmt::int(dm.views)).text_style(theme::ts_stat()).color(p.text));
-                                    ui::faint(ui, format!("{} unikalnych", fmt::int(dm.unique)));
-                                    let max = d.by_domain.first().map(|x| x.views).unwrap_or(1).max(1);
-                                    bar(ui, dm.views as f32 / max as f32, p.accent);
-                                });
-                            }
-                        });
-                    }
+            if let Some(src) = &d.sources {
+                ui::columns(ui, 2, |c| {
+                    let extra = if src.unattributed > 0 {
+                        format!("\n{} z {} zamówień bez źródła (sprzed włączenia śledzenia).", src.unattributed, src.total_orders)
+                    } else {
+                        String::new()
+                    };
+                    let tip = format!("Wejścia na stronę i opłacone zamówienia wg ostatniego źródła przed zakupem.{extra}");
+                    ui::section(&mut c[0], "Kanały sprzedaży", |ui| { ui::icon_button(ui, icons::INFO, &tip); }, |ui| {
+                        let rows: Vec<SrcRow> = src.channels.iter().map(|x| SrcRow { name: x.label.clone(), sub: None, agg: x.agg.clone() }).collect();
+                        sources_table(ui, "src_channels", "Kanał", &rows);
+                    });
+                    ui::section(&mut c[1], "Źródła — szczegóły", |ui| { ui::icon_button(ui, icons::INFO, "Konkretne serwisy (google, tiktok, chatgpt…) i strony polecające."); }, |ui| {
+                        let rows: Vec<SrcRow> = src.top.iter().map(|x| SrcRow { name: x.source.clone(), sub: Some(x.label.clone()), agg: x.agg.clone() }).collect();
+                        sources_table(ui, "src_top", "Źródło", &rows);
+                    });
                 });
             }
 
@@ -270,17 +240,36 @@ impl Page for AnalyticsPage {
                 });
             });
 
+            let campaigns = d.sources.as_ref().filter(|s| !s.campaigns.is_empty());
+            if campaigns.is_some() || !d.by_domain.is_empty() {
+                ui::columns(ui, 2, |c| {
+                    if let Some(src) = campaigns {
+                        ui::section(&mut c[0], "Kampanie (UTM)", |ui| { ui::icon_button(ui, icons::INFO, "Linki z parametrem utm_campaign — newslettery, posty, reklamy."); }, |ui| {
+                            let rows: Vec<SrcRow> = src.campaigns.iter().map(|x| SrcRow { name: x.campaign.clone(), sub: Some(x.source.clone()), agg: x.agg.clone() }).collect();
+                            sources_table(ui, "src_campaigns", "Kampania", &rows);
+                        });
+                    }
+                    if !d.by_domain.is_empty() {
+                        let col = if campaigns.is_some() { 1 } else { 0 };
+                        ui::section(&mut c[col], "Ruch wg domeny", |_| {}, |ui| {
+                            let rows: Vec<(String, i64)> = d.by_domain.iter().map(|x| (x.domain.clone(), x.views)).collect();
+                            share_table(ui, "by_domain", "Domena", "Wejścia", &rows, ov.total_views, true, p.accent);
+                        });
+                    }
+                });
+            }
+
             ui::columns(ui, 2, |c| {
-                ui::section(&mut c[0], "Lejek konwersji", |_| {}, |ui| {
-                    ui::muted(ui, "Ile unikalnych wizyt na kluczowych stronach");
+                ui::section(&mut c[0], "Lejek konwersji", |ui| { ui::icon_button(ui, icons::INFO, "Ile unikalnych wizyt na kluczowych stronach"); }, |ui| {
                     funnel_table(ui, &d.funnel);
                 });
                 ui::section(&mut c[1], "Typy urządzeń", |_| {}, |ui| devices_view(ui, &d.devices));
-                ui::section(&mut c[1], "Aktywność wg godziny", |_| {}, |ui| {
-                    ui::muted(ui, "Kiedy użytkownicy odwiedzają stronę");
+                ui::section(&mut c[1], "Aktywność wg godziny", |ui| { ui::icon_button(ui, icons::INFO, "Kiedy użytkownicy odwiedzają stronę"); }, |ui| {
                     hourly_chart(ui, &d.hourly);
                 });
             });
+
+            self.utm.ui(ui, cx);
         });
 
         if refresh || days_changed {
@@ -430,7 +419,7 @@ fn funnel_table(ui: &mut Ui, steps: &[FunnelStep]) {
             h.col(|ui| ui::th(ui, "Strona"));
             h.col(|ui| right(ui, |ui| ui::th(ui, "Unikalni")));
             h.col(|ui| right(ui, |ui| ui::th(ui, "Odsłony")));
-            h.col(|ui| ui::th(ui, "% odwiedzających stronę główną"));
+            h.col(|ui| ui::th(ui, "% z głównej"));
         })
         .body(|body| {
             body.rows(ui::ROW_HEIGHT, steps.len(), |mut row| {
@@ -495,7 +484,7 @@ fn daily_chart(ui: &mut Ui, daily: &[Day]) {
     let views: Vec<[f64; 2]> = daily.iter().enumerate().map(|(i, d)| [i as f64, d.views as f64]).collect();
     let uniq: Vec<[f64; 2]> = daily.iter().enumerate().map(|(i, d)| [i as f64, d.unique as f64]).collect();
     let rows = daily.to_vec();
-    let pl = date_axis(int_y_axis(plot(ui, "an_daily", 260.0), "wejść"), &days).label_formatter(move |hp| {
+    let pl = date_axis(int_y_axis(plot(ui, "an_daily", 200.0), "wejść"), &days).label_formatter(move |hp| {
         let d = rows.get(nearest(hover_x(hp), rows.len()))?;
         Some(format!("{}\nWyświetlenia: {}\nUnikalni: {}", common::full_day(&d.date), d.views, d.unique))
     });
@@ -618,8 +607,10 @@ impl UtmBuilder {
         let p = pal(ui);
         let link = self.link();
         let mut copy = false;
-        ui::section(ui, "Generator linków z UTM", |_| {}, |ui| {
-            ui::muted(ui, "Wklejaj taki link w bio, opisy filmów i posty — wtedy w tabelach obok zobaczysz, ile z niego było wejść i zamówień.");
+        ui::card(ui, |ui| {
+          egui::CollapsingHeader::new(theme::h2("Generator linków z UTM").color(p.text)).default_open(false).show(ui, |ui| {
+            ui::faint(ui, "Wklejaj taki link w bio, opisy filmów i posty — w tabelach zobaczysz, ile z niego było wejść i zamówień.");
+            ui.add_space(6.0);
             let mut current = UTM_PRESETS.iter().position(|(_, s, m)| *s == self.source && *m == self.medium).unwrap_or(usize::MAX);
             let opts: Vec<(usize, &str)> = UTM_PRESETS.iter().enumerate().map(|(i, (l, _, _))| (i, *l)).collect();
             ui.horizontal_wrapped(|ui| {
@@ -656,6 +647,7 @@ impl UtmBuilder {
             if ui.add_enabled_ui(link.is_some(), |ui| ui::button_primary(ui, icons::COPY, "Kopiuj link")).inner.clicked() {
                 copy = true;
             }
+          });
         });
         if copy
             && let Some(l) = link {

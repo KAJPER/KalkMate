@@ -213,11 +213,7 @@ impl Page for RemotePage {
         ui::page(ui, |ui| {
             ui::page_header(ui, "Zdalna pomoc", "Podgląd ekranu kalkulatora na żywo i zdalne sterowanie klawiaturą", |_| {});
 
-            ui::callout(
-                ui,
-                Tone::Info,
-                "Wymaga, żeby użytkownik na kalkulatorze wszedł w Ustawienia → Zdalna pomoc. Wskaźnik w rogu ekranu urządzenia pokazuje, że sesja jest aktywna (nie da się go ukryć przed użytkownikiem).",
-            );
+            ui::callout(ui, Tone::Info, "Użytkownik musi włączyć na kalkulatorze: Ustawienia → Zdalna pomoc (aktywną sesję widać na jego ekranie).");
 
             ui::card(ui, |ui| {
                 ui.horizontal(|ui| {
@@ -274,15 +270,18 @@ impl Page for RemotePage {
                 }
             });
 
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing = vec2(20.0, 20.0);
-                // Ekran OLED
+            // Ekran i klawiatura obok siebie (przy wąskim oknie jedno pod drugim).
+            const KB_CARD_W: f32 = 5.0 * 54.0 + 4.0 * 8.0 + 42.0;
+            let avail = ui.available_width();
+            let side = avail > 900.0;
+            let screen_card_w = if side { avail - KB_CARD_W - 20.0 } else { avail };
+            let scale = ((screen_card_w - 62.0) / SCREEN_W as f32).clamp(1.0, MAX_SCALE).floor();
+            let screen_ui = |this: &mut Self, ui: &mut egui::Ui| {
                 ui::section(ui, "Ekran", |_| {}, |ui| {
-                    let scale = ((ui.available_width() - 20.0) / SCREEN_W as f32).clamp(1.0, MAX_SCALE).floor();
                     let size = vec2(SCREEN_W as f32 * scale, SCREEN_H as f32 * scale);
                     egui::Frame::new().fill(Color32::BLACK).stroke(egui::Stroke::new(1.0, p.border_strong)).corner_radius(6).inner_margin(8).show(ui, |ui| {
-                        let signal = session == Session::Live && !self.waiting;
-                        match (&self.texture, signal) {
+                        let signal = session == Session::Live && !this.waiting;
+                        match (&this.texture, signal) {
                             (Some(tex), true) => {
                                 ui.add(egui::Image::from_texture((tex.id(), size)).fit_to_exact_size(size));
                             }
@@ -293,24 +292,36 @@ impl Page for RemotePage {
                         }
                     });
                 });
-
-                // Wirtualna klawiatura
+            };
+            let sending = self.sending;
+            let keypad_ui = |ui: &mut egui::Ui, key_press: &mut Option<u8>| {
                 ui::section(ui, "Wirtualna klawiatura", |_| {}, |ui| {
                     ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
                     for row in KEYPAD {
                         ui.horizontal(|ui| {
                             for (label, key) in *row {
-                                let pressed = self.sending.is_some_and(|(k, _)| k == *key);
+                                let pressed = sending.is_some_and(|(k, _)| k == *key);
                                 let (fill, fg) = if pressed { (p.accent, p.on_accent) } else { (p.surface_alt, p.text) };
                                 let btn = egui::Button::new(theme::mono(*label).color(fg)).fill(fill).stroke(egui::Stroke::new(1.0, p.border)).min_size(vec2(54.0, 40.0));
                                 if ui.add_enabled(session == Session::Live, btn).clicked() {
-                                    key_press = Some(*key);
+                                    *key_press = Some(*key);
                                 }
                             }
                         });
                     }
                 });
-            });
+            };
+            if side {
+                ui.horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = 20.0;
+                    let top_down = egui::Layout::top_down(egui::Align::Min);
+                    ui.allocate_ui_with_layout(vec2(screen_card_w, 0.0), top_down, |ui| screen_ui(self, ui));
+                    ui.allocate_ui_with_layout(vec2(KB_CARD_W, 0.0), top_down, |ui| keypad_ui(ui, &mut key_press));
+                });
+            } else {
+                screen_ui(self, ui);
+                keypad_ui(ui, &mut key_press);
+            }
         });
 
         if do_stop {

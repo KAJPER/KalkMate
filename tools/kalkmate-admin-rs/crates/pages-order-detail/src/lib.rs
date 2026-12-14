@@ -7,6 +7,7 @@ mod bc;
 mod csv;
 mod details;
 mod fulfil;
+mod labels;
 mod mail;
 mod model;
 mod ux;
@@ -100,6 +101,9 @@ pub struct OrderDetailPage {
     pub(crate) email_send: Action<Value>,
     pub(crate) email_msg: Option<Msg>,
 
+    // etykiety (produktowa 100×150 + tył SN Niimbot)
+    pub(crate) label: labels::LabelState,
+
     pub(crate) confirm: ui::Confirm,
 }
 
@@ -164,6 +168,7 @@ impl OrderDetailPage {
 
     /// Odbiera wyniki wszystkich akcji w tle (każdy dokładnie raz).
     fn poll(&mut self, cx: &mut Ctx) {
+        self.label_poll(cx);
         if self.order.just_loaded()
             && let Some(o) = self.order.data().cloned() {
                 self.sync_form(&o);
@@ -340,7 +345,11 @@ impl OrderDetailPage {
                 "save_cancel" => self.start_save(ctx, cx),
                 "bc_domestic" => self.start_bc_create(ctx, cx, false),
                 "bc_intl" => self.start_bc_create(ctx, cx, true),
-                _ => {}
+                other => {
+                    if let Some(mode) = labels::PrintMode::from_tag(other) {
+                        self.start_label_print(ctx, cx, mode, true);
+                    }
+                }
             }
         }
     }
@@ -372,6 +381,7 @@ impl OrderDetailPage {
     fn right_col(&mut self, ui: &mut egui::Ui, cx: &mut Ctx, o: &Order) {
         self.fulfil_section(ui, cx, o);
         self.bc_section(ui, cx, o);
+        self.labels_section(ui, cx, o);
         self.csv_section(ui, o);
     }
 }

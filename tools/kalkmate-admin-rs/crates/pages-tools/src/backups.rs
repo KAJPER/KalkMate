@@ -81,7 +81,17 @@ impl Page for BackupsPage {
         let p = pal(ui);
 
         ui::page(ui, |ui| {
-            ui::page_header(ui, "Kopie bazy", "Zapasowe kopie bazy danych sklepu (zamówienia, konta, licencje)", |ui| {
+            let status = self.status.data().cloned();
+            let (last, stale) = status.as_ref().map_or((String::new(), false), |st| {
+                let last = st.last_at.as_ref().map(|s| fmt::relative(&s.clone().into())).unwrap_or_else(|| "nigdy".into());
+                let stale = st.last_at.as_ref().and_then(|s| fmt::parse_dt(&s.clone().into())).is_none_or(|d| (chrono_now() - d.timestamp()) > 26 * 3600);
+                (last, stale)
+            });
+            let subtitle = match &status {
+                Some(st) => format!("Ostatnia kopia: {last} · {} kopii · przechowywane {} dni", fmt::int(st.backups.len() as i64), st.keep_days),
+                None => "Zapasowe kopie bazy danych sklepu".to_string(),
+            };
+            ui::page_header(ui, "Kopie bazy", &subtitle, |ui| {
                 if ui.add_enabled_ui(!busy, |ui| ui::button_primary(ui, icons::FLOPPY_DISK, if busy { "Robię kopię…" } else { "Zrób kopię teraz" })).inner.clicked() {
                     self.confirm.open("Zrobić kopię bazy?", "Kopia powstanie na serwerze w kilka sekund. Sklep działa w tym czasie normalnie.", "Zrób kopię", false, "");
                 }
@@ -102,17 +112,16 @@ impl Page for BackupsPage {
                 return;
             };
 
-            // Kafelki podsumowania
-            ui::columns(ui, 3, |c| {
-                let last = st.last_at.as_ref().map(|s| fmt::relative(&s.clone().into())).unwrap_or_else(|| "nigdy".into());
-                let stale = st.last_at.as_ref().and_then(|s| fmt::parse_dt(&s.clone().into())).is_none_or(|d| (chrono_now() - d.timestamp()) > 26 * 3600);
-                ui::stat(&mut c[0], "Ostatnia kopia", &last, "Automatycznie raz na dobę", if stale { Tone::Warning } else { Tone::Success });
-                ui::stat(&mut c[1], "Liczba kopii", &fmt::int(st.backups.len() as i64), &format!("Przechowywane {} dni", st.keep_days), Tone::Neutral);
-                let off = if st.offsite.is_some() { "Włączona" } else { "Wyłączona" };
-                ui::stat(&mut c[2], "Kopia poza serwerem", off, st.offsite.as_deref().unwrap_or("Ustaw BACKUP_RCLONE_REMOTE na serwerze"), if st.offsite.is_some() { Tone::Success } else { Tone::Warning });
-            });
+            if stale {
+                ui::callout(ui, Tone::Warning, "Brak świeżej kopii (ostatnia starsza niż 26 h) — kopie powinny powstawać automatycznie raz na dobę.");
+            }
+            if st.offsite.is_none() {
+                ui::callout(ui, Tone::Warning, "Kopia poza serwerem wyłączona — ustaw BACKUP_RCLONE_REMOTE na serwerze.");
+            }
 
+            let dir_tip = format!("Katalog na serwerze: {}{}", st.dir, st.offsite.as_deref().map(|o| format!("\nKopia poza serwerem: {o}")).unwrap_or_default());
             ui::section(ui, "Kopie", |ui| {
+                ui::icon_button(ui, icons::INFO, &dir_tip);
                 if loading {
                     ui.add(egui::Spinner::new().size(14.0));
                 }
@@ -126,7 +135,7 @@ impl Page for BackupsPage {
                     .column(egui_extras::Column::remainder().at_least(260.0))
                     .column(egui_extras::Column::exact(170.0))
                     .column(egui_extras::Column::exact(100.0))
-                    .column(egui_extras::Column::exact(120.0))
+                    .column(egui_extras::Column::exact(60.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
                         h.col(|ui| ui::th(ui, "Plik"));
                         h.col(|ui| ui::th(ui, "Utworzono"));
@@ -146,7 +155,7 @@ impl Page for BackupsPage {
                                 ui.label(theme::mono(fmt::bytes(b.size)).color(p.text_muted));
                             });
                             row.col(|ui| {
-                                if ui.add_enabled_ui(!downloading, |ui| ui::button_ghost(ui, icons::DOWNLOAD_SIMPLE, "Pobierz")).inner.clicked() {
+                                if ui.add_enabled_ui(!downloading, |ui| ui::icon_button(ui, icons::DOWNLOAD_SIMPLE, "Pobierz kopię")).inner.clicked() {
                                     let api = cx.api.clone();
                                     let name = b.name.clone();
                                     self.download.start(ui.ctx(), move || {
@@ -158,8 +167,6 @@ impl Page for BackupsPage {
                             });
                         });
                     });
-                ui.add_space(4.0);
-                ui::faint(ui, format!("Katalog na serwerze: {}", st.dir));
             });
         });
     }

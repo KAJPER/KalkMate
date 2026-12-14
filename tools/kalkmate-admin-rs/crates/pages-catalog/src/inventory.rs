@@ -178,27 +178,20 @@ impl Page for InventoryPage {
                 return;
             };
 
-            ui::columns(ui, 2, |c| {
-                ui::stat(
-                    &mut c[0],
-                    "Pozycji w magazynie",
-                    &fmt::int(d.total_items),
-                    "",
-                    Tone::Neutral,
-                );
-                ui::stat(
-                    &mut c[1],
-                    "Łącznie sztuk",
-                    &fmt::int(d.total_units),
-                    "",
-                    Tone::Success,
-                );
-            });
-
+            let title = format!(
+                "Pozycje ({} · {} szt.)",
+                fmt::int(d.total_items),
+                fmt::int(d.total_units)
+            );
             ui::section(
                 ui,
-                "Pozycje",
+                &title,
                 |ui| {
+                    ui::icon_button(
+                        ui,
+                        icons::INFO,
+                        "Stan ≤ 5 jest podświetlony na pomarańczowo („mało na stanie”). Przyciski +/− zmieniają o 1, edycja pozwala wpisać dowolną liczbę.",
+                    );
                     if loading {
                         ui.add(egui::Spinner::new().size(14.0));
                     }
@@ -218,7 +211,7 @@ impl Page for InventoryPage {
                         .column(egui_extras::Column::exact(170.0))
                         .column(egui_extras::Column::remainder().at_least(200.0))
                         .column(egui_extras::Column::exact(140.0))
-                        .column(egui_extras::Column::exact(170.0))
+                        .column(egui_extras::Column::exact(150.0))
                         .header(ui::HEADER_HEIGHT, |mut h| {
                             h.col(|ui| ui::th(ui, "Nazwa"));
                             h.col(|ui| ui::th(ui, "Stan"));
@@ -331,7 +324,7 @@ impl Page for InventoryPage {
                                                 pending = Some(Pending::CancelEdit);
                                             }
                                         } else {
-                                            if ui::button(ui, icons::PENCIL_SIMPLE, "Edytuj")
+                                            if ui::icon_button(ui, icons::PENCIL_SIMPLE, "Edytuj")
                                                 .clicked()
                                             {
                                                 pending = Some(Pending::StartEdit(it.clone()));
@@ -346,17 +339,12 @@ impl Page for InventoryPage {
                                 });
                             });
                         });
-                    ui.add_space(4.0);
-                    ui::faint(
-                        ui,
-                        "Stan ≤ 5 jest podświetlony na pomarańczowo („mało na stanie”). Przyciski +/− zmieniają o 1, edycja pozwala wpisać dowolną liczbę.",
-                    );
                 },
             );
 
             ui::section(
                 ui,
-                "Dodaj pozycję do magazynu",
+                "Dodaj pozycję",
                 |_| {},
                 |ui| {
                     ui.horizontal_wrapped(|ui| {
@@ -381,47 +369,48 @@ impl Page for InventoryPage {
                                     .desired_width(280.0),
                             );
                         });
+                        ui::field(ui, " ", |ui| {
+                            if ui
+                                .add_enabled_ui(!adding, |ui| {
+                                    ui::button_primary(
+                                        ui,
+                                        icons::PLUS,
+                                        if adding { "Dodawanie…" } else { "Dodaj" },
+                                    )
+                                })
+                                .inner
+                                .clicked()
+                            {
+                                let name = self.new_name.trim().to_string();
+                                let count = match self.new_count.trim() {
+                                    "" => Ok(0),
+                                    s => s
+                                        .parse::<i64>()
+                                        .ok()
+                                        .filter(|n| *n >= 0)
+                                        .ok_or("Liczba sztuk musi być liczbą całkowitą ≥ 0."),
+                                };
+                                if name.is_empty() {
+                                    self.new_err = "Podaj nazwę pozycji.".into();
+                                } else if let Err(e) = count {
+                                    self.new_err = e.into();
+                                } else {
+                                    self.new_err.clear();
+                                    let api = cx.api.clone();
+                                    let notes = self.new_notes.trim().to_string();
+                                    let mut body = json!({ "name": name, "count": count.unwrap_or(0) });
+                                    if !notes.is_empty() {
+                                        body["notes"] = json!(notes);
+                                    }
+                                    self.add.start(ui.ctx(), move || {
+                                        api.post::<Value, _>("/api/admin/inventory", &body)
+                                    });
+                                }
+                            }
+                        });
                     });
                     if !self.new_err.is_empty() {
                         ui::callout(ui, Tone::Danger, &self.new_err);
-                    }
-                    ui.add_space(4.0);
-                    if ui
-                        .add_enabled_ui(!adding, |ui| {
-                            ui::button_primary(
-                                ui,
-                                icons::PLUS,
-                                if adding { "Dodawanie…" } else { "Dodaj" },
-                            )
-                        })
-                        .inner
-                        .clicked()
-                    {
-                        let name = self.new_name.trim().to_string();
-                        let count = match self.new_count.trim() {
-                            "" => Ok(0),
-                            s => s
-                                .parse::<i64>()
-                                .ok()
-                                .filter(|n| *n >= 0)
-                                .ok_or("Liczba sztuk musi być liczbą całkowitą ≥ 0."),
-                        };
-                        if name.is_empty() {
-                            self.new_err = "Podaj nazwę pozycji.".into();
-                        } else if let Err(e) = count {
-                            self.new_err = e.into();
-                        } else {
-                            self.new_err.clear();
-                            let api = cx.api.clone();
-                            let notes = self.new_notes.trim().to_string();
-                            let mut body = json!({ "name": name, "count": count.unwrap_or(0) });
-                            if !notes.is_empty() {
-                                body["notes"] = json!(notes);
-                            }
-                            self.add.start(ui.ctx(), move || {
-                                api.post::<Value, _>("/api/admin/inventory", &body)
-                            });
-                        }
                     }
                 },
             );

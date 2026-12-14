@@ -293,7 +293,13 @@ impl Page for CouponsPage {
             ui::section(
                 ui,
                 "Nowy kupon",
-                |_| {},
+                |ui| {
+                    ui::icon_button(
+                        ui,
+                        icons::INFO,
+                        "Kod: A-Z, 0-9, - i _ (min. 3 znaki). Kupon kwotowy działa tylko dla zamówień w PLN (kalkulator 699 zł). Limit i data wygaśnięcia są opcjonalne.",
+                    );
+                },
                 |ui| {
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing.x = 16.0;
@@ -346,42 +352,37 @@ impl Page for CouponsPage {
                                     .desired_width(150.0),
                             );
                         });
+                        ui::field(ui, " ", |ui| {
+                            if ui
+                                .add_enabled_ui(!saving, |ui| {
+                                    ui::button_primary(
+                                        ui,
+                                        icons::PLUS,
+                                        if saving {
+                                            "Tworzenie…"
+                                        } else {
+                                            "Utwórz kupon"
+                                        },
+                                    )
+                                })
+                                .inner
+                                .clicked()
+                            {
+                                match self.validate() {
+                                    Ok(body) => {
+                                        self.err.clear();
+                                        let api = cx.api.clone();
+                                        self.create.start(ui.ctx(), move || {
+                                            api.post::<Value, _>("/api/admin/coupons", &body)
+                                        });
+                                    }
+                                    Err(e) => self.err = e,
+                                }
+                            }
+                        });
                     });
-                    if self.kind == Kind::Fixed {
-                        ui::faint(
-                            ui,
-                            "Kupon kwotowy działa tylko dla zamówień w PLN (kalkulator 699 zł).",
-                        );
-                    }
                     if !self.err.is_empty() {
                         ui::callout(ui, Tone::Danger, &self.err);
-                    }
-                    ui.add_space(4.0);
-                    if ui
-                        .add_enabled_ui(!saving, |ui| {
-                            ui::button_primary(
-                                ui,
-                                icons::PLUS,
-                                if saving {
-                                    "Tworzenie…"
-                                } else {
-                                    "Utwórz kupon"
-                                },
-                            )
-                        })
-                        .inner
-                        .clicked()
-                    {
-                        match self.validate() {
-                            Ok(body) => {
-                                self.err.clear();
-                                let api = cx.api.clone();
-                                self.create.start(ui.ctx(), move || {
-                                    api.post::<Value, _>("/api/admin/coupons", &body)
-                                });
-                            }
-                            Err(e) => self.err = e,
-                        }
                     }
                 },
             );
@@ -424,7 +425,7 @@ impl Page for CouponsPage {
                         .column(egui_extras::Column::exact(120.0))
                         .column(egui_extras::Column::exact(110.0))
                         .column(egui_extras::Column::remainder().at_least(280.0))
-                        .column(egui_extras::Column::exact(190.0))
+                        .column(egui_extras::Column::exact(70.0))
                         .header(ui::HEADER_HEIGHT, |mut h| {
                             h.col(|ui| ui::th(ui, "Kod"));
                             h.col(|ui| ui::th(ui, "Rabat"));
@@ -435,7 +436,7 @@ impl Page for CouponsPage {
                             h.col(|_| {});
                         })
                         .body(|body| {
-                            body.rows(ui::ROW_HEIGHT + 20.0, list.len(), |mut row| {
+                            body.rows(ui::ROW_HEIGHT + 12.0, list.len(), |mut row| {
                                 let c = &list[row.index()];
                                 let expired = c.expired();
                                 let live = c.active && !expired && !c.used_up();
@@ -519,14 +520,18 @@ impl Page for CouponsPage {
                                 });
                                 row.col(|ui| {
                                     ui.add_enabled_ui(!busy, |ui| {
-                                        let label = if c.active { "Wyłącz" } else { "Włącz" };
-                                        if ui::button(ui, "", label).clicked() {
-                                            pending =
-                                                Some(Pending::Toggle(c.id.clone(), !c.active));
-                                        }
-                                        if ui::button_danger(ui, icons::TRASH, "Usuń").clicked() {
+                                        if ui::icon_button(ui, icons::TRASH, "Usuń kupon").clicked() {
                                             pending =
                                                 Some(Pending::Delete(c.id.clone(), c.code.clone()));
+                                        }
+                                        let (icon, tip) = if c.active {
+                                            (icons::PAUSE, "Wyłącz kupon")
+                                        } else {
+                                            (icons::PLAY, "Włącz kupon")
+                                        };
+                                        if ui::icon_button(ui, icon, tip).clicked() {
+                                            pending =
+                                                Some(Pending::Toggle(c.id.clone(), !c.active));
                                         }
                                     });
                                 });

@@ -1,0 +1,9 @@
+[package]
+name = "kalkmate-product-label"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ttf-parser = "0.25"
+flate2 = "1"
+image.workspace = true

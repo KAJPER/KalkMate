@@ -170,9 +170,24 @@ impl Page for AiPage {
         let p = pal(ui);
 
         ui::page(ui, |ui| {
-            ui::page_header(ui, "OpenRouter AI", "Realne zużycie tokenów i koszty API", |ui| {
+            let subtitle = match self.data.data() {
+                Some(d) => format!("Zużycie tokenów i koszty API · {} użytkowników z kontem", fmt::int(d.totals.total_users)),
+                None => "Zużycie tokenów i koszty API".to_string(),
+            };
+            let economics = self.data.data().map(|d| {
+                format!(
+                    "Ekonomika tokenów: 1M efektywnych tokenów = ok. $1,40 kosztu API (niezależnie od modelu). Przy subskrypcji 30 zł (~$7,70) marża wynosi ok. 82%.\nSzacowany przychód przy pełnym zużyciu ({} użytkowników × 30 zł) = {} zł, koszt API {} zł.",
+                    fmt::int(d.totals.total_users),
+                    fmt::int(d.totals.total_users * 30),
+                    dec(d.totals.total_users as f64 * 1.40 * USD_PLN, 2)
+                )
+            });
+            ui::page_header(ui, "OpenRouter AI", &subtitle, |ui| {
                 if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
                     refresh = true;
+                }
+                if let Some(e) = &economics {
+                    ui::icon_button(ui, icons::INFO, e);
                 }
                 if loading {
                     ui.add(egui::Spinner::new().size(14.0));
@@ -191,26 +206,14 @@ impl Page for AiPage {
             };
             let t = &d.totals;
 
-            ui::columns(ui, 5, |c| {
-                ui::stat(&mut c[0], "Użytkownicy", &fmt::int(t.total_users), "z kontem", Tone::Info);
-                ui::stat(&mut c[1], "Tokeny skonsumowane", &tokens(t.total_tokens_consumed), &format!("z {} dostępnych", tokens(t.total_users as f64 * TOKEN_GRANT)), Tone::Accent);
-                ui::stat(&mut c[2], "Wiadomości czatu", &fmt::int(t.total_chat_messages), "zapytań użytkowników", Tone::Success);
-                ui::stat(&mut c[3], "Rozwiązania (kalkulator)", &fmt::int(t.total_device_solves), "rozwiązanych zadań", Tone::Warning);
-                ui::stat(&mut c[4], "Koszt API (szac.)", &usd(t.total_estimated_cost_usd, 2), &format!("≈ {} zł", dec(t.total_estimated_cost_usd * USD_PLN, 2)), Tone::Danger);
+            ui::columns(ui, 4, |c| {
+                ui::stat(&mut c[0], "Tokeny skonsumowane", &tokens(t.total_tokens_consumed), &format!("z {} dostępnych", tokens(t.total_users as f64 * TOKEN_GRANT)), Tone::Accent);
+                ui::stat(&mut c[1], "Wiadomości czatu", &fmt::int(t.total_chat_messages), "zapytań użytkowników", Tone::Success);
+                ui::stat(&mut c[2], "Rozwiązania (kalkulator)", &fmt::int(t.total_device_solves), "rozwiązanych zadań", Tone::Warning);
+                ui::stat(&mut c[3], "Koszt API (szac.)", &usd(t.total_estimated_cost_usd, 2), &format!("≈ {} zł", dec(t.total_estimated_cost_usd * USD_PLN, 2)), Tone::Danger);
             });
 
             account_card(ui, &d.openrouter_account, t.total_estimated_cost_usd);
-
-            ui::callout(
-                ui,
-                Tone::Success,
-                &format!(
-                    "Ekonomika tokenów: 1M efektywnych tokenów = ok. $1,40 kosztu API (niezależnie od modelu). Przy subskrypcji 30 zł (~$7,70) marża wynosi ok. 82%. Szacowany przychód przy pełnym zużyciu ({} użytkowników × 30 zł) = {} zł, koszt API {} zł.",
-                    fmt::int(t.total_users),
-                    fmt::int(t.total_users * 30),
-                    dec(t.total_users as f64 * 1.40 * USD_PLN, 2)
-                ),
-            );
 
             ui::section(ui, "Aktywność (ostatnie 7 dni)", |_| {}, |ui| activity_chart(ui, &d.daily_activity));
 
@@ -241,22 +244,18 @@ impl Page for AiPage {
                     return;
                 }
                 ui::table(ui, "ai_users").id_salt("ai_users")
-                    .column(Column::exact(36.0))
-                    .column(Column::remainder().at_least(220.0))
+                    .column(Column::remainder().at_least(170.0))
+                    .column(Column::exact(165.0))
                     .column(Column::exact(170.0))
-                    .column(Column::exact(86.0))
-                    .column(Column::exact(210.0))
                     .column(Column::exact(80.0))
-                    .column(Column::exact(60.0))
+                    .column(Column::exact(50.0))
                     .column(Column::exact(80.0))
-                    .column(Column::exact(160.0))
-                    .column(Column::exact(100.0))
+                    .column(Column::exact(130.0))
+                    .column(Column::exact(44.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
-                        h.col(|ui| ui::th(ui, "#"));
                         h.col(|ui| ui::th(ui, "Użytkownik"));
                         h.col(|ui| ui::th(ui, "Model"));
-                        h.col(|ui| ui::th(ui, "Tryb"));
-                        h.col(|ui| ui::th(ui, "Zużycie / 1M"));
+                        h.col(|ui| ui::th(ui, "Zużycie"));
                         h.col(|ui| ui::th(ui, "Pozostało"));
                         h.col(|ui| ui::th(ui, "Czat"));
                         h.col(|ui| ui::th(ui, "Urządzenie"));
@@ -265,11 +264,7 @@ impl Page for AiPage {
                     })
                     .body(|body| {
                         body.rows(ui::ROW_HEIGHT, users.len(), |mut row| {
-                            let idx = row.index();
-                            let u = users[idx];
-                            row.col(|ui| {
-                                ui.label(theme::mono((idx + 1).to_string()).color(p.text_faint));
-                            });
+                            let u = users[row.index()];
                             row.col(|ui| {
                                 ui.add(egui::Label::new(RichText::new(&u.email).color(p.text)).truncate()).on_hover_text(&u.email);
                                 if let Some(n) = u.name.as_deref().filter(|n| !n.is_empty()) {
@@ -277,14 +272,8 @@ impl Page for AiPage {
                                 }
                             });
                             row.col(|ui| {
-                                ui::badge(ui, if u.model_label.is_empty() { "Domyślny" } else { &u.model_label }, Tone::Accent);
-                            });
-                            row.col(|ui| {
-                                if u.ai_mode == "raw" {
-                                    ui::badge(ui, "Czysty AI", Tone::Warning);
-                                } else {
-                                    ui::badge(ui, "Egzamin", Tone::Info);
-                                }
+                                let mode = if u.ai_mode == "raw" { "Czysty AI" } else { "Egzamin" };
+                                ui::badge(ui, if u.model_label.is_empty() { "Domyślny" } else { &u.model_label }, Tone::Accent).on_hover_text(format!("Tryb: {mode}"));
                             });
                             row.col(|ui| {
                                 ui.label(theme::mono(format!("{} · {}%", tokens(u.tokens_consumed), dec(u.token_pct, 1))).color(p.text));
@@ -301,10 +290,10 @@ impl Page for AiPage {
                                 ui.label(theme::mono(u.device_solves.to_string()).color(p.info));
                             });
                             row.col(|ui| {
-                                ui.label(theme::mono(format!("{} ≈ {} zł", usd(u.estimated_cost_usd, 4), dec(u.estimated_cost_usd * USD_PLN, 3))).color(p.text_muted));
+                                ui.label(theme::mono(format!("{} ≈ {} zł", usd(u.estimated_cost_usd, 2), dec(u.estimated_cost_usd * USD_PLN, 2))).color(p.text_muted));
                             });
                             row.col(|ui| {
-                                if ui::button_ghost(ui, icons::PLUS, "Tokeny").clicked() {
+                                if ui::icon_button(ui, icons::PLUS, "Doładuj tokeny").clicked() {
                                     open_topup = Some(TopUp { id: u.id.clone(), email: u.email.clone(), amount: "1000000".into() });
                                 }
                             });
@@ -315,27 +304,32 @@ impl Page for AiPage {
                 self.topup = open_topup;
             }
 
-            // Mnożniki modeli
-            ui::section(ui, "Mnożniki modeli (koszt efektywny)", |_| {}, |ui| {
-                ui::columns(ui, 3, |c| {
-                    for (i, (id, label, mult)) in MODELS.iter().enumerate() {
-                        let n = d.users.iter().filter(|u| u.ai_model == *id).count();
-                        let tone = if *mult >= 6.0 { Tone::Danger } else if *mult >= 2.0 { Tone::Warning } else { Tone::Success };
-                        let col = &mut c[i % 3];
-                        col.horizontal(|ui| {
-                            ui.vertical(|ui| {
-                                ui.spacing_mut().item_spacing.y = 2.0;
-                                ui.label(RichText::new(*label).color(p.text));
-                                ui::faint(ui, if n == 0 { "nieużywany".to_string() } else { format!("użytkowników: {n}") });
-                            });
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                ui::badge(ui, &format!("×{}", dec(*mult, 1).trim_end_matches(",0")), tone);
-                            });
+            // Mnożniki modeli (zwinięte — rzadko potrzebne)
+            ui::card(ui, |ui| {
+                egui::CollapsingHeader::new(theme::h2("Mnożniki modeli (koszt efektywny)").color(p.text))
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        ui::faint(ui, "Mnożnik ×1,0 = Gemini 2.5 Flash (baza $1,40/1M). Efektywne tokeny = realne tokeny × mnożnik. Koszt zawsze: efektywne × $1,40/1M.");
+                        ui.add_space(6.0);
+                        ui::columns(ui, 3, |c| {
+                            for (i, (id, label, mult)) in MODELS.iter().enumerate() {
+                                let n = d.users.iter().filter(|u| u.ai_model == *id).count();
+                                let tone = if *mult >= 6.0 { Tone::Danger } else if *mult >= 2.0 { Tone::Warning } else { Tone::Success };
+                                let col = &mut c[i % 3];
+                                col.horizontal(|ui| {
+                                    ui.vertical(|ui| {
+                                        ui.spacing_mut().item_spacing.y = 2.0;
+                                        ui.label(RichText::new(*label).color(p.text));
+                                        ui::faint(ui, if n == 0 { "nieużywany".to_string() } else { format!("użytkowników: {n}") });
+                                    });
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        ui::badge(ui, &format!("×{}", dec(*mult, 1).trim_end_matches(",0")), tone);
+                                    });
+                                });
+                                col.add_space(4.0);
+                            }
                         });
-                        col.add_space(4.0);
-                    }
-                });
-                ui::faint(ui, "Mnożnik ×1,0 = Gemini 2.5 Flash (baza $1,40/1M). Efektywne tokeny = realne tokeny × mnożnik. Koszt zawsze: efektywne × $1,40/1M.");
+                    });
             });
         });
 
@@ -402,42 +396,52 @@ impl AiPage {
 }
 
 fn account_card(ui: &mut Ui, a: &Account, estimated: f64) {
+    let p = pal(ui);
     if !a.ok {
-        ui::callout(ui, Tone::Warning, &format!("Nie udało się pobrać realnego stanu konta OpenRouter: {}", a.error.as_deref().unwrap_or("nieznany błąd")));
+        ui::callout(ui, Tone::Warning, &format!("Brak stanu konta OpenRouter: {}", a.error.as_deref().unwrap_or("nieznany błąd")));
         return;
     }
     let diff_pct = if a.usage_all_time > 0.0 { (a.usage_all_time - estimated) / a.usage_all_time * 100.0 } else { 0.0 };
     let big_gap = diff_pct.abs() > 15.0;
-    ui::section(ui, "Prawdziwy stan konta OpenRouter (na żywo)", |ui| {
-        if a.is_free_tier {
-            ui::badge(ui, "free tier", Tone::Warning);
-        }
-    }, |ui| {
-        ui::columns(ui, 4, |c| {
-            ui::stat(&mut c[0], "Dziś", &usd(a.usage_daily, 2), "", Tone::Neutral);
-            ui::stat(&mut c[1], "7 dni", &usd(a.usage_weekly, 2), "", Tone::Neutral);
-            ui::stat(&mut c[2], "30 dni", &usd(a.usage_monthly, 2), "", Tone::Neutral);
-            ui::stat(&mut c[3], "Łącznie (od początku)", &usd(a.usage_all_time, 2), "", Tone::Danger);
-        });
-        if let Some(l) = a.limit {
-            let rest = a.limit_remaining.map(|r| format!(" · pozostało {}", usd(r, 2))).unwrap_or_default();
-            ui::muted(ui, format!("Limit klucza: {}{rest}", usd(l, 2)));
-        }
-        let text = format!(
-            "Nasz szacunek naliczony użytkownikom (od początku): {} vs realny koszt na OpenRouter: {}. {}",
-            usd(estimated, 2),
-            usd(a.usage_all_time, 2),
-            if big_gap {
-                format!(
-                    "Rozjazd {} ok. {}% — sprawdź, czy usage.cost przychodzi z OpenRoutera dla używanych modeli.",
-                    if diff_pct > 0.0 { "niedoszacowania" } else { "przeszacowania" },
-                    dec(diff_pct.abs(), 0)
-                )
-            } else {
-                "Zgodne w granicach błędu.".to_string()
+    ui::card(ui, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 20.0;
+            ui.label(theme::h2("Konto OpenRouter (na żywo)").color(p.text));
+            for (label, v) in [("Dziś", a.usage_daily), ("7 dni", a.usage_weekly), ("30 dni", a.usage_monthly), ("Łącznie", a.usage_all_time)] {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    ui::muted(ui, label);
+                    ui.label(theme::mono(usd(v, 2)).color(if label == "Łącznie" { p.danger } else { p.text }));
+                });
             }
-        );
-        ui::callout(ui, if big_gap { Tone::Danger } else { Tone::Success }, &text);
+            if a.is_free_tier {
+                ui::badge(ui, "free tier", Tone::Warning);
+            }
+            if let Some(l) = a.limit {
+                let rest = a.limit_remaining.map(|r| format!(" · pozostało {}", usd(r, 2))).unwrap_or_default();
+                ui::faint(ui, format!("limit {}{rest}", usd(l, 2)));
+            }
+            let (tone, text) = if big_gap {
+                (Tone::Danger, format!("rozjazd szacunku {}%", dec(diff_pct.abs(), 0)))
+            } else {
+                (Tone::Success, "szacunek zgodny".to_string())
+            };
+            let tip = format!(
+                "Nasz szacunek naliczony użytkownikom (od początku): {} vs realny koszt na OpenRouter: {}. {}",
+                usd(estimated, 2),
+                usd(a.usage_all_time, 2),
+                if big_gap {
+                    format!(
+                        "Rozjazd {} ok. {}% — sprawdź, czy usage.cost przychodzi z OpenRoutera dla używanych modeli.",
+                        if diff_pct > 0.0 { "niedoszacowania" } else { "przeszacowania" },
+                        dec(diff_pct.abs(), 0)
+                    )
+                } else {
+                    "Zgodne w granicach błędu.".to_string()
+                }
+            );
+            ui::badge(ui, &text, tone).on_hover_text(tip);
+        });
     });
 }
 
@@ -458,7 +462,7 @@ fn activity_chart(ui: &mut Ui, daily: &[Day]) {
     let chat: Vec<Bar> = daily.iter().enumerate().map(|(i, d)| Bar::new(i as f64, d.chat as f64).fill(p.accent)).collect();
     let device: Vec<Bar> = daily.iter().enumerate().map(|(i, d)| Bar::new(i as f64, d.device as f64).fill(p.info)).collect();
     let rows = daily.to_vec();
-    let pl = date_axis(int_y_axis(plot(ui, "ai_activity", 240.0), "zapytań"), &days).label_formatter(move |hp| {
+    let pl = date_axis(int_y_axis(plot(ui, "ai_activity", 150.0), "zapytań"), &days).label_formatter(move |hp| {
         let d = rows.get(nearest(hover_x(hp), rows.len()))?;
         Some(format!("{}\nAI Chat: {}\nKalkulator (urządzenie): {}\nŁącznie: {}", common::full_day(&d.date), d.chat, d.device, d.chat + d.device))
     });

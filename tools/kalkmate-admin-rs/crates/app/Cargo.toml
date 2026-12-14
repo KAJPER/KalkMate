@@ -19,3 +19,4 @@ kalkmate-pages-mail = { path = "../pages-mail" }
 kalkmate-pages-insights = { path = "../pages-insights" }
 kalkmate-pages-catalog = { path = "../pages-catalog" }
 kalkmate-pages-tools = { path = "../pages-tools" }
+kalkmate-pages-flasher = { path = "../pages-flasher" }

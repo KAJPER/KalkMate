@@ -104,6 +104,10 @@ pub struct Order {
     pub p24_session_id: Option<String>,
     pub personalized_code: Option<String>,
     pub personalized_name: Option<String>,
+    /// Liczba sztuk w zamówieniu (min. 1 po wczytaniu z API).
+    pub quantity: usize,
+    /// Personalizacje poszczególnych sztuk: (kod AI, imię/nick).
+    pub personalizations: Vec<(String, String)>,
     pub attribution: Option<Attribution>,
 }
 
@@ -147,8 +151,28 @@ impl Order {
             p24_session_id: vo(v, "p24_session_id"),
             personalized_code: vo(v, "personalized_code"),
             personalized_name: vo(v, "personalized_name"),
+            quantity: (vf(v, "quantity").floor().max(1.0)) as usize,
+            personalizations: v
+                .get("personalizations")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().map(|p| (vs(p, "code"), vs(p, "name"))).collect())
+                .unwrap_or_default(),
             attribution,
         }
+    }
+
+    /// Imiona/nicki do etykiet — po jednym na sztukę (jak `unitNames()` w etykieta/page.tsx):
+    /// lista z API albo stara para pól (1 szt.); brak = pusty tekst.
+    pub fn unit_names(&self) -> Vec<String> {
+        let list: Vec<(String, String)> = if !self.personalizations.is_empty() {
+            self.personalizations.clone()
+        } else if self.personalized_code.is_some() || self.personalized_name.is_some() {
+            vec![(self.personalized_code.clone().unwrap_or_default(), self.personalized_name.clone().unwrap_or_default())]
+        } else {
+            Vec::new()
+        };
+        let n = self.quantity.max(1).max(list.len());
+        (0..n).map(|i| list.get(i).map(|p| p.1.clone()).unwrap_or_default()).collect()
     }
 
     /// Kraj dostawy; puste = Polska.

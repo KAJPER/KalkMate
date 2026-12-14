@@ -7,3 +7,4 @@ edition.workspace = true
 kalkmate-core.workspace = true
 reqwest.workspace = true
 chrono.workspace = true
+kalkmate-product-label = { path = "../product-label" }

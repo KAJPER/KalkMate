@@ -44,6 +44,8 @@ pub enum Route {
     Remote,
     Backups,
     Analytics,
+    /// Programator kalkulatorów (wgrywanie firmware, Flash Encryption).
+    Flasher,
     Settings,
 }
 
@@ -52,7 +54,6 @@ pub struct Ctx<'a> {
     pub api: &'a Api,
     pub toasts: &'a mut Toasts,
     pub settings: &'a mut desktop::Settings,
-    pub flasher: &'a mut desktop::Flasher,
     nav: &'a mut Option<Route>,
 }
 
@@ -61,10 +62,9 @@ impl<'a> Ctx<'a> {
         api: &'a Api,
         toasts: &'a mut Toasts,
         settings: &'a mut desktop::Settings,
-        flasher: &'a mut desktop::Flasher,
         nav: &'a mut Option<Route>,
     ) -> Self {
-        Self { api, toasts, settings, flasher, nav }
+        Self { api, toasts, settings, nav }
     }
 
     /// Przejście do innego ekranu (wykonane po bieżącej klatce).

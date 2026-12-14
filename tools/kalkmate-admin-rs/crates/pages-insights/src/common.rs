@@ -3,11 +3,11 @@
 use std::ops::RangeInclusive;
 use std::time::{Duration, Instant};
 
-use kalkmate_core::egui::{self, Color32, Pos2, Sense, Shape, Stroke, Ui, Vec2};
+use kalkmate_core::egui::{self, Color32, Sense, Ui, Vec2};
 use kalkmate_core::egui_plot::{GridInput, GridMark, Legend, Plot};
 use kalkmate_core::serde::de::DeserializeOwned;
 use kalkmate_core::serde_json::Value;
-use kalkmate_core::theme::{self, pal};
+use kalkmate_core::theme::pal;
 use kalkmate_core::{fmt, Api, Remote};
 
 /// Odstęp automatycznego odświeżania (sekundy) — najwyżej co 30 s.
@@ -116,37 +116,6 @@ pub fn legend_dot(ui: &mut Ui, color: Color32, text: &str) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(10.0), Sense::hover());
     ui.painter().circle_filled(rect.center(), 5.0, color);
     ui.label(egui::RichText::new(text).color(p.text_muted));
-}
-
-/// Pierścień (donut) z podpisem sumy w środku.
-pub fn donut(ui: &mut Ui, parts: &[(i64, Color32)], size: f32) {
-    let p = pal(ui);
-    let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
-    let center = rect.center();
-    let thick = 16.0;
-    let r = size / 2.0 - thick / 2.0 - 2.0;
-    let total: i64 = parts.iter().map(|(v, _)| *v).sum();
-    let painter = ui.painter();
-    if total <= 0 {
-        painter.circle_stroke(center, r, Stroke::new(thick, p.surface_alt));
-    } else {
-        let used = parts.iter().filter(|(v, _)| *v > 0).count();
-        let gap = if used > 1 { 0.04 } else { 0.0 };
-        let mut a0 = -std::f32::consts::FRAC_PI_2;
-        for (v, color) in parts.iter().filter(|(v, _)| *v > 0) {
-            let sweep = *v as f32 / total as f32 * std::f32::consts::TAU;
-            let steps = ((sweep / 0.05).ceil() as usize).max(2);
-            let pts: Vec<Pos2> = (0..=steps)
-                .map(|i| {
-                    let a = a0 + gap / 2.0 + (sweep - gap) * i as f32 / steps as f32;
-                    center + Vec2::new(a.cos(), a.sin()) * r
-                })
-                .collect();
-            painter.add(Shape::line(pts, Stroke::new(thick, *color)));
-            a0 += sweep;
-        }
-    }
-    painter.text(center, egui::Align2::CENTER_CENTER, fmt::int(total), theme::ts_stat().resolve(ui.style()), p.text);
 }
 
 // --- wykresy ------------------------------------------------------------------------------

@@ -611,7 +611,7 @@ impl Page for MailboxPage {
         let ctx = ui.ctx().clone();
         self.drive(&ctx, cx);
         egui::Frame::new().inner_margin(Margin { left: 32, right: 32, top: 28, bottom: 24 }).show(ui, |ui| {
-            ui.set_max_width(ui::PAGE_MAX_WIDTH);
+            ui.set_max_width(ui.available_width().min(ui::PAGE_MAX_WIDTH));
             ui.spacing_mut().item_spacing.y = 12.0;
             ui::page_header(ui, "Poczta", "kontakt@kalkmate.pl", |ui| {
                 if ui::button_primary(ui, icons::PENCIL_SIMPLE, "Nowa wiadomość").clicked() {

@@ -326,16 +326,19 @@ impl Page for DevicesPage {
         let mut pending: Option<Pending> = None;
 
         ui::page(ui, |ui| {
-            ui::page_header(
-                ui,
-                "Urządzenia ESP32",
-                "Zarządzanie kalkulatorami zarejestrowanymi na serwerze",
-                |ui| {
+            let subtitle = match &data {
+                Some(d) => format!(
+                    "{} aktywnych (5 min) · {} zapytań łącznie · odświeżanie co 30 s",
+                    fmt::int(d.active),
+                    fmt::int(d.requests)
+                ),
+                None => "Kalkulatory zarejestrowane na serwerze".to_string(),
+            };
+            ui::page_header(ui, "Urządzenia ESP32", &subtitle, |ui| {
                     if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
                         self.data.invalidate();
                     }
-                },
-            );
+            });
 
             if let Some(err) = self.data.error().map(str::to_string)
                 && ui::error_retry(ui, &err)
@@ -349,37 +352,6 @@ impl Page for DevicesPage {
                 }
                 return;
             };
-
-            ui::columns(ui, 4, |c| {
-                ui::stat(
-                    &mut c[0],
-                    "Wszystkie urządzenia",
-                    &fmt::int(d.total),
-                    "",
-                    Tone::Neutral,
-                );
-                ui::stat(
-                    &mut c[1],
-                    "Sparowane",
-                    &fmt::int(d.paired),
-                    "",
-                    Tone::Warning,
-                );
-                ui::stat(
-                    &mut c[2],
-                    "Aktywne (5 min)",
-                    &fmt::int(d.active),
-                    "",
-                    Tone::Success,
-                );
-                ui::stat(
-                    &mut c[3],
-                    "Łączna liczba zapytań",
-                    &fmt::int(d.requests),
-                    "",
-                    Tone::Info,
-                );
-            });
 
             let l_all = format!("Wszystkie ({})", d.total);
             let l_paired = format!("Sparowane ({})", d.paired);
@@ -440,15 +412,15 @@ impl Page for DevicesPage {
                     return;
                 }
                 ui::table(ui, "devices")
-                    .column(egui_extras::Column::exact(150.0))
-                    .column(egui_extras::Column::exact(105.0))
-                    .column(egui_extras::Column::exact(70.0))
-                    .column(egui_extras::Column::exact(70.0))
-                    .column(egui_extras::Column::remainder().at_least(160.0))
-                    .column(egui_extras::Column::exact(120.0))
+                    .column(egui_extras::Column::exact(115.0))
                     .column(egui_extras::Column::exact(100.0))
-                    .column(egui_extras::Column::exact(120.0))
-                    .column(egui_extras::Column::exact(140.0))
+                    .column(egui_extras::Column::exact(70.0))
+                    .column(egui_extras::Column::exact(70.0))
+                    .column(egui_extras::Column::remainder().at_least(150.0))
+                    .column(egui_extras::Column::exact(100.0))
+                    .column(egui_extras::Column::exact(90.0))
+                    .column(egui_extras::Column::exact(115.0))
+                    .column(egui_extras::Column::exact(125.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
                         h.col(|ui| ui::th(ui, "Device ID (MAC)"));
                         h.col(|ui| ui::th(ui, "Ostatnio"));
@@ -457,7 +429,13 @@ impl Page for DevicesPage {
                         h.col(|ui| ui::th(ui, "Sparowany z"));
                         h.col(|ui| ui::th(ui, "Licencja"));
                         h.col(|ui| ui::th(ui, "IP"));
-                        h.col(|ui| ui::th(ui, "Najem"));
+                        h.col(|ui| {
+                            ui::th(ui, "Najem");
+                            ui.label(RichText::new(icons::INFO).color(p.text_faint))
+                                .on_hover_text(
+                                    "Najem: data końca najmu — po niej urządzenie traci dostęp do AI (zostaje zwykłym kalkulatorem).\nZablokuj / Odblokuj: natychmiastowa ręczna blokada AI, niezależna od daty.\nOdepnij: czyści powiązanie z kontem, rekord zostaje.\nUsuń: kasuje rekord wraz z historią rozwiązań (nieodwracalne).",
+                                );
+                        });
                         h.col(|_| {});
                     })
                     .body(|body| {
@@ -466,20 +444,14 @@ impl Page for DevicesPage {
                             let busy_row =
                                 busy && self.busy_id.as_deref() == Some(dev.device_id.as_str());
                             row.col(|ui| {
-                                ui.label(theme::mono(&dev.device_id).color(p.text));
-                                ui::faint(ui, format!("od {}", fmt::date(&dev.first_seen)));
+                                ui.label(theme::mono(&dev.device_id).color(p.text))
+                                    .on_hover_text(format!("Pierwszy kontakt: {}", fmt::date(&dev.first_seen)));
                             });
                             row.col(|ui| {
-                                ui.vertical(|ui| {
-                                    ui.spacing_mut().item_spacing.y = 2.0;
-                                    ui.label(
-                                        RichText::new(fmt::relative(&dev.last_seen))
-                                            .color(p.text_muted),
-                                    );
-                                    if dev.is_active() {
-                                        ui::badge(ui, "Aktywne", Tone::Success);
-                                    }
-                                });
+                                if dev.is_active() {
+                                    ui.label(RichText::new("●").color(p.success)).on_hover_text("Aktywne (zapytanie w ostatnich 5 min)");
+                                }
+                                ui.label(RichText::new(fmt::relative(&dev.last_seen)).color(p.text_muted));
                             });
                             row.col(|ui| {
                                 ui.label(theme::mono(fmt::int(dev.requests)).color(p.accent));
@@ -606,19 +578,6 @@ impl Page for DevicesPage {
                         });
                     });
             });
-
-            ui::faint(
-                ui,
-                "Auto-odświeżanie co 30 s. Aktywne = zapytanie w ostatnich 5 min.",
-            );
-            ui::callout(
-                ui,
-                Tone::Info,
-                "Najem: ustawia datę końca najmu — po niej urządzenie traci dostęp do AI (zostaje zwykłym kalkulatorem). \
-                 Zablokuj / Odblokuj: natychmiastowa ręczna blokada AI, niezależna od daty (np. brak zwrotu, kradzież). \
-                 Odepnij: czyści powiązanie z kontem, rekord urządzenia zostaje. \
-                 Usuń: kasuje rekord wraz z historią rozwiązań (nieodwracalne).",
-            );
         });
 
         match pending {

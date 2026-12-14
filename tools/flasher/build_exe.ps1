@@ -9,7 +9,8 @@
 #  Wymaga:  python + pip: pyinstaller, esptool (4.x), pyserial
 #           zbudowany firmware w ..\..\.pio\build\esp32s3 (pio run -e esp32s3)
 #
-#  Co JEST w paczce:  flasher.py, esptool/espefuse/espsecure (pip), pyserial,
+#  Co JEST w paczce:  flasher.py (+ flasher_worker.py dla --worker),
+#                     esptool/espefuse/espsecure (pip), pyserial,
 #                     tkinter, firmware\{bootloader,partitions,firmware}.bin
 #  Czego NIE MA:      config.json, production_log.csv, keys\ - to zyje w
 #                     %APPDATA%\KalkMate\flasher na komputerze uzytkownika.
@@ -71,6 +72,7 @@ python -m PyInstaller --noconfirm --clean --windowed --onedir --log-level WARN `
     --add-data "build_firmware;firmware" `
     --collect-all esptool --collect-all espefuse --collect-all espsecure `
     --hidden-import serial.tools.list_ports `
+    --hidden-import flasher_worker --hidden-import niimbot_label `
     flasher.py 2>&1 | ForEach-Object { "$_" }
 $pyExit = $LASTEXITCODE
 $ErrorActionPreference = "Stop"
@@ -97,4 +99,14 @@ $toolExit = $LASTEXITCODE
 $ErrorActionPreference = "Stop"
 Write-Host $ver
 if ($toolExit -ne 0 -or $ver -notmatch "esptool") { throw "Test --run-esptool nie przeszedl (exit $toolExit)" }
+# Tryb --worker (ekran Programator w aplikacji KalkMate Admin): protokol JSON
+# lines na stdin/stdout. Pierwsza linia musi byc zdarzeniem "hello".
+Write-Host "Test trybu --worker (aplikacja KalkMate Admin):"
+$ErrorActionPreference = "Continue"
+$wout = ('{"cmd":"shutdown","id":1}' | & $exe --worker 2>$null | ForEach-Object { "$_" })
+$workerExit = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+$first = @($wout)[0]
+Write-Host $first
+if ($workerExit -ne 0 -or $first -notmatch '"ev":"hello"') { throw "Test --worker nie przeszedl (exit $workerExit)" }
 Write-Host "BUILD OK" -ForegroundColor Green

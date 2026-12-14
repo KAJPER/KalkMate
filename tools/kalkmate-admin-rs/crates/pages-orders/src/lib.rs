@@ -391,11 +391,11 @@ impl Page for OrdersPage {
         let busy = self.job.is_some();
 
         ui::page(ui, |ui| {
-            ui::page_header(ui, "Zamówienia", "Zamówienia ze sklepu — realizacja, wysyłka, etykiety", |ui| {
+            ui::page_header(ui, "Zamówienia", "Realizacja, wysyłka i etykiety zamówień ze sklepu", |ui| {
                 if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
                     self.reload();
                 }
-                if ui::search(ui, &mut self.search, "Szukaj: KM-…, nazwisko, e-mail, telefon, nr przesyłki", 360.0) {
+                if ui::search(ui, &mut self.search, "Szukaj: KM-…, nazwisko, e-mail, telefon…", 300.0) {
                     self.search_edit = Some(Instant::now());
                 }
             });
@@ -463,15 +463,15 @@ impl OrdersPage {
         let selected = &self.selected;
         ui::table(ui, "orders")
             .sense(egui::Sense::click())
-            .column(egui_extras::Column::exact(34.0))
+            .column(egui_extras::Column::exact(28.0))
+            .column(egui_extras::Column::exact(150.0))
+            .column(egui_extras::Column::exact(125.0))
+            .column(egui_extras::Column::remainder().at_least(170.0))
+            .column(egui_extras::Column::exact(80.0))
+            .column(egui_extras::Column::exact(110.0))
+            .column(egui_extras::Column::exact(95.0))
             .column(egui_extras::Column::exact(100.0))
-            .column(egui_extras::Column::exact(130.0))
-            .column(egui_extras::Column::remainder().at_least(220.0))
-            .column(egui_extras::Column::exact(110.0))
-            .column(egui_extras::Column::exact(130.0))
-            .column(egui_extras::Column::exact(110.0))
-            .column(egui_extras::Column::exact(110.0))
-            .column(egui_extras::Column::exact(120.0))
+            .column(egui_extras::Column::exact(125.0))
             .header(ui::HEADER_HEIGHT, |mut h| {
                 h.col(|ui| {
                     let mut v = all_selected;
@@ -588,14 +588,14 @@ impl OrdersPage {
                     if ui::button_primary(ui, icons::PACKAGE, "Nadaj InPost").clicked() {
                         self.open_ship_confirm();
                     }
-                    if ui::button(ui, icons::TAG, "Etykiety (1 PDF)").clicked() {
+                    if ui::button(ui, icons::TAG, "Etykiety").on_hover_text("Etykiety wszystkich zaznaczonych w jednym PDF").clicked() {
                         let api = cx.api.clone();
                         self.start_labels(ui.ctx(), api);
                     }
-                    if ui::button(ui, icons::CLIPBOARD_TEXT, "Lista kompletacji").clicked() {
+                    if ui::button(ui, icons::CLIPBOARD_TEXT, "Kompletacja").on_hover_text("Lista kompletacji (do spakowania)").clicked() {
                         self.start_packing(ui.ctx());
                     }
-                    if ui::button(ui, icons::DOWNLOAD_SIMPLE, "Eksport CSV").clicked() {
+                    if ui::button(ui, icons::DOWNLOAD_SIMPLE, "CSV").on_hover_text("Eksport zaznaczonych do CSV").clicked() {
                         self.start_csv(ui.ctx());
                     }
                     ui.add_space(8.0);

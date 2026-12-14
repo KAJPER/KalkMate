@@ -641,7 +641,17 @@ impl NewsletterPage {
 
     fn content_card(&mut self, ui: &mut egui::Ui) {
         let mut dirty = false;
-        ui::section(ui, "Treść (PL)", |_| {}, |ui| {
+        let mut clear = false;
+        ui::section(ui, "Treść (PL)", |ui| {
+            if ui::icon_button(ui, icons::ERASER, "Wyczyść szkic").clicked() {
+                clear = true;
+            }
+            ui::icon_button(
+                ui,
+                icons::INFO,
+                "Pusta linia = nowy akapit · „## ” śródtytuł · „- ” lista · **pogrubienie** · {{imie}} = imię odbiorcy (gdy brak — znika).\nPiszesz po polsku. Odbiorcy dostają mail w swoim języku: PL — Polska, DE — Niemcy, Austria, Szwajcaria, Liechtenstein, Luksemburg, EN — reszta świata.",
+            );
+        }, |ui| {
             ui.spacing_mut().item_spacing.y = 10.0;
             ui::field(ui, "Temat maila *", |ui| edit_line(ui, &mut self.draft.subject, "np. Nowa aktualizacja KalkMate 1.8", &mut dirty));
             ui::field(ui, "Zajawka w skrzynce (szary tekst obok tematu)", |ui| edit_line(ui, &mut self.draft.preheader, "np. Szybsze AI i tryb ciemny notatek", &mut dirty));
@@ -660,7 +670,7 @@ impl NewsletterPage {
                     if ui.add_enabled_ui(!picking, |ui| ui::button(ui, icons::IMAGE, label)).inner.clicked() {
                         self.pick_image.start(ui.ctx(), || pick_newsletter_image().map_err(ApiError::Decode));
                     }
-                    if self.image.is_some() && ui::button_ghost(ui, icons::TRASH, "Usuń").clicked() {
+                    if self.image.is_some() && ui::icon_button(ui, icons::TRASH, "Usuń zdjęcie").clicked() {
                         self.image = None;
                     }
                 });
@@ -692,26 +702,22 @@ impl NewsletterPage {
                     egui::TextEdit::multiline(&mut self.draft.body)
                         .id(body_id())
                         .font(egui::TextStyle::Monospace)
-                        .desired_rows(14)
+                        .desired_rows(10)
                         .desired_width(f32::INFINITY),
                 );
                 if r.changed() {
                     dirty = true;
                 }
-                ui::faint(ui, "Pusta linia = nowy akapit · „## ” śródtytuł · „- ” lista · **pogrubienie** · {{imie}} = imię odbiorcy (gdy brak — znika)");
             });
 
             ui.columns(2, |c| {
                 ui::field(&mut c[0], "Przycisk — tekst", |ui| edit_line(ui, &mut self.draft.cta_text, "Zobacz nowości", &mut dirty));
                 ui::field(&mut c[1], "Przycisk — link", |ui| edit_line(ui, &mut self.draft.cta_url, "https://kalkmate.pl/panel", &mut dirty));
             });
-            ui.horizontal_wrapped(|ui| {
-                ui::faint(ui, "Piszesz po polsku. Odbiorcy dostają mail w swoim języku: PL — Polska, DE — Niemcy, Austria, Szwajcaria, Liechtenstein, Luksemburg, EN — reszta świata.");
-            });
-            if ui::button_ghost(ui, icons::ERASER, "Wyczyść szkic").clicked() {
-                self.confirm.open("Wyczyścić cały szkic?", "Treść, zdjęcie i przycisk zostaną usunięte. Tłumaczenia wygasną.", "Wyczyść", true, "clear");
-            }
         });
+        if clear {
+            self.confirm.open("Wyczyścić cały szkic?", "Treść, zdjęcie i przycisk zostaną usunięte. Tłumaczenia wygasną.", "Wyczyść", true, "clear");
+        }
         if dirty {
             self.dirty = true;
         }
@@ -867,17 +873,15 @@ impl NewsletterPage {
                     if self.consent_only {
                         "Bezpieczne dla promocji, rabatów i kuponów."
                     } else {
-                        "Uwaga: wysyłasz też do osób bez zgody — wolno tylko z informacjami o produkcie, który mają (aktualizacje, zmiany w usłudze), bez reklamy."
+                        "Także osoby bez zgody — tylko informacje o produkcie, bez reklamy."
                     },
                 );
             });
             ui.horizontal_wrapped(|ui| {
                 ui::muted(ui, "Kraj zamówienia:");
+                ui::icon_button(ui, icons::INFO, "Filtr kraju bierze tylko osoby z zamówieniem (konta bez zamówienia nie mają kraju).");
                 changed |= ui::tabs(ui, &mut self.country, &[(Country::All, "Wszyscy"), (Country::Pl, "Polska"), (Country::Foreign, "Zagranica")]);
             });
-            if self.country != Country::All {
-                ui::faint(ui, "Filtr kraju bierze tylko osoby z zamówieniem (konta bez zamówienia nie mają kraju).");
-            }
             if changed {
                 self.recipients.invalidate();
             }
@@ -989,7 +993,13 @@ impl NewsletterPage {
     }
 
     fn send_card(&mut self, ui: &mut egui::Ui, cx: &mut Ctx) {
-        ui::section(ui, "Wysyłka", |_| {}, |ui| {
+        ui::section(ui, "Wysyłka", |ui| {
+            ui::icon_button(
+                ui,
+                icons::INFO,
+                "Maile idą po kolei w tle (kilka sekund przerwy, żeby serwer pocztowy nie zablokował konta) — możesz zamknąć tę stronę. Każdy mail ma link „Wypisz się”; wypisani są pomijani automatycznie.",
+            );
+        }, |ui| {
             ui.spacing_mut().item_spacing.y = 12.0;
             let busy = self.busy();
             ui::field(ui, "1. Wyślij test do siebie", |ui| {
@@ -1017,10 +1027,6 @@ impl NewsletterPage {
                     );
                     self.confirm.open("Wysłać kampanię?", &text, "Wyślij kampanię", true, "send");
                 }
-                ui::faint(
-                    ui,
-                    "Maile idą po kolei w tle (kilka sekund przerwy, żeby serwer pocztowy nie zablokował konta) — możesz zamknąć tę stronę. Każdy mail ma link „Wypisz się”; wypisani są pomijani automatycznie.",
-                );
             });
             if let Some((tone, msg)) = &self.msg {
                 ui::callout(ui, *tone, msg);
@@ -1029,7 +1035,7 @@ impl NewsletterPage {
                 ui::callout(
                     ui,
                     Tone::Warning,
-                    "Wysyłasz też do osób bez zgody marketingowej. Promocji, rabatów i kuponów wolno wysyłać tylko osobom ze zgodą (art. 398 Prawa komunikacji elektronicznej, RODO) — do pozostałych wyłącznie informacje o produkcie, który już mają (aktualizacje, zmiany w usłudze).",
+                    "Wysyłasz też do osób bez zgody — tylko informacje o produkcie, który już mają (bez promocji i kuponów; art. 398 PKE, RODO).",
                 );
             }
         });
@@ -1207,7 +1213,7 @@ impl Page for NewsletterPage {
         let ctx = ui.ctx().clone();
         self.drive(&ctx, cx);
         ui::page(ui, |ui| {
-            ui::page_header(ui, "Newsletter", "Wiadomość do zarejestrowanych użytkowników i kupujących · wysyłka z noreply@kalkmate.pl", |_| {});
+            ui::page_header(ui, "Newsletter", "Wiadomość do użytkowników i kupujących · nadawca noreply@kalkmate.pl", |_| {});
             if ui.available_width() >= 1100.0 {
                 ui.columns(2, |c| {
                     self.content_card(&mut c[0]);

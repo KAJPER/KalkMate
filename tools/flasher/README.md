@@ -16,6 +16,16 @@ Logika jest w `flasher_common.py` (wspólna dla GUI i CLI). CLI (`flasher_cli.py
 
 > Firmware jest budowany z `ARDUINO_USB_MODE=1` (USB-Serial-JTAG), więc po starcie ma ten sam VID:PID `303A:1001` co bootloader ROM — start sprawdzamy po logu firmware'u, nie po samym porcie.
 
+## Programator w aplikacji KalkMate Admin (`--worker`)
+
+Ekran **Programator** w aplikacji KalkMate Admin (Rust, `tools/kalkmate-admin-rs/crates/pages-flasher`)
+używa TEGO SAMEGO silnika: uruchamia `KalkMateFlasher.exe --worker` (w dev: `python flasher.py --worker`)
+i rozmawia z nim JSON-em linia po linii (stdin = komendy, stdout = zdarzenia). Protokół i walidacja
+(potwierdzenia PROD_DEV/PROD_REL, klucz FE, kod AI) są w `flasher_worker.py`; esptool/eFuse/KALKPROV
+dalej w `flasher_common.py`. Okno Tk (`python flasher.py`) zostaje jako zapas.
+
+Testy protokołu (bez sprzętu): `python -m unittest discover -s tools/flasher/tests -v`
+
 ## Wymagania (Windows)
 
 ```powershell
