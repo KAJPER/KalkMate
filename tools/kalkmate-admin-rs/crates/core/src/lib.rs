@@ -50,6 +50,22 @@ pub enum Route {
     Flasher,
     /// Sklep: cena kalkulatora (PLN/EUR) i banery promocyjne na stronie.
     Shop,
+    /// Wypożyczenia kalkulatorów (najem, zwroty, obciążenia).
+    Rentals,
+    /// Program partnerski (afilianci, prowizje, wypłaty).
+    Affiliates,
+    /// Opinie klientów (moderacja, prośby o opinię).
+    Reviews,
+    /// Czat klientów ze strony (rozmowy z asystentem AI).
+    Support,
+    /// Asystent AI do odpowiadania na maile spoza panelu Poczta.
+    Assistant,
+    /// Pocztamaster — nieodpowiedziane maile jako karty ze szkicem AI.
+    MailMaster,
+    /// Aktualizacje firmware (OTA) kalkulatorów.
+    FwUpdate,
+    /// Moderatorzy panelu (tylko właściciel).
+    Moderators,
     Settings,
 }
 

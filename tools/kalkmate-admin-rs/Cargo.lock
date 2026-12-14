@@ -1905,6 +1905,7 @@ dependencies = [
  "kalkmate-core",
  "kalkmate-pages-blog",
  "kalkmate-pages-catalog",
+ "kalkmate-pages-extra",
  "kalkmate-pages-flasher",
  "kalkmate-pages-insights",
  "kalkmate-pages-mail",
@@ -1950,6 +1951,14 @@ dependencies = [
  "flate2",
  "kalkmate-core",
  "ttf-parser",
+]
+
+[[package]]
+name = "kalkmate-pages-extra"
+version = "2.0.0"
+dependencies = [
+ "egui_extras",
+ "kalkmate-core",
 ]
 
 [[package]]

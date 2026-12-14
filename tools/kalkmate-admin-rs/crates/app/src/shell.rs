@@ -13,6 +13,7 @@ use kalkmate_pages_mail::{MailboxPage, NewsletterPage};
 use kalkmate_pages_order_detail::OrderDetailPage;
 use kalkmate_pages_orders::OrdersPage;
 use kalkmate_pages_shop::ShopPage;
+use kalkmate_pages_extra::{RentalsPage, AffiliatesPage, ReviewsPage, SupportPage, AssistantPage, MailMasterPage, FwUpdatePage, ModeratorsPage};
 use kalkmate_pages_tools::{BackupsPage, CapturesPage, LabelsPage, RemotePage};
 
 struct NavItem {
@@ -30,19 +31,28 @@ fn nav_groups() -> Vec<(&'static str, Vec<NavItem>)> {
         ("Sprzedaż", vec![
             item(Route::Dashboard, icons::SQUARES_FOUR, "Dashboard"),
             item(Route::Orders, icons::SHOPPING_CART, "Zamówienia"),
+            item(Route::Rentals, icons::CALENDAR_CHECK, "Wypożyczenia"),
             item(Route::Coupons, icons::TICKET, "Kupony"),
+            item(Route::Affiliates, icons::HANDSHAKE, "Program partnerski"),
             item(Route::Shop, icons::STOREFRONT, "Sklep"),
+        ]),
+        ("Marketing", vec![
             item(Route::Analytics, icons::CHART_LINE_UP, "Analityka"),
             item(Route::Blog, icons::NEWSPAPER, "Blog"),
+            item(Route::Newsletter, icons::MEGAPHONE, "Newsletter"),
+            item(Route::Reviews, icons::STAR, "Opinie"),
         ]),
         ("Klienci", vec![
             item(Route::Users, icons::USERS, "Użytkownicy"),
             item(Route::Mailbox, icons::ENVELOPE_SIMPLE, "Poczta"),
-            item(Route::Newsletter, icons::MEGAPHONE, "Newsletter"),
+            item(Route::MailMaster, icons::CARDS, "Pocztamaster"),
+            item(Route::Support, icons::CHATS_CIRCLE, "Czat klientów"),
+            item(Route::Assistant, icons::SPARKLE, "Asystent AI"),
         ]),
         ("Urządzenia", vec![
             item(Route::Devices, icons::CALCULATOR, "Urządzenia"),
             item(Route::Licenses, icons::KEY, "Licencje"),
+            item(Route::FwUpdate, icons::CLOUD_ARROW_UP, "Aktualizacje firmware"),
             item(Route::Remote, icons::MONITOR, "Zdalna pomoc"),
             item(Route::Captures, icons::IMAGES, "Galeria zdjęć"),
         ]),
@@ -53,6 +63,7 @@ fn nav_groups() -> Vec<(&'static str, Vec<NavItem>)> {
         ("System", vec![
             item(Route::Ai, icons::ROBOT, "OpenRouter AI"),
             item(Route::Backups, icons::DATABASE, "Kopie bazy"),
+            item(Route::Moderators, icons::USER_GEAR, "Moderatorzy"),
         ]),
     ]
 }
@@ -84,6 +95,15 @@ pub struct App {
     analytics: AnalyticsPage,
     blog: BlogPage,
     shop: ShopPage,
+    rentals: RentalsPage,
+    affiliates: AffiliatesPage,
+    reviews: ReviewsPage,
+    support: SupportPage,
+    assistant: AssistantPage,
+    mailmaster: MailMasterPage,
+    fw_update: FwUpdatePage,
+    moderators: ModeratorsPage,
+    collapsed: std::collections::HashSet<&'static str>,
     flasher: FlasherPage,
 }
 
@@ -137,6 +157,15 @@ impl App {
             analytics: Default::default(),
             blog: Default::default(),
             shop: Default::default(),
+            rentals: Default::default(),
+            affiliates: Default::default(),
+            reviews: Default::default(),
+            support: Default::default(),
+            assistant: Default::default(),
+            mailmaster: Default::default(),
+            fw_update: Default::default(),
+            moderators: Default::default(),
+            collapsed: Default::default(),
             flasher: Default::default(),
         };
         if let Ok(start) = std::env::var("KALKMATE_START")
@@ -166,6 +195,14 @@ impl App {
             Route::Analytics => &mut self.analytics,
             Route::Blog => &mut self.blog,
             Route::Shop => &mut self.shop,
+            Route::Rentals => &mut self.rentals,
+            Route::Affiliates => &mut self.affiliates,
+            Route::Reviews => &mut self.reviews,
+            Route::Support => &mut self.support,
+            Route::Assistant => &mut self.assistant,
+            Route::MailMaster => &mut self.mailmaster,
+            Route::FwUpdate => &mut self.fw_update,
+            Route::Moderators => &mut self.moderators,
             Route::Flasher => &mut self.flasher,
             Route::Settings => return None,
         })
@@ -282,11 +319,28 @@ impl App {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     for (group, items) in groups {
                         ui.add_space(group_gap);
-                        ui.horizontal(|ui| {
+                        // Grupy da się zwinąć (kliknięcie nagłówka); grupa z aktywnym ekranem zawsze otwarta.
+                        let has_active = items.iter().any(|it| it.route == self.route
+                            || (matches!(self.route, Route::OrderDetail(_) | Route::OrdersToShip) && it.route == Route::Orders));
+                        let collapsed = self.collapsed.contains(group) && !has_active;
+                        let header = ui.horizontal(|ui| {
                             ui.add_space(10.0);
                             ui.label(theme::label(group).color(p.text_faint));
-                        });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                ui.add_space(8.0);
+                                let caret = if collapsed { icons::CARET_RIGHT } else { icons::CARET_DOWN };
+                                ui.label(egui::RichText::new(caret).size(11.0).color(p.text_faint));
+                            });
+                        }).response;
+                        let hdr = ui.interact(header.rect, ui.scope_id().with(("navgrp", group)), egui::Sense::click())
+                            .on_hover_cursor(egui::CursorIcon::PointingHand);
+                        if hdr.clicked() && !has_active && !self.collapsed.remove(group) {
+                            self.collapsed.insert(group);
+                        }
                         ui.add_space(2.0);
+                        if collapsed {
+                            continue;
+                        }
                         for it in items {
                             let active = match (&self.route, &it.route) {
                                 (Route::OrderDetail(_) | Route::OrdersToShip, Route::Orders) => true,
@@ -417,6 +471,14 @@ impl eframe::App for App {
                 Route::Analytics => &mut self.analytics,
                 Route::Blog => &mut self.blog,
                 Route::Shop => &mut self.shop,
+                Route::Rentals => &mut self.rentals,
+                Route::Affiliates => &mut self.affiliates,
+                Route::Reviews => &mut self.reviews,
+                Route::Support => &mut self.support,
+                Route::Assistant => &mut self.assistant,
+                Route::MailMaster => &mut self.mailmaster,
+                Route::FwUpdate => &mut self.fw_update,
+                Route::Moderators => &mut self.moderators,
                 Route::Flasher => &mut self.flasher,
                 Route::Settings => unreachable!(),
             };
@@ -498,6 +560,14 @@ fn route_from_str(s: &str) -> Option<Route> {
         "analytics" => Route::Analytics,
         "blog" => Route::Blog,
         "shop" => Route::Shop,
+        "rentals" => Route::Rentals,
+        "affiliates" => Route::Affiliates,
+        "reviews" => Route::Reviews,
+        "support" => Route::Support,
+        "assistant" => Route::Assistant,
+        "mailmaster" => Route::MailMaster,
+        "fw-update" => Route::FwUpdate,
+        "moderators" => Route::Moderators,
         "settings" => Route::Settings,
         "flasher" => Route::Flasher,
         s if s.starts_with("order:") => Route::OrderDetail(s[6..].to_string()),
