@@ -264,6 +264,8 @@ enum PromptKind {
 #[derive(Default)]
 struct Prompt {
     open: bool,
+    /// Pierwsza klatka po otwarciu — ustaw fokus w polu.
+    fresh: bool,
     /// Stałe id okna (by pole tekstowe nie traciło fokusu między klatkami).
     id: Option<egui::Id>,
     kind: Option<PromptKind>,
@@ -535,7 +537,13 @@ impl RentalsPage {
             let label = self.prompt.label.clone();
             let hint = self.prompt.hint.clone();
             ui::field(ui, &label, |ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.prompt.input).hint_text(hint).desired_width(f32::INFINITY));
+                let edit = ui.add(egui::TextEdit::singleline(&mut self.prompt.input).hint_text(hint).desired_width(f32::INFINITY));
+                if std::mem::take(&mut self.prompt.fresh) {
+                    edit.request_focus();
+                }
+                if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                    result = Some(true);
+                }
             });
             ui.add_space(14.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -595,6 +603,7 @@ impl RentalsPage {
         };
         self.prompt = Prompt {
             open: true,
+            fresh: true,
             id: Some(egui::Id::unique("rentals_prompt")),
             kind: Some(kind),
             rental_id: r.id.clone(),

@@ -104,7 +104,7 @@ fn group_iban(iban: &str) -> String {
     compact.chars().collect::<Vec<_>>().chunks(4).map(|c| c.iter().collect::<String>()).collect::<Vec<_>>().join(" ")
 }
 
-/// Maska: zostaje pierwsza i ostatnia grupa, reszta „••••”.
+/// Maska: zostaje pierwsza i ostatnia grupa, środek to „•••• ••••”.
 fn mask_iban(iban: &str) -> String {
     let grouped = group_iban(iban);
     let groups: Vec<&str> = grouped.split(' ').collect();
@@ -112,7 +112,7 @@ fn mask_iban(iban: &str) -> String {
         return grouped;
     }
     let mut out = vec![groups[0].to_string()];
-    out.extend(std::iter::repeat_n("••••".to_string(), groups.len() - 2));
+    out.extend(std::iter::repeat_n("••••".to_string(), (groups.len() - 2).min(2)));
     out.push(groups[groups.len() - 1].to_string());
     out.join(" ")
 }
@@ -133,6 +133,7 @@ struct Pending {
 #[derive(Default)]
 struct RejectPrompt {
     open: bool,
+    fresh: bool,
     id: Option<egui::Id>,
     payout_id: String,
     text: String,
@@ -305,7 +306,10 @@ impl AffiliatesPage {
             ui.label(RichText::new(&self.reject.text).color(p.text_muted));
             ui.add_space(10.0);
             ui::field(ui, "Powód (trafi do klienta w mailu)", |ui| {
-                ui.add(egui::TextEdit::multiline(&mut self.reject.note).desired_rows(3).desired_width(f32::INFINITY).char_limit(500));
+                let edit = ui.add(egui::TextEdit::multiline(&mut self.reject.note).desired_rows(3).desired_width(f32::INFINITY).char_limit(500));
+                if std::mem::take(&mut self.reject.fresh) {
+                    edit.request_focus();
+                }
             });
             ui.add_space(14.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -402,6 +406,7 @@ impl AffiliatesPage {
                     if ui.add_enabled_ui(!busy, |ui| ui::button_danger(ui, icons::X, "Odrzuć")).inner.clicked() {
                         self.reject = RejectPrompt {
                             open: true,
+                            fresh: true,
                             id: Some(egui::Id::unique("affiliates_reject")),
                             payout_id: po.id.clone(),
                             text: format!("Wypłata {} dla {}. Kwota wróci do salda partnera.", pln(po.amount_cents), po.who()),
@@ -548,12 +553,12 @@ impl AffiliatesPage {
             let mut toggle_reveal: Option<String> = None;
             let mut copy: Option<String> = None;
             ui::table(ui, "payout_history")
-                .column(egui_extras::Column::exact(128.0))
-                .column(egui_extras::Column::exact(128.0))
-                .column(egui_extras::Column::exact(190.0).clip(true))
+                .column(egui_extras::Column::exact(122.0))
+                .column(egui_extras::Column::exact(122.0))
+                .column(egui_extras::Column::exact(150.0).clip(true))
+                .column(egui_extras::Column::exact(76.0))
                 .column(egui_extras::Column::exact(90.0))
-                .column(egui_extras::Column::exact(100.0))
-                .column(egui_extras::Column::exact(100.0))
+                .column(egui_extras::Column::exact(96.0))
                 .column(egui_extras::Column::remainder().at_least(200.0).clip(true))
                 .header(ui::HEADER_HEIGHT, |mut h| {
                     for t in ["Zlecono", "Rozliczono", "E-mail", "Rodzaj", "Kwota", "Status", "Szczegóły"] {
@@ -631,7 +636,7 @@ mod tests {
 
     #[test]
     fn iban_masking_keeps_first_and_last_group() {
-        assert_eq!(mask_iban("PL61109010140000071219812874"), "PL61 •••• •••• •••• •••• •••• 2874");
+        assert_eq!(mask_iban("PL61109010140000071219812874"), "PL61 •••• •••• 2874");
         assert_eq!(group_iban("PL61 1090 1014"), "PL61 1090 1014");
         assert_eq!(mask_iban("PL61"), "PL61");
     }
