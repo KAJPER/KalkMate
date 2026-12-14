@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { localePath, type Locale } from "@/lib/i18n";
+import CookieSettingsLink from "@/components/CookieSettingsLink";
 
 // Wersja firmware w stopce — RECZNIE, razem z FW_VERSION w src/main.cpp przy
 // kazdym wydaniu OTA. Nie z env FIRMWARE_LATEST_VERSION: to zmienna tylko
@@ -27,6 +28,7 @@ const content: Record<Locale, {
     privacy: string;
     ce: string;
     complaint: string;
+    cookies: string;
   };
   fields: {
     seller: string;
@@ -59,6 +61,7 @@ const content: Record<Locale, {
       privacy: "Polityka prywatności",
       ce: "Deklaracja zgodności CE",
       complaint: "Formularz reklamacyjny",
+      cookies: "Ustawienia cookies",
     },
     fields: {
       seller: "Sprzedawca",
@@ -91,6 +94,7 @@ const content: Record<Locale, {
       privacy: "Privacy Policy",
       ce: "CE Declaration of Conformity",
       complaint: "Complaint form",
+      cookies: "Cookie settings",
     },
     fields: {
       seller: "Seller",
@@ -123,6 +127,7 @@ const content: Record<Locale, {
       privacy: "Datenschutzerklärung",
       ce: "CE-Konformitätserklärung",
       complaint: "Reklamationsformular",
+      cookies: "Cookie-Einstellungen",
     },
     fields: {
       seller: "Verkäufer",
@@ -155,6 +160,7 @@ const content: Record<Locale, {
       privacy: "Zásady ochrany osobních údajů",
       ce: "EU prohlášení o shodě (CE)",
       complaint: "Reklamační formulář",
+      cookies: "Nastavení cookies",
     },
     fields: {
       seller: "Prodávající",
@@ -187,6 +193,7 @@ const content: Record<Locale, {
       privacy: "Ochrana osobných údajov",
       ce: "EÚ vyhlásenie o zhode (CE)",
       complaint: "Reklamačný formulár",
+      cookies: "Nastavenia cookies",
     },
     fields: {
       seller: "Predávajúci",
@@ -219,6 +226,7 @@ const content: Record<Locale, {
       privacy: "Privatumo politika",
       ce: "CE atitikties deklaracija",
       complaint: "Pretenzijos forma",
+      cookies: "Slapukų nustatymai",
     },
     fields: {
       seller: "Pardavėjas",
@@ -251,6 +259,7 @@ const content: Record<Locale, {
       privacy: "Палітыка прыватнасці",
       ce: "Дэкларацыя адпаведнасці CE",
       complaint: "Форма прэтэнзіі",
+      cookies: "Налады cookies",
     },
     fields: {
       seller: "Прадавец",
@@ -283,6 +292,7 @@ const content: Record<Locale, {
       privacy: "Política de privacidad",
       ce: "Declaración de conformidad CE",
       complaint: "Formulario de reclamación",
+      cookies: "Configuración de cookies",
     },
     fields: {
       seller: "Vendedor",
@@ -315,6 +325,7 @@ const content: Record<Locale, {
       privacy: "Política de privacidade",
       ce: "Declaração de conformidade CE",
       complaint: "Formulário de reclamação",
+      cookies: "Definições de cookies",
     },
     fields: {
       seller: "Vendedor",
@@ -347,6 +358,7 @@ const content: Record<Locale, {
       privacy: "Politique de confidentialité",
       ce: "Déclaration de conformité CE",
       complaint: "Formulaire de réclamation",
+      cookies: "Paramètres des cookies",
     },
     fields: {
       seller: "Vendeur",
@@ -379,6 +391,7 @@ const content: Record<Locale, {
       privacy: "Informativa sulla privacy",
       ce: "Dichiarazione di conformità CE",
       complaint: "Modulo di reclamo",
+      cookies: "Impostazioni cookie",
     },
     fields: {
       seller: "Venditore",
@@ -437,6 +450,7 @@ export default function Footer({ lang = "pl" }: { lang?: Locale }) {
             <ul className="space-y-2.5">
               <li><a href={localePath(lang, "/regulamin")} className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.terms}</a></li>
               <li><a href={localePath(lang, "/polityka-prywatnosci")} className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.privacy}</a></li>
+              <li><CookieSettingsLink label={t.links.cookies} className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]" /></li>
               <li><a href="/reklamacja" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.complaint}</a></li>
               <li><a href="/docs/ce-declaration.pdf" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]" target="_blank" rel="noopener noreferrer">{t.links.ce}</a></li>
               <li>

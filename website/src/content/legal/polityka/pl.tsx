@@ -581,8 +581,9 @@ const doc: LegalDoc = {
 
           <SubH>9.5. Zmiana decyzji i zarządzanie cookies</SubH>
           <P>
-            Zgodę możesz wycofać w dowolnym momencie: usuń dane strony kalkmate.pl w ustawieniach przeglądarki
-            (cookies i dane witryn) — baner zgody wyświetli się ponownie i możesz wybrać „Tylko niezbędne”.
+            Zgodę możesz zmienić lub wycofać w dowolnym momencie przez link „Ustawienia cookies” w stopce każdej strony —
+            baner zgody wyświetli się ponownie; po wybraniu „Tylko niezbędne” usuwamy ciasteczka i dane analityczne
+            zapisane w przeglądarce, a narzędzia analityczne przestają działać.
             Możecie Państwo także blokować cookies w ustawieniach przeglądarki; wyłączenie cookies niezbędnych
             może jednak uniemożliwić logowanie, korzystanie z koszyka lub złożenie zamówienia.
           </P>

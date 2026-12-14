@@ -544,9 +544,9 @@ const doc: LegalDoc = {
 
           <SubH>9.5. Änderung Ihrer Entscheidung und Verwaltung von Cookies</SubH>
           <P>
-            Sie können Ihre Einwilligung jederzeit widerrufen: Löschen Sie die Websitedaten von kalkmate.pl in den
-            Browsereinstellungen (Cookies und Websitedaten) — das Einwilligungsbanner erscheint erneut und Sie können „Nur
-            notwendige“ wählen. Sie können Cookies auch in den Browsereinstellungen blockieren; das Deaktivieren notwendiger
+            Sie können Ihre Einwilligung jederzeit ändern oder widerrufen — über den Link „Cookie-Einstellungen“ in der
+            Fußzeile jeder Seite. Das Einwilligungsbanner erscheint erneut; nach Auswahl von „Nur notwendige“ löschen wir die
+            im Browser gespeicherten Analyse-Cookies und -Daten, und die Analysewerkzeuge werden beendet. Sie können Cookies auch in den Browsereinstellungen blockieren; das Deaktivieren notwendiger
             Cookies kann jedoch die Anmeldung, die Nutzung des Warenkorbs oder eine Bestellung verhindern.
           </P>
         </>

@@ -31,3 +31,33 @@ export function hasConsentChoice(): boolean {
     return false;
   }
 }
+
+// Ponowne otwarcie banera z linku "Ustawienia cookies" (stopka) — wycofanie
+// zgody musi byc tak latwe jak jej udzielenie (art. 7 ust. 3 RODO).
+export const OPEN_CONSENT_EVENT = "kalkmate:open-cookie-settings";
+
+export function openCookieSettings(): void {
+  try {
+    window.dispatchEvent(new CustomEvent(OPEN_CONSENT_EVENT));
+  } catch {
+    /* brak window (SSR) */
+  }
+}
+
+// Dane zapisywane wylacznie za zgoda analityczna — kasowane przy jej wycofaniu.
+const CONSENT_GATED_STORAGE = ["km-attr", "km-support-journey"];
+const CLARITY_COOKIES = ["_clck", "_clsk", "CLID", "ANONCHK", "MR", "MUID", "SM"];
+
+export function clearAnalyticsData(): void {
+  for (const k of CONSENT_GATED_STORAGE) {
+    try { localStorage.removeItem(k); } catch { /* ignore */ }
+    try { sessionStorage.removeItem(k); } catch { /* ignore */ }
+  }
+  const host = location.hostname;
+  const domains = ["", host, `.${host}`, `.${host.split(".").slice(-2).join(".")}`];
+  for (const name of CLARITY_COOKIES) {
+    for (const d of domains) {
+      document.cookie = `${name}=; Max-Age=0; path=/${d ? `; domain=${d}` : ""}`;
+    }
+  }
+}

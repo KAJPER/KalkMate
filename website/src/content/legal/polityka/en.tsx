@@ -530,8 +530,9 @@ const doc: LegalDoc = {
 
           <SubH>9.5. Changing your decision and managing cookies</SubH>
           <P>
-            You can withdraw consent at any time: delete the site data for kalkmate.pl in your browser settings (cookies and
-            site data) — the consent banner will appear again and you can choose “Essential only”. You can also block cookies in
+            You can change or withdraw consent at any time via the “Cookie settings” link in the footer of every page — the
+            consent banner will appear again; after choosing “Essential only” we delete the analytics cookies and data stored
+            in your browser and the analytics tools stop working. You can also block cookies in
             your browser settings; however, disabling essential cookies may prevent sign-in, using the cart or placing an order.
           </P>
         </>

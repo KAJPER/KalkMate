@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { localeFromPathname, localePath, type Locale } from "@/lib/i18n";
-import { CONSENT_EVENT, CONSENT_STORAGE_KEY, CONSENT_VERSION } from "@/components/consent";
+import { CONSENT_EVENT, CONSENT_STORAGE_KEY, CONSENT_VERSION, OPEN_CONSENT_EVENT, clearAnalyticsData } from "@/components/consent";
 
 const content: Record<Locale, {
   ariaLabel: string;
@@ -32,7 +32,7 @@ const content: Record<Locale, {
     bodySuffix: ", żeby wiedzieć co poprawiać (mapy ciepła, nagrania sesji; jeśli napiszesz na czacie — także przebieg wizyty przy rozmowie). Niezbędne nie wymagają zgody, analityczne — tak.",
     moreInfo: "Więcej w ",
     privacyLink: "Polityce Prywatności",
-    afterLink: ". Decyzję możesz zmienić w przeglądarce w dowolnym momencie.",
+    afterLink: ". Decyzję możesz zmienić w każdej chwili — link „Ustawienia cookies” w stopce strony.",
     acceptAll: "Akceptuję wszystkie",
     onlyEssential: "Tylko niezbędne",
   },
@@ -47,7 +47,7 @@ const content: Record<Locale, {
     bodySuffix: " ones so we know what to improve (heatmaps, session recordings; if you use the chat — also your visit path attached to the conversation). Essential cookies need no consent, analytics ones do.",
     moreInfo: "More in our ",
     privacyLink: "Privacy Policy",
-    afterLink: ". You can change your decision in your browser at any time.",
+    afterLink: ". You can change your decision at any time — “Cookie settings” link in the page footer.",
     acceptAll: "Accept all",
     onlyEssential: "Essential only",
   },
@@ -62,7 +62,7 @@ const content: Record<Locale, {
     bodySuffix: ", um zu wissen, was wir verbessern können (Heatmaps, Sitzungsaufzeichnungen; wenn du den Chat nutzt — auch dein Besuchsverlauf zum Gespräch). Notwendige Cookies brauchen keine Einwilligung, analytische schon.",
     moreInfo: "Mehr in unserer ",
     privacyLink: "Datenschutzerklärung",
-    afterLink: ". Sie können Ihre Entscheidung jederzeit im Browser ändern.",
+    afterLink: ". Sie können Ihre Entscheidung jederzeit ändern — Link „Cookie-Einstellungen“ in der Fußzeile.",
     acceptAll: "Alle akzeptieren",
     onlyEssential: "Nur notwendige",
   },
@@ -77,7 +77,7 @@ const content: Record<Locale, {
     bodySuffix: ", abychom věděli, co zlepšit (teplotní mapy, záznamy relací; pokud použiješ chat — i průběh návštěvy u konverzace). Nezbytné cookies souhlas nevyžadují, analytické ano.",
     moreInfo: "Více v ",
     privacyLink: "Zásadách ochrany osobních údajů",
-    afterLink: ". Své rozhodnutí můžete kdykoli změnit v prohlížeči.",
+    afterLink: ". Své rozhodnutí můžete kdykoli změnit — odkaz „Nastavení cookies“ v patičce stránky.",
     acceptAll: "Přijmout vše",
     onlyEssential: "Jen nezbytné",
   },
@@ -92,7 +92,7 @@ const content: Record<Locale, {
     bodySuffix: ", aby sme vedeli, čo zlepšiť (teplotné mapy, záznamy relácií; ak použiješ chat — aj priebeh návštevy pri konverzácii). Nevyhnutné cookies súhlas nevyžadujú, analytické áno.",
     moreInfo: "Viac v ",
     privacyLink: "Zásadách ochrany osobných údajov",
-    afterLink: ". Svoje rozhodnutie môžete kedykoľvek zmeniť v prehliadači.",
+    afterLink: ". Svoje rozhodnutie môžete kedykoľvek zmeniť — odkaz „Nastavenia cookies“ v päte stránky.",
     acceptAll: "Prijať všetky",
     onlyEssential: "Iba nevyhnutné",
   },
@@ -107,7 +107,7 @@ const content: Record<Locale, {
     bodySuffix: ", kad žinotume, ką tobulinti (šilumos žemėlapiai, sesijų įrašai; jei naudosi pokalbį — ir apsilankymo eiga prie pokalbio). Būtiniesiems slapukams sutikimo nereikia, analitiniams — reikia.",
     moreInfo: "Daugiau informacijos — ",
     privacyLink: "Privatumo politikoje",
-    afterLink: ". Savo sprendimą naršyklėje galite pakeisti bet kada.",
+    afterLink: ". Savo sprendimą galite bet kada pakeisti — nuoroda „Slapukų nustatymai“ puslapio apačioje.",
     acceptAll: "Priimti visus",
     onlyEssential: "Tik būtinuosius",
   },
@@ -122,7 +122,7 @@ const content: Record<Locale, {
     bodySuffix: ", каб ведаць, што паляпшаць (цеплавыя карты, запісы сесій; калі карыстаешся чатам — і ход наведвання пры размове). Неабходныя не патрабуюць згоды, аналітычныя — патрабуюць.",
     moreInfo: "Падрабязней — у ",
     privacyLink: "Палітыцы прыватнасці",
-    afterLink: ". Сваё рашэнне можна ў любы момант змяніць у браўзеры.",
+    afterLink: ". Сваё рашэнне можна ў любы момант змяніць — спасылка «Налады cookies» унізе старонкі.",
     acceptAll: "Прыняць усе",
     onlyEssential: "Толькі неабходныя",
   },
@@ -137,7 +137,7 @@ const content: Record<Locale, {
     bodySuffix: " para saber qué mejorar (mapas de calor, grabaciones de sesión; si usas el chat — también tu recorrido por la web junto a la conversación). Las esenciales no requieren consentimiento; las analíticas, sí.",
     moreInfo: "Más información en nuestra ",
     privacyLink: "Política de privacidad",
-    afterLink: ". Puedes cambiar tu decisión en el navegador en cualquier momento.",
+    afterLink: ". Puedes cambiar tu decisión en cualquier momento — enlace «Configuración de cookies» en el pie de página.",
     acceptAll: "Aceptar todas",
     onlyEssential: "Solo esenciales",
   },
@@ -152,7 +152,7 @@ const content: Record<Locale, {
     bodySuffix: ", para sabermos o que melhorar (mapas de calor, gravações de sessão; se usares o chat — também o percurso da visita junto à conversa). Os essenciais não precisam de consentimento; os analíticos, sim.",
     moreInfo: "Mais informações na nossa ",
     privacyLink: "Política de Privacidade",
-    afterLink: ". Pode alterar a sua decisão no navegador a qualquer momento.",
+    afterLink: ". Pode alterar a sua decisão a qualquer momento — ligação «Definições de cookies» no rodapé.",
     acceptAll: "Aceitar todos",
     onlyEssential: "Só essenciais",
   },
@@ -167,7 +167,7 @@ const content: Record<Locale, {
     bodySuffix: " pour savoir quoi améliorer (cartes de chaleur, enregistrements de session ; si tu utilises le chat — aussi ton parcours sur le site joint à la conversation). Les cookies essentiels ne nécessitent pas de consentement, les analytiques si.",
     moreInfo: "Plus d’informations dans notre ",
     privacyLink: "Politique de confidentialité",
-    afterLink: ". Vous pouvez modifier votre choix à tout moment dans votre navigateur.",
+    afterLink: ". Vous pouvez modifier votre choix à tout moment — lien « Paramètres des cookies » en bas de page.",
     acceptAll: "Tout accepter",
     onlyEssential: "Essentiels uniquement",
   },
@@ -182,7 +182,7 @@ const content: Record<Locale, {
     bodySuffix: ", per capire cosa migliorare (mappe di calore, registrazioni delle sessioni; se usi la chat — anche il percorso della visita insieme alla conversazione). Quelli essenziali non richiedono consenso, quelli analitici sì.",
     moreInfo: "Maggiori informazioni nella nostra ",
     privacyLink: "Informativa sulla privacy",
-    afterLink: ". Puoi modificare la tua scelta nel browser in qualsiasi momento.",
+    afterLink: ". Puoi modificare la tua scelta in qualsiasi momento — link «Impostazioni cookie» nel piè di pagina.",
     acceptAll: "Accetta tutti",
     onlyEssential: "Solo essenziali",
   },
@@ -215,6 +215,9 @@ function read(): ConsentRecord | null {
 }
 
 function write(choice: Choice) {
+  // Wycofanie zgody analitycznej: usun dane analityczne i przeladuj strone,
+  // zeby zaladowany juz skrypt Clarity przestal dzialac.
+  const withdrawn = read()?.choice === "all" && choice !== "all";
   const record: ConsentRecord = {
     v: VERSION,
     choice,
@@ -228,6 +231,10 @@ function write(choice: Choice) {
   } catch {
     // localStorage zablokowany (private mode) — nic nie zapisujemy
   }
+  if (withdrawn) {
+    clearAnalyticsData();
+    window.location.reload();
+  }
 }
 
 export default function CookieBanner() {
@@ -239,6 +246,9 @@ export default function CookieBanner() {
 
   useEffect(() => {
     setShow(!read());
+    const open = () => setShow(true);
+    window.addEventListener(OPEN_CONSENT_EVENT, open);
+    return () => window.removeEventListener(OPEN_CONSENT_EVENT, open);
   }, []);
 
   // Panel admina (/admin) to wewnetrzne narzedzie za logowaniem — zgoda na
