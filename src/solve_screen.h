@@ -2151,26 +2151,23 @@ static void _solRunPhotoMode(U8G2 &d) {
         camEnd();
         return;
     }
-    camera_fb_t* fb = camCapture();
-    if (!fb) {
+    // Seria zdjec, wybierane najostrzejsze (camera.h, KALK_CAM_BURST), od
+    // razu w PSRAM — bufor kamery zwolniony w srodku.
+    size_t jpegLen = 0;
+    bool capAborted = false;
+    uint8_t* jpegBuf = camCaptureBest(&jpegLen, _solCamProgress, &capAborted);
+    if (capAborted) {
+        free(jpegBuf);
+        camEnd();
+        return;
+    }
+    if (!jpegBuf) {
         camEnd();
         _solDrawError(d, _solT("Blad zdjecia!", "Capture error!", "Fotofehler!", "Chyba snimku!"), "");
         return;
     }
     // Teraz zdjecie naprawde jest — blysk migawki = mozna ruszyc kalkulatorem.
     if (_solCamFrozen) _solShutterFlash(d);
-    // Skopiuj JPEG do PSRAM, potem zwolnij bufor kamery i wylacz kamere
-    // PRZED WiFi (XCLK 10MHz kamery zaklocaja 2.4GHz radio).
-    size_t jpegLen = fb->len;
-    uint8_t* jpegBuf = (uint8_t*)ps_malloc(jpegLen);
-    if (!jpegBuf) {
-        esp_camera_fb_return(fb);
-        camEnd();
-        _solDrawError(d, _solT("Brak pamieci!", "Out of memory!", "Kein Speicher!", "Malo pameti!"), "PSRAM");
-        return;
-    }
-    memcpy(jpegBuf, fb->buf, jpegLen);
-    esp_camera_fb_return(fb);
     camEnd();   // OFF kamery PRZED WiFi (anty-interference)
 
     // Jedno x-request-id na cale zycie zadania (pierwsza wysylka + ponowienia).

@@ -801,7 +801,9 @@ inline bool camWarmup(int frames = 5, CamProgressFn progress = nullptr) {
     }
     if (af && !aborted) {
         const int st = s->get_reg(s, _CAM_AF_FW_STATUS, 0xff);
-        Serial.printf("[CAM] AF %s (status 0x%02x)\n", st == _CAM_AF_ST_FOCUSED ? "focused" : "NOT FOCUSED", st);
+        const int vh = s->get_reg(s, 0x3603, 0xff), vl = s->get_reg(s, 0x3602, 0xff);
+        Serial.printf("[CAM] AF %s (status 0x%02x, VCM=%d)\n", st == _CAM_AF_ST_FOCUSED ? "focused" : "NOT FOCUSED", st,
+                      ((vh & 0x3f) << 4) | ((vl >> 4) & 0x0f));
         if (st != _CAM_AF_ST_FOCUSED) logEventf("CAM", "AF nofocus %lums st=0x%02x", millis() - t0, st);
         _camDiscard(1);   // ta klatka mogla sie naswietlac, gdy soczewka jeszcze jechala
     }
@@ -818,4 +820,54 @@ inline bool camWarmup(int frames = 5, CamProgressFn progress = nullptr) {
 inline camera_fb_t* camCapture() {
     if (!_camReady) return nullptr;
     return esp_camera_fb_get();
+}
+
+// fw 2.2.15: seria N zdjec, wybierane NAJOSTRZEJSZE — miara: rozmiar JPEG
+// (ostrzejszy obraz = wiecej szczegolow = wiekszy plik; szum przy tym samym
+// wzmocnieniu jest taki sam w kazdej klatce serii). Drzenie reki zdarza sie
+// zrywami, wiec ktoras z klatek prawie zawsze jest ostra. Test 2026-12-14
+// w ciemnym pokoju (46-61 ms naswietlania z reki): raz ostro, raz podwojne
+// litery. Koszt: (N-1) klatek QXGA, ~0.4 s kazda.
+// Zwraca bufor JPEG w PSRAM (zwolnic free()) albo nullptr. progress jak
+// w camWarmup (false = przerwij; wtedy *aborted = true).
+#ifndef KALK_CAM_BURST
+#define KALK_CAM_BURST 3
+#endif
+inline uint8_t* camCaptureBest(size_t* outLen, CamProgressFn progress = nullptr, bool* aborted = nullptr) {
+    *outLen = 0;
+    if (aborted) *aborted = false;
+    if (!_camReady) return nullptr;
+    uint8_t* best = nullptr;
+    size_t bestLen = 0, bestCap = 0;
+    int bestIdx = -1;
+    char sizes[64] = "";
+    size_t sp = 0;
+    const unsigned long t0 = millis();
+    for (int i = 0; i < KALK_CAM_BURST; i++) {
+        camera_fb_t* fb = esp_camera_fb_get();
+        if (fb) {
+            if (sp < sizeof(sizes) - 8) sp += snprintf(sizes + sp, sizeof(sizes) - sp, "%s%u", i ? "/" : "", (unsigned)(fb->len / 1024));
+            if (fb->len > bestLen) {
+                if (fb->len > bestCap) {
+                    uint8_t* nb = (uint8_t*)ps_malloc(fb->len);
+                    if (nb) { free(best); best = nb; bestCap = fb->len; }
+                }
+                if (best && fb->len <= bestCap) {
+                    memcpy(best, fb->buf, fb->len);
+                    bestLen = fb->len;
+                    bestIdx = i;
+                }
+            }
+            esp_camera_fb_return(fb);
+        }
+        if (progress && i + 1 < KALK_CAM_BURST && !progress(millis() - t0)) {
+            if (aborted) *aborted = true;
+            break;
+        }
+    }
+    Serial.printf("[CAM] seria %d zdjec: %s KB -> wybrane #%d (%lu ms)\n",
+                  KALK_CAM_BURST, sizes, bestIdx + 1, millis() - t0);
+    if (!bestLen) { free(best); return nullptr; }
+    *outLen = bestLen;
+    return best;
 }
