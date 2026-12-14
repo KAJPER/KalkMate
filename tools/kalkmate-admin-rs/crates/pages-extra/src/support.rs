@@ -411,9 +411,20 @@ impl SupportPage {
 }
 
 /// Dymek wiadomości: klient po prawej (akcent), AI po lewej.
+/// Szerokość liczymy z rozłożonego tekstu, żeby krótkie wiadomości nie rozciągały dymka.
 fn bubble(ui: &mut egui::Ui, m: &Message, p: &Palette) {
     let user = m.role == "user";
-    let max_w = (ui.available_width() * 0.85).max(200.0);
+    let max_w = (ui.available_width() * 0.85).max(200.0) - 24.0;
+    let mut meta = format!("{} · {}", if user { "Klient" } else { "AI" }, dt_str(&m.created_at));
+    if let Some(page) = m.page.as_deref().filter(|s| !s.is_empty()) {
+        meta.push_str(" · ");
+        meta.push_str(page);
+    }
+    let body = egui::TextStyle::Body.resolve(ui.style());
+    let small = egui::TextStyle::Small.resolve(ui.style());
+    let text_w = ui.painter().layout(m.content.clone(), body, p.text, max_w).size().x;
+    let meta_w = ui.painter().layout_no_wrap(meta.clone(), small, p.text_faint).size().x;
+    let width = text_w.max(meta_w).min(max_w) + 1.0;
     let layout = if user { Layout::right_to_left(Align::Min) } else { Layout::left_to_right(Align::Min) };
     ui.with_layout(layout, |ui| {
         egui::Frame::new()
@@ -421,15 +432,13 @@ fn bubble(ui: &mut egui::Ui, m: &Message, p: &Palette) {
             .corner_radius(CornerRadius::same(10))
             .inner_margin(Margin::symmetric(12, 8))
             .show(ui, |ui| {
-                ui.set_max_width(max_w);
-                ui.spacing_mut().item_spacing.y = 4.0;
-                ui.add(egui::Label::new(RichText::new(&m.content).color(p.text)).wrap());
-                let mut meta = format!("{} · {}", if user { "Klient" } else { "AI" }, dt_str(&m.created_at));
-                if let Some(page) = m.page.as_deref().filter(|s| !s.is_empty()) {
-                    meta.push_str(" · ");
-                    meta.push_str(page);
-                }
-                ui::faint(ui, meta);
+                ui.set_width(width);
+                // układ rodzica (prawo-lewo) nie może wpływać na wnętrze dymka
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 4.0;
+                    ui.add(egui::Label::new(RichText::new(&m.content).color(p.text)).wrap());
+                    ui::faint(ui, meta);
+                });
             });
     });
 }

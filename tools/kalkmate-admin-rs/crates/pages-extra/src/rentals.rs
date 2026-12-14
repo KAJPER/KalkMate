@@ -747,11 +747,14 @@ impl RentalsPage {
                 }
             });
             ui.add_space(8.0);
-            ui::kv_grid(ui, "rental_kv", |ui| {
+            ui.spacing_mut().item_spacing.y = 6.0;
+            let col = (ui.available_width() - 24.0 - 120.0).max(120.0);
+            egui::Grid::new("rental_kv").num_columns(2).spacing([24.0, 8.0]).min_col_width(120.0).max_col_width(col).show(ui, |ui| {
                 ui::kv(ui, "Klient", RichText::new(&r.customer_name).family(theme::medium()));
-                ui.label(RichText::new("Kontakt").color(p.text_muted));
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(format!("{} · {}", r.customer_email, r.customer_phone)).color(p.text));
+                ui::kv(ui, "Telefon", RichText::new(&r.customer_phone));
+                ui.label(RichText::new("E-mail").color(p.text_muted));
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(&r.customer_email).color(p.text));
                     if ui::icon_button(ui, icons::COPY, "Kopiuj e-mail").clicked() {
                         ui.ctx().copy_text(r.customer_email.clone());
                     }
@@ -860,7 +863,7 @@ impl RentalsPage {
         }
         ui::section(ui, "Akcje", |_| {}, |ui| {
             if can_assign {
-                ui.horizontal_wrapped(|ui| {
+                ui.horizontal(|ui| {
                     let r_edit = ui.add(
                         egui::TextEdit::singleline(&mut self.device_input)
                             .hint_text("Device ID (12 znaków)")
@@ -893,8 +896,8 @@ impl RentalsPage {
                 ui::faint(ui, "Device ID: menu kalkulatora → Device ID. Urządzenie musi być już zarejestrowane (włączone raz z WiFi).");
                 ui.add_space(6.0);
             }
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.y = 8.0;
+            // dwa wiersze przycisków (węższy panel nie zawija tekstu w przyciskach)
+            ui.horizontal(|ui| {
                 if r.status == "active" && r.picked_up_at.is_none() {
                     let resp = ui.add_enabled_ui(!busy, |ui| ui::button(ui, icons::PACKAGE, "Odebrano")).inner;
                     if resp.on_hover_text("Normalnie zapisuje się samo, gdy InPost zgłosi odbiór (sprawdzane co godzinę)").clicked() {
@@ -920,7 +923,13 @@ impl RentalsPage {
                 if r.deposit_refundable() && ui.add_enabled_ui(!busy, |ui| ui::button_primary(ui, icons::HAND_COINS, "Kaucja zwrócona")).inner.clicked() {
                     self.open_prompt(PromptKind::Deposit, r);
                 }
-                if can_charge && self.form.as_ref().is_none_or(|f| f.rental_id != r.id) {
+            });
+            let show_charge = can_charge && self.form.as_ref().is_none_or(|f| f.rental_id != r.id);
+            if show_charge || can_cancel {
+                ui.add_space(4.0);
+            }
+            ui.horizontal(|ui| {
+                if show_charge {
                     let resp = ui.add_enabled_ui(!busy, |ui| ui::button(ui, icons::RECEIPT, "Obciąż najemcę")).inner;
                     if resp.on_hover_text("Braki, uszkodzenia, opóźnienie — mail z rozpiską, zdjęciami i linkiem P24").clicked() {
                         self.form = Some(ChargeForm::new(&r.id));
@@ -959,6 +968,7 @@ impl RentalsPage {
             },
             |ui| {
                 let p = pal(ui);
+                ui.spacing_mut().item_spacing.y = 6.0;
                 ui::faint(ui, format!("Cennik z regulaminu · limit za braki i uszkodzenia {}", pln(CHARGES_CAP_GROSZE)));
                 if old_terms {
                     ui::callout(
@@ -974,21 +984,24 @@ impl RentalsPage {
                 for (i, (_, label, grosze, unit, new_only)) in CHARGE_ITEMS.iter().enumerate() {
                     let disabled = old_terms && *new_only;
                     ui.add_enabled_ui(!disabled, |ui| {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_top(|ui| {
                             let mut on = form.qty[i] > 0;
                             if ui.checkbox(&mut on, "").changed() {
                                 form.qty[i] = u32::from(on);
                             }
-                            ui.label(RichText::new(*label).color(p.text));
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                let price = if unit.is_empty() { pln(*grosze) } else { format!("{} / {unit}", pln(*grosze)) };
-                                ui.label(theme::mono(price).color(p.text_muted));
-                                if !unit.is_empty() && form.qty[i] > 0 {
-                                    let mut q = form.qty[i];
-                                    if ui.add(egui::DragValue::new(&mut q).range(1..=365).speed(0.2)).changed() {
-                                        form.qty[i] = q;
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 2.0;
+                                ui.add(egui::Label::new(RichText::new(*label).color(p.text)).wrap());
+                                ui.horizontal(|ui| {
+                                    let price = if unit.is_empty() { pln(*grosze) } else { format!("{} / {unit}", pln(*grosze)) };
+                                    ui.label(theme::mono(price).color(p.text_muted));
+                                    if !unit.is_empty() && form.qty[i] > 0 {
+                                        let mut q = form.qty[i];
+                                        if ui.add(egui::DragValue::new(&mut q).range(1..=365).speed(0.2).suffix(format!(" {unit}"))).changed() {
+                                            form.qty[i] = q;
+                                        }
                                     }
-                                }
+                                });
                             });
                         });
                     });

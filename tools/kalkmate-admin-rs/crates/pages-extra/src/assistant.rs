@@ -236,7 +236,7 @@ impl Page for AssistantPage {
             ui::page_header(
                 ui,
                 "Asystent AI",
-                "Wklej maila od klienta albo zapytaj o cokolwiek o KalkMate. Adresy e-mail, numery zamówień (KM-…) i Device ID są automatycznie sprawdzane w bazie.",
+                "Wklej maila klienta albo zapytaj o KalkMate — e-maile, numery KM-… i Device ID są sprawdzane w bazie.",
                 |ui| {
                     if !self.messages.is_empty() && ui.add_enabled_ui(!self.ask.is_running(), |ui| ui::button(ui, icons::PLUS, "Nowa rozmowa")).inner.clicked() {
                         reset = true;
@@ -384,10 +384,16 @@ fn user_bubble(ui: &mut egui::Ui, m: &Msg, p: &Palette) {
             .inner_margin(Margin::symmetric(14, 10))
             .show(ui, |ui| {
                 ui.set_max_width(max_w);
+                let label = egui::Label::new(RichText::new(&m.content).color(p.text)).wrap();
                 // wklejone maile bywają długie — przewijany podgląd jak max-h-80 w WWW
-                egui::ScrollArea::vertical().max_height(320.0).id_salt(("user_msg", m.content.len(), m.content.chars().take(24).collect::<String>())).show(ui, |ui| {
-                    ui.add(egui::Label::new(RichText::new(&m.content).color(p.text)).wrap());
-                });
+                if m.content.lines().count() > 14 || m.content.len() > 1500 {
+                    egui::ScrollArea::vertical()
+                        .max_height(320.0)
+                        .id_salt(("user_msg", m.content.len(), m.content.chars().take(24).collect::<String>()))
+                        .show(ui, |ui| ui.add(label));
+                } else {
+                    ui.add(label);
+                }
             });
     });
 }

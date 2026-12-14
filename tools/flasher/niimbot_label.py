@@ -355,9 +355,8 @@ class PacketReader:
             end = 4 + ln + 3
             if len(buf) < end:
                 # Niepelna ramka - albo jeszcze plynie, albo LEN to smiec. Jesli dalej
-                # w buforze jest juz kompletna inna ramka, ta jest zepsuta -> resync.
-                j = buf.find(b"\x55\x55", 2)
-                if j > 0 and self._complete_at(j):
+                # w buforze jest juz kompletna, poprawna ramka, ta jest zepsuta -> resync.
+                if self._valid_later():
                     self.garbage += 1
                     del buf[:1]
                     continue
@@ -370,12 +369,16 @@ class PacketReader:
             del buf[:end]
             return cmd, data
 
-    def _complete_at(self, j):
+    def _valid_later(self):
         buf = self.buf
-        if len(buf) < j + 4:
-            return False
-        end = j + 4 + buf[j + 3] + 3
-        return len(buf) >= end and buf[end - 2:end] == b"\xaa\xaa"
+        j = buf.find(b"\x55\x55", 1)
+        while 0 < j <= len(buf) - 7:
+            end = j + 4 + buf[j + 3] + 3
+            if end <= len(buf) and buf[end - 2:end] == b"\xaa\xaa" \
+                    and buf[end - 3] == _checksum(buf[j + 2], buf[j + 4:end - 3]):
+                return True
+            j = buf.find(b"\x55\x55", j + 1)
+        return False
 
 
 # ----------------------------------------------------------------------
