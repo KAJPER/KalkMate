@@ -6,8 +6,8 @@ const doc: LegalDoc = {
   metaDescription:
     "KalkMate shop Terms of Service: orders, payments (Przelewy24, card), delivery (free InPost in Poland), right of withdrawal and the exception for the personalised device, 24-month warranty and chat with an AI assistant.",
   badge: "Compliant with the Polish Consumer Rights Act",
-  dateLabel: "Effective from · 2026-01-01",
-  eyebrow: "[ terms ] · 10 sections",
+  dateLabel: "Effective from · 2026-12-14",
+  eyebrow: "[ terms ] · 14 sections",
   h1: "Terms of",
   h1Accent: "Service",
   intro: "Rules for placing orders, payments, delivery, returns and complaints in the kalkmate.pl online shop.",
@@ -56,6 +56,15 @@ const doc: LegalDoc = {
           <li>All prices shown on the website are gross prices (including VAT).</li>
           <li>Payments are handled by the Przelewy24 service (PayPro SA, ul. Kanclerska 15, 60-327 Poznań).</li>
           <li>Available payment methods: payment card, BLIK, bank transfer and other methods available in the Przelewy24 service.</li>
+          <li>
+            Payments for international orders (in EUR) and for AI token packs may be handled by Stripe (Stripe Payments
+            Europe Ltd., Ireland) — by payment card or another method shown in the payment form (e.g. Klarna). For Klarna
+            pay-later, Klarna’s terms also apply.
+          </li>
+          <li>
+            An order paid by BLIK or bank transfer that is not paid within 30 days of being placed is cancelled
+            automatically. Before that, the Seller may send one payment reminder (see §10).
+          </li>
         </OL>
       ),
     },
@@ -66,7 +75,12 @@ const doc: LegalDoc = {
           <li>The KalkMate product is manufactured to order as the Seller’s own production.</li>
           <li>The fulfillment time is up to 4 weeks from the moment the payment is booked. The standard fulfillment time is 1–2 weeks.</li>
           <li>Delivery within Poland is made via InPost (parcel locker — Paczkomat). Delivery cost within Poland: PLN 0.</li>
-          <li>International delivery (EU countries): EUR 20. Delivery outside the EU: EUR 35.</li>
+          <li>International delivery (EU countries): EUR 20. Delivery outside the EU: EUR 35. International parcels are delivered to the given address by a carrier chosen by the Seller (e.g. DPD, UPS, GLS).</li>
+          <li>
+            Parcels to countries outside the European Union are subject to customs clearance in the recipient’s country.
+            The Seller provides the carrier and customs authorities with the data and documents needed for clearance.
+            [DO UZUPEŁNIENIA: who bears customs duties, import taxes and clearance fees in the recipient’s country].
+          </li>
           <li>The Buyer receives the shipment tracking number once the parcel has been dispatched.</li>
         </OL>
       ),
@@ -135,12 +149,17 @@ const doc: LegalDoc = {
       body: (
         <OL>
           <li>The controller of personal data is the Seller.</li>
-          <li>Personal data are processed solely for the purpose of fulfilling the order and are not disclosed to third parties, except for courier companies and payment operators.</li>
-          <li>The Buyer has the right to access their data, have it rectified and request its deletion.</li>
           <li>
-            The website uses cookies, including the Microsoft Clarity analytics tool
-            (heatmaps, session recordings), which is loaded only after consent is given in the cookie
-            banner. Details can be found in the{" "}
+            Personal data are processed to fulfil orders and provide services (account, chat, AI features, referral program)
+            and, to the extent described in the Privacy Policy, also for statistical and accounting purposes and, with consent,
+            for marketing. Recipients include payment operators, courier companies, hosting and e-mail providers and AI model
+            providers — the full list is in the <A href="/en/polityka-prywatnosci#sek-3">Privacy Policy</A>.
+          </li>
+          <li>The Buyer has the right to access their data, have it rectified or erased, restrict processing, data portability, to object and to withdraw consent, and to lodge a complaint with the President of the Polish Personal Data Protection Office (UODO).</li>
+          <li>
+            The website uses cookies and browser storage. The Microsoft Clarity analytics tool (heatmaps, session recordings)
+            and remembering the traffic source are loaded only after consent is given in the cookie banner. Visit statistics
+            and anonymous purchase analytics work without cookies. Details can be found in the{" "}
             <A href="/en/polityka-prywatnosci#sek-9">Privacy Policy</A>.
           </li>
         </OL>
@@ -261,13 +280,139 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-10", eyebrow: "10", short: "Final provisions", title: "Final", accent: "provisions",
+      id: "sek-11", eyebrow: "10", short: "E-mails and newsletter", title: "E-mail", accent: "messages",
+      body: (
+        <OL>
+          <li>
+            In connection with an order, account or the referral program, the Seller sends transactional and service
+            messages, in particular: order and payment confirmations, shipping and delivery updates, invoices, account
+            messages and important information about a product the Buyer owns. These messages are part of the service and
+            contain no advertising.
+          </li>
+          <li>
+            If an order paid by BLIK or bank transfer remains unpaid, the Seller may send one reminder with a link to complete
+            the payment. If a card payment (Stripe) is started but not completed, the Seller may send one reminder, without
+            discounts or advertising; you can opt out of such reminders via the link in the message.
+          </li>
+          <li>
+            After an order is delivered, the Seller may send one request to leave a review (§11). You can opt out of review
+            requests via the link in the message.
+          </li>
+          <li>
+            The newsletter (KalkMate news, promotions and coupons) is a free electronic service sent only to people who gave
+            separate, voluntary consent — when registering, in the order form or in the customer panel. Not giving consent does
+            not affect the ability to place an order.
+          </li>
+          <li>
+            Consent to the newsletter can be withdrawn at any time, without giving reasons and free of charge — via the
+            “unsubscribe” link in every message, in the customer panel or by writing to kontakt@kalkmate.pl. The newsletter
+            service agreement terminates when consent is withdrawn.
+          </li>
+          <li>
+            Receiving e-mails requires an active e-mail address and an e-mail client or browser. Complaints about the
+            newsletter can be sent to kontakt@kalkmate.pl; the Seller handles them within 14 days. Data processing is described
+            in the <A href="/en/polityka-prywatnosci#sek-3">Privacy Policy</A>.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-12", eyebrow: "11", short: "Customer reviews", title: "Customer", accent: "reviews",
+      body: (
+        <OL>
+          <li>
+            The website shows reviews from two sources: (a) reviews collected in the kalkmate.pl shop — the review form is
+            available only via a personal link e-mailed to the Buyer after a paid order is delivered (link valid for 60 days,
+            one review per order), which lets the Seller verify that the author bought and received the product; (b) earlier
+            customer reviews collected by the Seller before the shop launched (review form and the Allegro marketplace),
+            published only with their authors’ consent.
+          </li>
+          <li>
+            The “verified purchase” badge is given only to reviews from source (a) and to those reviews from source (b) for
+            which the Seller confirmed the purchase. Reviews without the badge have not been verified as purchases. On
+            non-Polish versions of the website the review text may be a machine translation — it is then labelled and the
+            original is available.
+          </li>
+          <li>
+            A review from source (a) contains a rating of 1–5 stars, optional text (up to 1000 characters) and a signature (up
+            to 40 characters, e.g. first name and last-name initial). It is published only with the author’s consent given in
+            the form, together with the signature, rating and date.
+          </li>
+          <li>
+            The Seller does not change the content of reviews and does not grant discounts, tokens or other benefits for
+            leaving them. The Seller may refuse to publish or remove a review that: does not concern the product or purchase,
+            contains unlawful, offensive or vulgar content, personal data of other people, advertising or links, or infringes
+            third-party rights.
+          </li>
+          <li>
+            The overall product rating (average and number of reviews) is calculated from source (a) reviews once there are at
+            least five; until then — from source (b) reviews.
+          </li>
+          <li>The author may request removal of their review at any time by writing to kontakt@kalkmate.pl.</li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-13", eyebrow: "12", short: "Informational content and use", title: "Informational", accent: "content",
+      body: (
+        <OL>
+          <li>
+            Content published on the website, in particular blog posts (kalkmate.pl/blog), the help page and FAQ, is for
+            information and educational purposes only. The Seller tries to keep it current and correct but does not guarantee
+            that it is complete or fit for a particular purpose; in exam matters, announcements of the Polish Central
+            Examination Board (CKE) and the relevant examination authorities prevail.
+          </li>
+          <li>
+            Solutions generated by the AI features (calculator, AI Chat, website chat) are produced automatically by
+            artificial intelligence models and may contain errors. They support learning — the user should verify them. The
+            Seller does not guarantee any particular results in learning, tests or exams, including the matura.
+          </li>
+          <li>
+            <B>KalkMate is not permitted for use in the matura, exams, tests or quizzes.</B> Bringing and using electronic
+            devices (including calculators with wireless connectivity and a camera) during an exam is prohibited by CKE rules
+            and announcements (and by the rules of other examination authorities) and may result in the exam being annulled.
+            The device is intended for studying at home. The user is responsible for using the device in breach of exam rules
+            or school regulations.
+          </li>
+          <li>
+            The website content (texts, photos, graphics, blog posts) is protected by copyright. It may be used within the
+            limits of permitted use, including quoting excerpts with the source given; any other use requires the Seller’s consent.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-10", eyebrow: "13", short: "Final provisions", title: "Final", accent: "provisions",
       body: (
         <OL>
           <li>In matters not regulated by these Terms of Service, the provisions of the Polish Civil Code, the Consumer Rights Act and the Act on Providing Services by Electronic Means apply.</li>
-          <li>The Seller reserves the right to amend these Terms of Service. Amendments take effect on the date of their publication on the website.</li>
-          <li>Any disputes will be settled by the court having jurisdiction over the Seller’s registered office.</li>
+          <li>
+            The Seller may amend these Terms of Service for important reasons (e.g. changes in the law, changes to payment or
+            delivery methods, new services). Amendments take effect on the date of their publication on the website; users with
+            an account or using continuing services (e.g. the newsletter) are informed by e-mail. Contracts concluded before an
+            amendment takes effect are governed by the Terms of Service in the version in force on the date of conclusion.
+          </li>
+          <li>
+            Disputes with businesses are settled by the court having jurisdiction over the Seller’s registered office. Disputes
+            with consumers are settled by the court having jurisdiction under general rules; this does not deprive consumers of
+            the protection afforded by the mandatory provisions of the law of their country of habitual residence. Consumers may
+            also use out-of-court complaint and redress procedures, e.g. consumer ombudsmen or consumer organisations.
+          </li>
         </OL>
+      ),
+    },
+    {
+      id: "sek-14", eyebrow: "14", short: "Change history", title: "Change", accent: "history",
+      body: (
+        <>
+          <P>Version of the Terms of Service of 14 December 2026. Previous changes:</P>
+          <OL>
+            <li><B>2026-12-14</B> — §3 Stripe/Klarna payments and cancellation of unpaid orders; §4 international shipping and customs; §7 updated data protection rules; new §10 (e-mails and newsletter), §11 (customer reviews), §12 (informational content, blog, ban on use in exams); §13 rules for amendments and court jurisdiction for consumers.</li>
+            <li><B>2026-10-28</B> — §9 referral program.</li>
+            <li><B>2026-01-01</B> — first version of the Terms of Service.</li>
+          </OL>
+          <P>Earlier versions are available from the Seller on request (kontakt@kalkmate.pl).</P>
+        </>
       ),
     },
   ],
@@ -277,7 +422,7 @@ const doc: LegalDoc = {
       a return or a complaint — we are at hand at kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Effective from · 2026-01-01 · last amended 2026-10-28 (§9 referral program)",
+  footerNote: "Effective from · 2026-12-14 · version 2026-12-14 (§10 e-mails and newsletter, §11 reviews, §12 informational content; change history in §14)",
   otherDocLabel: "→ Privacy Policy",
   homeLabel: "← Home page",
 };

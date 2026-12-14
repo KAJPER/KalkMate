@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { createReadStream, existsSync, statSync } from "fs";
 import { join } from "path";
 import { Readable } from "stream";
-import { requireAdminAuth } from "@/lib/admin-auth";
+import { requireOwnerAuth } from "@/lib/admin-auth";
 import { clientIp } from "@/lib/rate-limit";
 import { BACKUP_DIR, isBackupName } from "@/lib/dbBackup";
 
 // GET — pobranie pliku kopii (nazwa sprawdzana wzorcem — bez wychodzenia poza katalog).
 export async function GET(request: NextRequest, { params }: { params: Promise<{ name: string }> }) {
-  const authErr = await requireAdminAuth(request); if (authErr) return authErr;
+  const authErr = await requireOwnerAuth(request); if (authErr) return authErr;
   const { name } = await params;
   if (!isBackupName(name)) return NextResponse.json({ error: "Nieprawidłowa nazwa" }, { status: 400 });
   const file = join(BACKUP_DIR, name);

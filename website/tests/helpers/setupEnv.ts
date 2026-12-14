@@ -26,7 +26,8 @@ process.env.ADMIN_ALERT_EMAIL = "alerts@example.test";
 delete process.env.FISCAL_AUTO_ENQUEUE;
 
 // Nic nie wychodzi w siec: mailer zawsze zamockowany globalnie.
-vi.mock("@/lib/mailer", () => ({
+vi.mock("@/lib/mailer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/mailer")>()),
   CONTACT_EMAIL: "kontakt@example.test",
   sendMail: vi.fn(async () => ({ ok: true })),
 }));

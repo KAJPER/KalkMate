@@ -170,7 +170,7 @@ async function createPaidOrder(
 
 async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
   const meta = pi.metadata || {};
-  console.log("[WEBHOOK] handlePaymentIntentSucceeded called", { paymentIntentId: pi.id, metadata: meta });
+  console.log("[WEBHOOK] handlePaymentIntentSucceeded called", { paymentIntentId: pi.id }); // bez metadata — dane osobowe
 
   if (!meta.customer_email) {
     // Np. PaymentIntent faktury subskrypcji / Checkout Session — nie nasze zamowienie.
@@ -225,7 +225,7 @@ async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
   const addressPostcode = meta.customer_address_postcode || "";
   const addressCity = meta.customer_address_city || "";
 
-  console.log(`[WEBHOOK] Processing order for email: ${email}`);
+  console.log(`[WEBHOOK] Processing order for PI ${pi.id}`);
 
   // Preferuj user_id z metadata (ustawione w create-payment-intent gdy user zalogowany).
   // Fallback: szukaj po emailu (legacy / kupno gosciem - juz nieuzywane).
@@ -383,7 +383,7 @@ async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
 // Stara sciezka (Checkout Session w trybie payment bez type=token_purchase) —
 // zaden endpoint juz takich sesji nie tworzy, zostaje dla zgodnosci.
 async function handleCalculatorPurchase(session: Stripe.Checkout.Session) {
-  console.log("[WEBHOOK] handleCalculatorPurchase called", { sessionId: session.id, metadata: session.metadata });
+  console.log("[WEBHOOK] handleCalculatorPurchase called", { sessionId: session.id }); // bez metadata — dane osobowe klienta
   const { name, email, phone, pickupPoint, pickupPointAddress, personalized_code, personalized_name } = session.metadata || {};
 
   if (!email) {
@@ -400,7 +400,7 @@ async function handleCalculatorPurchase(session: Stripe.Checkout.Session) {
     }
   }
 
-  console.log(`[WEBHOOK] Processing order for email: ${email}`);
+  console.log(`[WEBHOOK] Processing order for session ${session.id}`);
 
   // Sprawdź czy użytkownik już istnieje (ma konto)
   const existingUser = await prisma.user.findUnique({
@@ -475,7 +475,7 @@ async function handleTokenPurchase(session: Stripe.Checkout.Session) {
   const tokens = parseInt(session.metadata?.tokens || "0", 10);
   const packId = String(session.metadata?.packId || "");
   if (!userId || !tokens || tokens <= 0) {
-    console.error("[WEBHOOK] token purchase: brak userId/tokens w metadata", session.metadata);
+    console.error("[WEBHOOK] token purchase: brak userId/tokens w metadata", { sessionId: session.id });
     return;
   }
 

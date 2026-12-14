@@ -18,6 +18,9 @@ use serde::Serialize;
 
 pub const DEFAULT_BASE_URL: &str = "https://kalkmate.pl";
 const COOKIE_NAME: &str = "admin_session";
+/// „Znane urządzenie” — omija globalną blokadę logowania po atakach (serwer: lib/admin-auth.ts).
+const KNOWN_COOKIE: &str = "admin_known";
+const AUTH_PATH: &str = "/api/admin/auth";
 
 #[derive(Debug, Clone)]
 pub enum ApiError {
@@ -100,6 +103,14 @@ impl Api {
                 jar.add_cookie_str(&format!("{COOKIE_NAME}={value}; Path=/; HttpOnly{flags}"), url);
             }
         }
+        if let (Some(known), Some(url)) = (session_file.as_ref().and_then(|p| std::fs::read_to_string(known_path(p)).ok()), &parsed)
+            && (secure || local)
+            && !known.trim().is_empty()
+            && let Ok(auth_url) = url.join(AUTH_PATH)
+        {
+            let flags = if secure { "; Secure" } else { "" };
+            jar.add_cookie_str(&format!("{KNOWN_COOKIE}={}; Path={AUTH_PATH}; HttpOnly{flags}", known.trim()), &auth_url);
+        }
         // Przekierowania tylko w obrębie tego samego hosta (bez przenoszenia sesji gdzie indziej).
         let origin_host = parsed.as_ref().and_then(|u| u.host_str().map(str::to_string));
         let redirect = reqwest::redirect::Policy::custom(move |attempt| {
@@ -157,6 +168,17 @@ impl Api {
         }
     }
 
+    /// Zapamiętuje ciasteczko „znanego urządzenia” (zostaje też po wylogowaniu).
+    fn persist_known_device(&self) {
+        let Some(path) = &self.inner.session_file else { return };
+        let Some(url) = self.inner.base.parse::<reqwest::Url>().ok().and_then(|u| u.join(AUTH_PATH).ok()) else { return };
+        let Some(header) = self.inner.jar.cookies(&url) else { return };
+        let Ok(header) = header.to_str() else { return };
+        if let Some(v) = header.split(';').map(str::trim).find_map(|kv| kv.strip_prefix(&format!("{KNOWN_COOKIE}="))) {
+            write_private(&known_path(path), v.as_bytes());
+        }
+    }
+
     // --- logowanie -------------------------------------------------------------
 
     /// Logowanie kodem z Google Authenticator (6 cyfr).
@@ -166,6 +188,7 @@ impl Api {
             return Err(ApiError::Decode("serwer nie ustawił ciasteczka sesji".into()));
         }
         self.persist_session();
+        self.persist_known_device();
         self.inner.needs_login.store(false, Ordering::Relaxed);
         Ok(())
     }
@@ -331,6 +354,11 @@ pub fn enc(s: &str) -> String {
         }
     }
     out
+}
+
+/// Plik obok pliku sesji: `session.txt` → `session.known`.
+fn known_path(session_file: &std::path::Path) -> PathBuf {
+    session_file.with_extension("known")
 }
 
 /// Zapis pliku czytelnego tylko dla właściciela (sesja admina). Na Windows

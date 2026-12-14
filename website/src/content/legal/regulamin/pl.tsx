@@ -58,8 +58,8 @@ const doc: LegalDoc = {
   metaDescription:
     "Regulamin sklepu KalkMate: zamówienia, płatności (Przelewy24, karta), dostawa (InPost w Polsce gratis), prawo odstąpienia i wyjątek dla personalizowanego urządzenia, 24 miesiące gwarancji i czat z asystentem AI.",
   badge: "Zgodny z ustawą o prawach konsumenta",
-  dateLabel: "Obowiązuje od · 2026-01-01",
-  eyebrow: "[ regulamin ] · 11 sekcji",
+  dateLabel: "Obowiązuje od · 2026-12-14",
+  eyebrow: "[ regulamin ] · 15 sekcji",
   h1: "Regulamin",
   h1Accent: "sklepu",
   intro: "Zasady składania zamówień, płatności, dostawy, zwrotów i reklamacji w sklepie internetowym kalkmate.pl.",
@@ -102,6 +102,15 @@ const doc: LegalDoc = {
           <li>Wszystkie ceny podane na stronie są cenami brutto (zawierają podatek VAT).</li>
           <li>Płatności obsługiwane są przez serwis Przelewy24 (PayPro SA, ul. Kanclerska 15, 60-327 Poznań).</li>
           <li>Dostępne metody płatności: karta płatnicza, BLIK, przelew bankowy oraz inne metody dostępne w serwisie Przelewy24.</li>
+          <li>
+            Płatności za zamówienia zagraniczne (w EUR) oraz za pakiety tokenów AI mogą być obsługiwane przez Stripe
+            (Stripe Payments Europe Ltd., Irlandia) — kartą płatniczą lub inną metodą wyświetloną w formularzu płatności
+            (np. Klarna). Przy płatności odroczonej Klarna obowiązują także warunki Klarna.
+          </li>
+          <li>
+            Zamówienie opłacane BLIK-iem lub przelewem, które nie zostanie opłacone w ciągu 30 dni od złożenia, jest
+            anulowane automatycznie. Wcześniej Sprzedawca może wysłać jedno przypomnienie o płatności (zob. §11).
+          </li>
         </OL>
       ),
     },
@@ -112,7 +121,12 @@ const doc: LegalDoc = {
           <li>Produkt KalkMate jest wytwarzany na zamówienie jako produkcja własna.</li>
           <li>Termin realizacji wynosi do 4 tygodni od momentu zaksięgowania płatności. Standardowy czas realizacji to 1–2 tygodnie.</li>
           <li>Dostawa na terenie Polski realizowana jest za pośrednictwem InPost (paczkomat). Koszt dostawy w Polsce: 0 zł.</li>
-          <li>Dostawa zagraniczna (kraje UE): 20 EUR. Dostawa poza UE: 35 EUR.</li>
+          <li>Dostawa zagraniczna (kraje UE): 20 EUR. Dostawa poza UE: 35 EUR. Przesyłki zagraniczne doręcza pod wskazany adres przewoźnik wybrany przez Sprzedawcę (np. DPD, UPS, GLS).</li>
+          <li>
+            Przesyłki do krajów spoza Unii Europejskiej podlegają odprawie celnej w kraju odbiorcy. Sprzedawca przekazuje
+            przewoźnikowi i organom celnym dane i dokumenty niezbędne do odprawy. [DO UZUPEŁNIENIA: kto ponosi cła, podatki
+            importowe i opłaty za odprawę w kraju odbiorcy].
+          </li>
           <li>Kupujący otrzymuje numer śledzenia przesyłki po jej nadaniu.</li>
         </OL>
       ),
@@ -181,12 +195,19 @@ const doc: LegalDoc = {
       body: (
         <OL>
           <li>Administratorem danych osobowych jest Sprzedawca.</li>
-          <li>Dane osobowe przetwarzane są wyłącznie w celu realizacji zamówienia i nie są udostępniane podmiotom trzecim, z wyjątkiem firm kurierskich i operatorów płatności.</li>
-          <li>Kupującemu przysługuje prawo wglądu do swoich danych, ich poprawiania oraz żądania usunięcia.</li>
           <li>
-            Strona wykorzystuje pliki cookies, w tym narzędzie analityczne Microsoft Clarity
-            (mapy ciepła, nagrania sesji), ładowane wyłącznie po wyrażeniu zgody w bannerze
-            cookies. Szczegóły znajdują się w{" "}
+            Dane osobowe przetwarzane są w celu realizacji zamówień i świadczenia usług (konto, czat, funkcje AI,
+            wypożyczenie, program partnerski), a w zakresie opisanym w Polityce Prywatności — także w celach
+            statystycznych, rozliczeniowych i, za zgodą, marketingowych. Odbiorcami danych są m.in. operatorzy
+            płatności, firmy kurierskie, dostawcy hostingu i poczty e-mail oraz dostawcy modeli AI — pełna lista
+            znajduje się w <A href="/polityka-prywatnosci#sek-3">Polityce Prywatności</A>.
+          </li>
+          <li>Kupującemu przysługuje prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia, sprzeciwu oraz cofnięcia zgody, a także skargi do Prezesa UODO.</li>
+          <li>
+            Strona wykorzystuje pliki cookies i pamięć przeglądarki. Narzędzie analityczne Microsoft Clarity
+            (mapy ciepła, nagrania sesji) oraz zapamiętanie źródła wejścia ładowane są wyłącznie po wyrażeniu
+            zgody w bannerze cookies. Statystyka odwiedzin i anonimowa analityka zakupów działają bez cookies.
+            Szczegóły znajdują się w{" "}
             <A href="/polityka-prywatnosci#sek-9">Polityce Prywatności</A>.
           </li>
         </OL>
@@ -399,13 +420,146 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-10", eyebrow: "11", short: "Postanowienia końcowe", title: "Postanowienia", accent: "końcowe",
+      id: "sek-11", eyebrow: "11", short: "Wiadomości e-mail i newsletter", title: "Wiadomości", accent: "e-mail",
+      body: (
+        <OL>
+          <li>
+            W związku z zamówieniem, kontem, wypożyczeniem lub programem partnerskim Sprzedawca wysyła wiadomości
+            transakcyjne i serwisowe, w szczególności: potwierdzenie zamówienia i płatności, informacje o wysyłce
+            i doręczeniu, faktury, przypomnienia o końcu najmu, wiadomości dotyczące konta oraz ważne informacje
+            o produkcie, który Kupujący posiada. Wiadomości te są częścią usługi i nie zawierają reklam.
+          </li>
+          <li>
+            Jeżeli zamówienie opłacane BLIK-iem lub przelewem nie zostanie opłacone, Sprzedawca może wysłać jedno
+            przypomnienie z linkiem do dokończenia płatności. Jeżeli płatność kartą (Stripe) zostanie rozpoczęta
+            i niedokończona, Sprzedawca może wysłać jedno przypomnienie, bez rabatów i treści reklamowych; z takich
+            przypomnień można się wypisać linkiem w wiadomości.
+          </li>
+          <li>
+            Po doręczeniu zamówienia Sprzedawca może wysłać jedną prośbę o wystawienie opinii (§12). Z próśb
+            o opinię można się wypisać linkiem w wiadomości.
+          </li>
+          <li>
+            Newsletter (informacje o nowościach, promocjach i kuponach KalkMate) jest bezpłatną usługą świadczoną drogą
+            elektroniczną, wysyłaną wyłącznie osobom, które wyraziły na to odrębną, dobrowolną zgodę — przy rejestracji,
+            w formularzu zamówienia lub w panelu klienta. Brak zgody nie wpływa na możliwość złożenia zamówienia.
+          </li>
+          <li>
+            Zgodę na newsletter można wycofać w każdej chwili, bez podania przyczyny i bez kosztów — linkiem „wypisz się”
+            w każdej wiadomości, w panelu klienta lub pisząc na kontakt@kalkmate.pl. Umowa o świadczenie usługi newslettera
+            rozwiązuje się z chwilą wycofania zgody.
+          </li>
+          <li>
+            Do korzystania z wiadomości e-mail potrzebny jest aktywny adres e-mail i program pocztowy lub przeglądarka.
+            Reklamacje dotyczące newslettera można składać na kontakt@kalkmate.pl; Sprzedawca rozpatruje je w terminie 14 dni.
+            Zasady przetwarzania danych opisuje <A href="/polityka-prywatnosci#sek-3">Polityka Prywatności</A>.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-12", eyebrow: "12", short: "Opinie klientów", title: "Opinie", accent: "klientów",
+      body: (
+        <OL>
+          <li>
+            Na stronie publikowane są opinie z dwóch źródeł: (a) opinie zebrane w sklepie kalkmate.pl — formularz opinii
+            jest dostępny wyłącznie przez indywidualny link wysłany e-mailem do Kupującego po doręczeniu opłaconego
+            zamówienia (link ważny 60 dni, jedna opinia na zamówienie), dzięki czemu Sprzedawca weryfikuje, że autor kupił
+            i otrzymał produkt; (b) wcześniejsze opinie klientów zebrane przez Sprzedawcę przed uruchomieniem sklepu
+            (formularz opinii i serwis Allegro), publikowane wyłącznie za zgodą ich autorów.
+          </li>
+          <li>
+            Oznaczenie „zweryfikowany zakup” otrzymują wyłącznie opinie ze źródła (a) oraz te opinie ze źródła (b), dla
+            których Sprzedawca potwierdził zakup. Opinie bez tego oznaczenia nie zostały zweryfikowane pod kątem zakupu.
+            Na zagranicznych wersjach strony treść opinii może być tłumaczeniem maszynowym — jest wtedy oznaczona,
+            a oryginał jest dostępny.
+          </li>
+          <li>
+            Opinia ze źródła (a) zawiera ocenę w skali 1–5 gwiazdek, opcjonalną treść (do 1000 znaków) i podpis (do 40 znaków,
+            np. imię i inicjał nazwiska). Opinia jest publikowana wyłącznie za zgodą jej autora wyrażoną w formularzu, wraz
+            z podpisem, oceną i datą.
+          </li>
+          <li>
+            Sprzedawca nie zmienia treści opinii i nie przyznaje za ich wystawienie rabatów, tokenów ani innych korzyści.
+            Sprzedawca może odmówić publikacji lub usunąć opinię, która: nie dotyczy produktu lub zakupu, zawiera treści
+            bezprawne, obraźliwe lub wulgarne, dane osobowe innych osób, reklamę lub linki, albo narusza prawa osób trzecich.
+          </li>
+          <li>
+            Zbiorcza ocena produktu (średnia i liczba opinii) jest liczona z opinii ze źródła (a), gdy jest ich co najmniej
+            pięć; do tego czasu — z opinii ze źródła (b).
+          </li>
+          <li>
+            Autor może w każdej chwili zażądać usunięcia swojej opinii, pisząc na kontakt@kalkmate.pl.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-13", eyebrow: "13", short: "Treści informacyjne i zasady korzystania", title: "Treści", accent: "informacyjne",
+      body: (
+        <OL>
+          <li>
+            Treści publikowane w serwisie, w szczególności wpisy na blogu (kalkmate.pl/blog), strona pomocy i FAQ, mają
+            charakter wyłącznie informacyjny i edukacyjny. Sprzedawca dokłada starań, aby były aktualne i poprawne, ale
+            nie gwarantuje ich kompletności ani przydatności do określonego celu; w sprawach dotyczących egzaminów
+            rozstrzygające są komunikaty Centralnej Komisji Egzaminacyjnej (CKE) i okręgowych komisji egzaminacyjnych.
+          </li>
+          <li>
+            Rozwiązania generowane przez funkcje AI (kalkulator, AI Chat, czat na stronie) są tworzone automatycznie przez
+            modele sztucznej inteligencji i mogą zawierać błędy. Służą wsparciu nauki — użytkownik powinien je
+            weryfikować. Sprzedawca nie gwarantuje określonych wyników w nauce, na sprawdzianach ani na egzaminach,
+            w tym na maturze.
+          </li>
+          <li>
+            <B>KalkMate nie jest dopuszczony do używania na maturze, egzaminach, sprawdzianach ani kartkówkach.</B>{" "}
+            Wnoszenie i używanie urządzeń elektronicznych (w tym kalkulatorów z łącznością bezprzewodową i kamerą) podczas
+            egzaminu jest zabronione przez przepisy i komunikaty CKE i może skutkować unieważnieniem egzaminu. Urządzenie
+            jest przeznaczone do nauki w domu. Odpowiedzialność za użycie urządzenia niezgodnie z zasadami egzaminu lub
+            regulaminem szkoły ponosi użytkownik.
+          </li>
+          <li>
+            Treści serwisu (teksty, zdjęcia, grafiki, wpisy na blogu) są chronione prawem autorskim. Można z nich korzystać
+            w zakresie dozwolonego użytku, w tym przytaczać fragmenty z podaniem źródła; inne wykorzystanie wymaga zgody
+            Sprzedawcy.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-10", eyebrow: "14", short: "Postanowienia końcowe", title: "Postanowienia", accent: "końcowe",
       body: (
         <OL>
           <li>W sprawach nieuregulowanych niniejszym regulaminem stosuje się przepisy Kodeksu Cywilnego, ustawy o prawach konsumenta oraz ustawy o świadczeniu usług drogą elektroniczną.</li>
-          <li>Sprzedawca zastrzega sobie prawo do zmiany regulaminu. Zmiany wchodzą w życie z dniem publikacji na stronie.</li>
-          <li>Wszelkie spory rozstrzygane będą przez sąd właściwy dla siedziby Sprzedawcy.</li>
+          <li>
+            Sprzedawca może zmienić regulamin z ważnych przyczyn (np. zmiana przepisów, zmiana sposobu płatności lub
+            dostawy, wprowadzenie nowych usług). Zmiany wchodzą w życie z dniem publikacji na stronie, a użytkowników
+            z kontem lub korzystających z usług ciągłych (np. newsletter) Sprzedawca informuje o nich e-mailem. Do umów
+            zawartych przed wejściem zmian w życie stosuje się regulamin w brzmieniu z dnia zawarcia umowy.
+          </li>
+          <li>
+            Spory z przedsiębiorcami rozstrzyga sąd właściwy dla siedziby Sprzedawcy. Spory z konsumentami rozstrzyga sąd
+            właściwy według przepisów ogólnych. Konsument może skorzystać z pozasądowych sposobów rozpatrywania reklamacji
+            i dochodzenia roszczeń, np. z pomocy miejskiego lub powiatowego rzecznika konsumentów lub wojewódzkiego
+            inspektoratu Inspekcji Handlowej.
+          </li>
         </OL>
+      ),
+    },
+    {
+      id: "sek-14", eyebrow: "15", short: "Historia zmian", title: "Historia", accent: "zmian",
+      body: (
+        <>
+          <P>Wersja regulaminu z dnia 14 grudnia 2026 r. Poprzednie zmiany:</P>
+          <OL>
+            <li><B>2026-12-14</B> — §3 płatności Stripe/Klarna i anulowanie nieopłaconych zamówień; §4 wysyłka zagraniczna i odprawa celna; §7 aktualizacja zasad ochrony danych; nowe §11 (wiadomości e-mail i newsletter), §12 (opinie klientów), §13 (treści informacyjne, blog, zakaz używania na egzaminach); §14 zasady zmian regulaminu i właściwość sądu dla konsumentów.</li>
+            <li><B>2026-12-09</B> — §10 wypożyczenie: zwrot w komplecie, cennik opłat za braki i uszkodzenia.</li>
+            <li><B>2026-10-28</B> — §9 program partnerski.</li>
+            <li><B>2026-01-01</B> — pierwsza wersja regulaminu.</li>
+          </OL>
+          <P>
+            Wcześniejsze wersje regulaminu Sprzedawca udostępnia na żądanie (kontakt@kalkmate.pl).
+          </P>
+        </>
       ),
     },
   ],
@@ -415,7 +569,7 @@ const doc: LegalDoc = {
       zwrotu lub reklamacji — jesteśmy pod ręką pod adresem kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Obowiązuje od · 2026-01-01 · ostatnia zmiana 2026-12-09 (§10 wypożyczenie: zwrot w komplecie, cennik opłat za braki i uszkodzenia)",
+  footerNote: "Obowiązuje od · 2026-12-14 · wersja 2026-12-14 (§11 wiadomości e-mail i newsletter, §12 opinie, §13 treści informacyjne; historia zmian w §15)",
   otherDocLabel: "→ Polityka prywatności",
   homeLabel: "← Strona główna",
 };

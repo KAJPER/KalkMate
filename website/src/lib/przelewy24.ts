@@ -1,4 +1,4 @@
-import { createHash } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 import { localeFromCountry } from "@/lib/email-templates";
 
 const MERCHANT_ID = parseInt(process.env.P24_MERCHANT_ID || "0", 10);
@@ -44,7 +44,11 @@ export function verifyNotificationSign(data: {
   const { sign, ...rest } = data;
   const obj = { ...rest, crc: CRC };
   const expected = createHash("sha384").update(JSON.stringify(obj)).digest("hex");
-  return expected === sign;
+  // Porownanie w stalym czasie; powiadomienie musi dotyczyc NASZEGO sklepu.
+  if (typeof sign !== "string" || sign.length !== expected.length) return false;
+  if (MERCHANT_ID && Number(rest.merchantId) !== MERCHANT_ID) return false;
+  if (POS_ID && Number(rest.posId) !== POS_ID) return false;
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(sign));
 }
 
 export interface RegisterParams {

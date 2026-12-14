@@ -22,7 +22,10 @@ export default async function setup() {
   process.env.DATABASE_URL = url;
   const { ensureSchema } = await import("../../src/lib/dbInit");
   const { prisma } = await import("../../src/lib/db");
-  await ensureSchema();
+  const noop = () => {};
+  const saved = { log: console.log, warn: console.warn, error: console.error };
+  console.log = noop; console.warn = noop; console.error = noop; // dbInit logs every ALTER
+  try { await ensureSchema(); } finally { Object.assign(console, saved); }
   await prisma.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE)");
   await prisma.$queryRawUnsafe("PRAGMA journal_mode=DELETE");
   await prisma.$disconnect();

@@ -289,7 +289,10 @@ const doc: LegalDoc = {
             60 dni na ten sam adres; adresów wypisanych z newslettera nie prosimy). Jeżeli wystawisz opinię, zapisujemy
             ocenę, treść, podpis (np. „Jan K.”), język i datę. Opinię publikujemy na stronie (wraz z podpisem, oceną
             i datą) tylko za Twoją zgodą zaznaczoną w formularzu opinii i po sprawdzeniu przez nas, że nie narusza
-            regulaminu. Opinie mogą wystawiać wyłącznie osoby, które kupiły i otrzymały produkt (link z zamówienia).
+            regulaminu. Przez formularz w sklepie opinie mogą wystawiać wyłącznie osoby, które kupiły i otrzymały produkt
+            (link z zamówienia). Publikujemy też wcześniejsze opinie klientów zebrane przed uruchomieniem sklepu (formularz
+            opinii, Allegro) — z imieniem i inicjałem nazwiska, miejscowością, oceną i datą, wyłącznie za zgodą ich autorów
+            (regulamin §12).
           </P>
 
           <SubH>3.14. Program partnerski</SubH>

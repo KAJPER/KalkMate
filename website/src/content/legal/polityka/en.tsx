@@ -251,7 +251,9 @@ const doc: LegalDoc = {
             address; we do not ask addresses that unsubscribed from the newsletter). If you leave a review, we store the rating,
             text, signature (e.g. “John S.”), language and date. We publish the review on the website (with signature, rating
             and date) only with the consent you tick in the review form and after checking that it complies with the Terms.
-            Only people who bought and received the product can leave a review (link from the order).
+            Through the store form, only people who bought and received the product can leave a review (link from the order).
+            We also publish earlier customer reviews collected before the store launched (review form, Allegro) — with first
+            name and last-name initial, town, rating and date, only with their authors’ consent (Terms §11).
           </P>
 
           <SubH>3.12. Referral program</SubH>

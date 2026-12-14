@@ -6,8 +6,8 @@ const doc: LegalDoc = {
   metaDescription:
     "AGB des KalkMate-Shops: Bestellungen, Zahlungen (Przelewy24, Karte), Versand (InPost in Polen kostenlos), Widerrufsrecht und Ausnahme für das personalisierte Gerät, 24 Monate Garantie und Chat mit einem KI-Assistenten.",
   badge: "Konform mit dem polnischen Verbraucherrechtegesetz",
-  dateLabel: "Gültig ab · 2026-01-01",
-  eyebrow: "[ agb ] · 10 Abschnitte",
+  dateLabel: "Gültig ab · 2026-12-14",
+  eyebrow: "[ agb ] · 14 Abschnitte",
   h1: "Allgemeine",
   h1Accent: "Geschäfts­bedingungen",
   intro: "Regeln für Bestellungen, Zahlungen, Lieferung, Rücksendungen und Reklamationen im Onlineshop kalkmate.pl.",
@@ -56,6 +56,15 @@ const doc: LegalDoc = {
           <li>Alle auf der Website angegebenen Preise sind Bruttopreise (inkl. Mehrwertsteuer).</li>
           <li>Zahlungen werden über den Dienst Przelewy24 (PayPro SA, ul. Kanclerska 15, 60-327 Poznań) abgewickelt.</li>
           <li>Verfügbare Zahlungsmethoden: Zahlungskarte, BLIK, Banküberweisung sowie weitere im Dienst Przelewy24 verfügbare Methoden.</li>
+          <li>
+            Zahlungen für Auslandsbestellungen (in EUR) und für KI-Token-Pakete können über Stripe (Stripe Payments Europe
+            Ltd., Irland) abgewickelt werden — per Zahlungskarte oder einer anderen im Zahlungsformular angezeigten Methode
+            (z. B. Klarna). Beim Rechnungskauf mit Klarna gelten zusätzlich die Bedingungen von Klarna.
+          </li>
+          <li>
+            Eine mit BLIK oder Überweisung zu bezahlende Bestellung, die nicht innerhalb von 30 Tagen nach Aufgabe bezahlt
+            wird, wird automatisch storniert. Zuvor kann der Verkäufer eine Zahlungserinnerung senden (siehe §10).
+          </li>
         </OL>
       ),
     },
@@ -66,7 +75,12 @@ const doc: LegalDoc = {
           <li>Das Produkt KalkMate wird auf Bestellung in Eigenproduktion hergestellt.</li>
           <li>Die Bearbeitungszeit beträgt bis zu 4 Wochen ab Gutschrift der Zahlung. Die übliche Bearbeitungszeit beträgt 1–2 Wochen.</li>
           <li>Die Lieferung innerhalb Polens erfolgt über InPost (Paketautomat — Paczkomat). Versandkosten innerhalb Polens: 0 PLN.</li>
-          <li>Lieferung ins Ausland (EU-Länder): 20 EUR. Lieferung außerhalb der EU: 35 EUR.</li>
+          <li>Lieferung ins Ausland (EU-Länder): 20 EUR. Lieferung außerhalb der EU: 35 EUR. Auslandssendungen werden von einem vom Verkäufer gewählten Versanddienstleister (z. B. DPD, UPS, GLS) an die angegebene Adresse zugestellt.</li>
+          <li>
+            Sendungen in Länder außerhalb der Europäischen Union unterliegen der Zollabfertigung im Land des Empfängers. Der
+            Verkäufer übermittelt dem Versanddienstleister und den Zollbehörden die für die Abfertigung erforderlichen Daten
+            und Dokumente. [DO UZUPEŁNIENIA: wer Zölle, Einfuhrsteuern und Abfertigungsgebühren im Land des Empfängers trägt].
+          </li>
           <li>Der Käufer erhält die Sendungsnummer zur Sendungsverfolgung nach dem Versand.</li>
         </OL>
       ),
@@ -136,13 +150,19 @@ const doc: LegalDoc = {
       body: (
         <OL>
           <li>Verantwortlicher für die personenbezogenen Daten ist der Verkäufer.</li>
-          <li>Personenbezogene Daten werden ausschließlich zur Abwicklung der Bestellung verarbeitet und nicht an Dritte weitergegeben, mit Ausnahme von Kurierunternehmen und Zahlungsdienstleistern.</li>
-          <li>Der Käufer hat das Recht auf Auskunft über seine Daten, auf deren Berichtigung sowie das Recht, ihre Löschung zu verlangen.</li>
           <li>
-            Die Website verwendet Cookies, darunter das Analysetool Microsoft Clarity
-            (Heatmaps, Sitzungsaufzeichnungen), das ausschließlich nach Erteilung der Einwilligung im
-            Cookie-Banner geladen wird. Einzelheiten finden Sie in der{" "}
-            <A href="/de/polityka-prywatnosci#sek-9">Datenschutzerklärung</A>.
+            Personenbezogene Daten werden zur Abwicklung von Bestellungen und zur Erbringung der Dienste (Konto, Chat,
+            KI-Funktionen, Partnerprogramm) verarbeitet sowie im in der Datenschutzerklärung beschriebenen Umfang auch zu
+            statistischen und buchhalterischen Zwecken und, mit Einwilligung, zu Werbezwecken. Empfänger sind u. a.
+            Zahlungsdienstleister, Kurierunternehmen, Hosting- und E-Mail-Anbieter sowie Anbieter von KI-Modellen — die
+            vollständige Liste finden Sie in der <A href="/de/polityka-prywatnosci#sek-3">Datenschutzerklärung</A>.
+          </li>
+          <li>Der Käufer hat das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit, Widerspruch und Widerruf der Einwilligung sowie das Recht auf Beschwerde beim Präsidenten des polnischen Datenschutzamtes (UODO).</li>
+          <li>
+            Die Website verwendet Cookies und Browserspeicher. Das Analysetool Microsoft Clarity (Heatmaps,
+            Sitzungsaufzeichnungen) und das Speichern der Besuchsquelle werden ausschließlich nach Erteilung der Einwilligung
+            im Cookie-Banner geladen. Besuchsstatistik und anonyme Kaufanalyse funktionieren ohne Cookies. Einzelheiten
+            finden Sie in der <A href="/de/polityka-prywatnosci#sek-9">Datenschutzerklärung</A>.
           </li>
         </OL>
       ),
@@ -263,13 +283,143 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-10", eyebrow: "10", short: "Schlussbestimmungen", title: "Abschließende", accent: "Bestimmungen",
+      id: "sek-11", eyebrow: "10", short: "E-Mails und Newsletter", title: "E-Mail-", accent: "Nachrichten",
+      body: (
+        <OL>
+          <li>
+            Im Zusammenhang mit einer Bestellung, einem Konto oder dem Partnerprogramm sendet der Verkäufer Transaktions- und
+            Servicenachrichten, insbesondere: Bestell- und Zahlungsbestätigungen, Versand- und Zustellinformationen,
+            Rechnungen, Kontonachrichten und wichtige Informationen zu einem Produkt, das der Käufer besitzt. Diese
+            Nachrichten sind Teil des Dienstes und enthalten keine Werbung.
+          </li>
+          <li>
+            Bleibt eine mit BLIK oder Überweisung zu bezahlende Bestellung unbezahlt, kann der Verkäufer eine Erinnerung mit
+            einem Link zum Abschließen der Zahlung senden. Wird eine Kartenzahlung (Stripe) begonnen, aber nicht abgeschlossen,
+            kann der Verkäufer eine Erinnerung senden, ohne Rabatte oder Werbeinhalte; von solchen Erinnerungen kann man sich
+            über den Link in der Nachricht abmelden.
+          </li>
+          <li>
+            Nach Zustellung einer Bestellung kann der Verkäufer eine Bitte um eine Bewertung senden (§11). Von
+            Bewertungsanfragen kann man sich über den Link in der Nachricht abmelden.
+          </li>
+          <li>
+            Der Newsletter (Neuigkeiten, Aktionen und Gutscheine von KalkMate) ist ein kostenloser elektronischer Dienst, der
+            nur an Personen gesendet wird, die gesondert und freiwillig eingewilligt haben — bei der Registrierung, im
+            Bestellformular oder im Kundenbereich. Eine fehlende Einwilligung hat keinen Einfluss auf die Möglichkeit zu bestellen.
+          </li>
+          <li>
+            Die Einwilligung in den Newsletter kann jederzeit ohne Angabe von Gründen und kostenlos widerrufen werden — über den
+            Link „Abmelden“ in jeder Nachricht, im Kundenbereich oder per E-Mail an kontakt@kalkmate.pl. Der Vertrag über den
+            Newsletter endet mit dem Widerruf der Einwilligung.
+          </li>
+          <li>
+            Für den Empfang von E-Mails sind eine aktive E-Mail-Adresse und ein E-Mail-Programm oder Browser erforderlich.
+            Reklamationen zum Newsletter können an kontakt@kalkmate.pl gerichtet werden; der Verkäufer bearbeitet sie innerhalb
+            von 14 Tagen. Die Datenverarbeitung beschreibt die <A href="/de/polityka-prywatnosci#sek-3">Datenschutzerklärung</A>.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-12", eyebrow: "11", short: "Kundenbewertungen", title: "Kunden-", accent: "bewertungen",
+      body: (
+        <OL>
+          <li>
+            Auf der Website werden Bewertungen aus zwei Quellen veröffentlicht: (a) im Shop kalkmate.pl gesammelte Bewertungen
+            — das Bewertungsformular ist nur über einen persönlichen Link erreichbar, der dem Käufer nach Zustellung einer
+            bezahlten Bestellung per E-Mail gesendet wird (Link 60 Tage gültig, eine Bewertung pro Bestellung), sodass der
+            Verkäufer prüft, dass der Verfasser das Produkt gekauft und erhalten hat; (b) frühere Kundenbewertungen, die der
+            Verkäufer vor dem Start des Shops gesammelt hat (Bewertungsformular und der Marktplatz Allegro), die nur mit
+            Einwilligung ihrer Verfasser veröffentlicht werden.
+          </li>
+          <li>
+            Die Kennzeichnung „verifizierter Kauf“ erhalten nur Bewertungen aus Quelle (a) sowie diejenigen Bewertungen aus
+            Quelle (b), für die der Verkäufer den Kauf bestätigt hat. Bewertungen ohne diese Kennzeichnung wurden nicht als Kauf
+            verifiziert. Auf nicht polnischen Versionen der Website kann der Text eine maschinelle Übersetzung sein — er ist dann
+            gekennzeichnet und das Original ist verfügbar.
+          </li>
+          <li>
+            Eine Bewertung aus Quelle (a) enthält eine Bewertung von 1–5 Sternen, optionalen Text (bis 1000 Zeichen) und eine
+            Signatur (bis 40 Zeichen, z. B. Vorname und Initiale des Nachnamens). Sie wird nur mit der im Formular erteilten
+            Einwilligung des Verfassers veröffentlicht, zusammen mit Signatur, Bewertung und Datum.
+          </li>
+          <li>
+            Der Verkäufer ändert den Inhalt von Bewertungen nicht und gewährt für deren Abgabe keine Rabatte, Tokens oder
+            sonstigen Vorteile. Der Verkäufer kann die Veröffentlichung einer Bewertung ablehnen oder sie entfernen, wenn sie:
+            nicht das Produkt oder den Kauf betrifft, rechtswidrige, beleidigende oder vulgäre Inhalte, personenbezogene Daten
+            anderer Personen, Werbung oder Links enthält oder Rechte Dritter verletzt.
+          </li>
+          <li>
+            Die Gesamtbewertung des Produkts (Durchschnitt und Anzahl) wird aus Bewertungen der Quelle (a) berechnet, sobald es
+            mindestens fünf gibt; bis dahin — aus Bewertungen der Quelle (b).
+          </li>
+          <li>Der Verfasser kann jederzeit per E-Mail an kontakt@kalkmate.pl die Entfernung seiner Bewertung verlangen.</li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-13", eyebrow: "12", short: "Informative Inhalte und Nutzung", title: "Informative", accent: "Inhalte",
+      body: (
+        <OL>
+          <li>
+            Auf der Website veröffentlichte Inhalte, insbesondere Blogbeiträge (kalkmate.pl/blog), die Hilfeseite und die FAQ,
+            dienen ausschließlich Informations- und Bildungszwecken. Der Verkäufer bemüht sich um Aktualität und Richtigkeit,
+            garantiert jedoch nicht deren Vollständigkeit oder Eignung für einen bestimmten Zweck; in Prüfungsangelegenheiten
+            sind die Mitteilungen der polnischen Zentralen Prüfungskommission (CKE) bzw. der zuständigen Prüfungsbehörden maßgeblich.
+          </li>
+          <li>
+            Von den KI-Funktionen (Rechner, AI Chat, Website-Chat) erzeugte Lösungen werden automatisch von KI-Modellen erstellt
+            und können Fehler enthalten. Sie unterstützen das Lernen — der Nutzer sollte sie überprüfen. Der Verkäufer garantiert
+            keine bestimmten Ergebnisse beim Lernen, bei Tests oder Prüfungen, einschließlich des Abiturs (Matura).
+          </li>
+          <li>
+            <B>KalkMate ist für die Verwendung bei Abitur (Matura), Prüfungen, Klassenarbeiten und Tests nicht zugelassen.</B>{" "}
+            Das Mitbringen und Verwenden elektronischer Geräte (einschließlich Rechnern mit drahtloser Verbindung und Kamera)
+            während einer Prüfung ist nach den Regeln und Mitteilungen der CKE (und anderer Prüfungsbehörden) verboten und kann
+            zur Annullierung der Prüfung führen. Das Gerät ist für das Lernen zu Hause bestimmt. Für eine Nutzung entgegen den
+            Prüfungsregeln oder der Schulordnung ist der Nutzer verantwortlich.
+          </li>
+          <li>
+            Die Inhalte der Website (Texte, Fotos, Grafiken, Blogbeiträge) sind urheberrechtlich geschützt. Sie dürfen im Rahmen
+            der gesetzlich erlaubten Nutzung verwendet werden, einschließlich Zitaten mit Quellenangabe; jede andere Nutzung
+            bedarf der Zustimmung des Verkäufers.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-10", eyebrow: "13", short: "Schlussbestimmungen", title: "Abschließende", accent: "Bestimmungen",
       body: (
         <OL>
           <li>In Angelegenheiten, die in diesen AGB nicht geregelt sind, gelten die Vorschriften des polnischen Zivilgesetzbuchs, des Verbraucherrechtegesetzes sowie des Gesetzes über die Erbringung elektronischer Dienstleistungen.</li>
-          <li>Der Verkäufer behält sich das Recht vor, diese AGB zu ändern. Änderungen treten am Tag ihrer Veröffentlichung auf der Website in Kraft.</li>
-          <li>Alle Streitigkeiten werden von dem für den Sitz des Verkäufers zuständigen Gericht entschieden.</li>
+          <li>
+            Der Verkäufer kann diese AGB aus wichtigen Gründen ändern (z. B. Gesetzesänderungen, Änderungen der Zahlungs- oder
+            Versandarten, neue Dienste). Änderungen treten am Tag ihrer Veröffentlichung auf der Website in Kraft; Nutzer mit
+            Konto oder fortlaufenden Diensten (z. B. Newsletter) werden per E-Mail informiert. Für Verträge, die vor Inkrafttreten
+            einer Änderung geschlossen wurden, gelten die AGB in der am Tag des Vertragsschlusses geltenden Fassung.
+          </li>
+          <li>
+            Streitigkeiten mit Unternehmern entscheidet das für den Sitz des Verkäufers zuständige Gericht. Streitigkeiten mit
+            Verbrauchern entscheidet das nach den allgemeinen Vorschriften zuständige Gericht; Verbrauchern wird dadurch nicht der
+            Schutz der zwingenden Vorschriften des Rechts ihres gewöhnlichen Aufenthaltsstaates entzogen. Verbraucher können
+            außerdem außergerichtliche Beschwerde- und Rechtsbehelfsverfahren nutzen, z. B. Verbraucherschlichtungsstellen oder
+            Verbraucherzentralen.
+          </li>
         </OL>
+      ),
+    },
+    {
+      id: "sek-14", eyebrow: "14", short: "Änderungshistorie", title: "Änderungs-", accent: "historie",
+      body: (
+        <>
+          <P>Fassung der AGB vom 14. Dezember 2026. Frühere Änderungen:</P>
+          <OL>
+            <li><B>2026-12-14</B> — §3 Zahlungen über Stripe/Klarna und Stornierung unbezahlter Bestellungen; §4 Auslandsversand und Zoll; §7 aktualisierte Datenschutzregeln; neue §10 (E-Mails und Newsletter), §11 (Kundenbewertungen), §12 (informative Inhalte, Blog, Verbot der Nutzung bei Prüfungen); §13 Regeln für Änderungen und Gerichtsstand für Verbraucher.</li>
+            <li><B>2026-10-28</B> — §9 Partnerprogramm.</li>
+            <li><B>2026-01-01</B> — erste Fassung der AGB.</li>
+          </OL>
+          <P>Frühere Fassungen stellt der Verkäufer auf Anfrage zur Verfügung (kontakt@kalkmate.pl).</P>
+        </>
       ),
     },
   ],
@@ -279,7 +429,7 @@ const doc: LegalDoc = {
       einer Rücksendung oder einer Reklamation sind wir unter kontakt@kalkmate.pl für Sie da.
     </>
   ),
-  footerNote: "Gültig ab · 2026-01-01 · letzte Änderung 2026-10-28 (§9 Partnerprogramm)",
+  footerNote: "Gültig ab · 2026-12-14 · Fassung 2026-12-14 (§10 E-Mails und Newsletter, §11 Bewertungen, §12 informative Inhalte; Änderungshistorie in §14)",
   otherDocLabel: "→ Datenschutzerklärung",
   homeLabel: "← Startseite",
 };
