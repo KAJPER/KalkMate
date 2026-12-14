@@ -102,7 +102,7 @@ pub struct OrderDetailPage {
     pub(crate) email_msg: Option<Msg>,
 
     // etykiety (produktowa 100×150 + tył SN Niimbot)
-    pub(crate) label: labels::LabelState,
+    pub(crate) plabel: labels::LabelState,
 
     pub(crate) confirm: ui::Confirm,
 }

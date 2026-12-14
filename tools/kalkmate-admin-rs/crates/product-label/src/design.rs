@@ -111,14 +111,12 @@ fn pick_fit(b: &mut Builder, layout: impl Fn(&mut Builder, Fit) -> f64) -> Fit {
 // --- elementy wspólne -------------------------------------------------------------------------
 
 /// Tekst wyrównany do prawej krawędzi `right` (z końcowym odstępem między literami, jak CSS).
-#[allow(clippy::too_many_arguments)]
 fn text_right(b: &mut Builder, f: FontId, size: f64, ls: f64, right: f64, base_y: f64, s: &str, ink: Ink) {
     let w = b.text_width(f, size, ls, s);
     b.text(f, size, ls, right - w, base_y, s, ink);
 }
 
 /// Tekst wyśrodkowany w przedziale `[x, x+w]`.
-#[allow(clippy::too_many_arguments)]
 fn text_center(b: &mut Builder, f: FontId, size: f64, ls: f64, x: f64, w: f64, base_y: f64, s: &str, ink: Ink) {
     let tw = b.text_width(f, size, ls, s);
     b.text(f, size, ls, x + (w - tw) / 2.0, base_y, s, ink);

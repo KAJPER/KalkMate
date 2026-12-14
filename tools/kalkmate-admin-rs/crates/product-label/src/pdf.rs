@@ -539,7 +539,6 @@ pub fn svg_path(d: &str) -> Result<String, String> {
 }
 
 /// Łuk eliptyczny SVG (parametryzacja końcowa) → krzywe Béziera [x1 y1 x2 y2 x y].
-#[allow(clippy::too_many_arguments)]
 fn arc_to_beziers(x1: f64, y1: f64, rx: f64, ry: f64, rot_deg: f64, large: bool, sweep: bool, x2: f64, y2: f64) -> Vec<[f64; 6]> {
     if (x1 == x2 && y1 == y2) || rx == 0.0 || ry == 0.0 {
         return vec![[x1, y1, x2, y2, x2, y2]];

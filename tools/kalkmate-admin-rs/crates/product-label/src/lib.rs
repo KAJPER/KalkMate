@@ -3,6 +3,9 @@
 //! `website/src/components/admin/ProductLabel.tsx`: dla każdej sztuki zamówienia
 //! najpierw TYŁ, potem PRZÓD, każda na osobnej stronie.
 
+// API rysowania: dużo współrzędnych w mm — grupowanie w struktury tylko zaciemniłoby układ.
+#![allow(clippy::too_many_arguments)]
+
 mod design;
 mod ean;
 mod pdf;

@@ -236,7 +236,7 @@ impl LabelState {
 impl OrderDetailPage {
     /// Odbiera wyniki akcji sekcji etykiet (każdy dokładnie raz).
     pub(crate) fn label_poll(&mut self, cx: &mut Ctx) {
-        let l = &mut self.label;
+        let l = &mut self.plabel;
         if l.serials.just_loaded()
             && let Some(s) = l.serials.data().cloned() {
                 l.apply_state(s);
@@ -309,7 +309,7 @@ impl OrderDetailPage {
     /// Drukuje / otwiera / zapisuje PDF z etykietami zaznaczonych sztuk. Gdy któraś ma
     /// numer niezapisany na serwerze, najpierw pyta (`force` = już potwierdzone).
     pub(crate) fn start_label_print(&mut self, ctx: &egui::Context, cx: &mut Ctx, mode: PrintMode, force: bool) {
-        let l = &self.label;
+        let l = &self.plabel;
         let selected: Vec<usize> = (0..l.units.len()).filter(|i| l.units[*i].include).collect();
         if selected.is_empty() || l.print.is_running() {
             return;
@@ -335,8 +335,8 @@ impl OrderDetailPage {
         let order_id = self.id.clone();
         let printer = cx.settings.label_printer.clone();
         let file = format!("etykieta-{}.pdf", self.order.data().map_or("zamowienie", |o| o.order_number.as_str()));
-        self.label.msg = None;
-        self.label.print.start(ctx, move || {
+        self.plabel.msg = None;
+        self.plabel.print.start(ctx, move || {
             let mut units = units;
             let mut state = None;
             if units.iter().any(|u| u.1.is_empty()) {
@@ -372,24 +372,24 @@ impl OrderDetailPage {
         let p = pal(ui);
 
         // lista sztuk z zamówienia (raz na zamówienie) + odczyt numerów (bez przydziału)
-        if self.label.init_for != o.id {
-            let first = !self.label.init_for.is_empty();
-            self.label.init_for = o.id.clone();
-            self.label.units = o.unit_names().into_iter().map(|name| UnitRow { include: true, name, ..UnitRow::default() }).collect();
+        if self.plabel.init_for != o.id {
+            let first = !self.plabel.init_for.is_empty();
+            self.plabel.init_for = o.id.clone();
+            self.plabel.units = o.unit_names().into_iter().map(|name| UnitRow { include: true, name, ..UnitRow::default() }).collect();
             if first {
-                self.label.serials.invalidate();
+                self.plabel.serials.invalidate();
             }
         }
-        if self.label.serials.needs_load() {
+        if self.plabel.serials.needs_load() {
             let api = cx.api.clone();
             let path = format!("{SERIALS_PATH}?orderId={}", enc(&o.id));
-            self.label.serials.request(&ctx, move || Ok(SerialState::from_value(&api.get::<Value>(&path)?)));
+            self.plabel.serials.request(&ctx, move || Ok(SerialState::from_value(&api.get::<Value>(&path)?)));
         }
-        let loading = self.label.serials.is_loading();
+        let loading = self.plabel.serials.is_loading();
 
         // domyślny numer na tył = najniższy SN zamówienia (dopóki nie edytowano ręcznie)
-        if !self.label.back_edited {
-            self.label.back_sn = self.label.lowest_serial().map(fmt_sn).unwrap_or_default();
+        if !self.plabel.back_edited {
+            self.plabel.back_sn = self.plabel.lowest_serial().map(fmt_sn).unwrap_or_default();
         }
 
         let mut refresh = false;
@@ -398,7 +398,7 @@ impl OrderDetailPage {
         let mut print_mode: Option<PrintMode> = None;
         let mut back_copies: Option<u32> = None;
         let printer = cx.settings.label_printer.clone();
-        let l = &mut self.label;
+        let l = &mut self.plabel;
         let print_busy = l.print.is_running();
         let unit_busy = l.save_unit.is_running();
         let counter_busy = l.save_counter.is_running();
@@ -538,17 +538,17 @@ impl OrderDetailPage {
 
         // --- akcje zebrane w klatce ---
         if refresh {
-            self.label.serials.invalidate();
+            self.plabel.serials.invalidate();
         }
         if let Some(i) = save_unit {
-            let draft = self.label.units[i].sn_draft.trim().to_string();
+            let draft = self.plabel.units[i].sn_draft.trim().to_string();
             match parse_serial(&draft) {
-                None => self.label.msg = Msg::err("Numer seryjny musi być liczbą 1–999999 (np. 43 lub 06)."),
+                None => self.plabel.msg = Msg::err("Numer seryjny musi być liczbą 1–999999 (np. 43 lub 06)."),
                 Some(serial) => {
-                    self.label.msg = None;
+                    self.plabel.msg = None;
                     let api = cx.api.clone();
                     let order_id = self.id.clone();
-                    self.label.save_unit.start(&ctx, move || {
+                    self.plabel.save_unit.start(&ctx, move || {
                         let v: Value = api.post(SERIALS_PATH, &json!({ "action": "set", "orderId": order_id, "unitIndex": i, "serial": serial }))?;
                         Ok((i, SerialState::from_value(&v)))
                     });
@@ -556,13 +556,13 @@ impl OrderDetailPage {
             }
         }
         if save_counter {
-            let draft = self.label.counter_draft.trim().to_string();
+            let draft = self.plabel.counter_draft.trim().to_string();
             if draft.is_empty() || draft.len() > 6 || !draft.chars().all(|c| c.is_ascii_digit()) {
-                self.label.msg = Msg::err("Ostatni numer seryjny musi być liczbą 0–999999.");
+                self.plabel.msg = Msg::err("Ostatni numer seryjny musi być liczbą 0–999999.");
             } else {
-                self.label.msg = None;
+                self.plabel.msg = None;
                 let api = cx.api.clone();
-                self.label.save_counter.start(&ctx, move || {
+                self.plabel.save_counter.start(&ctx, move || {
                     let v: Value = api.post(SERIALS_PATH, &json!({ "action": "setCounter", "last": draft }))?;
                     Ok(SerialState::from_value(&v))
                 });
@@ -572,10 +572,10 @@ impl OrderDetailPage {
             self.start_label_print(&ctx, cx, mode, false);
         }
         if let Some(n) = back_copies {
-            let sn = self.label.back_sn.trim().to_string();
-            if valid_back_sn(&sn) && !self.label.back_print.is_running() {
-                self.label.back_msg = None;
-                self.label.back_print.start(&ctx, move || run_niimbot_back(&sn, n).map(|()| (n, sn)).map_err(err_msg));
+            let sn = self.plabel.back_sn.trim().to_string();
+            if valid_back_sn(&sn) && !self.plabel.back_print.is_running() {
+                self.plabel.back_msg = None;
+                self.plabel.back_print.start(&ctx, move || run_niimbot_back(&sn, n).map(|()| (n, sn)).map_err(err_msg));
             }
         }
     }
