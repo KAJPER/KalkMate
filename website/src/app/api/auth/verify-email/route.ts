@@ -3,6 +3,7 @@ import { linkGuestOrders } from "@/lib/guestOrders";
 import { prisma } from "@/lib/db";
 import { HASHED_TOKEN_ID_PREFIX, hashMailToken, isMailTokenFormat } from "@/lib/linkTokens";
 import { purgeExpiredAuthTokens } from "@/lib/auth";
+import { confirmPendingConsent } from "@/lib/newsletter";
 
 interface VerifyRow {
   id: string;
@@ -120,6 +121,7 @@ export async function POST(req: NextRequest) {
     // Adres potwierdzony — zamowienia zlozone na niego bez konta trafiaja do panelu.
     const verified = await prisma.user.findUnique({ where: { id: r.userId }, select: { email: true } });
     await linkGuestOrders(r.userId, verified?.email).catch((e) => console.error("[verify-email] order link failed:", e));
+    await confirmPendingConsent(r.userId, verified?.email).catch((e) => console.error("[verify-email] consent confirm failed:", e));
     void purgeExpiredAuthTokens().catch(() => {});
 
     return NextResponse.json({ ok: true, emailChanged: !!r.targetEmail });

@@ -180,6 +180,35 @@ export async function giveConsent(email: string, source: ConsentSource, ip?: str
   await prisma.$executeRaw`DELETE FROM "NewsletterUnsubscribe" WHERE "email" = ${e}`;
 }
 
+// Zgoda zaznaczona przy rejestracji czeka na potwierdzenie adresu — inaczej
+// kazdy moglby zapisac (i "odpisac z listy wypisanych") cudzy e-mail.
+async function ensurePendingTable(): Promise<void> {
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "PendingMarketingConsent" (
+      "userId"    TEXT PRIMARY KEY,
+      "ip"        TEXT,
+      "createdAt" TEXT NOT NULL
+    )`);
+}
+
+export async function savePendingConsent(userId: string, ip?: string | null): Promise<void> {
+  await ensurePendingTable();
+  await prisma.$executeRaw`
+    INSERT INTO "PendingMarketingConsent" ("userId", "ip", "createdAt")
+    VALUES (${userId}, ${ip || null}, ${new Date().toISOString()})
+    ON CONFLICT("userId") DO UPDATE SET "ip" = excluded."ip", "createdAt" = excluded."createdAt"`;
+}
+
+/** Po potwierdzeniu adresu: zapisuje zgode z rejestracji (jesli byla zaznaczona). */
+export async function confirmPendingConsent(userId: string, email: string | null | undefined): Promise<void> {
+  await ensurePendingTable();
+  const rows = await prisma.$queryRaw<{ ip: string | null }[]>`
+    SELECT "ip" FROM "PendingMarketingConsent" WHERE "userId" = ${userId} LIMIT 1`;
+  if (!rows.length) return;
+  await prisma.$executeRaw`DELETE FROM "PendingMarketingConsent" WHERE "userId" = ${userId}`;
+  if (email) await giveConsent(email, "register", rows[0].ip);
+}
+
 export async function withdrawConsent(email: string): Promise<void> {
   await addUnsubscribe(email);
 }

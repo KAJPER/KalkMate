@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireAdminAuth } from "@/lib/admin-auth";
-import { deleteUserAccount, normalizeEmail, EMAIL_RE } from "@/lib/auth";
+import { getAdminIdentity, requireAdminAuth } from "@/lib/admin-auth";
+import { bumpSessionVersion, deleteUserAccount, normalizeEmail, EMAIL_RE } from "@/lib/auth";
 
 export async function PATCH(
   request: NextRequest,
@@ -29,6 +29,16 @@ export async function PATCH(
       if (email !== undefined && !EMAIL_RE.test(email)) {
         return NextResponse.json({ error: "Nieprawidłowy adres email" }, { status: 400 });
       }
+      // Zmiana e-maila = mozliwe przejecie konta (potem "nie pamietam hasla" na nowy adres).
+      // Tylko wlasciciel panelu; po zmianie wylogowujemy wszystkie sesje klienta.
+      let emailChanged = false;
+      if (email !== undefined) {
+        const current = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+        emailChanged = !!current && current.email !== email;
+        if (emailChanged && (await getAdminIdentity(request))?.moderator) {
+          return NextResponse.json({ error: "Zmianę e-maila klienta może zrobić tylko właściciel panelu" }, { status: 403 });
+        }
+      }
       try {
         const updated = await prisma.user.update({
           where: { id },
@@ -38,6 +48,7 @@ export async function PATCH(
           },
           select: { id: true, email: true, name: true, emailVerified: true, image: true, createdAt: true, updatedAt: true },
         });
+        if (emailChanged) await bumpSessionVersion(id);
         return NextResponse.json({ success: true, user: updated });
       } catch (e: any) {
         if (e?.code === "P2002") {

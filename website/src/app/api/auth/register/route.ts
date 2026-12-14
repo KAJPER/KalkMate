@@ -12,7 +12,7 @@ import {
 } from "@/lib/email-templates";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { SIGNUP_TOKENS } from "@/lib/tokenGrants";
-import { giveConsent, rememberUserLanguage } from "@/lib/newsletter";
+import { rememberUserLanguage, savePendingConsent } from "@/lib/newsletter";
 import { newMailToken } from "@/lib/linkTokens";
 import {
   EMAIL_RE,
@@ -158,10 +158,11 @@ export async function POST(req: NextRequest) {
     // wykonywalo sie tez dla istniejacych kont i nadpisywalo oplacone saldo).
     await prisma.$executeRaw`UPDATE "User" SET "tokenBalance" = ${SIGNUP_TOKENS} WHERE "id" = ${user.id}`;
 
-    // Checkbox "chce dostawac newsletter" (domyslnie odznaczony). Blad zapisu
-    // zgody nie moze blokowac rejestracji.
+    // Checkbox "chce dostawac newsletter" (domyslnie odznaczony). Zgoda wchodzi
+    // w zycie dopiero po potwierdzeniu adresu (/api/auth/verify-email) — adres
+    // nie jest jeszcze sprawdzony. Blad zapisu nie blokuje rejestracji.
     if (marketingConsent === true) {
-      await giveConsent(email, "register", clientIp(req)).catch((e) => console.error("[register] consent save failed:", e));
+      await savePendingConsent(user.id, clientIp(req)).catch((e) => console.error("[register] consent save failed:", e));
     }
     // Jezyk newslettera dla kont bez zamowien (lib/newsletter.ts).
     await rememberUserLanguage(email, req.headers.get("accept-language")).catch(() => {});

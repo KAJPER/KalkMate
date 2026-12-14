@@ -1,0 +1,8 @@
+[package]
+name = "kalkmate-pages-orders"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+kalkmate-core.workspace = true
+chrono.workspace = true

@@ -1,0 +1,10 @@
+[package]
+name = "kalkmate-pages-tools"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+kalkmate-core.workspace = true
+egui_extras.workspace = true
+base64.workspace = true
+lopdf = "0.48.0"

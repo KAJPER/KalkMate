@@ -1,0 +1,11 @@
+[package]
+name = "kalkmate-pages-flasher"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+kalkmate-core.workspace = true
+egui_extras.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rfd.workspace = true

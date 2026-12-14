@@ -1,12 +1,13 @@
-import { A, B, BasisTable, CompanyBox, Gap, InfoBox, Mono, P, SubH, UL, ULWide, type LegalDoc } from "@/components/legal/LegalPage";
+import { A, B, BasisTable, CompanyBox, DataTable, Gap, InfoBox, Mono, P, SubH, UL, ULWide, type LegalDoc } from "@/components/legal/LegalPage";
 
 // Polityka prywatnosci — tlumaczenie niemieckie pl.tsx. Wiazaca jest wersja polska.
+// Wypozyczenie i weryfikacja Didit (pkt 3.7-3.8 w PL) sa tylko w Polsce — tu odsylacz.
 const doc: LegalDoc = {
   metaTitle: "Datenschutzerklärung: DSGVO und Cookies | KalkMate",
   metaDescription:
-    "Wie KalkMate Ihre Daten schützt: was wir erheben und wozu, wie lange wir sie speichern, Cookies und Microsoft Clarity, der KI-Chat sowie Ihre Rechte nach der DSGVO.",
+    "Wie KalkMate Ihre Daten schützt: was wir erheben und wozu, wie lange wir sie speichern, Statistik ohne Cookies, Microsoft Clarity, Newsletter, der KI-Chat sowie Ihre Rechte nach der DSGVO.",
   badge: "DSGVO · konform mit EU 2016/679",
-  dateLabel: "Aktualisierung · 2026-12-02",
+  dateLabel: "Aktualisierung · 2026-12-14",
   eyebrow: "[ datenschutz ] · 14 Abschnitte",
   h1: "Datenschutz-",
   h1Accent: "erklärung",
@@ -24,15 +25,17 @@ const doc: LegalDoc = {
         <>
           <P>
             Diese Datenschutzerklärung legt die Grundsätze der Verarbeitung und des Schutzes personenbezogener Daten
-            der Nutzer des Dienstes KalkMate.pl (nachfolgend: „Dienst“) fest, der von
-            KalkMate (nachfolgend: „Verantwortlicher“) betrieben wird.
+            der Nutzer des Dienstes KalkMate.pl (nachfolgend: „Dienst“) fest, einschließlich des Onlineshops, des
+            Kundenbereichs, des Chat-Assistenten, des Blogs und der über den KalkMate-Rechner verfügbaren Dienste
+            (zusammen: „Dienste“).
           </P>
           <Gap>
             <P>
               Der Verantwortliche legt besonderen Wert auf die Achtung der Privatsphäre der Nutzer
               sowie die Sicherheit ihrer personenbezogenen Daten. Personenbezogene Daten werden gemäß der
               Verordnung (EU) 2016/679 des Europäischen Parlaments und des Rates vom 27. April 2016
-              (DSGVO) sowie den Vorschriften des nationalen Rechts verarbeitet.
+              (DSGVO) sowie den Vorschriften des polnischen Rechts verarbeitet, einschließlich des Gesetzes über
+              elektronische Kommunikation vom 12. Juli 2024 (hinsichtlich Cookies und elektronischer Werbung).
             </P>
           </Gap>
         </>
@@ -42,19 +45,25 @@ const doc: LegalDoc = {
       id: "sek-2", eyebrow: "02", short: "Verantwortliche Stelle", title: "Verantwortliche", accent: "Stelle",
       body: (
         <>
-          <P>Verantwortlicher für die über den Dienst erhobenen personenbezogenen Daten ist:</P>
+          <P>
+            Verantwortlicher für die über den Dienst erhobenen personenbezogenen Daten ist <B>Kacper Popko</B>,
+            der ein Gewerbe unter der Firma <B>KAJPA Kacper Popko</B> betreibt (nachfolgend: „Verantwortlicher“):
+          </P>
           <CompanyBox
             rows={[
               { label: "Steuernummer (NIP)", value: "9662222951", mono: true },
               { label: "REGON", value: "545011444", mono: true },
-              { label: "Geschäftssitz", value: "ul. Zastawie I 37, 16-070 Choroszcz" },
+              { label: "Geschäftssitz", value: "ul. Zastawie I 37, 16-070 Choroszcz, Polen" },
               { label: "Kurzbezeichnung", value: "KAJPA", mono: true },
               { label: "E-Mail", value: <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A> },
               { label: "Telefon", value: <A href="tel:+48600580888">+48 600 580 888</A>, mono: true },
             ]}
           />
           <Gap size={5}>
-            <P>In Angelegenheiten der Verarbeitung personenbezogener Daten ist der Verantwortliche erreichbar über:</P>
+            <P>
+              Der Verantwortliche hat keinen Datenschutzbeauftragten benannt. In Angelegenheiten der Verarbeitung
+              personenbezogener Daten ist der Verantwortliche erreichbar über:
+            </P>
           </Gap>
           <UL>
             <li>E-Mail: <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>,</li>
@@ -68,34 +77,91 @@ const doc: LegalDoc = {
       id: "sek-3", eyebrow: "03", short: "Umfang der erhobenen Daten", title: "Umfang", accent: "der Daten",
       body: (
         <>
-          <P>Im Rahmen des Betriebs des Dienstes erheben wir folgende Kategorien personenbezogener Daten:</P>
+          <P>
+            Wir verarbeiten die nachstehend beschriebenen Datenkategorien. Zwecke, Rechtsgrundlagen und Speicherfristen
+            sind in den Abschnitten 4 und 5 zusammengefasst, die Empfänger in Abschnitt 6.
+          </P>
 
-          <SubH>3.1. Vom Nutzer angegebene Daten</SubH>
+          <SubH>3.1. Von Ihnen angegebene Daten (Bestellung, Konto, Kontakt)</SubH>
           <UL>
-            <li>Vor- und Nachname,</li>
-            <li>E-Mail-Adresse,</li>
-            <li>Telefonnummer,</li>
-            <li>Adresse der InPost-Abholstelle (Paketautomat Paczkomat).</li>
+            <li>Vor- und Nachname, E-Mail-Adresse, Telefonnummer,</li>
+            <li>die Adresse der InPost-Abholstelle (Paketautomat Paczkomat) oder — bei Versand ins Ausland — die Lieferadresse (Straße, Postleitzahl, Ort, Land),</li>
+            <li>Personalisierung Ihres Geräts: der von Ihnen gewählte KI-Freischaltcode und der auf das Geräteetikett gedruckte Vorname oder Nickname,</li>
+            <li>ein in der Bestellung verwendeter Rabatt- oder Partnercode,</li>
+            <li>
+              bei der Kontoerstellung: E-Mail-Adresse, Passwort (wir speichern nur seinen bcrypt-Hash), optional Ihr Name;
+              bei der Anmeldung mit Google — die von Google übermittelte E-Mail-Adresse, Name und Profilbild,
+            </li>
+            <li>im Konto gespeicherte Inhalte: mit dem Rechner synchronisierte Notizen und Tests, Unterhaltungen im AI Chat im Kundenbereich (einschließlich angehängter Bilder), das gewählte KI-Modell und die Sprache,</li>
+            <li>der Inhalt Ihrer Korrespondenz mit uns (E-Mail, Kontaktformular, Reklamation).</li>
           </UL>
 
-          <SubH>3.2. Automatisch erhobene Daten</SubH>
+          <SubH>3.2. Besuchsstatistik (ohne Cookies)</SubH>
+          <P>Beim Aufruf einer Seite sendet Ihr Browser eine kurze Nachricht an unseren Server. Wir speichern:</P>
           <UL>
-            <li>IP-Adresse,</li>
-            <li>Browsertyp und -version,</li>
-            <li>Betriebssystem,</li>
-            <li>Daten über die Aktivität im Dienst (besuchte Seiten, Besuchsdauer),</li>
-            <li>technische Informationen über das Gerät.</li>
+            <li>einen Hash Ihrer IP-Adresse — 16 Zeichen eines SHA-256-Hashes mit geheimem Schlüssel; die IP-Adresse selbst wird nicht gespeichert,</li>
+            <li>Browserinformationen (User-Agent), die Adresse der besuchten Seite (ohne Parameter mit Tokens oder Zahlungsdaten) und die Domain,</li>
+            <li>
+              bei der ersten Seite eines Besuchs: die verweisende Seite (Referrer), Kampagnenparameter aus der Adresse
+              (<Mono>utm_source</Mono>, <Mono>utm_medium</Mono>, <Mono>utm_campaign</Mono>) und ob die Adresse eine Werbeklick-Kennung
+              enthielt (z. B. <Mono>gclid</Mono>, <Mono>fbclid</Mono> — den Wert selbst speichern wir nicht); daraus ermitteln wir die
+              Besuchsquelle (Suchmaschine, Werbung, soziale Medien, E-Mail, KI-Chat, Empfehlungslink, direkter Aufruf).
+            </li>
           </UL>
+          <P>
+            Dieser Mechanismus speichert oder liest nichts auf Ihrem Gerät. Sendet Ihr Browser das Signal „Do Not Track“,
+            werden Besuche nicht erfasst. Der IP-Hash ist ein pseudonymisiertes Datum — wir behandeln ihn als
+            personenbezogenes Datum. Wir speichern diese Daten 180 Tage.
+          </P>
 
-          <SubH>3.3. Transaktionsdaten</SubH>
+          <SubH>3.3. Anonyme Kaufanalyse</SubH>
+          <P>
+            Um zu verstehen, an welchem Schritt Kunden den Kauf abbrechen, zählen wir anonyme Ereignisse: Aufruf der
+            Startseite, Anzeige des Kaufbereichs, Scrolltiefe (25/50/75/100 %), angesehene Abschnitte, Klicks auf markierte
+            Schaltflächen, geöffnete FAQ-Fragen, Öffnen und Absenden des Bestellformulars, Änderung von Menge oder Land, das
+            Ergebnis der Prüfung eines Rabattcodes (ohne den Code selbst), die Art eines Formularfehlers, das Schließen des
+            Bestellfensters und den Beginn einer Zahlung. Zu jedem Ereignis speichern wir nur: Sprache der Seite, Gerätetyp
+            (Telefon/Computer), das im Formular gewählte Lieferland, den Zahlungsanbieter, die ungefähre Zeit seit dem Laden
+            der Seite, den Besuchskanal und den Kampagnennamen (<Mono>utm_campaign</Mono>).
+          </P>
+          <P>
+            Wir speichern keine IP-Adressen, keinen User-Agent, keine Kennung einer Person, eines Geräts oder einer Sitzung,
+            keine Formulardaten und keine Cookies — Ereignisse einer Person lassen sich nicht miteinander verknüpfen. Diese
+            Daten ermöglichen keine Identifizierung, daher werden sie unabhängig von Ihrer Wahl im Cookie-Banner erhoben. Sie
+            werden nach 395 Tagen (13 Monaten) automatisch gelöscht.
+          </P>
+
+          <SubH>3.4. Herkunft der Bestellung</SubH>
+          <P>
+            Bei einer Bestellung speichern wir, wie Sie zu uns gefunden haben — den ersten und letzten Besuch (Kanal, Quelle,
+            Medium, Kampagne, erste besuchte Seite, Datum). Haben Sie in Analyse-Cookies eingewilligt, merkt sich Ihr Browser
+            diese Angaben (Schlüssel <Mono>km-attr</Mono>, bis zu 90 Tage) und übermittelt sie mit der Bestellung. Ohne diese
+            Einwilligung wird nichts auf Ihrem Gerät gespeichert, und wir ermitteln die Quelle durch Abgleich des IP-Hashes der
+            Bestellung mit der Besuchsstatistik der letzten 30 Tage (Punkt 3.2). Die Herkunft speichern wir zusammen mit den
+            Bestelldaten und nutzen sie nur zur Bewertung der Vertriebskanäle und zur Abrechnung des Partnerprogramms — nicht für
+            Werbung oder Profiling.
+          </P>
+
+          <SubH>3.5. Transaktionsdaten</SubH>
           <UL>
-            <li>Bestellhistorie,</li>
-            <li>Zahlungsdaten (verarbeitet durch Stripe),</li>
-            <li>Informationen über Guthaben, Käufe und Aktivierungen von KI-Tokens (einschließlich aktivierter Lizenzcodes aus der Verpackung),</li>
-            <li>Verlauf der Unterhaltungen im AI Chat.</li>
+            <li>Bestellhistorie, Bearbeitungsstatus, Sendungsnummern und Sendungsstatus,</li>
+            <li>
+              Zahlungsdaten — verarbeitet durch Przelewy24 (BLIK, Überweisung, Karte) und Stripe (Karten und weitere im
+              Zahlungsformular angezeigte Methoden, z. B. Klarna — bei Auslandsbestellungen und KI-Token-Paketen); vollständige
+              Kartennummern erhalten und speichern wir nicht,
+            </li>
+            <li>Rechnungen und Kassenbelege,</li>
+            <li>Informationen über Guthaben, Käufe und Aktivierungen von KI-Tokens (einschließlich aktivierter Lizenzcodes aus der Verpackung).</li>
           </UL>
+          <P>
+            Nach einem erfolgreichen Kauf kann ein Fenster „Google Kundenrezensionen“ erscheinen, in dem Sie gefragt werden, ob
+            Sie von Google eine Umfrage zu Ihrem Kauf erhalten möchten. Um es anzuzeigen, übergeben wir dem Google-Skript Ihre
+            E-Mail-Adresse, die Bestellnummer, das Lieferland und das voraussichtliche Lieferdatum. Google sendet die Umfrage nur,
+            wenn Sie in diesem Fenster zustimmen; ab dann verarbeitet Google die Daten als eigenständiger Verantwortlicher gemäß
+            der <A href="https://policies.google.com/privacy">Datenschutzerklärung von Google</A>.
+          </P>
 
-          <SubH>3.4. Chat mit dem KI-Assistenten auf der Website</SubH>
+          <SubH>3.6. Chat mit dem KI-Assistenten auf der Website</SubH>
           <P>Wenn Sie im Chatfenster auf der Website ein Gespräch beginnen (AGB §8), verarbeiten wir:</P>
           <UL>
             <li>die beim Start des Gesprächs angegebene E-Mail-Adresse,</li>
@@ -110,11 +176,12 @@ const doc: LegalDoc = {
           </UL>
           <P>
             Die Bestätigung „Ich bin kein Roboter“ führt eine Berechnung in Ihrem Browser durch — sie nutzt keine Dienste
-            externer Unternehmen und speichert keine Cookies. Der Inhalt der Nachrichten wird an den Anbieter des KI-Modells
-            (siehe Abschnitt 6) ausschließlich zur Generierung einer Antwort übermittelt.
+            externer Unternehmen und speichert keine Cookies. Das Gespräch (ohne Ihre E-Mail-Adresse) wird an den Anbieter des
+            KI-Modells — Anthropic (Claude), ersatzweise OpenRouter (siehe Abschnitt 6) — ausschließlich zur Generierung einer
+            Antwort übermittelt.
           </P>
 
-          <SubH>3.5. Aufgabenfotos und Lösungen aus dem KalkMate-Rechner</SubH>
+          <SubH>3.7. Aufgabenfotos und Lösungen aus dem KalkMate-Rechner</SubH>
           <P>
             Wenn Sie eine Aufgabe mit einem KalkMate-Rechner lösen, der mit Ihrem Konto verknüpft ist, sendet
             der Rechner ein mit der eingebauten Kamera aufgenommenes Foto der Aufgabe (JPEG-Datei) oder den über
@@ -124,30 +191,107 @@ const doc: LegalDoc = {
             <li>das Foto der Aufgabe bzw. den eingegebenen Aufgabentext sowie die generierte Lösung, mit Datum und Uhrzeit,</li>
             <li>die beim Lösen verwendeten Einstellungen des Rechners (Antwortsprache, Detailgrad),</li>
             <li>die Zuordnung zu Ihrem Konto — Foto und Lösung werden dem Konto zugeordnet, mit dem der Rechner beim Senden der Aufgabe verknüpft war,</li>
-            <li>die Kennung des Rechners (Device ID), seine Firmware-Version, die letzte IP-Adresse, von der aus sich der Rechner mit dem Server verbunden hat, sowie ein technisches Ereignisprotokoll des Geräts (z. B. Neustarts, WLAN-Fehler).</li>
+            <li>die Kennung des Rechners (Device ID), seine Firmware-Version, die letzte IP-Adresse, von der aus sich der Rechner mit dem Server verbunden hat, sowie ein technisches Ereignisprotokoll des Geräts (z. B. Neustarts, WLAN-Fehler; nur die neuesten Einträge werden aufbewahrt).</li>
           </UL>
           <P>
-            Das Foto dient der Lösung der Aufgabe, kann aber zufällig personenbezogene Daten enthalten — z. B.
-            Ihre Handschrift, einen Namen auf einem Arbeitsblatt oder Daten anderer Personen. <B>Bitte fotografieren
-            Sie nur den Inhalt der Aufgabe</B> — ohne Namen, Unterschriften, Dokumente oder andere
-            personenbezogene Daten.
+            Das Foto dient der Lösung der Aufgabe, kann aber zufällig personenbezogene Daten enthalten — z. B. Ihre
+            Handschrift, einen Namen auf einem Arbeitsblatt oder Daten anderer Personen. <B>Bitte fotografieren Sie nur die
+            Aufgabe selbst</B> — ohne Namen, Unterschriften, Dokumente und andere personenbezogene Daten.
           </P>
           <P>
-            Das Foto (bzw. den Aufgabentext) übermitteln wir über OpenRouter, Inc. (USA) an den Anbieter des
-            KI-Modells — standardmäßig Google (Gemini) oder, wenn im Nutzerpanel ein anderes Modell gewählt
-            wurde, an den Anbieter dieses Modells (siehe Abschnitte 6 und 7) — ausschließlich, um die Lösung zu
-            generieren. Ihre E-Mail-Adresse, Ihren Namen und die Kennung des Rechners fügen wir der Anfrage
-            nicht bei. Dies erfolgt zur Erbringung des von Ihnen angeforderten Dienstes (Art. 6 Abs. 1 lit. b
-            DSGVO). Wir verwenden Aufgabenfotos und Lösungen nicht zum Training von KI-Modellen.
+            Das Foto (bzw. den Aufgabentext) übermitteln wir über OpenRouter, Inc. (USA) an den Anbieter des KI-Modells —
+            standardmäßig Google (Gemini) oder, falls im Kundenbereich ein anderes Modell gewählt wurde, an dessen Anbieter
+            (siehe Abschnitte 6 und 7) — ausschließlich zur Generierung der Lösung. Ihre E-Mail-Adresse, Ihr Name und die Kennung
+            des Rechners werden der Anfrage nicht beigefügt. Dies erfolgt im Rahmen des von Ihnen angeforderten Dienstes
+            (Art. 6 Abs. 1 lit. b DSGVO). Wir verwenden Aufgabenfotos und Lösungen nicht zum Training von KI-Modellen.
           </P>
           <P>
-            Die Fotos speichern wir auf unserem Server. Sie können sie zusammen mit Ihrem Aufgabenverlauf im
-            Nutzerpanel einsehen; befugte Personen auf unserer Seite können sie im Administrationspanel einsehen
-            — ausschließlich zur Fehlerdiagnose, zur Bearbeitung Ihrer Anfragen und zur Verhinderung von
-            Missbrauch (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Fotos werden 180 Tage nach der
-            Aufnahme automatisch gelöscht, bei Löschung des Kontos bereits früher. Den Verlauf der Aufgaben und
-            Lösungen speichern wir für die Dauer des Bestehens des Kontos und löschen ihn zusammen mit diesem.
-            Die Löschung von Fotos oder Verlauf vor Ablauf dieser Fristen können Sie per E-Mail an <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A> verlangen.
+            Die Fotos speichern wir auf unserem Server. Sie können sie zusammen mit dem Aufgabenverlauf im Kundenbereich
+            ansehen; befugte Personen auf Seiten des Verantwortlichen können sie im Administrationsbereich ansehen — nur zur
+            Fehlerdiagnose, Bearbeitung Ihrer Anfragen und Missbrauchsverhinderung (berechtigtes Interesse, Art. 6 Abs. 1 lit. f
+            DSGVO). Fotos werden 180 Tage nach der Aufnahme automatisch gelöscht, früher — mit der Löschung des Kontos. Den
+            Verlauf der Aufgaben und Lösungen speichern wir für die Dauer des Kontos und löschen ihn mit diesem. Eine frühere
+            Löschung können Sie unter <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A> verlangen.
+          </P>
+
+          <SubH>3.8. Fernhilfe am Rechner</SubH>
+          <P>
+            Wenn Sie am Rechner selbst den Modus „Fernhilfe“ einschalten (Einstellungen → WLAN und Konto), übertragen wir für die
+            Dauer der Sitzung eine Live-Ansicht des Rechnerbildschirms in den Administrationsbereich, und ein Support-Mitarbeiter
+            kann Tasten fernsteuern. Während der gesamten Sitzung ist eine Markierung in der Bildschirmecke sichtbar; die Sitzung
+            läuft automatisch ab. Die Bildschirmansicht wird nicht archiviert — jedes neue Bild ersetzt das vorherige.
+          </P>
+
+          <SubH>3.9. Newsletter und Werbeeinwilligung</SubH>
+          <P>
+            Den Newsletter (Neuigkeiten, Aktionen und Gutscheine) senden wir nur an Personen, die die freiwillige Einwilligung
+            angekreuzt haben — bei der Registrierung, im Bestellformular oder im Kundenbereich. Als Nachweis der Einwilligung
+            speichern wir: E-Mail-Adresse, Datum, Ort der Einwilligung, Wortlaut der Einwilligung und IP-Adresse (bei
+            Gastbestellungen ohne Konto ohne IP-Adresse). Beim Versand verwenden wir außerdem Ihren Namen und Ihre Sprache;
+            Links im Newsletter enthalten eine Kampagnenkennung (<Mono>utm_source=newsletter</Mono>), damit wir die Gesamtzahl der
+            Besuche aus einer Ausgabe sehen. Das Öffnen von E-Mails verfolgen wir nicht.
+          </P>
+          <P>
+            Sie können die Einwilligung jederzeit widerrufen — über den Link „Abmelden“ in jeder Nachricht oder im Kundenbereich.
+            Ohne Einwilligung senden wir nur Servicemitteilungen zu einem Produkt, das Sie besitzen (z. B. ein wichtiger Hinweis
+            zu einem Update), ohne Werbeinhalte.
+          </P>
+
+          <SubH>3.10. Zahlungserinnerungen</SubH>
+          <UL>
+            <li>
+              <B>Bestellungen mit BLIK oder Überweisung (Przelewy24)</B>, die unbezahlt bleiben, erhalten eine E-Mail-Erinnerung mit
+              einem Link zum Abschließen der Zahlung (einige Stunden nach der Bestellung). Unbezahlte Bestellungen werden nach
+              30 Tagen automatisch storniert.
+            </li>
+            <li>
+              <B>Kartenzahlungen (Stripe)</B> — wenn Sie eine Zahlung beginnen und nicht abschließen, speichern wir E-Mail-Adresse,
+              Name, Sprache, Land, Betrag und Warenkorbübersicht und senden <B>eine</B> Erinnerung (2–48 Stunden später, höchstens
+              eine pro 7 Tage), ohne Rabatte oder Werbung. Die Nachricht enthält einen Link „Abmelden“; die Abmeldung speichern wir
+              (nur die E-Mail-Adresse), damit wir Sie nie wieder erinnern. Einträge zu abgebrochenen Zahlungen löschen wir nach 30 Tagen.
+            </li>
+          </UL>
+
+          <SubH>3.11. Bewertungsanfragen und Veröffentlichung von Bewertungen</SubH>
+          <P>
+            5–14 Tage nach Zustellung einer bezahlten Bestellung können wir eine Bewertungsanfrage senden (höchstens einmal alle
+            60 Tage pro Adresse; Adressen, die sich vom Newsletter abgemeldet haben, fragen wir nicht). Wenn Sie eine Bewertung
+            abgeben, speichern wir Bewertung, Text, Signatur (z. B. „Anna M.“), Sprache und Datum. Wir veröffentlichen die
+            Bewertung auf der Website (mit Signatur, Bewertung und Datum) nur mit der im Bewertungsformular angekreuzten
+            Einwilligung und nach Prüfung, dass sie den AGB entspricht. Über das Formular im Shop können nur Personen bewerten,
+            die das Produkt gekauft und erhalten haben (Link aus der Bestellung). Wir veröffentlichen außerdem frühere
+            Kundenbewertungen, die vor dem Start des Shops gesammelt wurden (Bewertungsformular, Allegro) — mit Vorname und
+            Initiale des Nachnamens, Ort, Bewertung und Datum, nur mit Einwilligung ihrer Verfasser (AGB §11).
+          </P>
+
+          <SubH>3.12. Partnerprogramm</SubH>
+          <P>
+            Wenn Sie am Partnerprogramm teilnehmen (AGB §9), verarbeiten wir Ihren Partnercode, mit Ihrem Code aufgegebene
+            Bestellungen (ohne Daten der Käufer — Sie sehen nur Anzahl und Wert), Provisionen und — bei Auszahlungen — den Namen
+            des Kontoinhabers, die Kontonummer (IBAN) und für die steuerliche Abrechnung erforderliche Daten. Einen Partnercode
+            aus einem Empfehlungslink (<Mono>?ref=</Mono>) merkt sich Ihr Browser bis zu 30 Tage, damit der Rabatt bei der Bestellung
+            greift (Abschnitt 9).
+          </P>
+
+          <SubH>3.13. Korrespondenz und Kundenservice</SubH>
+          <P>
+            Nachrichten an <Mono>kontakt@kalkmate.pl</Mono> oder über das Kontaktformular werden in unserem Postfach gespeichert. Um
+            schneller zu antworten, können wir mit einem KI-Modell (Anthropic — Claude, ersatzweise OpenRouter) einen <B>Entwurf</B>{" "}
+            der Antwort erstellen und ihm dazu die Nachricht und die für die Antwort erforderlichen Daten Ihrer Bestellungen
+            übermitteln. Den Entwurf liest, bearbeitet und versendet immer ein Mensch — die KI versendet keine Nachrichten
+            selbstständig und trifft keine Entscheidungen in Ihrer Angelegenheit.
+          </P>
+
+          <SubH>3.14. Auslandsversand und Zoll</SubH>
+          <P>
+            Beim Versand ins Ausland übermitteln wir dem Versanddienstleister (siehe Abschnitt 6) Name, Lieferadresse, Telefon und
+            E-Mail des Empfängers. Beim Versand außerhalb der Europäischen Union erhalten der Versanddienstleister und die
+            Zollbehörden des Ziellandes zusätzlich Zolldokumente (Beschreibung und Wert der Ware, Empfängerdaten) — dies ist zur
+            Vertragserfüllung erforderlich.
+          </P>
+          <P>
+            Die Vermietung von Rechnern und die Identitätsprüfung für die Miete ohne Kaution werden nur in Polen angeboten und
+            sind in der <A href="/polityka-prywatnosci#sek-3">polnischen Fassung</A> dieser Erklärung beschrieben.
           </P>
         </>
       ),
@@ -156,26 +300,45 @@ const doc: LegalDoc = {
       id: "sek-4", eyebrow: "04", short: "Zweck und Rechtsgrundlage", title: "Zweck", accent: "der Verarbeitung",
       body: (
         <>
-          <P>Übersicht über die Verarbeitungszwecke und die entsprechenden Rechtsgrundlagen nach der DSGVO.</P>
+          <P>Übersicht der Verarbeitungszwecke und der entsprechenden Rechtsgrundlagen nach der DSGVO.</P>
           <BasisTable
-            head={["Verarbeitungszweck", "Rechtsgrundlage nach DSGVO"]}
+            head={["Zweck der Verarbeitung", "Rechtsgrundlage (DSGVO)"]}
             rows={[
-              ["Erfüllung des Kaufvertrags", "Art. 6 Abs. 1 lit. b DSGVO"],
-              ["Zahlungsabwicklung", "Art. 6 Abs. 1 lit. b DSGVO"],
-              ["Bereitstellung des Dienstes AI Chat", "Art. 6 Abs. 1 lit. b DSGVO"],
-              ["Lösen von Aufgaben mit dem KalkMate-Rechner (Übermittlung des Aufgabenfotos oder -textes an das KI-Modell, Verlauf der Aufgaben und Fotos im Nutzerpanel)", "Art. 6 Abs. 1 lit. b DSGVO"],
-              ["Speicherung und Einsicht in Aufgabenfotos zur Fehlerdiagnose, Bearbeitung von Anfragen und Verhinderung von Missbrauch", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
-              ["Chat mit dem KI-Assistenten auf der Website (Gespräch, E-Mail, Antwort per E-Mail)", "Art. 6 Abs. 1 lit. b DSGVO (Dienst auf Ihre Anfrage)"],
-              ["Auswertung von Chatgesprächen zur Verbesserung des Kundenservice und des Assistenten", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
+              ["Erfüllung des Kaufvertrags, einschließlich Personalisierung des Geräts (KI-Code, Name auf dem Etikett)", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Zahlungsabwicklung (Przelewy24, Stripe)", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Kontoführung, Anmeldung (auch mit Google), Notizen und Tests", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Bereitstellung des AI Chat im Kundenbereich", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Lösen von Aufgaben mit dem KalkMate-Rechner (Übermittlung des Fotos oder Textes an das KI-Modell, Aufgaben- und Fotoverlauf im Kundenbereich)", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Speichern und Ansehen von Aufgabenfotos zur Fehlerdiagnose, Bearbeitung von Anfragen und Missbrauchsverhinderung", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
+              ["Fernhilfe am Rechner (auf Ihren Wunsch)", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Chat mit dem KI-Assistenten auf der Website (Gespräch, E-Mail, Antwort per E-Mail)", "Art. 6 Abs. 1 lit. b DSGVO (Dienst auf Ihren Wunsch)"],
+              ["Auswertung der Chat-Gespräche zur Verbesserung des Supports und des Assistenten", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
               ["Zuordnung des Besuchsverlaufs und der Clarity-Aufzeichnung zum Gespräch", "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung in Analyse-Cookies)"],
-              ["Versand der Produkte", "Art. 6 Abs. 1 lit. b DSGVO"],
-              ["Bearbeitung von Reklamationen", "Art. 6 Abs. 1 lit. c DSGVO (rechtliche Verpflichtung)"],
-              ["Ausstellung von Rechnungen", "Art. 6 Abs. 1 lit. c DSGVO (rechtliche Verpflichtung)"],
-              ["Direktmarketing", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
-              ["Analyse und Statistik", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
-              ["Newsletter (sofern eingewilligt)", "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)"],
+              ["Versand der Produkte, einschließlich Auslandsversand und Zollabfertigung", "Art. 6 Abs. 1 lit. b und c DSGVO"],
+              ["Geltendmachung und Abwehr von Ansprüchen", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
+              ["Bearbeitung von Reklamationen und Korrespondenz, einschließlich KI-gestützter Antwortentwürfe", "Art. 6 Abs. 1 lit. b, c und f DSGVO"],
+              ["Ausstellung von Rechnungen und Belegen, Aufbewahrung der Buchhaltungsunterlagen", "Art. 6 Abs. 1 lit. c DSGVO (rechtliche Verpflichtung)"],
+              ["Partnerprogramm (Code, Provisionen, Auszahlungen)", "Art. 6 Abs. 1 lit. b und c DSGVO"],
+              ["Newsletter und Werbeinformationen per E-Mail", "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) i. V. m. Art. 398 des polnischen Gesetzes über elektronische Kommunikation"],
+              ["Aufbewahrung des Nachweises der Werbeeinwilligung und der Liste abgemeldeter Adressen", "Art. 6 Abs. 1 lit. c und f DSGVO (Rechenschaftspflicht)"],
+              ["Erinnerung an eine unbezahlte Bestellung (Przelewy24)", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Eine Erinnerung an eine nicht abgeschlossene Kartenzahlung (Stripe)", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse; Abmeldung möglich)"],
+              ["Bewertungsanfrage nach der Zustellung", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
+              ["Veröffentlichung einer Bewertung mit Signatur", "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)"],
+              ["Besuchsstatistik ohne Cookies (IP-Hash, Seite, Besuchsquelle)", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
+              ["Ermittlung der Bestellherkunft anhand der Besuchsstatistik", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
+              ["Speichern der Besuchsquelle im Browser (km-attr) und Microsoft Clarity", "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung in Analyse-Cookies)"],
+              ["Anonyme Kaufanalyse (Funnel)", "Anonyme Daten — die DSGVO findet keine Anwendung"],
+              ["Datensicherungen, Sicherheit, Anfragelimits, Missbrauchsverhinderung", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
             ]}
           />
+          <Gap>
+            <P>
+              Die Angabe der Daten ist freiwillig, aber für den Abschluss und die Erfüllung des Vertrags erforderlich (z. B.
+              können wir ohne Lieferadresse nicht versenden). Die Angabe von Daten für den Newsletter und Bewertungen ist
+              vollständig freiwillig.
+            </P>
+          </Gap>
         </>
       ),
     },
@@ -184,19 +347,28 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Wir speichern personenbezogene Daten für die gesetzlich vorgeschriebenen Zeiträume oder so lange,
-            wie es zur Erreichung der Verarbeitungszwecke erforderlich ist:
+            Wir speichern personenbezogene Daten für die gesetzlich vorgeschriebenen Zeiträume oder so lange, wie es zur
+            Erreichung der Verarbeitungszwecke erforderlich ist:
           </P>
           <ULWide>
-            <li><B>Transaktionsdaten und Rechnungen:</B> 5 Jahre ab dem Ende des Kalenderjahres, in dem die Steuerpflicht entstanden ist.</li>
-            <li><B>Vertragsdaten:</B> für die Dauer des Vertrags sowie für den gesetzlich vorgeschriebenen Zeitraum (z. B. 6 Jahre im Zusammenhang mit der Verjährung von Ansprüchen).</li>
-            <li><B>Daten im Zusammenhang mit KI-Tokens</B> (Guthaben, Paketkäufe, aktivierte Codes)<B>:</B> für die Dauer des Bestehens des Kontos sowie 3 Jahre nach dessen Löschung.</li>
-            <li><B>AI-Chat-Verlauf:</B> für die Dauer des Bestehens des Kontos (bis zur Löschung des Gesprächs oder des Kontos durch den Nutzer) sowie bis zu 30 Tage nach Löschung des Kontos.</li>
-            <li><B>Aufgabenfotos aus dem Rechner:</B> 180 Tage ab der Aufnahme, danach automatische Löschung; früher — bei Löschung des Kontos oder auf Ihre Anfrage.</li>
-            <li><B>Verlauf der Aufgaben und Lösungen aus dem Rechner</B> (eingegebener Aufgabentext, Lösung, Datum)<B>:</B> für die Dauer des Bestehens des Kontos; Löschung zusammen mit dem Konto oder früher auf Ihre Anfrage.</li>
-            <li><B>Marketingdaten (Einwilligung):</B> bis zum Widerruf der Einwilligung oder bis zur Einlegung eines Widerspruchs.</li>
-            <li><B>Analysedaten:</B> bis zu 25 Monate ab der letzten Aktivität.</li>
-            <li><B>Gespräche im Website-Chat</B> (E-Mail, Inhalt, Besuchsverlauf)<B>:</B> 12 Monate ab der letzten Nachricht im Gespräch, danach automatische Löschung; früher — auf Ihren Wunsch.</li>
+            <li><B>Transaktionsdaten, Rechnungen und Belege:</B> 5 Jahre ab Ende des Kalenderjahres, in dem die Steuerpflicht entstanden ist.</li>
+            <li><B>Vertragsdaten:</B> für die Dauer des Vertrags und den gesetzlich vorgeschriebenen Zeitraum (z. B. 6 Jahre wegen der Verjährung von Ansprüchen).</li>
+            <li><B>Herkunft der Bestellung:</B> zusammen mit den Bestelldaten.</li>
+            <li><B>Konto, Notizen, Tests:</B> bis zur Löschung des Kontos (Sie können dies selbst im Kundenbereich tun). Bestellungen bleiben dann ohne Verknüpfung mit dem Konto erhalten, soweit gesetzlich erforderlich.</li>
+            <li><B>Daten zu KI-Tokens</B> (Guthaben, Paketkäufe, aktivierte Codes)<B>:</B> für die Dauer des Kontos und 3 Jahre nach dessen Löschung.</li>
+            <li><B>AI-Chat-Verlauf:</B> bis zur Löschung des Gesprächs oder des Kontos durch den Nutzer.</li>
+            <li><B>Aufgabenfotos aus dem Rechner:</B> 180 Tage ab Aufnahme, danach automatische Löschung; früher — bei Löschung des Kontos oder auf Ihren Wunsch.</li>
+            <li><B>Aufgaben- und Lösungsverlauf aus dem Rechner</B> (eingegebener Aufgabentext, Lösung, Datum)<B>:</B> für die Dauer des Kontos; Löschung mit dem Konto oder früher auf Ihren Wunsch.</li>
+            <li><B>Besuchsstatistik</B> (IP-Hash, Browser, Seiten, Besuchsquelle)<B>:</B> 180 Tage, danach automatische Löschung.</li>
+            <li><B>Anonyme Kaufanalyse:</B> 395 Tage (13 Monate), danach automatische Löschung.</li>
+            <li><B>Microsoft Clarity</B> (nur mit Einwilligung)<B>:</B> gemäß den Regeln von Microsoft — Sitzungsaufzeichnungen in der Regel bis zu 30 Tage, aggregierte Daten bis zu 13 Monate.</li>
+            <li><B>Newsletter:</B> bis zum Widerruf der Einwilligung. Den Nachweis der Einwilligung und ihres Widerrufs bewahren wir für die Verjährungsfrist von Ansprüchen (bis zu 6 Jahre) oder bis zur Löschung des Kontos auf; eine vom Newsletter oder von Erinnerungen abgemeldete Adresse bleibt auf der Abmeldeliste, damit wir sie nie wieder anschreiben.</li>
+            <li><B>Nicht abgeschlossene Kartenzahlungen:</B> 30 Tage.</li>
+            <li><B>Bewertungen:</B> eine veröffentlichte Bewertung — bis zu ihrer Entfernung auf Ihren Wunsch (oder durch uns); übrige Daten der Bewertungsanfrage — zusammen mit den Bestelldaten.</li>
+            <li><B>Gespräche im Website-Chat</B> (E-Mail, Inhalt, Besuchsverlauf)<B>:</B> 12 Monate ab der letzten Nachricht im Gespräch, danach automatische Löschung; früher auf Ihren Wunsch.</li>
+            <li><B>E-Mail-Korrespondenz:</B> solange zur Bearbeitung der Angelegenheit erforderlich und danach bis zum Ablauf der Verjährungsfrist möglicher Ansprüche.</li>
+            <li><B>Partnerprogramm:</B> für die Dauer der Teilnahme; Auszahlungsdaten — 5 Jahre ab Ende des Steuerjahres.</li>
+            <li><B>Datenbanksicherungen:</B> Sicherungen auf dem Server — 30 Tage (immer mindestens die 7 neuesten); Sicherungen außerhalb des Servers — [DO UZUPEŁNIENIA: Aufbewahrungsdauer der externen Sicherungen]. Aus der Datenbank gelöschte Daten verschwinden mit der Rotation der Sicherungen.</li>
           </ULWide>
         </>
       ),
@@ -207,22 +379,27 @@ const doc: LegalDoc = {
         <>
           <P>Personenbezogene Daten können an folgende Kategorien von Empfängern weitergegeben werden:</P>
           <ULWide>
-            <li><B>Stripe</B> – Zahlungsdienstleister (Abwicklung von Kartenzahlungen, einschließlich Käufen von KI-Token-Paketen).</li>
-            <li><B>InPost</B> – Kurierunternehmen (Lieferung der Produkte an Paczkomat-Paketautomaten).</li>
-            <li><B>Resend</B> – E-Mail-Dienst (Versand von Transaktionsnachrichten und Magic Links).</li>
-            <li><B>Google AI (Gemini)</B> – Anbieter des Dienstes AI Chat (Verarbeitung von Anfragen im Chatbot).</li>
-            <li><B>OpenRouter, Inc.</B> (USA) – Vermittler für den Zugang zu KI-Modellen (u. a. Google Gemini); erhält den Inhalt der Nachrichten aus dem Website-Chat und dem AI Chat sowie Aufgabenfotos und Aufgabentexte aus dem KalkMate-Rechner (Punkt 3.5), um Antworten zu generieren. Die E-Mail-Adresse übermitteln wir an diesen Anbieter nicht.</li>
-            <li><B>Anbieter von KI-Modellen</B> (über OpenRouter) – standardmäßig Google (Gemini); wenn im Nutzerpanel ein anderes Modell gewählt wurde, dessen Anbieter (derzeit stehen u. a. Modelle von Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI und Perplexity zur Auswahl) oder ein Unternehmen, das dieses Modell im Auftrag von OpenRouter bereitstellt. Sie erhalten den Inhalt der Anfrage, einschließlich des Aufgabenfotos bzw. -textes aus dem Rechner, ausschließlich zur Generierung einer Antwort.</li>
-            <li><B>Microsoft Clarity</B> – Analysetool (Heatmaps, Sitzungsaufzeichnungen), das ausschließlich nach Einwilligung in Analyse-Cookies eingesetzt wird — siehe Abschnitt 9.</li>
-            <li><B>Hosting-Anbieter</B> – Speicherung der Daten auf VPS-Servern.</li>
-            <li><B>Anbieter der PostgreSQL-Datenbank</B> – Speicherung der Nutzerdaten.</li>
-            <li><B>Gesetzlich berechtigte Stellen</B> – staatliche Behörden, Gerichte (sofern gesetzlich vorgeschrieben).</li>
+            <li><B>PayPro SA (Przelewy24)</B>, Posen, Polen – Zahlungsdienstleister für BLIK, Überweisungen und Karten.</li>
+            <li><B>Stripe</B> (Stripe Payments Europe Ltd., Irland) – Zahlungsdienstleister für Karten und weitere Methoden bei Auslandsbestellungen und KI-Token-Paketen. Wenn Sie den Rechnungskauf mit <B>Klarna</B> wählen, verarbeitet Klarna Ihre Daten als eigenständiger Verantwortlicher (auch zur Bonitätsprüfung).</li>
+            <li><B>InPost</B> – Zustellung an Paketautomaten; die Karte zur Auswahl des Paketautomaten (InPost Geowidget) wird erst geladen, wenn Sie sie im Bestellformular öffnen.</li>
+            <li><B>Versandvermittler und Versanddienstleister</B> – Base Courier (früher BLPaczka) und Furgonetka (Buchung von Sendungen) sowie die zustellenden Versanddienstleister (InPost, DPD, UPS, GLS und weitere in der Versandmitteilung genannte); bei Versand außerhalb der EU — auch Zollagenten und Zollbehörden des Ziellandes.</li>
+            <li><B>E-Mail-Hosting-Anbieter</B> – seohost.pl [DO UZUPEŁNIENIA: vollständiger Name und Anschrift des Betreibers] (Versand von Transaktions-E-Mails und Newsletter, Postfach kontakt@kalkmate.pl).</li>
+            <li><B>Server-Anbieter (VPS)</B> – [DO UZUPEŁNIENIA: Name des Anbieters und Land des Rechenzentrums] (Speicherung der Datenbank, Aufgabenfotos und Dateien des Dienstes).</li>
+            <li><B>Anbieter des Speichers für externe Datensicherungen</B> – [DO UZUPEŁNIENIA: Anbieter und Standort].</li>
+            <li><B>OpenRouter, Inc.</B> (USA) – Vermittler beim Zugang zu KI-Modellen; erhält Nachrichten aus dem AI Chat im Kundenbereich sowie Fotos und Texte von Aufgaben aus dem KalkMate-Rechner (Punkt 3.7), ersatzweise auch Nachrichten aus dem Website-Chat. Ihre E-Mail-Adresse übermitteln wir nicht.</li>
+            <li><B>Anbieter von KI-Modellen</B> (über OpenRouter) – standardmäßig Google (Gemini); wenn im Kundenbereich ein anderes Modell gewählt wurde — dessen Anbieter (derzeit u. a. Modelle von Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI und Perplexity) oder eine Stelle, die dieses Modell im Auftrag von OpenRouter bereitstellt. Sie erhalten den Inhalt der Anfrage, einschließlich Foto oder Text der Aufgabe aus dem Rechner, ausschließlich zur Generierung einer Antwort.</li>
+            <li><B>Anthropic, PBC</B> (USA) – das KI-Modell Claude: Antworten im Website-Chat (Punkt 3.6), Antwortentwürfe für Korrespondenz (Punkt 3.13) und Übersetzung von Newsletter-Inhalten.</li>
+            <li><B>Google</B> – Anmeldung mit einem Google-Konto (falls gewählt) und das Fenster „Google Kundenrezensionen“ nach einem Kauf (Punkt 3.5).</li>
+            <li><B>Microsoft Clarity</B> (Microsoft Corporation) – Analysewerkzeug (Heatmaps, Sitzungsaufzeichnungen), das nur nach Einwilligung in Analyse-Cookies eingesetzt wird — siehe Abschnitt 9.</li>
+            <li><B>Buchhaltungsbüro / Anbieter der Buchhaltungssoftware</B> – [DO UZUPEŁNIENIA oder entfernen] (Buchführung, Rechnungsdaten).</li>
+            <li><B>Gesetzlich befugte Stellen</B> – Behörden, einschließlich Steuer- und Zollbehörden, und Gerichte (soweit gesetzlich vorgeschrieben).</li>
           </ULWide>
           <Gap size={5}>
             <P>
-              Alle Datenempfänger handeln auf Grundlage von Verträgen über die Auftragsverarbeitung
-              personenbezogener Daten und sind verpflichtet, deren Vertraulichkeit zu wahren und
-              angemessene Sicherheitsmaßnahmen anzuwenden.
+              Stellen, die Daten in unserem Auftrag verarbeiten, tun dies auf Grundlage von Auftragsverarbeitungsverträgen und
+              sind zur Vertraulichkeit und zu angemessenen Sicherheitsmaßnahmen verpflichtet. Zahlungsdienstleister,
+              Versanddienstleister, Google (für die Umfrage), Klarna und Behörden können eigenständige Verantwortliche sein — sie
+              verarbeiten die Daten dann nach eigenen Regeln. Wir verkaufen keine personenbezogenen Daten.
             </P>
           </Gap>
         </>
@@ -233,13 +410,17 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Einige Dienstleister (z. B. Stripe, Google AI, OpenRouter, Anbieter von KI-Modellen, Microsoft Clarity) können Daten
-            außerhalb des Europäischen Wirtschaftsraums (EWR) verarbeiten. In solchen Fällen gilt:
+            Einige Empfänger (u. a. OpenRouter, Anthropic, Anbieter von KI-Modellen, Google, Microsoft sowie US-Gesellschaften
+            der Stripe-Gruppe) können Daten außerhalb des Europäischen Wirtschaftsraums (EWR) verarbeiten, insbesondere in den USA.
+            In solchen Fällen:
           </P>
           <UL>
-            <li>Wir stellen geeignete Garantien gemäß der DSGVO sicher (von der Europäischen Kommission genehmigte Standardvertragsklauseln).</li>
-            <li>Die Übermittlung erfolgt ausschließlich in Länder, die ein angemessenes Datenschutzniveau gewährleisten, oder an Stellen, die geeignete Garantien anwenden.</li>
+            <li>erfolgt die Übermittlung auf Grundlage eines Angemessenheitsbeschlusses der Europäischen Kommission (bei nach dem EU-US Data Privacy Framework zertifizierten Stellen) oder von Standardvertragsklauseln der Europäischen Kommission,</li>
+            <li>beim Versand einer Bestellung in ein Land außerhalb des EWR übermitteln wir die Empfängerdaten an den Versanddienstleister und die Zollbehörden dieses Landes, weil dies zur Vertragserfüllung erforderlich ist (Art. 49 Abs. 1 lit. b DSGVO).</li>
           </UL>
+          <Gap>
+            <P>Eine Kopie der angewandten Garantien erhalten Sie unter <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.</P>
+          </Gap>
         </>
       ),
     },
@@ -247,51 +428,55 @@ const doc: LegalDoc = {
       id: "sek-8", eyebrow: "08", short: "Rechte der Nutzer", title: "Rechte", accent: "der Nutzer",
       body: (
         <>
-          <P>Gemäß der DSGVO stehen Ihnen folgende Rechte zu:</P>
+          <P>Nach der DSGVO stehen Ihnen folgende Rechte zu:</P>
 
           <SubH>8.1. Auskunft — Art. 15 DSGVO</SubH>
           <P>
             Sie haben das Recht, eine Bestätigung darüber zu verlangen, ob wir Ihre personenbezogenen Daten verarbeiten,
-            und, falls ja, Auskunft über diese Daten sowie eine Kopie davon zu erhalten.
+            und gegebenenfalls Auskunft über diese Daten sowie eine Kopie zu erhalten.
           </P>
 
           <SubH>8.2. Berichtigung — Art. 16 DSGVO</SubH>
-          <P>
-            Sie haben das Recht, unverzüglich die Berichtigung unrichtiger Daten
-            oder die Vervollständigung unvollständiger Daten zu verlangen.
-          </P>
+          <P>Sie haben das Recht, die unverzügliche Berichtigung unrichtiger oder die Vervollständigung unvollständiger Daten zu verlangen.</P>
 
           <SubH>8.3. Löschung („Recht auf Vergessenwerden“) — Art. 17 DSGVO</SubH>
-          <P>In bestimmten Fällen haben Sie das Recht, die Löschung Ihrer personenbezogenen Daten zu verlangen.</P>
+          <P>
+            In bestimmten Fällen haben Sie das Recht, die Löschung Ihrer personenbezogenen Daten zu verlangen. Ihr Konto können
+            Sie selbst im Kundenbereich löschen — wir löschen dann das Konto, Notizen, Tests, AI-Chat-Gespräche, Aufgabenverlauf
+            und -fotos aus dem Rechner sowie Einwilligungen; Bestellungen bewahren wir auf, soweit gesetzlich erforderlich.
+          </P>
 
           <SubH>8.4. Einschränkung der Verarbeitung — Art. 18 DSGVO</SubH>
-          <P>In bestimmten Situationen können Sie die Einschränkung der Verarbeitung Ihrer Daten verlangen.</P>
+          <P>In bestimmten Situationen können Sie die Einschränkung der Verarbeitung verlangen.</P>
 
           <SubH>8.5. Datenübertragbarkeit — Art. 20 DSGVO</SubH>
           <P>
-            Sie haben das Recht, Ihre Daten in einem strukturierten, gängigen und
-            maschinenlesbaren Format zu erhalten und sie einem anderen Verantwortlichen zu übermitteln.
+            Sie haben das Recht, Ihre Daten in einem strukturierten, gängigen und maschinenlesbaren Format zu erhalten und
+            einem anderen Verantwortlichen zu übermitteln.
           </P>
 
           <SubH>8.6. Widerspruch — Art. 21 DSGVO</SubH>
           <P>
-            Sie haben das Recht, der Verarbeitung Ihrer Daten zu Marketingzwecken
-            oder auf Grundlage eines berechtigten Interesses zu widersprechen.
+            Sie haben das Recht, der Verarbeitung zu Werbezwecken oder auf Grundlage berechtigter Interessen zu widersprechen
+            (z. B. Besuchsstatistik, Ermittlung der Bestellherkunft, Zahlungserinnerungen, Bewertungsanfragen). Von
+            Zahlungserinnerungen und Bewertungsanfragen können Sie sich über den Link in der Nachricht abmelden.
           </P>
 
           <SubH>8.7. Widerruf der Einwilligung — Art. 7 Abs. 3 DSGVO</SubH>
           <P>
-            Erfolgt die Verarbeitung auf Grundlage einer Einwilligung, haben Sie das Recht, diese
-            jederzeit zu widerrufen.
+            Beruht die Verarbeitung auf einer Einwilligung, können Sie diese jederzeit widerrufen (Newsletter — Link „Abmelden“
+            oder Kundenbereich; Analyse-Cookies — Abschnitt 9; Veröffentlichung einer Bewertung — per E-Mail). Der Widerruf
+            berührt nicht die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung.
           </P>
 
           <SubH>8.8. Beschwerde bei der Aufsichtsbehörde — Art. 77 DSGVO</SubH>
           <P>
-            Sie haben das Recht, beim Präsidenten des polnischen Datenschutzamts (PUODO) Beschwerde einzulegen,
-            wenn Sie der Ansicht sind, dass die Verarbeitung Ihrer Daten gegen die DSGVO verstößt.
+            Sie haben das Recht, sich beim Präsidenten des polnischen Amtes für den Schutz personenbezogener Daten (PUODO)
+            oder bei der Aufsichtsbehörde in Ihrem Wohnsitzland zu beschweren, wenn Sie der Ansicht sind, dass die Verarbeitung
+            Ihrer Daten gegen die DSGVO verstößt.
           </P>
           <InfoBox title="PUODO · Kontakt">
-            ul. Stawki 2, 00-193 Warszawa<br />
+            ul. Stawki 2, 00-193 Warszawa, Polen<br />
             <A href="https://uodo.gov.pl">uodo.gov.pl</A>
           </InfoBox>
 
@@ -307,47 +492,63 @@ const doc: LegalDoc = {
       id: "sek-9", eyebrow: "09", short: "Cookies", title: "Cookies", accent: "",
       body: (
         <>
-          <SubH>9.1. Was sind Cookies</SubH>
+          <SubH>9.1. Was sind Cookies und Browserspeicher</SubH>
           <P>
-            Cookies sind kleine Textdateien, die beim Besuch einer Website auf dem Gerät
-            des Nutzers gespeichert werden.
+            Cookies sind kleine Textdateien, die beim Besuch einer Website auf dem Gerät des Nutzers gespeichert werden.
+            Ähnlich funktioniert der Browserspeicher (localStorage, sessionStorage) — nachfolgend beschreiben wir beides gemeinsam.
           </P>
 
-          <SubH>9.2. Welche Cookies wir verwenden</SubH>
+          <SubH>9.2. Kategorien und Einwilligung</SubH>
           <ULWide>
-            <li><B>Notwendige Cookies</B> — gewährleisten die grundlegenden Funktionen der Website (Nutzersitzung, Warenkorb, Anmeldung).</li>
-            <li><B>Funktionale Cookies</B> — speichern Ihre Präferenzen (z. B. Dunkelmodus).</li>
-            <li><B>Analyse-Cookies</B> — helfen uns zu verstehen, wie Nutzer die Website verwenden (Heatmaps, Sitzungsaufzeichnungen, Besuchsstatistiken). Dafür verwenden wir <B>Microsoft Clarity</B> (Microsoft Corporation).</li>
-            <li><B>Marketing-Cookies</B> — werden zur Personalisierung von Werbung verwendet (nur mit Einwilligung).</li>
+            <li><B>Notwendige</B> — erforderlich für von Ihnen gewünschte Funktionen (Anmeldung, Warenkorb, Bestellformular, Zahlung, Chat, Speichern Ihrer Wahl im Banner). Sie erfordern keine Einwilligung.</li>
+            <li><B>Analytische</B> — Microsoft Clarity (Heatmaps, Sitzungsaufzeichnungen), Speichern der Besuchsquelle und der Besuchsverlauf zu einem Chat-Gespräch. Wir setzen sie <B>nur ein, nachdem Sie im Einwilligungsbanner auf „Alle akzeptieren“ geklickt haben</B>.</li>
           </ULWide>
-
-          <SubH>9.3. Microsoft Clarity</SubH>
           <P>
-            Microsoft Clarity wird ausschließlich nach Einwilligung in Analyse-Cookies
-            im Einwilligungsbanner („Alle akzeptieren“) geladen. Das Tool speichert auf dem Gerät u. a. die
-            Cookies <Mono>_clck</Mono>, <Mono>_clsk</Mono>, <Mono>CLID</Mono>, <Mono>ANONCHK</Mono>,{" "}
-            <Mono>MR</Mono> und <Mono>SM</Mono>, die dazu dienen, wiederkehrende
-            Nutzer zu erkennen, Sitzungen aufzuzeichnen und Heatmaps zu erstellen. Die Daten
-            werden von der Microsoft Corporation gemäß der{" "}
-            <A href="https://learn.microsoft.com/en-us/clarity/faq">Datenschutzrichtlinie von Microsoft Clarity</A> verarbeitet.
-            Die Einwilligung kann jederzeit widerrufen werden, indem Sie die Daten des Einwilligungsbanners
-            in den Browsereinstellungen (localStorage) löschen und „Nur notwendige“ wählen.
+            Wir verwenden keine Werbe-Cookies und keine Pixel von Werbenetzwerken. Die Besuchsstatistik (Punkt 3.2) und die
+            anonyme Kaufanalyse (Punkt 3.3) funktionieren ohne Cookies und ohne Speicherung auf Ihrem Gerät.
           </P>
 
-          <SubH>9.4. Vom Chat genutzter Browserspeicher</SubH>
+          <SubH>9.3. Liste der Cookies und Browserspeicher-Schlüssel</SubH>
+          <DataTable
+            head={["Name", "Art", "Zweck", "Dauer", "Kategorie"]}
+            rows={[
+              ["kalkmate-cookie-consent", "localStorage", "Ihre Wahl im Einwilligungsbanner (Version, Wahl, Datum)", "bis zur Änderung", "notwendig"],
+              ["next-auth.session-token / __Secure-next-auth.session-token", "Cookie (HttpOnly)", "Sitzung des angemeldeten Nutzers", "30 Tage", "notwendig"],
+              ["next-auth.csrf-token, next-auth.callback-url (auch mit Präfix __Host- / __Secure-)", "Cookie", "CSRF-Schutz der Anmeldung, Rückkehr nach der Anmeldung", "Browsersitzung", "notwendig"],
+              ["next-auth.state, next-auth.pkce.code_verifier", "Cookie", "Absicherung der Anmeldung mit Google", "bis zu 15 Min.", "notwendig"],
+              ["km_post_auth_redirect", "localStorage", "Rückkehr zur richtigen Seite nach Registrierung oder E-Mail-Bestätigung", "24 Std.", "notwendig"],
+              ["km_cart", "localStorage", "Inhalt des Warenkorbs", "bis zum Leeren des Warenkorbs", "notwendig"],
+              ["km_checkout_ctx", "sessionStorage", "Land und E-Mail aus dem Formular während der Weiterleitung zur Zahlung", "bis zum Schließen des Tabs", "notwendig"],
+              ["__stripe_mid, __stripe_sid", "Cookie (Stripe)", "Betrugsprävention bei Kartenzahlung — von Stripe gesetzt, nachdem Sie das Bestellformular öffnen (oder nach Analyse-Einwilligung, wenn der Klarna-Zahlungshinweis angezeigt wird)", "1 Jahr / 30 Min.", "notwendig"],
+              ["km_ref", "localStorage", "Partnercode aus einem Empfehlungslink, damit der Rabatt bei der Bestellung greift", "30 Tage", "notwendig (auf Ihren Wunsch — Aufruf über einen Link mit Code)"],
+              ["kalkmate-panel-lang", "localStorage", "Sprache des Kundenbereichs", "bis zur Änderung", "notwendig"],
+              ["km-support-chat", "localStorage", "Kennung Ihres Chat-Gesprächs (Fortsetzung nach Neuladen)", "bis zum Klick auf „Beenden“", "notwendig"],
+              ["km-support-journey", "sessionStorage", "Besuchsverlauf zum Chat-Gespräch (Punkt 3.6)", "bis zum Schließen des Tabs", "analytisch (Einwilligung)"],
+              ["km-attr", "localStorage", "erste und letzte Besuchsquelle, mit der Bestellung übermittelt (Punkt 3.4)", "90 Tage", "analytisch (Einwilligung)"],
+              ["_clck, _clsk, CLID, ANONCHK, MR, SM, MUID", "Cookie (Microsoft Clarity)", "Wiedererkennung wiederkehrender Nutzer, Sitzungsaufzeichnungen, Heatmaps", "Sitzung bis 1 Jahr (laut Microsoft)", "analytisch (Einwilligung)"],
+            ]}
+          />
           <P>
-            Der Chat mit dem Assistenten speichert im Browserspeicher (localStorage) die Kennung Ihres Gesprächs, damit
-            es nach dem Neuladen der Seite fortgesetzt werden kann — dies ist für die Funktion des von Ihnen angeforderten
-            Dienstes erforderlich und wird nach dem Klick auf „Beenden“ gelöscht. Nur mit Einwilligung in Analyse-Cookies
-            speichert der Chat außerdem im sessionStorage (bis zum Schließen des Tabs) die in Punkt 3.4 genannte Liste
-            der besuchten Unterseiten und Abschnitte.
+            Das Fenster „Google Kundenrezensionen“ nach einem Kauf (Punkt 3.5) lädt ein Google-Skript, das gemäß den Richtlinien
+            von Google eigene Google-Cookies setzen kann. Der Administrationsbereich (nur für Mitarbeiter) verwendet ein
+            separates Sitzungs-Cookie.
           </P>
 
-          <SubH>9.5. Verwaltung von Cookies</SubH>
+          <SubH>9.4. Microsoft Clarity</SubH>
           <P>
-            Sie können Cookies über die Einstellungen Ihres Browsers verwalten. Bitte beachten Sie
-            jedoch, dass die Deaktivierung von Cookies die Funktionalität des Dienstes beeinträchtigen kann
-            (z. B. Anmeldung, Warenkorb).
+            Microsoft Clarity wird nur nach Einwilligung in Analyse-Cookies im Einwilligungsbanner („Alle akzeptieren“) geladen.
+            Wir zeichnen den Kundenbereich, die Anmelde- und Registrierungsseiten, die Kopplung des Rechners und das
+            Bewertungsformular nicht auf; die Aufzeichnung stoppt, wenn die Seitenadresse Tokens oder Zahlungsdaten enthält. Die
+            Daten werden von der Microsoft Corporation gemäß der{" "}
+            <A href="https://learn.microsoft.com/en-us/clarity/faq">Datenschutzerklärung von Microsoft Clarity</A> verarbeitet.
+          </P>
+
+          <SubH>9.5. Änderung Ihrer Entscheidung und Verwaltung von Cookies</SubH>
+          <P>
+            Sie können Ihre Einwilligung jederzeit widerrufen: Löschen Sie die Websitedaten von kalkmate.pl in den
+            Browsereinstellungen (Cookies und Websitedaten) — das Einwilligungsbanner erscheint erneut und Sie können „Nur
+            notwendige“ wählen. Sie können Cookies auch in den Browsereinstellungen blockieren; das Deaktivieren notwendiger
+            Cookies kann jedoch die Anmeldung, die Nutzung des Warenkorbs oder eine Bestellung verhindern.
           </P>
         </>
       ),
@@ -356,28 +557,27 @@ const doc: LegalDoc = {
       id: "sek-10", eyebrow: "10", short: "Datensicherheit", title: "Sicherheit", accent: "",
       body: (
         <>
-          <P>
-            Wir setzen geeignete technische und organisatorische Maßnahmen ein, um personenbezogene
-            Daten zu schützen vor:
-          </P>
+          <P>Wir setzen geeignete technische und organisatorische Maßnahmen ein, um personenbezogene Daten zu schützen vor:</P>
           <UL>
             <li>unbefugtem Zugriff,</li>
             <li>Verlust,</li>
             <li>Zerstörung,</li>
-            <li>unbefugter Veränderung,</li>
-            <li>unbefugter Verbreitung.</li>
+            <li>unbefugter Änderung,</li>
+            <li>unbefugter Weitergabe.</li>
           </UL>
           <Gap size={5}>
             <P>Insbesondere setzen wir ein:</P>
           </Gap>
           <UL>
-            <li>Verschlüsselung der Verbindungen mit SSL/TLS (HTTPS),</li>
-            <li>sichere Speicherung von Passwörtern (bcrypt-Algorithmus mit Salt),</li>
-            <li>Schutz der Nutzersitzung (Cookies mit HttpOnly und Secure),</li>
-            <li>Beschränkung des Datenzugriffs ausschließlich auf befugte Personen,</li>
-            <li>regelmäßige Aktualisierungen von Software und System,</li>
-            <li>Überwachung der Sicherheit der Infrastruktur,</li>
-            <li>regelmäßige Sicherungskopien der Datenbank.</li>
+            <li>SSL/TLS-Verschlüsselung (HTTPS), auch zwischen Rechner und Server,</li>
+            <li>sichere Speicherung von Passwörtern (bcrypt mit Salt),</li>
+            <li>gesicherte Nutzersitzungen (HttpOnly-, Secure-Cookies),</li>
+            <li>Pseudonymisierung von IP-Adressen in Statistiken (Hash mit geheimem Schlüssel),</li>
+            <li>Zugriff auf Daten nur für befugte Personen, mit Zwei-Faktor-Anmeldung zum Administrationsbereich,</li>
+            <li>Anfragelimits und Schutz vor Bots,</li>
+            <li>regelmäßige Software- und Systemaktualisierungen,</li>
+            <li>Sicherheitsüberwachung der Infrastruktur,</li>
+            <li>tägliche Datenbanksicherungen mit Zugriff nur für den Verantwortlichen.</li>
           </UL>
         </>
       ),
@@ -387,17 +587,17 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Im Rahmen des Dienstes setzen wir keine automatisierte Entscheidungsfindung einschließlich
-            Profiling ein, die gegenüber den Nutzern rechtliche Wirkung entfalten oder sie in ähnlicher
-            Weise erheblich beeinträchtigen würde.
+            Im Rahmen des Dienstes findet keine automatisierte Entscheidungsfindung einschließlich Profiling statt, die
+            rechtliche Wirkung gegenüber den Nutzern entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt.
           </P>
           <Gap>
             <P>
-              AI Chat (Google Gemini) sowie der Assistent im Website-Chat sind unterstützende
-              Werkzeuge, die Anfragen der Nutzer beantworten, jedoch keine automatisierten
-              Entscheidungen mit rechtlicher Wirkung treffen. Der einem Gespräch zugeordnete
-              Besuchsverlauf (nur mit Einwilligung) dient ausschließlich dazu, die Antworten anzupassen und die Website zu verbessern.
-              Dass Sie mit einer KI sprechen, teilen wir Ihnen im Chatfenster mit.
+              Der AI Chat im Kundenbereich, das Lösen von Aufgaben aus dem Rechner und der Chat-Assistent auf der Website sind
+              unterstützende Werkzeuge, die Fragen der Nutzer beantworten, aber keine automatisierten Entscheidungen mit
+              rechtlicher Wirkung treffen. Der einem Gespräch zugeordnete Besuchsverlauf (nur mit Einwilligung) dient
+              ausschließlich der Anpassung der Antwort und der Verbesserung der Website. Bestellherkunft und Besuchsstatistik
+              dienen nur der Bewertung der Vertriebskanäle — wir erstellen daraus keine Kundenprofile und schalten keine
+              gezielte Werbung. Dass Sie mit einer KI sprechen, teilen wir im Chatfenster mit.
             </P>
           </Gap>
         </>
@@ -408,14 +608,15 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Der Dienst KalkMate.pl kann von Minderjährigen (Schülerinnen und Schülern weiterführender
-            Schulen) genutzt werden. Hat der Nutzer das 18. Lebensjahr noch nicht vollendet, erfordern der Kauf
-            des Rechners und die Nutzung von AI Chat die Zustimmung eines Elternteils oder des gesetzlichen Vertreters.
+            Der Dienst KalkMate.pl kann von Minderjährigen (Schülern weiterführender Schulen) genutzt werden. Ist ein Nutzer
+            jünger als 18 Jahre, erfordern der Kauf des Rechners und die Nutzung des AI Chat die Zustimmung eines Elternteils
+            oder gesetzlichen Vertreters.
           </P>
           <Gap>
             <P>
-              Wir erheben nicht wissentlich personenbezogene Daten von Kindern unter 13 Jahren ohne
-              Zustimmung der Eltern/Erziehungsberechtigten.
+              Wir erheben wissentlich keine personenbezogenen Daten von Kindern unter 13 Jahren ohne Zustimmung der
+              Eltern/Erziehungsberechtigten. In Newsletter, Veröffentlichung einer Bewertung oder Analyse-Cookies kann eine Person
+              unter 16 Jahren nur mit Zustimmung eines Elternteils oder gesetzlichen Vertreters einwilligen.
             </P>
           </Gap>
         </>
@@ -426,11 +627,11 @@ const doc: LegalDoc = {
       body: (
         <>
           <P>
-            Diese Datenschutzerklärung kann aufgrund technologischer Entwicklungen, Änderungen
-            der Rechtsvorschriften oder Änderungen im Betrieb des Dienstes geändert werden.
+            Diese Datenschutzerklärung kann sich aufgrund technologischer Entwicklungen, Gesetzesänderungen oder Änderungen
+            der Tätigkeit des Dienstes ändern.
           </P>
           <Gap>
-            <P>Über alle wesentlichen Änderungen informieren wir die Nutzer durch:</P>
+            <P>Über wesentliche Änderungen informieren wir die Nutzer durch:</P>
           </Gap>
           <UL>
             <li>eine Mitteilung auf der Startseite des Dienstes,</li>
@@ -442,6 +643,11 @@ const doc: LegalDoc = {
               <A href="/de/polityka-prywatnosci">kalkmate.pl/de/polityka-prywatnosci</A>
             </P>
           </Gap>
+          <SubH>Änderungshistorie</SubH>
+          <UL>
+            <li><B>2026-12-14</B> — Besuchsstatistik ohne Cookies, anonyme Kaufanalyse, Bestellherkunft, Newsletter und Werbeeinwilligung, Zahlungserinnerungen, Bewertungsanfragen, Google Kundenrezensionen, Anthropic (Claude), Versanddienstleister und Zoll, Fernhilfe, Liste der Cookies und des Browserspeichers; korrigierte Angaben zu Anbietern (E-Mail, Datenbank).</li>
+            <li><B>2026-12-02</B> — Aufgabenfotos aus dem Rechner.</li>
+          </UL>
         </>
       ),
     },
@@ -449,17 +655,14 @@ const doc: LegalDoc = {
       id: "sek-14", eyebrow: "14", short: "Kontakt", title: "Kontakt", accent: "",
       body: (
         <>
-          <P>
-            Alle Fragen zur Verarbeitung personenbezogener Daten und zur Ausübung
-            Ihrer Rechte richten Sie bitte an:
-          </P>
+          <P>Fragen zur Verarbeitung personenbezogener Daten und zur Ausübung Ihrer Rechte richten Sie bitte an:</P>
           <UL>
             <li>E-Mail: <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>,</li>
             <li>Telefon: <A href="tel:+48600580888">+48 600 580 888</A>,</li>
             <li>das auf der Website verfügbare{" "}<A href="/de/pomoc#kontakt">Kontaktformular</A>.</li>
           </UL>
           <Gap size={5}>
-            <P>Wir verpflichten uns, Ihre Anfragen innerhalb von 30 Tagen nach Eingang zu beantworten.</P>
+            <P>Wir antworten unverzüglich, spätestens innerhalb eines Monats nach Eingang des Antrags (Art. 12 Abs. 3 DSGVO).</P>
           </Gap>
         </>
       ),
@@ -471,7 +674,7 @@ const doc: LegalDoc = {
       und die Sicherheit Ihrer personenbezogenen Daten liegen uns besonders am Herzen.
     </>
   ),
-  footerNote: "Letzte Aktualisierung · 2026-12-02 (Aufgabenfotos aus dem Rechner)",
+  footerNote: "Letzte Aktualisierung · 2026-12-14 (Statistik, Newsletter, Erinnerungen, Bewertungen, Cookies)",
   otherDocLabel: "→ AGB",
   homeLabel: "← Startseite",
 };

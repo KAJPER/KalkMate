@@ -1,0 +1,15 @@
+[package]
+name = "kalkmate-pages-mail"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+kalkmate-core.workspace = true
+egui_extras.workspace = true
+base64.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+html2text = "0.14"
+regex = "1"

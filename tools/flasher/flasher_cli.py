@@ -20,6 +20,7 @@
 #  flasher_common.py.
 # =====================================================================
 
+import re
 import os
 import sys
 import json
@@ -192,7 +193,7 @@ def main():
         clog("BLAD: --code razem z --auto wgraloby ten sam kod na wszystkie "
              "urzadzenia. Uzyj --code bez --auto (jedna sztuka na raz).", "err")
         sys.exit(1)
-    if args.code and not (len(args.code) == 4 and args.code.isdigit()):
+    if args.code and not re.fullmatch(r"[0-9]{4}", args.code):
         clog("BLAD: --code musi miec dokladnie 4 cyfry.", "err")
         sys.exit(1)
 

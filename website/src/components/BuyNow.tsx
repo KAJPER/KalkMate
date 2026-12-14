@@ -18,7 +18,7 @@ import {
   ALL_COUNTRY_CODES, countryName, flagEmoji, dialCode, regionsFor, showsOptionalRegion, cityWithRegion, postcodeHint,
 } from "@/lib/countries";
 import { readClientAttribution } from "@/lib/clientAttribution";
-import { trackFunnel, trackFunnelOnce } from "@/lib/funnelClient";
+import { trackFunnel, trackFunnelOnce, funnelSourceFields } from "@/lib/funnelClient";
 import { OPEN_CHECKOUT_EVENT, publishCheckoutState } from "@/lib/checkoutBus";
 import {
   EU_COUNTRIES, MAX_ORDER_QUANTITY, PRODUCT_CENTS, PRODUCT_ID, PRODUCT_NAME,
@@ -1349,6 +1349,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
       if (d.ok && typeof d.discountCents === "number") {
         setAppliedCoupon({ code: d.code, discountCents: d.discountCents, currency: reqCurrency, quantity: reqQty });
         setCouponMsg("");
+        if (!opts.fromRef) trackFunnel("coupon_result", { lang, country: formData.country, detail: "ok" });
       } else if (opts.fromRef) {
         setAppliedCoupon(null);
         setCouponInput("");
@@ -1357,11 +1358,13 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
         setAppliedCoupon(null);
         // Serwer odpowiada po polsku — w EN/DE pokazujemy ogolny komunikat.
         setCouponMsg(lang === "pl" && d.error ? d.error : t.couponInvalid);
+        trackFunnel("coupon_result", { lang, country: formData.country, detail: "invalid" });
       }
     } catch {
       if (reqId !== couponReqRef.current) return;
       setAppliedCoupon(null);
       setCouponMsg(t.connectionError);
+      trackFunnel("coupon_result", { lang, country: formData.country, detail: "error" });
     } finally {
       if (reqId === couponReqRef.current) setCouponLoading(false);
     }
@@ -1391,6 +1394,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
   const changeQuantity = (next: number) => {
     const q = clampQuantity(next, maxQty);
     if (q === orderQty) return;
+    trackFunnel("plan_interact", { lang, country: formData.country, detail: `qty_${q}` });
     setQuantity(q);
     const code = appliedCoupon?.code || (couponLoading ? couponInput.trim() : "");
     if (code) void validateCoupon(code, q);
@@ -1408,6 +1412,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
     setAppliedCoupon(null);
     setCouponInput("");
     setCouponLoading(false);
+    trackFunnel("coupon_result", { lang, country: formData.country, detail: "rejected" });
     const msg = t.couponRejected(lang === "pl" ? data?.reason || data?.error : undefined);
     setCouponMsg(msg);
     return msg;
@@ -1415,6 +1420,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
 
   const changeCountry = (country: string) => {
     if (country === formData.country) return;
+    trackFunnel("plan_interact", { lang, country, detail: country === "PL" ? "country_pl" : "country_intl" });
     // Prefiks telefonu podmieniamy tylko, gdy klient nie wpisal jeszcze numeru.
     const oldPrefix = dialCode(formData.country);
     const phone = !formData.phone.trim() || formData.phone.trim() === oldPrefix
@@ -1482,6 +1488,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
       if (redirectStatus === "failed") {
         setStage("form");
         setErrorMessage(t.paymentFailed);
+        trackFunnel("checkout_error", { lang, detail: "payment_failed" });
         return;
       }
       if (!piSecret) {
@@ -1687,6 +1694,19 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
   }, [router]);
 
   const closeModal = useCallback(() => setIsModalOpen(false), []);
+
+  // Zamkniecie okna zamowienia — na jakim kroku klient odpuscil (stage w
+  // chwili zamkniecia; "success" = zamkniecie po zakupie, nie porzucenie).
+  const stageRef = useRef<Stage>("form");
+  useEffect(() => { stageRef.current = stage; }, [stage]);
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (wasOpenRef.current && !isModalOpen) {
+      trackFunnel("checkout_close", { lang, country: formData.country, detail: stageRef.current });
+    }
+    wasOpenRef.current = isModalOpen;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen]);
   const handlePointSelect = useCallback((point: InPostPoint) => {
     setSelectedPoint(point);
     setStage("form");
@@ -1717,18 +1737,22 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
     if (submittingRef.current || couponLoading) return;
     if (isPoland && !selectedPoint) {
       setErrorMessage(t.errPickupPoint);
+      trackFunnel("checkout_error", { lang, country: formData.country, detail: "pickup_point" });
       return;
     }
     if (isPoland && (!formData.street || !formData.postcode || !formData.city)) {
       setErrorMessage(t.errFullAddress);
+      trackFunnel("checkout_error", { lang, country: formData.country, detail: "address" });
       return;
     }
     if (!isPoland && (!formData.street || !formData.city)) {
       setErrorMessage(t.errDeliveryAddress);
+      trackFunnel("checkout_error", { lang, country: formData.country, detail: "address" });
       return;
     }
     if (regionOptions && !regionOptions.some((r) => r.code === formData.region)) {
       setErrorMessage(t.errRegion);
+      trackFunnel("checkout_error", { lang, country: formData.country, detail: "region" });
       return;
     }
     // Kazda sztuka: 4-cyfrowy kod + imie/nick.
@@ -1736,15 +1760,18 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
       const p = personalizations[i];
       if (!/^\d{4}$/.test(p.unlockCode)) {
         setErrorMessage(orderQty > 1 && !sameCode ? t.errPersonalizeCodeUnit(i + 1) : t.errPersonalizeCode);
+        trackFunnel("checkout_error", { lang, country: formData.country, detail: "personalize_code" });
         return;
       }
       if (!p.name) {
         setErrorMessage(orderQty > 1 ? t.errPersonalizeNameUnit(i + 1) : t.errPersonalizeName);
+        trackFunnel("checkout_error", { lang, country: formData.country, detail: "personalize_name" });
         return;
       }
     }
     if (!personalizeConsent) {
       setErrorMessage(t.errPersonalizeConsent);
+      trackFunnel("checkout_error", { lang, country: formData.country, detail: "personalize_consent" });
       return;
     }
     setErrorMessage("");
@@ -1768,6 +1795,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
           // Order nie ma kolumny na stan — "Austin, TX" (patrz lib/countries.ts).
           city: cityWithRegion(formData.city, formData.region),
           attribution: readClientAttribution(),
+          funnelSource: funnelSourceFields(), // anonimowy lejek (lib/funnel.ts)
           // Jezyk formularza — przypomnienie o porzuconej platnosci (lib/abandonedCheckouts.ts).
           lang,
           currency,
@@ -1790,6 +1818,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
       setStage("payment");
     } catch (err) {
       setErrorMessage(err instanceof Error && err.name !== "TypeError" ? err.message : t.connectionError);
+      trackFunnel("checkout_error", { lang, country: formData.country, detail: err instanceof Error && err.name !== "TypeError" ? "server" : "connection" });
     } finally {
       submittingRef.current = false;
       setIsCreatingIntent(false);
@@ -1811,6 +1840,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
           // Order nie ma kolumny na stan — "Austin, TX" (patrz lib/countries.ts).
           city: cityWithRegion(formData.city, formData.region),
           attribution: readClientAttribution(),
+          funnelSource: funnelSourceFields(), // anonimowy lejek (lib/funnel.ts)
           // Jezyk formularza — przypomnienie o porzuconej platnosci (lib/abandonedCheckouts.ts).
           lang,
           currency,
@@ -1831,6 +1861,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
       setPolandQuote(quoteFromServer(data, localQuote));
     } catch (err) {
       setPolandStripeError(err instanceof Error && err.name !== "TypeError" ? err.message : t.connectionError);
+      trackFunnel("checkout_error", { lang, country: formData.country, detail: err instanceof Error && err.name !== "TypeError" ? "server" : "connection" });
     } finally {
       submittingRef.current = false;
       setIsPolandStripeLoading(false);
@@ -1860,7 +1891,11 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
     if (payment) setConfirmedOrderId(payment.id);
     setStage("success");
   };
-  const handlePaymentError = (m: string) => { setErrorMessage(m); setStage("error"); };
+  const handlePaymentError = (m: string) => {
+    trackFunnel("checkout_error", { lang, country: formData.country, detail: "payment_failed" });
+    setErrorMessage(m);
+    setStage("error");
+  };
 
   return (
     <>
@@ -2010,7 +2045,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                 </div>
 
                 <button
-                  onClick={openModal}
+                  onClick={() => { trackFunnel("cta_click", { lang, country: formData.country, detail: "buy_order" }); openModal(); }}
                   className="group w-full px-6 py-5 bg-[#D8FF3D] text-[#0B0B0B] km-mono-eyebrow text-[13px] hover:bg-[#F2EDE3] transition-colors flex items-center justify-between"
                 >
                   <span className="flex items-center gap-2">
@@ -2020,7 +2055,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                   <span>→</span>
                 </button>
                 <button
-                  onClick={() => addItem({ id: PRODUCT_ID, name: PRODUCT_NAME, price: productCents, currency, lang })}
+                  onClick={() => { trackFunnel("cta_click", { lang, country: formData.country, detail: "buy_cart" }); addItem({ id: PRODUCT_ID, name: PRODUCT_NAME, price: productCents, currency, lang }); }}
                   className="w-full px-6 py-4 border border-[rgba(242,237,227,0.18)] text-[#F2EDE3]/70 km-mono-eyebrow text-[13px] hover:border-[#D8FF3D] hover:text-[#F2EDE3] transition-colors flex items-center justify-between"
                 >
                   <span>{t.addToCart}</span>
@@ -2160,7 +2195,7 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
                         odsylalo ludzi na poszukiwanie kuponow); rozwiniety, gdy kod juz jest
                         (np. z linku partnera ?ref=) albo jest komunikat bledu. */}
                     {!appliedCoupon && !couponOpen && !couponInput && !couponMsg ? (
-                      <button type="button" onClick={() => setCouponOpen(true)}
+                      <button type="button" onClick={() => { setCouponOpen(true); trackFunnel("plan_interact", { lang, country: formData.country, detail: "coupon_toggle" }); }}
                         className="text-xs text-[#F2EDE3]/65 underline underline-offset-4 hover:text-[#D8FF3D]">
                         {t.couponToggle}
                       </button>

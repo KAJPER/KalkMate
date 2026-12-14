@@ -533,6 +533,7 @@ export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { 
             </p>
             <a
               href="#kup-teraz"
+              data-cta="hero_buy"
               className="group flex-1 sm:flex-none inline-flex items-center justify-between sm:justify-start gap-3 bg-[#D8FF3D] text-[#0B0B0B] px-6 py-4 km-mono-eyebrow text-[13px] hover:bg-[#F2EDE3] transition-colors"
             >
               {t.ctaBuy}
@@ -553,6 +554,7 @@ export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href="#jak-dziala"
+              data-cta="hero_how"
               className="inline-flex items-center gap-2 px-5 py-3.5 km-mono-eyebrow text-[#F2EDE3]/80 border border-[rgba(242,237,227,0.18)] hover:border-[#D8FF3D] hover:text-[#F2EDE3] transition-colors"
             >
               {t.ctaHow}
@@ -560,6 +562,7 @@ export default function Hero({ lang = "pl", promo }: { lang?: Locale; promo?: { 
             {t.ctaRent && (
               <a
                 href="#wypozyczenie"
+                data-cta="hero_rent"
                 className="inline-flex items-center gap-2 px-5 py-3.5 km-mono-eyebrow text-[#D8FF3D] border border-[#D8FF3D]/50 hover:bg-[#D8FF3D]/10 transition-colors"
               >
                 {t.ctaRent}

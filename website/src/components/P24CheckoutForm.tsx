@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import type { InPostPoint } from "@/components/InPostGeowidget";
 import { readClientAttribution } from "@/lib/clientAttribution";
+import { funnelSourceFields } from "@/lib/funnelClient";
 import { type Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/content/shop";
 
@@ -195,6 +196,7 @@ export default function P24CheckoutForm({
               : null,
           blikMode,
           attribution: readClientAttribution(),
+          funnelSource: funnelSourceFields(), // anonimowy lejek (lib/funnel.ts)
           // Zgody z formularza — do zapisania przy zamowieniu (dowod zgody
           // na personalizacje / utrate prawa odstapienia).
           personalizeConsent,

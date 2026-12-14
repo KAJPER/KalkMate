@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
 
   // Validate required fields
   if (!sessionId || !orderId || !amount || !currency || !sign) {
-    console.error("[P24 WEBHOOK] Missing required fields", body);
+    console.error("[P24 WEBHOOK] Missing required fields", { sessionId: typeof sessionId === "string" ? sessionId : null });
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
 

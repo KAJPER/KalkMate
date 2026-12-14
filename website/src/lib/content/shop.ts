@@ -27,14 +27,21 @@ export const EU_COUNTRIES = new Set([
   "GR","HU","IE","IT","LV","LT","LU","MT","NL","PT","RO","SK","SI","ES","SE",
 ]);
 
+/** Kod kraju jak na serwerze (lib/checkoutPricing normalizeCountry): wielkie litery, pusty = PL. */
+export function normalizeCountry(country: unknown): string {
+  const c = typeof country === "string" ? country.trim().toUpperCase() : "";
+  return c || "PL";
+}
+
 export function currencyForCountry(country: string): ShopCurrency {
-  return country === "PL" ? "PLN" : "EUR";
+  return normalizeCountry(country) === "PL" ? "PLN" : "EUR";
 }
 
 /** Wysylka w jednostkach minimalnych: PL 0 (InPost), UE 2000, reszta swiata 3500. */
 export function shippingCentsFor(country: string): number {
-  if (country === "PL") return 0;
-  return EU_COUNTRIES.has(country) ? 2000 : 3500;
+  const c = normalizeCountry(country);
+  if (c === "PL") return 0;
+  return EU_COUNTRIES.has(c) ? 2000 : 3500;
 }
 
 /**

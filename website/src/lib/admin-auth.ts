@@ -1,4 +1,5 @@
 import * as OTPAuth from "otpauth";
+import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
@@ -263,6 +264,35 @@ async function setAuthState(key: string, value: string): Promise<void> {
   `;
 }
 
+// --- Znane urzadzenie -------------------------------------------------------
+// Globalna blokada po serii nieudanych prob chroni przed zgadywaniem kodu, ale
+// obcy mogl nia trzymac zamkniety panel takze dla wlasciciela (DoS). Przegladarka/
+// aplikacja, ktora juz sie poprawnie zalogowala, dostaje podpisane ciasteczko i omija
+// globalna blokade (limit na IP dalej obowiazuje).
+export const KNOWN_DEVICE_COOKIE = "admin_known";
+export const KNOWN_DEVICE_MAX_AGE = 365 * 24 * 60 * 60;
+
+function knownSig(id: string, secret: string): string {
+  return createHmac("sha256", secret).update(`admin-known:${id}`).digest("base64url");
+}
+
+export function makeKnownDeviceCookie(): string | null {
+  const secret = process.env.ADMIN_SESSION_TOKEN;
+  if (!secret) return null;
+  const id = randomBytes(16).toString("base64url");
+  return `${id}.${knownSig(id, secret)}`;
+}
+
+export function isKnownDevice(value: string | undefined | null): boolean {
+  const secret = process.env.ADMIN_SESSION_TOKEN;
+  if (!secret || !value) return false;
+  const [id, sig] = value.split(".");
+  if (!id || !sig || id.length > 64) return false;
+  const expected = Buffer.from(knownSig(id, secret));
+  const got = Buffer.from(sig);
+  return got.length === expected.length && timingSafeEqual(got, expected);
+}
+
 // Zwraca timestamp (ms) konca blokady albo 0, gdy logowanie jest odblokowane.
 export async function adminLoginLockedUntil(): Promise<number> {
   const v = Number(await getAuthState("loginLockedUntil"));
@@ -283,6 +313,10 @@ export async function recordAdminLoginFailure(ip: string): Promise<{ locked: boo
   if (await adminLoginLockedUntil()) return { locked: true };
 
   await setAuthState("loginLockedUntil", String(now + LOGIN_LOCK_MS));
+  // Alert mailem najwyzej raz na godzine (seria blokad = jeden mail, nie zalew skrzynki).
+  const lastAlert = Number(await getAuthState("lockAlertAt")) || 0;
+  const sendAlert = now - lastAlert > 60 * 60_000;
+  if (sendAlert) await setAuthState("lockAlertAt", String(now));
   const ipRows = await prisma.$queryRaw<{ ip: string | null }[]>`
     SELECT DISTINCT "ip" FROM "AdminLoginFailure" WHERE "at" >= ${since}
   `;
@@ -290,7 +324,7 @@ export async function recordAdminLoginFailure(ip: string): Promise<{ locked: boo
   await prisma.$executeRaw`DELETE FROM "AdminLoginFailure" WHERE "at" >= ${since}`;
   console.warn(`[admin-auth] login lockout: ${failures} failed attempts in ${LOGIN_FAIL_WINDOW_MS / 60_000} min`);
 
-  void sendMail({
+  if (sendAlert) void sendMail({
     to: process.env.ADMIN_ALERT_EMAIL || CONTACT_EMAIL,
     subject: "[KalkMate] Blokada logowania do panelu admina",
     html: adminLockoutAlertEmail({

@@ -1,0 +1,23 @@
+[package]
+name = "kalkmate-admin"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "kalkmate-admin"
+path = "src/main.rs"
+
+[dependencies]
+eframe.workspace = true
+egui.workspace = true
+egui_extras.workspace = true
+image.workspace = true
+kalkmate-core.workspace = true
+kalkmate-pages-orders = { path = "../pages-orders" }
+kalkmate-pages-order-detail = { path = "../pages-order-detail" }
+kalkmate-pages-mail = { path = "../pages-mail" }
+kalkmate-pages-insights = { path = "../pages-insights" }
+kalkmate-pages-catalog = { path = "../pages-catalog" }
+kalkmate-pages-tools = { path = "../pages-tools" }
+kalkmate-pages-flasher = { path = "../pages-flasher" }
+kalkmate-pages-blog = { path = "../pages-blog" }

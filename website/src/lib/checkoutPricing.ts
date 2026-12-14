@@ -184,8 +184,15 @@ export function formatMinor(cents: number, currency: string): string {
 // === Numer zamowienia ===
 // KM-RRRRMMDD-NNNN (format zostaje — drukuje sie na etykietach). Losowanie z
 // crypto (nie Math.random); kolizje UNIQUE obsluguje wywolujacy (ponawia).
+// Data w czasie warszawskim (YYYY-MM-DD). toISOString() daje UTC — zamowienie
+// zlozone miedzy 00:00 a 01:00/02:00 dostawalo wczorajsza date w numerze.
+const WARSAW_DAY = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" });
+export function warsawDateString(d: Date = new Date()): string {
+  return WARSAW_DAY.format(d);
+}
+
 export function generateOrderNumber(): string {
-  return `KM-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${randomInt(1000, 10000)}`;
+  return `KM-${warsawDateString().replace(/-/g, "")}-${randomInt(1000, 10000)}`;
 }
 
 // Naruszenie UNIQUE na danej kolumnie — Prisma ORM (P2002) i raw SQL (P2010

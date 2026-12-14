@@ -16,6 +16,9 @@
 #  Uzycie:
 #    python flasher.py
 #    Plug in ESP32-S3 -> kliknij "FLASH" -> kalkulator gotowy do wysylki
+#    python flasher.py --worker   (bez okna: protokol JSON lines dla ekranu
+#                                  "Programator" w aplikacji KalkMate Admin,
+#                                  patrz flasher_worker.py)
 #
 #  Tryby:
 #    DEV         - tylko firmware, bez Flash Encryption (dla prototypow).
@@ -30,6 +33,7 @@
 # =====================================================================
 
 import os
+import re
 import sys
 import json
 import threading
@@ -78,8 +82,13 @@ if sys.platform == "win32":
             else:
                 os.environ["TK_LIBRARY"] = _path
 
-import tkinter as tk
-from tkinter import messagebox, scrolledtext, filedialog, simpledialog
+# tkinter tylko dla okna Tk. Tryby bez okna (--worker dla aplikacji KalkMate
+# Admin, --niimbot-back) musza dzialac takze bez Tk (np. Python bez tkintera).
+try:
+    import tkinter as tk
+    from tkinter import messagebox, scrolledtext, filedialog, simpledialog
+except ImportError:  # pragma: no cover
+    tk = messagebox = scrolledtext = filedialog = simpledialog = None
 
 try:
     import serial  # noqa: F401  (wymagany przez flasher_common)
@@ -799,7 +808,7 @@ class FlasherApp:
             messagebox.showerror("Flash", "Brak urzadzenia albo nie odczytano MAC.")
             return
         code = self.client_code_var.get().strip()
-        if code and not (len(code) == 4 and code.isdigit()):
+        if code and not re.fullmatch(r"[0-9]{4}", code):
             messagebox.showerror("Kod AI", "Kod AI musi miec dokladnie 4 cyfry (albo zostaw pole puste).")
             return
         lang = self._lang_choices.get(self.client_lang_var.get())
@@ -933,6 +942,14 @@ def _cli_niimbot_back(argv):
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--niimbot-back":
         sys.exit(_cli_niimbot_back(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == "--worker":
+        # Programator wbudowany w aplikacje KalkMate Admin: protokol JSON lines
+        # na stdin/stdout, ten sam silnik (flasher_common) co okno Tk.
+        import flasher_worker
+        sys.exit(flasher_worker.main(sys.modules[__name__]))
+    if tk is None:
+        print("BLAD: brak tkintera - okno programatora niedostepne (uzyj aplikacji KalkMate Admin)")
+        sys.exit(1)
     root = tk.Tk()
     FlasherApp(root)
     root.mainloop()

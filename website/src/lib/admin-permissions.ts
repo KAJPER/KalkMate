@@ -63,13 +63,17 @@ const API_RULES: ApiRule[] = [
 
   { prefix: "/api/admin/stats", sections: ["dashboard"] },
   { prefix: "/api/admin/gemini-stats", sections: ["dashboard", "ai"] },
-  { prefix: "/api/admin/visits", sections: ["dashboard", "analytics"] },
-  { prefix: "/api/admin/stock", sections: ["dashboard", "inventory"] },
+  { prefix: "/api/admin/visits", sections: ["analytics"], read: ["dashboard"] },
+  { prefix: "/api/admin/stock", sections: ["inventory"], read: ["dashboard"] },
   { prefix: "/api/admin/analytics", sections: ["analytics"], read: ["dashboard"] },
   { prefix: "/api/admin/funnel", sections: ["analytics"], read: ["dashboard"] },
   { prefix: "/api/admin/clarity", sections: ["analytics"], read: ["dashboard"] },
+  // Kopie bazy: moderator widzi tylko liste (status na dashboardzie). Tworzenie i POBIERANIE
+  // (pelna baza: dane klientow, sekrety TOTP moderatorow, tokeny urzadzen) — tylko wlasciciel,
+  // sprawdzane w samych route'ach (requireOwnerAuth).
   { prefix: "/api/admin/backups", sections: ["backups"], read: ["dashboard"] },
-  { prefix: "/api/admin/users", sections: ["users"], read: ["dashboard"] },
+  // Dane osobowe klientow — tylko sekcja "users" (wczesniej czytal je kazdy z dostepem do dashboardu).
+  { prefix: "/api/admin/users", sections: ["users"] },
 
   { prefix: "/api/admin/licenses", sections: ["licenses"] },
   { prefix: "/api/admin/coupons", sections: ["coupons"] },

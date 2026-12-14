@@ -10,13 +10,21 @@ const VideoScroll  = dynamic(() => import("@/components/VideoScroll"),  { ssr: f
 const ClarityAnalyticsImpl = dynamic(() => import("@/components/ClarityAnalytics"), { ssr: false });
 const SupportWidget = dynamic(() => import("@/components/SupportWidget"), { ssr: false });
 const StickyBuyBar  = dynamic(() => import("@/components/StickyBuyBar"),  { ssr: false });
+const LandingAnalytics = dynamic(() => import("@/components/LandingAnalytics"), { ssr: false });
 
 export function ClientCartDrawer()   { return <CartDrawer />; }
 export function ClientCookieBanner() { return <CookieBanner />; }
 export function ClientClarityAnalytics() { return <ClarityAnalyticsImpl />; }
 export function ClientSupportWidget() { return <SupportWidget />; }
+// ClientBuyNow stoi na kazdym landingu (11 jezykow), wiec tu montujemy tez
+// anonimowa analityke landingu (scroll/sekcje/CTA/FAQ — lib/funnel.ts).
 export function ClientBuyNow({ lang, defaultCountry }: { lang?: Locale; defaultCountry?: string }) {
-  return <BuyNow lang={lang} defaultCountry={defaultCountry} />;
+  return (
+    <>
+      <LandingAnalytics lang={lang} />
+      <BuyNow lang={lang} defaultCountry={defaultCountry} />
+    </>
+  );
 }
 // Pasek "Zamow" na dole ekranu (mobile) — raz na landingu, obok ClientBuyNow.
 export function ClientStickyBuyBar({ lang }: { lang?: Locale }) {

@@ -172,7 +172,9 @@ def generate_fe_key(key_path):
             "backupu zamiast generowac nowy (albo usun odcisk recznie, jesli "
             "swiadomie zaczynasz NOWA serie).")
     os.makedirs(os.path.dirname(key_path) or ".", exist_ok=True)
-    with open(key_path, "xb") as f:
+    # Klucz czytelny tylko dla wlasciciela (0600 na POSIX; na Windows ACL %APPDATA%).
+    fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    with os.fdopen(fd, "wb") as f:
         f.write(os.urandom(FE_KEY_LEN))
         f.flush()
         os.fsync(f.fileno())
@@ -1113,7 +1115,7 @@ def run_flash_job(job):
 # ----------------------------------------------------------------------
 def _csv_safe(v):
     s = str(v if v is not None else "").replace("\r", " ").replace("\n", " | ")
-    if s[:1] in ("=", "+", "@"):
+    if s[:1] in ("=", "+", "-", "@", "\t"):
         s = "'" + s     # bez formul w Excelu
     return s
 

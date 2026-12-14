@@ -15,6 +15,10 @@ import {
   listAdminSessions,
   currentAdminSessionId,
   requireOwnerAuth,
+  isKnownDevice,
+  makeKnownDeviceCookie,
+  KNOWN_DEVICE_COOKIE,
+  KNOWN_DEVICE_MAX_AGE,
 } from "@/lib/admin-auth";
 import { normalizeUsername, verifyModeratorLogin } from "@/lib/admin-moderators";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
@@ -37,8 +41,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Globalna blokada po serii nieudanych prob (z dowolnych IP).
-  const lockedUntil = await adminLoginLockedUntil();
+  // Globalna blokada po serii nieudanych prob (z dowolnych IP). Urzadzenie, ktore
+  // juz sie kiedys poprawnie zalogowalo, ja omija — obcy nie zamknie panelu wlascicielowi.
+  const knownDevice = isKnownDevice(request.cookies.get(KNOWN_DEVICE_COOKIE)?.value);
+  const lockedUntil = knownDevice ? 0 : await adminLoginLockedUntil();
   if (lockedUntil) {
     return NextResponse.json(
       { error: `Logowanie tymczasowo zablokowane (zbyt wiele nieudanych prób). Spróbuj za ${Math.max(1, Math.ceil((lockedUntil - Date.now()) / 60000))} min.` },
@@ -79,6 +85,7 @@ export async function POST(request: NextRequest) {
       maxAge: MAX_AGE,
       path: "/",
     });
+    setKnownDevice(response);
     return response;
   }
 
@@ -123,7 +130,20 @@ export async function POST(request: NextRequest) {
     maxAge: MAX_AGE,
     path: "/",
   });
+  setKnownDevice(response);
   return response;
+}
+
+function setKnownDevice(response: NextResponse): void {
+  const v = makeKnownDeviceCookie();
+  if (!v) return;
+  response.cookies.set(KNOWN_DEVICE_COOKIE, v, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: KNOWN_DEVICE_MAX_AGE,
+    path: "/api/admin/auth",
+  });
 }
 
 export async function DELETE(request: NextRequest) {
