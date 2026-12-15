@@ -40,6 +40,12 @@ impl std::fmt::Display for ApiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ApiError::Unauthorized => write!(f, "Sesja wygasła — zaloguj się ponownie"),
+            // 404 bez komunikatu z API = adres w ogóle nie istnieje na serwerze (strona Next „not found”),
+            // czyli aplikacja jest nowsza niż wdrożona strona.
+            ApiError::Http { status: 404, message } if message.is_empty() => write!(
+                f,
+                "Serwer nie ma jeszcze tej funkcji (HTTP 404) — wdróż na serwer aktualną wersję strony z main"
+            ),
             ApiError::Http { status, message } if message.is_empty() => write!(f, "Błąd serwera (HTTP {status})"),
             ApiError::Http { message, .. } => write!(f, "{message}"),
             ApiError::Network(e) => write!(f, "Brak połączenia z serwerem: {e}"),
