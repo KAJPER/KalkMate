@@ -1,14 +1,16 @@
 //! Pocztamaster — odpowiednik `/admin/pocztamaster` w panelu WWW (website/src/app/admin/pocztamaster).
 //!
 //! Nieodpowiedziane maile z kontakt@kalkmate.pl jako karty ze szkicem odpowiedzi od AI:
-//! „Wyślij” = wyślij (po potwierdzeniu), „Pomiń” = pomiń, „Zmień” = instrukcja dla AI.
+//! Jak w panelu WWW: przeciągnij kartę w prawo = wyślij, w lewo = pomiń (próg 110 px),
+//! potem 5 s na „Cofnij” zanim akcja naprawdę pójdzie do serwera. „Zmień” = instrukcja dla AI.
 //! API (`/api/admin/mailbox/pocztamaster`): `GET` kolejka, `POST /card` (karta / regeneracja),
 //! `POST /send`, `POST /skip` (z `undo:true` cofa pominięcie).
 //!
-//! Skróty: → wyślij (z potwierdzeniem), ← pomiń, E zmień, Z cofnij pominięcie.
+//! Skróty: → wyślij, ← pomiń, E zmień, Z cofnij (oczekującą akcję albo ostatnie pominięcie).
 //! Treść maila pokazujemy wyłącznie jako zwykły tekst — nigdy jako HTML.
 
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use kalkmate_core::egui::{self, Key, Margin, Modifiers, RichText};
 use kalkmate_core::serde::Deserialize;
@@ -21,6 +23,10 @@ const API: &str = "/api/admin/mailbox/pocztamaster";
 const PREFETCH: usize = 3;
 const MAX_REPLY_CHARS: usize = 50_000;
 const CARD_WIDTH: f32 = 780.0;
+/// Czas na „Cofnij” po przeciągnięciu / skrócie (jak UNDO_MS w panelu WWW).
+const UNDO: Duration = Duration::from_secs(5);
+/// Przeciągnięcie karty dalej niż tyle pikseli = akcja (jak SWIPE_PX w panelu WWW).
+const SWIPE_PX: f32 = 110.0;
 
 // --- dane z API -------------------------------------------------------------------------------
 
@@ -211,6 +217,24 @@ enum Outcome {
     Sent { key: String, to: String },
     Skipped(QueueItem),
     Unskipped(QueueItem),
+    /// Wysyłka / pominięcie nie powiodły się — mail wraca na początek kolejki.
+    Failed { item: QueueItem, msg: String },
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Send,
+    Skip,
+}
+
+/// Akcja czekająca 5 s na „Cofnij” (karta zniknęła już z kolejki).
+struct Pending {
+    kind: Kind,
+    item: QueueItem,
+    text: String,
+    /// Adres, na który pójdzie odpowiedź (do paska „Cofnij”).
+    to: String,
+    deadline: Instant,
 }
 
 /// Żądanie z interfejsu, wykonywane po narysowaniu klatki.
@@ -238,8 +262,15 @@ pub struct MailMasterPage {
     focus_instruction: bool,
     instruction: String,
     regen: Action<(String, Card)>,
+    /// Cofnięcie pominięcia (po stronie serwera).
     act: Action<Outcome>,
-    confirm: ui::Confirm,
+    /// Zatwierdzone wysyłki / pominięcia w toku (może ich być kilka naraz).
+    commits: Vec<Action<Outcome>>,
+    pending: Option<Pending>,
+    drag_x: f32,
+    card_rect: Option<egui::Rect>,
+    /// Kopia klienta API — do wysłania oczekującej akcji przy zamykaniu aplikacji.
+    api: Option<kalkmate_core::Api>,
     last_skipped: Option<QueueItem>,
     done: usize,
 }
@@ -292,14 +323,23 @@ impl MailMasterPage {
             }
         }
 
+        let mut results: Vec<Result<Outcome, ApiError>> = Vec::new();
         if let Some(res) = self.act.poll() {
+            results.push(res);
+        }
+        for a in &mut self.commits {
+            if let Some(res) = a.poll() {
+                results.push(res);
+            }
+        }
+        self.commits.retain(|a| a.is_running());
+        for res in results {
             match res {
                 Ok(Outcome::Sent { key, to }) => {
                     self.queue.retain(|i| i.key != key);
                     self.cards.remove(&key);
                     self.edits.remove(&key);
                     self.done += 1;
-                    self.last_skipped = None;
                     cx.toasts.success(format!("Wysłano do {to}"));
                 }
                 Ok(Outcome::Skipped(item)) => {
@@ -315,6 +355,11 @@ impl MailMasterPage {
                     self.done = self.done.saturating_sub(1);
                     self.skipped = (self.skipped - 1).max(0);
                     self.last_skipped = None;
+                }
+                Ok(Outcome::Failed { item, msg }) => {
+                    self.queue.retain(|i| i.key != item.key);
+                    self.queue.insert(0, item);
+                    cx.toasts.error(msg);
                 }
                 Err(e) => cx.toasts.error(e.to_string()),
             }
@@ -333,26 +378,65 @@ impl MailMasterPage {
             }
         }
 
-        // potwierdzone wysłanie
-        if let Some(true) = self.confirm.show(ctx) {
-            let key = self.confirm.tag.clone();
-            self.start_send(ctx, cx, &key);
+        // minął czas na „Cofnij” -> akcja idzie do serwera
+        if self.pending.as_ref().is_some_and(|p| Instant::now() >= p.deadline) {
+            self.flush_pending(ctx, cx);
+        }
+        if self.pending.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(250));
         }
     }
 
-    fn start_send(&mut self, ctx: &egui::Context, cx: &Ctx, key: &str) {
-        let Some(item) = self.queue.iter().find(|i| i.key == key).cloned() else { return };
-        let Some(card) = self.cards.get_mut(key).and_then(|r| r.data().cloned()) else { return };
-        let text = self.draft_for(key, &card);
+    /// Wysyłka / pominięcie po upływie czasu na „Cofnij”.
+    fn commit(&mut self, ctx: &egui::Context, cx: &Ctx, p: Pending) {
         let api = cx.api.clone();
-        let subject = item.subject.clone();
-        self.act.start(ctx, move || {
-            let body = json!({ "uid": item.uid, "key": item.key, "text": text });
-            let v: Value = ok_or_err(api.post(&format!("{API}/send"), &body).map_err(|e| prefix(e, &subject, "Nie wysłano"))?)
-                .map_err(|e| prefix(e, &subject, "Nie wysłano"))?;
-            let to = v.get("to").and_then(Value::as_str).unwrap_or("klienta").to_string();
-            Ok(Outcome::Sent { key: item.key, to })
-        });
+        let mut a = Action::default();
+        a.start(ctx, move || Ok(commit_blocking(&api, p.kind, p.item, p.text)));
+        self.commits.push(a);
+    }
+
+    fn flush_pending(&mut self, ctx: &egui::Context, cx: &Ctx) {
+        if let Some(p) = self.pending.take() {
+            self.commit(ctx, cx, p);
+        }
+    }
+
+    /// Przeciągnięcie / skrót / przycisk: karta znika, akcja czeka 5 s na „Cofnij”.
+    fn act(&mut self, ctx: &egui::Context, cx: &mut Ctx, kind: Kind) {
+        let Some(item) = self.queue.first().cloned() else { return };
+        let mut text = String::new();
+        let mut to = String::new();
+        if kind == Kind::Send {
+            let Some(card) = self.current_card() else { return };
+            to = card.recipient();
+            text = self.draft_for(&item.key, &card);
+            if text.trim().is_empty() {
+                cx.toasts.error("Szkic odpowiedzi jest pusty — dopisz treść albo pomiń.");
+                return;
+            }
+            if text.chars().count() > MAX_REPLY_CHARS {
+                cx.toasts.error("Odpowiedź jest za długa (limit 50 000 znaków).");
+                return;
+            }
+        }
+        self.flush_pending(ctx, cx); // poprzednia akcja idzie od razu
+        self.api = Some(cx.api.clone());
+        self.queue.remove(0);
+        self.edit_open = false;
+        self.instruction.clear();
+        self.show_original = false;
+        self.pending = Some(Pending { kind, item, text, to, deadline: Instant::now() + UNDO });
+    }
+
+    /// „Cofnij” w trakcie odliczania: karta wraca na wierzch (z Twoimi poprawkami szkicu).
+    fn undo_pending(&mut self) -> bool {
+        let Some(p) = self.pending.take() else { return false };
+        self.queue.retain(|i| i.key != p.item.key);
+        if p.kind == Kind::Send {
+            self.edits.insert(p.item.key.clone(), p.text);
+        }
+        self.queue.insert(0, p.item);
+        true
     }
 
     fn start_skip(&mut self, ctx: &egui::Context, cx: &Ctx, item: QueueItem, undo: bool) {
@@ -386,22 +470,23 @@ impl MailMasterPage {
     fn handle(&mut self, ctx: &egui::Context, cx: &mut Ctx, req: Req) {
         match req {
             Req::Skip => {
-                if self.busy() {
-                    return;
-                }
-                if let Some(item) = self.queue.first().cloned() {
-                    self.start_skip(ctx, cx, item, false);
+                if !self.regen.is_running() {
+                    self.act(ctx, cx, Kind::Skip);
                 }
             }
             Req::UndoSkip => {
-                if self.busy() {
+                if self.undo_pending() || self.busy() {
                     return;
                 }
                 if let Some(item) = self.last_skipped.clone() {
                     self.start_skip(ctx, cx, item, true);
                 }
             }
-            Req::Send => self.ask_send(cx),
+            Req::Send => {
+                if !self.regen.is_running() {
+                    self.act(ctx, cx, Kind::Send);
+                }
+            }
             Req::ToggleEdit => {
                 self.edit_open = !self.edit_open;
                 self.focus_instruction = self.edit_open;
@@ -415,31 +500,8 @@ impl MailMasterPage {
         }
     }
 
-    /// Wysyłka zawsze przez okno potwierdzenia — to prawdziwy mail do klienta.
-    fn ask_send(&mut self, cx: &mut Ctx) {
-        if self.busy() || self.confirm.is_open() {
-            return;
-        }
-        let Some(item) = self.queue.first().cloned() else { return };
-        let Some(card) = self.current_card() else { return };
-        let draft = self.draft_for(&item.key, &card);
-        if draft.trim().is_empty() {
-            cx.toasts.error("Szkic odpowiedzi jest pusty — dopisz treść albo pomiń.");
-            return;
-        }
-        if draft.chars().count() > MAX_REPLY_CHARS {
-            cx.toasts.error("Odpowiedź jest za długa (limit 50 000 znaków).");
-            return;
-        }
-        let preview: String = draft.chars().take(500).collect();
-        let dots = if draft.chars().count() > 500 { "…" } else { "" };
-        let subject = if card.subject.to_lowercase().starts_with("re:") { card.subject.clone() } else { format!("Re: {}", card.subject) };
-        let text = format!("Wyślesz prawdziwego maila do {}.\nTemat: {subject}\n\n{preview}{dots}", card.recipient());
-        self.confirm.open("Wysłać odpowiedź do klienta?", &text, "Wyślij do klienta", false, item.key);
-    }
-
     fn shortcuts(&mut self, ctx: &egui::Context, cx: &mut Ctx) {
-        if self.confirm.is_open() || ctx.egui_wants_keyboard_input() {
+        if ctx.egui_wants_keyboard_input() {
             return;
         }
         let (right, left, edit, undo) = ctx.input_mut(|i| {
@@ -457,8 +519,42 @@ impl MailMasterPage {
         } else if edit && self.current_card().is_some() && !self.busy() {
             self.edit_open = true;
             self.focus_instruction = true;
-        } else if undo && self.last_skipped.is_some() {
+        } else if undo && (self.pending.is_some() || self.last_skipped.is_some()) {
             self.handle(ctx, cx, Req::UndoSkip);
+        }
+    }
+}
+
+/// Wysyłka / pominięcie (blokujące — wołane w wątku tła albo przy zamykaniu aplikacji).
+fn commit_blocking(api: &kalkmate_core::Api, kind: Kind, item: QueueItem, text: String) -> Outcome {
+    let subject = item.subject.clone();
+    match kind {
+        Kind::Send => {
+            let body = json!({ "uid": item.uid, "key": item.key, "text": text });
+            match api.post::<Value, _>(&format!("{API}/send"), &body).and_then(ok_or_err) {
+                Ok(v) => {
+                    let to = v.get("to").and_then(Value::as_str).unwrap_or("klienta").to_string();
+                    Outcome::Sent { key: item.key, to }
+                }
+                Err(e) => Outcome::Failed { msg: format!("Nie wysłano „{subject}”: {e}"), item },
+            }
+        }
+        Kind::Skip => {
+            let from = item.from.as_ref().map(|a| a.address.clone()).unwrap_or_default();
+            let body = json!({ "uid": item.uid, "key": item.key, "subject": item.subject, "fromAddress": from });
+            match api.post::<Value, _>(&format!("{API}/skip"), &body).and_then(ok_or_err) {
+                Ok(_) => Outcome::Skipped(item),
+                Err(e) => Outcome::Failed { msg: format!("Nie udało się pominąć „{subject}”: {e}"), item },
+            }
+        }
+    }
+}
+
+/// Zamknięcie aplikacji / wyjście z ekranu z odliczającą akcją — wykonaj ją (nie może przepaść).
+impl Drop for MailMasterPage {
+    fn drop(&mut self) {
+        if let (Some(p), Some(api)) = (self.pending.take(), self.api.clone()) {
+            let _ = commit_blocking(&api, p.kind, p.item, p.text);
         }
     }
 }
@@ -480,6 +576,17 @@ fn fetch_card(api: &kalkmate_core::Api, uid: i64, key: &str, extra: &Value) -> R
 impl Page for MailMasterPage {
     fn on_enter(&mut self, _route: &Route) {
         self.source.invalidate();
+    }
+
+    /// Wyjście z ekranu w trakcie odliczania: akcja idzie od razu, w tle.
+    fn on_leave(&mut self) {
+        if let (Some(p), Some(api)) = (self.pending.take(), self.api.clone()) {
+            std::thread::spawn(move || {
+                if let Outcome::Failed { msg, .. } = commit_blocking(&api, p.kind, p.item, p.text) {
+                    eprintln!("[pocztamaster] {msg}");
+                }
+            });
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, cx: &mut Ctx) {
@@ -538,8 +645,9 @@ impl Page for MailMasterPage {
 
             let width = ui.available_width().min(CARD_WIDTH);
             let pad = ((ui.available_width() - width) / 2.0).max(0.0);
+            let pad_x = (pad + self.drag_x).max(0.0);
             ui.horizontal_top(|ui| {
-                ui.add_space(pad);
+                ui.add_space(pad_x);
                 ui.vertical(|ui| {
                     ui.set_width(width);
                     ui.spacing_mut().item_spacing.y = 14.0;
@@ -547,9 +655,10 @@ impl Page for MailMasterPage {
                         skipped_banner(ui, &item, self.act.is_running(), &mut req);
                     }
                     if self.queue.is_empty() {
+                        self.card_rect = None;
                         ui::card(ui, |ui| ui::empty(ui, icons::CHECK_CIRCLE, "Wszystko załatwione", "Brak nieodpowiedzianych maili do przejrzenia."));
                     } else {
-                        self.mail_card(ui, &mut req);
+                        self.swipe_card(ui, pad, &mut req);
                     }
                 });
             });
@@ -561,6 +670,7 @@ impl Page for MailMasterPage {
         if let Some(r) = req {
             self.handle(&ctx, cx, r);
         }
+        self.pending_bar(&ctx);
     }
 }
 
@@ -583,6 +693,83 @@ fn skipped_banner(ui: &mut egui::Ui, item: &QueueItem, busy: bool, req: &mut Opt
 }
 
 impl MailMasterPage {
+    /// Karta z przeciąganiem: w prawo = wyślij, w lewo = pomiń (jak swipe w panelu WWW).
+    /// Przeciąga się tło karty — pola tekstowe i przyciski działają normalnie.
+    fn swipe_card(&mut self, ui: &mut egui::Ui, pad: f32, req: &mut Option<Req>) {
+        let p = pal(ui);
+        let can_send = self.current_card().is_some();
+        if let Some(rect) = self.card_rect
+            && !self.regen.is_running()
+        {
+            let resp = ui
+                .interact(rect, ui.make_persistent_id("mm_swipe"), egui::Sense::drag())
+                .on_hover_cursor(egui::CursorIcon::Grab);
+            if resp.dragged() {
+                // nie dalej niż margines po lewej (karta nie wyjeżdża poza okno)
+                self.drag_x = (self.drag_x + resp.drag_delta().x).clamp(-pad.max(SWIPE_PX * 1.6), SWIPE_PX * 3.0);
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+            }
+            if resp.drag_stopped() {
+                if self.drag_x > SWIPE_PX && can_send {
+                    *req = Some(Req::Send);
+                } else if self.drag_x < -SWIPE_PX {
+                    *req = Some(Req::Skip);
+                }
+                self.drag_x = 0.0;
+            }
+        }
+        let rect = ui.scope(|ui| self.mail_card(ui, req)).response.rect;
+        self.card_rect = Some(rect.translate(egui::vec2(-self.drag_x, 0.0)));
+
+        // pieczątki „WYŚLIJ” / „POMIŃ” jak na kartach w panelu WWW
+        let send_a = (self.drag_x / SWIPE_PX).clamp(0.0, 1.0);
+        let skip_a = (-self.drag_x / SWIPE_PX).clamp(0.0, 1.0);
+        let painter = ui.painter();
+        for (alpha, text, color, left) in [(send_a, "WYŚLIJ", p.success, true), (skip_a, "POMIŃ", p.danger, false)] {
+            if alpha <= 0.01 || (left && !can_send) {
+                continue;
+            }
+            let c = color.gamma_multiply(alpha);
+            painter.rect_stroke(rect, egui::CornerRadius::same(ui::CARD_RADIUS), egui::Stroke::new(3.0, c), egui::StrokeKind::Inside);
+            let galley = painter.layout_no_wrap(text.into(), egui::FontId::new(26.0, theme::semibold()), c);
+            let pos = if left { rect.left_top() + egui::vec2(24.0, 22.0) } else { rect.right_top() + egui::vec2(-24.0 - galley.size().x, 22.0) };
+            let frame = egui::Rect::from_min_size(pos - egui::vec2(10.0, 4.0), galley.size() + egui::vec2(20.0, 8.0));
+            painter.rect_filled(frame, egui::CornerRadius::same(8), p.surface.gamma_multiply(alpha));
+            painter.rect_stroke(frame, egui::CornerRadius::same(8), egui::Stroke::new(2.5, c), egui::StrokeKind::Inside);
+            painter.galley(pos, galley, c);
+        }
+    }
+
+    /// Pasek na dole: „Wysyłam „…” za N s · Cofnij” (jak w panelu WWW).
+    fn pending_bar(&mut self, ctx: &egui::Context) {
+        let Some(pend) = &self.pending else { return };
+        let left = pend.deadline.saturating_duration_since(Instant::now()).as_secs_f32().ceil() as u64;
+        let text = if pend.kind == Kind::Send {
+            format!("Wysyłam do {} za {left} s", pend.to)
+        } else {
+            format!("Pomijam „{}” za {left} s", pend.item.subject)
+        };
+        let mut undo = false;
+        egui::Area::new(egui::Id::unique("mm_pending_bar"))
+            .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -20.0))
+            .order(egui::Order::Foreground)
+            .show(ctx, |ui| {
+                let p = pal(ui);
+                ui::card_frame(ui).inner_margin(Margin::symmetric(16, 10)).shadow(ui.style().visuals.popup_shadow).show(ui, |ui| {
+                    ui.set_max_width(460.0);
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Label::new(RichText::new(text).color(p.text)).truncate());
+                        if ui::button_primary(ui, icons::ARROW_COUNTER_CLOCKWISE, "Cofnij (Z)").clicked() {
+                            undo = true;
+                        }
+                    });
+                });
+            });
+        if undo {
+            self.undo_pending();
+        }
+    }
+
     fn mail_card(&mut self, ui: &mut egui::Ui, req: &mut Option<Req>) {
         let p = pal(ui);
         let Some(item) = self.queue.first().cloned() else { return };
@@ -640,7 +827,7 @@ impl MailMasterPage {
             self.card_body(ui, &item, &card, req);
         });
         ui.horizontal(|ui| {
-            ui::faint(ui, "Klawiatura: → wyślij (z potwierdzeniem) · ← pomiń · E zmień · Z cofnij pominięcie");
+            ui::faint(ui, "Przeciągnij kartę: w prawo = wyślij, w lewo = pomiń · klawiatura: → wyślij · ← pomiń · E zmień · Z cofnij");
         });
     }
 
@@ -739,16 +926,11 @@ impl MailMasterPage {
                 }
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if self.act.is_running() {
-                    ui.add(egui::Spinner::new().size(16.0));
-                    ui::muted(ui, "Wysyłam…");
-                } else {
-                    ui.add_enabled_ui(!busy && !draft_empty, |ui| {
-                        if ui::button_primary(ui, icons::PAPER_PLANE_TILT, "Wyślij").on_hover_text("Skrót: → (przed wysłaniem poprosimy o potwierdzenie)").clicked() {
-                            *req = Some(Req::Send);
-                        }
-                    });
-                }
+                ui.add_enabled_ui(!busy && !draft_empty, |ui| {
+                    if ui::button_primary(ui, icons::PAPER_PLANE_TILT, "Wyślij").on_hover_text("Skrót: → (5 s na „Cofnij”)").clicked() {
+                        *req = Some(Req::Send);
+                    }
+                });
             });
         });
     }
