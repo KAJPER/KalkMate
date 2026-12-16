@@ -230,9 +230,14 @@ pub fn button_ghost(ui: &mut Ui, icon: &str, text: &str) -> Response {
 /// Przycisk z samą ikoną + podpowiedź.
 pub fn icon_button(ui: &mut Ui, icon: &str, tooltip: &str) -> Response {
     let p = pal(ui);
-    ui.add(egui::Button::new(RichText::new(icon).size(16.0).color(p.text_muted)).frame(false).min_size(Vec2::splat(28.0)))
+    let resp = ui
+        .add(egui::Button::new(RichText::new(icon).size(16.0).color(p.text_muted)).frame(false).min_size(Vec2::splat(28.0)))
         .on_hover_text(tooltip)
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    // Czytniki ekranu / UI Automation: nazwa przycisku = podpowiedź (sama ikona nic nie mówi).
+    let enabled = resp.enabled();
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tooltip));
+    resp
 }
 
 // --- pola ---------------------------------------------------------------------------------

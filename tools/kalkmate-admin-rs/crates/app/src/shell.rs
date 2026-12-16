@@ -531,6 +531,8 @@ fn nav_button_h(ui: &mut egui::Ui, icon: &str, label: &str, active: bool, height
     let (fg, bg) = if active { (p.accent, p.accent_soft) } else { (p.text_muted, egui::Color32::TRANSPARENT) };
     let w = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, height), egui::Sense::click());
+    // Pozycja menu widoczna dla czytników ekranu / UI Automation (rysowana ręcznie, więc trzeba ją opisać).
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, active, label));
     let hovered = resp.hovered();
     let fill = if active { bg } else if hovered { p.surface_alt } else { egui::Color32::TRANSPARENT };
     ui.painter().rect_filled(rect, CornerRadius::same(8), fill);
