@@ -166,6 +166,7 @@ static bool _m2dInFrac = false; // parser jest wewnatrz ulamka (zagniezdzony ula
 static int32_t _m2dRow(const char* s, int n, uint8_t small, int depth);
 static int32_t _m2dAtom(const char* s, int n, int& i, uint8_t small, int depth);
 static int32_t _m2dAtomCore(const char* s, int n, int& i, uint8_t small, int depth);
+static int _m2dMatch(const char* s, int n, int i, char open, char close);
 
 // Argument komendy: {...} albo jeden atom.
 static int32_t _m2dArg(const char* s, int n, int& i, uint8_t small, int depth) {
@@ -177,6 +178,16 @@ static int32_t _m2dArg(const char* s, int n, int& i, uint8_t small, int depth) {
         const int32_t r = _m2dRow(s + i, a, small, depth + 1);
         i += a; if (i < n && s[i] == '}') i++;
         return r;
+    }
+    // fw 2.3.2: ^(...) — model czasem pisze potege w nawiasie zamiast klamer
+    // (e^(x^2)). W TeX-ie wykladnikiem bylby sam "(", tu cala zawartosc.
+    if (s[i] == '(') {
+        const int m = _m2dMatch(s, n, i, '(', ')');
+        if (m > i) {
+            const int32_t r = _m2dRow(s + i + 1, m - i - 1, small, depth + 1);
+            i = m + 1;
+            return r;
+        }
     }
     // Bez klamer: jak w TeX-u tylko JEDEN znak albo jedna komenda (x^2+1 =
     // x² + 1, nie x^(2+1)).
@@ -364,6 +375,26 @@ static int32_t _m2dAtomCore(const char* s, int n, int& i, uint8_t small, int dep
         if (_m2dIsWordCmd(w, wl, "begin") || _m2dIsWordCmd(w, wl, "end")) { _m2dFail = true; i = n; return -2; }
         return _m2dTextNode(w, wl, small);   // nieznana komenda — sama nazwa
     }
+    // fw 2.3.2: znaki Unicode zamiast komend (model pisze tez "∫ 2x · e^(x^2)",
+    // "√(x+1)") — duza calka/suma/iloczyn i pierwiastek z daszkiem.
+    {
+        int cl;
+        const uint32_t cp = _utf8Decode(s + i, cl);
+        if (cp == 0x222B || cp == 0x222C || cp == 0x222E || cp == 0x2211 || cp == 0x220F) {
+            const int32_t id = _m2dNew(_MN_BIGOP, small);
+            if (id < 0) { _m2dFail = true; i = n; return -2; }
+            _m2d.nodes[id].kind = cp == 0x2211 ? _MB_SUM : cp == 0x220F ? _MB_PROD : _MB_INT;
+            i += cl;
+            return id;
+        }
+        if (cp == 0x221A) {
+            const int32_t id = _m2dNew(_MN_SQRT, small);
+            if (id < 0) { _m2dFail = true; i = n; return -2; }
+            i += cl;
+            _m2d.nodes[id].a = _m2dArg(s, n, i, small, depth);
+            return id;
+        }
+    }
     // Zwykle znaki: ciag do znaku specjalnego. Gdy po nim ^ lub _, ostatni
     // znak idzie osobno (indeks dotyczy tylko jego).
     const int start = i;
@@ -371,6 +402,12 @@ static int32_t _m2dAtomCore(const char* s, int n, int& i, uint8_t small, int dep
     while (i < n) {
         const char k = s[i];
         if (k == '\\' || k == '{' || k == '}' || k == '^' || k == '_' || k == '(' || k == '[' || k == ' ' || k == '$') break;
+        if ((uint8_t)k == 0xE2) {   // ∫ ∑ ∏ √ przerywaja ciag (osobne elementy)
+            int cl2;
+            const uint32_t cp2 = _utf8Decode(s + i, cl2);
+            if (cp2 == 0x222B || cp2 == 0x222C || cp2 == 0x222E || cp2 == 0x2211 ||
+                cp2 == 0x220F || cp2 == 0x221A) break;
+        }
         // Relacja = < > zawsze osobnym wezlem (odstepy wokol, lamanie wiersza przed nia).
         if (k == '=' || k == '<' || k == '>') {
             if (i == start) { i++; return _m2dTextNode(s + start, 1, small); }

@@ -543,7 +543,8 @@ function normalizeTextKeepEdges(p: string, mathFont: boolean): string {
 // Linia bez '$' z komendami LaTeX / ^{ / _{: etykieta "Coś:" zostaje tekstem,
 // reszta staje sie wzorem — o ile nie ma w niej zwyklych slow (>= 4 litery
 // poza komendami i \text{}), bo spacje we wzorze znikaja.
-const LATEX_HINT = /\\[A-Za-z]+|\^\{|_\{/;
+// Tez zapis "po ludzku": ∫ ∑ ∏ √ i potegi ^ (np. "∫ 2x · e^(x^2) dx").
+const LATEX_HINT = /\\[A-Za-z]+|\^|_\{|[∫∑∏√]/;
 function wrapBareLatex(line: string): string | null {
   if (line.includes("$") || !LATEX_HINT.test(line)) return null;
   const m = line.match(/^(\s*(?:\d+\.\s*)?[^\\^_{}=$]{1,40}?:\s+)(\S.*)$/);
