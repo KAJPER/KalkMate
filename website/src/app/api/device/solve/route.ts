@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { AI_MODEL_IDS, getCostMultiplier, modelSupportsVision } from "@/lib/aiModels";
+import { AI_MODEL_IDS, getCostMultiplier, modelSupportsVision, resolveModelId } from "@/lib/aiModels";
 import {
   effectiveTokensFromUsage,
   estimateInputTokens,
@@ -924,6 +924,8 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
   const language = SUPPORTED_LANGUAGES.has(langHeader) ? langHeader : "pl";
   const math2d = fwAtLeast(fwVersion, MATH2D_FW);
   const systemPrompt = buildSystemPrompt(aiMode, solveMode, language, customPrompt, math2d);
+  // Stary zapisany model (usuniety z listy) -> nastepca (lib/aiModels.ts MODEL_UPGRADES).
+  aiModel = resolveModelId(aiModel);
   let modelToUse = (aiModel !== "default" && aiModel.includes("/") && AI_MODEL_IDS.includes(aiModel))
     ? aiModel
     : OPENROUTER_DEFAULT_MODEL;

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { AI_MODEL_IDS, getCostMultiplier, modelSupportsVision } from "@/lib/aiModels";
+import { AI_MODEL_IDS, getCostMultiplier, modelSupportsVision, resolveModelId } from "@/lib/aiModels";
 import {
   effectiveTokensFromUsage,
   estimateInputTokens,
@@ -1403,7 +1403,7 @@ export async function POST(request: NextRequest) {
         aiMode = "custom";
         customPrompt = urows[0].aiCustomPrompt;
       }
-      if (urows?.[0]?.aiModel) aiModel = urows[0].aiModel;
+      if (urows?.[0]?.aiModel) aiModel = resolveModelId(urows[0].aiModel);
     } catch {}
     let modelToUse = (aiModel !== "default" && aiModel.includes("/") && AI_MODEL_IDS.includes(aiModel))
       ? aiModel

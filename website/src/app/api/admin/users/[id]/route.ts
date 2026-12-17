@@ -3,6 +3,13 @@ import { prisma } from "@/lib/db";
 import { getAdminIdentity, requireAdminAuth } from "@/lib/admin-auth";
 import { bumpSessionVersion, deleteUserAccount, normalizeEmail, EMAIL_RE } from "@/lib/auth";
 
+// Limity recznego doladowania. Kolumna User.tokenBalance to INTEGER, a Prisma
+// odczytuje ja jako INT — saldo > ~2,1 mld wywala KAZDY odczyt (panel AI,
+// statystyki, /api/device/solve). 2026-12-17: literowka (biliard tokenow)
+// zablokowala konto i strone statystyk, a blad 500 zachecal do ponownego klikania.
+const MAX_ADMIN_TOPUP = 1_000_000_000;   // na jedna operacje (+/-)
+const MAX_TOKEN_BALANCE = 2_000_000_000; // gorna granica salda
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -62,16 +69,33 @@ export async function PATCH(
       // Reczne doladowanie/korekta tokenow AI przez admina (np. reklamacja,
       // niedoliczona platnosc). tokenBalance nie jest w Prisma schemie.
       const tokens = Number(data?.tokens);
-      if (!Number.isFinite(tokens) || tokens === 0) {
+      if (!Number.isSafeInteger(tokens) || tokens === 0) {
         return NextResponse.json({ error: "Nieprawidłowa liczba tokenów" }, { status: 400 });
       }
+      if (Math.abs(tokens) > MAX_ADMIN_TOPUP) {
+        return NextResponse.json(
+          { error: `Za duża liczba — jednorazowo maks. ${MAX_ADMIN_TOPUP.toLocaleString("pl-PL")} tokenów.` },
+          { status: 400 }
+        );
+      }
+      // Odczyt przez CAST AS TEXT: dziala nawet, gdyby w bazie zostalo za duze saldo.
+      const before = await prisma.$queryRaw<{ b: string | null }[]>`
+        SELECT CAST(COALESCE("tokenBalance", 0) AS TEXT) AS "b" FROM "User" WHERE "id" = ${id} LIMIT 1
+      `;
+      if (!before.length) return NextResponse.json({ error: "Nie ma takiego użytkownika" }, { status: 404 });
+      if (tokens > 0 && Number(before[0].b ?? 0) + tokens > MAX_TOKEN_BALANCE) {
+        return NextResponse.json(
+          { error: `Saldo przekroczyłoby limit ${MAX_TOKEN_BALANCE.toLocaleString("pl-PL")} tokenów.` },
+          { status: 400 }
+        );
+      }
       await prisma.$executeRaw`
-        UPDATE "User" SET "tokenBalance" = MAX(0, COALESCE("tokenBalance", 0) + ${tokens}) WHERE "id" = ${id}
+        UPDATE "User" SET "tokenBalance" = MIN(${MAX_TOKEN_BALANCE}, MAX(0, COALESCE("tokenBalance", 0) + ${tokens})) WHERE "id" = ${id}
       `;
-      const rows = await prisma.$queryRaw<{ tokenBalance: number }[]>`
-        SELECT "tokenBalance" FROM "User" WHERE "id" = ${id} LIMIT 1
+      const rows = await prisma.$queryRaw<{ b: string | null }[]>`
+        SELECT CAST(COALESCE("tokenBalance", 0) AS TEXT) AS "b" FROM "User" WHERE "id" = ${id} LIMIT 1
       `;
-      return NextResponse.json({ success: true, tokenBalance: Number(rows[0]?.tokenBalance ?? 0) });
+      return NextResponse.json({ success: true, tokenBalance: Number(rows[0]?.b ?? 0) });
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
