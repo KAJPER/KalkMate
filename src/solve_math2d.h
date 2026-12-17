@@ -56,6 +56,7 @@ struct _MRow {
     int32_t  first;
     uint16_t n;
     int16_t  asc, desc;
+    int16_t  w;        // szerokosc (px) — przewijanie w bok, gdy > ekran
 };
 
 struct _M2D {
@@ -594,6 +595,8 @@ static void _m2dMeasure(U8G2 &d, int32_t id) {
         } else {
             const int supShift = sm ? max((int)base.asc - 4, 3) : max((int)base.asc - 4, 4);
             const int subShift = sm ? max((int)base.desc + 1, 2) : max((int)base.desc + 2, 3);
+            // Nazwa funkcji (cos^2 x): indeks tuz za nazwa, odstep dopiero za nim
+            // (szerokosc ta sama — odstep 4 px przesuwa sie za indeks).
             n.w = base.w + max(supW, subW) + 1;
             n.asc = max((int)base.asc, n.b >= 0 ? supShift + supA : 0);
             n.desc = max((int)base.desc, n.c >= 0 ? subShift + subD : 0);
@@ -742,8 +745,9 @@ static void _m2dDraw(U8G2 &d, int32_t id, int x, int y) {
             _m2dDraw(d, n.a, x, y);
             const int supShift = sm ? max((int)base.asc - 4, 3) : max((int)base.asc - 4, 4);
             const int subShift = sm ? max((int)base.desc + 1, 2) : max((int)base.desc + 2, 3);
-            if (n.b >= 0) _m2dDraw(d, n.b, x + base.w + 1, y - supShift);
-            if (n.c >= 0) _m2dDraw(d, n.c, x + base.w + 1, y + subShift);
+            const int fnGap = (base.type == _MN_TEXT && base.kind == 1) ? 4 : 0;
+            if (n.b >= 0) _m2dDraw(d, n.b, x + base.w - fnGap + 1, y - supShift);
+            if (n.c >= 0) _m2dDraw(d, n.c, x + base.w - fnGap + 1, y + subShift);
         }
         break;
     }
@@ -827,12 +831,27 @@ static void _m2dPushWords(U8G2 &d, const char* s, int n, bool& spacePending, boo
     }
 }
 
-static void _m2dCloseRow(int32_t first, int asc, int desc) {
+static void _m2dCloseRow(int32_t first, int asc, int desc, int w = 0) {
     if (_m2d.nRows >= _M2D_ROWS_MAX) return;
     _MRow& r = _m2d.rows[_m2d.nRows++];
     r.first = first;
     r.n = (uint16_t)(_m2d.nItems - first);
     r.asc = (int16_t)asc; r.desc = (int16_t)desc;
+    r.w = (int16_t)min(w, 32000);
+}
+
+// Najszerszy niepodzielny kawalek glownego wiersza wzoru (miedzy miejscami
+// lamania przed = + - ...). Szerszy niz ekran -> wersja zwarta / w bok.
+static int _m2dWidestUnit(int32_t root) {
+    int best = 0, cur = 0;
+    bool firstChild = true;
+    for (int32_t c = _m2d.nodes[root].a; c >= 0; c = _m2d.nodes[c].next) {
+        const _MNode& cn = _m2d.nodes[c];
+        if (!firstChild && _m2dIsOpText(cn)) { best = max(best, cur); cur = 0; }
+        cur += cn.w;
+        firstChild = false;
+    }
+    return max(best, cur);
 }
 
 // Uklad calego rozwiazania. false = brak pamieci (wolajacy uzywa starego widoku).
@@ -877,7 +896,8 @@ static bool _m2dLayout(U8G2 &d, const char* sol) {
                 continue;
             }
             _m2dMeasure(d, root);
-            if (_m2d.nodes[root].asc + _m2d.nodes[root].desc > _M2D_MAX_H) {
+            if (_m2d.nodes[root].asc + _m2d.nodes[root].desc > _M2D_MAX_H ||
+                _m2dWidestUnit(root) > _M2D_SCREEN_W) {
                 const int32_t firstTry = root;
                 _m2dFail = false;
                 _m2dInFrac = false;
@@ -886,8 +906,9 @@ static bool _m2dLayout(U8G2 &d, const char* sol) {
                 _m2dCompact = false;
                 if (!_m2dFail && r2 >= 0) {
                     _m2dMeasure(d, r2);
-                    if (_m2d.nodes[r2].asc + _m2d.nodes[r2].desc <
-                        _m2d.nodes[firstTry].asc + _m2d.nodes[firstTry].desc) root = r2;
+                    const int h1 = _m2d.nodes[firstTry].asc + _m2d.nodes[firstTry].desc;
+                    const int h2 = _m2d.nodes[r2].asc + _m2d.nodes[r2].desc;
+                    if (h2 < h1 || _m2dWidestUnit(r2) < _m2dWidestUnit(firstTry)) root = r2;
                 }
             }
             // Dzieci glownego wiersza wzoru = osobne elementy: lamanie wiersza
@@ -904,18 +925,25 @@ static bool _m2dLayout(U8G2 &d, const char* sol) {
         }
         // Wiersze ekranu z elementow tej linii (zachlannie).
         if (_m2d.nItems == lineFirst) {
-            _m2dCloseRow(lineFirst, 4, 1);    // pusta linia — niski odstep
+            _m2dCloseRow(lineFirst, 4, 1, 0);    // pusta linia — niski odstep
         } else {
             int32_t rowFirst = lineFirst;
             int x = 0, asc = 10, desc = 2;
             for (int32_t q = lineFirst; q < _m2d.nItems; q++) {
                 const _MItem& it = _m2d.items[q];
                 const int add = (q == rowFirst ? 0 : it.spaceBefore) + it.w;
-                if (q > rowFirst && it.breakBefore && x + add > _M2D_SCREEN_W) {
+                // fw 2.3.5: przed miejscem lamania liczymy CALY kawalek az do
+                // nastepnego miejsca lamania (np. "=" + e^{lim ...}) — wczesniej
+                // miescil sie sam "=", a duzy wykladnik za nim wychodzil za ekran.
+                int unit = add;
+                if (it.breakBefore)
+                    for (int32_t k = q + 1; k < _m2d.nItems && !_m2d.items[k].breakBefore; k++)
+                        unit += _m2d.items[k].spaceBefore + _m2d.items[k].w;
+                if (q > rowFirst && it.breakBefore && x + unit > _M2D_SCREEN_W) {
                     // Zamknij wiersz bez elementu q (sztuczka: tymczasowo nItems).
                     const int32_t save = _m2d.nItems;
                     _m2d.nItems = q;
-                    _m2dCloseRow(rowFirst, asc, desc);
+                    _m2dCloseRow(rowFirst, asc, desc, x);
                     _m2d.nItems = save;
                     rowFirst = q; x = it.w; asc = max(10, (int)it.asc); desc = max(2, (int)it.desc);
                     continue;
@@ -924,7 +952,7 @@ static bool _m2dLayout(U8G2 &d, const char* sol) {
                 if (it.asc > asc) asc = it.asc;
                 if (it.desc > desc) desc = it.desc;
             }
-            _m2dCloseRow(rowFirst, asc, desc);
+            _m2dCloseRow(rowFirst, asc, desc, x);
         }
         if (!eol) break;
         p = eol + 1;
@@ -940,9 +968,9 @@ static inline int _m2dRowH(const _MRow& r) {
     return h <= 12 ? 12 : h + 2;
 }
 
-static void _m2dDrawRow(U8G2 &d, const _MRow& r, int top) {
+static void _m2dDrawRow(U8G2 &d, const _MRow& r, int top, int hx = 0) {
     const int base = top + (_m2dRowH(r) > 12 ? r.asc + 1 : 10);
-    int x = 2;
+    int x = 2 - hx;
     for (int32_t q = r.first; q < r.first + r.n; q++) {
         const _MItem& it = _m2d.items[q];
         if (q > r.first) x += it.spaceBefore;
@@ -1009,6 +1037,12 @@ static void _solDisplaySolution2D(U8G2 &d, const char* title, int startRow) {
     const int32_t totalH = _m2dTotalH();
     const int32_t maxPos = max((int32_t)0, totalH - AREA);
     int32_t pos = min(_m2dRowTop(max(0, startRow)), maxPos);
+    // fw 2.3.5: przewijanie w bok, gdy jakis wiersz jest szerszy niz ekran
+    // (> = w prawo; < = w lewo, a przy lewej krawedzi — wyjscie jak dotad).
+    int maxW = 0;
+    for (int r = 0; r < _m2d.nRows; r++) maxW = max(maxW, (int)_m2d.rows[r].w);
+    const int maxHx = max(0, maxW - (_M2D_SCREEN_W - 4));
+    int hx = 0;
     bool needRedraw = true;
     unsigned long holdStart = 0;
     while (true) {
@@ -1025,12 +1059,16 @@ static void _solDisplaySolution2D(U8G2 &d, const char* title, int startRow) {
             while (last < _m2d.nRows && yy + _m2dRowH(_m2d.rows[last]) <= pos + AREA) { yy += _m2dRowH(_m2d.rows[last]); last++; }
             char hp[16] = "";
             if (maxPos > 0) snprintf(hp, sizeof(hp), "%d/%d", max(last, first + 1), (int)_m2d.nRows);
+            if (maxHx > 0) {   // jest co przewijac w bok: "<" i/lub ">" przy pozycji
+                const size_t l = strlen(hp);
+                snprintf(hp + l, sizeof(hp) - l, "%s%s%s", l ? " " : "", hx > 0 ? "<" : "", hx < maxHx ? ">" : "");
+            }
             uiHeader(d, title, true, hp);
             d.setClipWindow(0, UI_HEADER_LINE + 1, UI_W - 1, UI_H - 1);
             for (int r = first; r < _m2d.nRows; r++) {
                 const int top = TOP + (int)(y - pos);
                 if (top >= UI_H) break;
-                _m2dDrawRow(d, _m2d.rows[r], top);
+                _m2dDrawRow(d, _m2d.rows[r], top, hx);
                 y += _m2dRowH(_m2d.rows[r]);
             }
             d.setMaxClipWindow();
@@ -1054,6 +1092,14 @@ static void _solDisplaySolution2D(U8G2 &d, const char* title, int startRow) {
             } else if (dnHeld) {
                 _solLastPress = now;
                 for (int k = 0; k < step && pos < maxPos; k++) pos = _m2dNextPos(pos, AREA, maxPos);
+                needRedraw = true;
+            } else if (inputBtn(BTN_RIGHT) == LOW && hx < maxHx) {
+                _solLastPress = now;
+                hx = min(maxHx, hx + 48);
+                needRedraw = true;
+            } else if (inputBtn(BTN_LEFT) == LOW && hx > 0) {
+                _solLastPress = now;
+                hx = max(0, hx - 48);
                 needRedraw = true;
             } else if (inputBtn(BTN_LEFT) == LOW || inputBtn(BTN_OK) == LOW) {
                 _solLastPress = now;
