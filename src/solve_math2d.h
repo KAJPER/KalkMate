@@ -162,6 +162,11 @@ static int32_t _m2dTextNode(const char* s, int len, uint8_t small, uint8_t fn = 
 
 static bool _m2dFail = false;   // pula pelna / zly zapis — wzor idzie liniowo
 static bool _m2dInFrac = false; // parser jest wewnatrz ulamka (zagniezdzony ulamek -> male pismo)
+// fw 2.3.3: wzor wyzszy niz ekran parsowany drugi raz "zwarto" — licznik
+// i mianownik KAZDEGO ulamka malym pismem (ulamek w ulamku z pierwiastkiem
+// mial ~60 px przy 50 px miejsca pod naglowkiem).
+static bool _m2dCompact = false;
+#define _M2D_MAX_H 46   // asc+desc wzoru, ktory miesci sie pod naglowkiem
 
 static int32_t _m2dRow(const char* s, int n, uint8_t small, int depth);
 static int32_t _m2dAtom(const char* s, int n, int& i, uint8_t small, int depth);
@@ -262,6 +267,29 @@ static int32_t _m2dAtomCore(const char* s, int n, int& i, uint8_t small, int dep
         return r;
     }
     if (c == '}') { i++; return -2; }
+    // fw 2.3.3: |...| jako ogranicznik rozciagany do wysokosci zawartosci
+    // (|\frac{1+\sqrt{x}}{x}| mialo kreski wysokosci zwyklej litery).
+    if (c == '|') {
+        int brace = 0, paren = 0, m = -1;
+        for (int k = i + 1; k < n; k++) {
+            const char q = s[k];
+            if (q == '\\' && k + 1 < n) { k++; continue; }
+            if (q == '{') brace++;
+            else if (q == '}') { if (--brace < 0) break; }
+            else if (q == '(' || q == '[') paren++;
+            else if (q == ')' || q == ']') { if (--paren < 0) break; }
+            else if (q == '|' && brace == 0 && paren == 0) { m = k; break; }
+        }
+        if (m > i + 1) {
+            const int32_t id = _m2dNew(_MN_DELIM, small);
+            if (id < 0) { _m2dFail = true; i = n; return -2; }
+            _m2d.nodes[id].a = _m2dRow(s + i + 1, m - i - 1, small, depth + 1);
+            _m2d.nodes[id].kind = '|';
+            _m2d.nodes[id].kind2 = '|';
+            i = m + 1;
+            return id;
+        }
+    }
     if (c == '(' || c == '[') {
         const char cl = c == '(' ? ')' : ']';
         const int m = _m2dMatch(s, n, i, c, cl);
@@ -299,13 +327,14 @@ static int32_t _m2dAtomCore(const char* s, int n, int& i, uint8_t small, int dep
             const int32_t id = _m2dNew(_MN_FRAC, small);
             if (id < 0) { _m2dFail = true; i = n; return -2; }
             // Ulamek w ulamku -> male pismo (inaczej wiersz nie miesci sie na ekranie).
-            const uint8_t sub = _m2dInFrac ? 1 : small;
+            const uint8_t sub = (_m2dInFrac || _m2dCompact) ? 1 : small;
             const bool prev = _m2dInFrac;
             _m2dInFrac = true;
             const int32_t num = _m2dArg(s, n, i, sub, depth);
             const int32_t den = _m2dArg(s, n, i, sub, depth);
             _m2dInFrac = prev;
             _m2d.nodes[id].a = num; _m2d.nodes[id].b = den;
+            _m2d.nodes[id].kind2 = (small || _m2dCompact) ? 1 : 0;   // ciasny: 1 px od kreski
             return id;
         }
         if (_m2dIsWordCmd(w, wl, "sqrt")) {
@@ -401,7 +430,7 @@ static int32_t _m2dAtomCore(const char* s, int n, int& i, uint8_t small, int dep
     int lastStart = i;
     while (i < n) {
         const char k = s[i];
-        if (k == '\\' || k == '{' || k == '}' || k == '^' || k == '_' || k == '(' || k == '[' || k == ' ' || k == '$') break;
+        if (k == '\\' || k == '{' || k == '}' || k == '^' || k == '_' || k == '(' || k == '[' || k == ' ' || k == '$' || k == '|') break;
         if ((uint8_t)k == 0xE2) {   // ∫ ∑ ∏ √ przerywaja ciag (osobne elementy)
             int cl2;
             const uint32_t cp2 = _utf8Decode(s + i, cl2);
@@ -506,8 +535,9 @@ static void _m2dMeasure(U8G2 &d, int32_t id) {
         const _MNode& b = _m2d.nodes[n.b];
         n.w = max(a.w, b.w) + 4;
         const int ax = _M2D_AXIS(sm);
-        n.asc = ax + 2 + a.desc + a.asc;
-        n.desc = max(0, b.asc + b.desc + 2 - ax);
+        const int gap = n.kind2 ? 1 : 2;
+        n.asc = ax + gap + a.desc + a.asc;
+        n.desc = max(0, b.asc + b.desc + gap - ax);
         break;
     }
     case _MN_SQRT: {
@@ -516,7 +546,7 @@ static void _m2dMeasure(U8G2 &d, int32_t id) {
         int idxW = 0;
         if (n.b >= 0) { _m2dMeasure(d, n.b); idxW = max(0, _m2d.nodes[n.b].w - 3); }
         n.w = a.w + 7 + idxW;
-        n.asc = a.asc + 3;
+        n.asc = a.asc + (sm ? 2 : 3);
         n.desc = a.desc + 1;
         if (n.b >= 0) n.asc = max((int)n.asc, (int)(a.asc / 2 + _m2d.nodes[n.b].asc + _m2d.nodes[n.b].desc + 2));
         break;
@@ -544,8 +574,8 @@ static void _m2dMeasure(U8G2 &d, int32_t id) {
             n.asc = max((int)base.asc, supA + 1);
             n.desc = max((int)base.desc, subD + 1);
         } else {
-            const int supShift = max((int)base.asc - 4, 4);
-            const int subShift = max((int)base.desc + 2, 3);
+            const int supShift = sm ? max((int)base.asc - 4, 3) : max((int)base.asc - 4, 4);
+            const int subShift = sm ? max((int)base.desc + 1, 2) : max((int)base.desc + 2, 3);
             n.w = base.w + max(supW, subW) + 1;
             n.asc = max((int)base.asc, n.b >= 0 ? supShift + supA : 0);
             n.desc = max((int)base.desc, n.c >= 0 ? subShift + subD : 0);
@@ -612,16 +642,17 @@ static void _m2dDraw(U8G2 &d, int32_t id, int x, int y) {
         const _MNode& a = _m2d.nodes[n.a];
         const _MNode& b = _m2d.nodes[n.b];
         const int barY = y - _M2D_AXIS(sm);
+        const int gap = n.kind2 ? 1 : 2;
         d.drawHLine(x + 1, barY, n.w - 2);
-        _m2dDraw(d, n.a, x + (n.w - a.w) / 2, barY - 2 - a.desc);
-        _m2dDraw(d, n.b, x + (n.w - b.w) / 2, barY + 2 + b.asc);
+        _m2dDraw(d, n.a, x + (n.w - a.w) / 2, barY - gap - a.desc);
+        _m2dDraw(d, n.b, x + (n.w - b.w) / 2, barY + gap + b.asc);
         break;
     }
     case _MN_SQRT: {
         const _MNode& a = _m2d.nodes[n.a];
         int idxW = 0;
         if (n.b >= 0) idxW = max(0, _m2d.nodes[n.b].w - 3);
-        const int top = y - a.asc - 2;
+        const int top = y - a.asc - (sm ? 1 : 2);
         const int bot = y + a.desc;
         const int x0 = x + idxW;
         d.drawLine(x0, y - 3, x0 + 2, bot);          // haczyk
@@ -668,8 +699,8 @@ static void _m2dDraw(U8G2 &d, int32_t id, int x, int y) {
             if (n.c >= 0) _m2dDraw(d, n.c, x + base.w + 1, y + base.desc - _m2d.nodes[n.c].desc);
         } else {
             _m2dDraw(d, n.a, x, y);
-            const int supShift = max((int)base.asc - 4, 4);
-            const int subShift = max((int)base.desc + 2, 3);
+            const int supShift = sm ? max((int)base.asc - 4, 3) : max((int)base.asc - 4, 4);
+            const int subShift = sm ? max((int)base.desc + 1, 2) : max((int)base.desc + 2, 3);
             if (n.b >= 0) _m2dDraw(d, n.b, x + base.w + 1, y - supShift);
             if (n.c >= 0) _m2dDraw(d, n.c, x + base.w + 1, y + subShift);
         }
@@ -770,7 +801,7 @@ static bool _m2dLayout(U8G2 &d, const char* sol) {
             const int32_t nodesBefore = _m2d.nNodes;
             _m2dFail = false;
             _m2dInFrac = false;
-            const int32_t root = _m2dRow(fs, fn, 0, 0);
+            int32_t root = _m2dRow(fs, fn, 0, 0);
             if (_m2dFail || root < 0) {
                 // Zapis liniowy jak dotad (_solFormatMath) — w arenie.
                 _m2d.nNodes = nodesBefore;
@@ -785,6 +816,19 @@ static bool _m2dLayout(U8G2 &d, const char* sol) {
                 continue;
             }
             _m2dMeasure(d, root);
+            if (_m2d.nodes[root].asc + _m2d.nodes[root].desc > _M2D_MAX_H) {
+                const int32_t firstTry = root;
+                _m2dFail = false;
+                _m2dInFrac = false;
+                _m2dCompact = true;
+                const int32_t r2 = _m2dRow(fs, fn, 0, 0);
+                _m2dCompact = false;
+                if (!_m2dFail && r2 >= 0) {
+                    _m2dMeasure(d, r2);
+                    if (_m2d.nodes[r2].asc + _m2d.nodes[r2].desc <
+                        _m2d.nodes[firstTry].asc + _m2d.nodes[firstTry].desc) root = r2;
+                }
+            }
             // Dzieci glownego wiersza wzoru = osobne elementy: lamanie wiersza
             // przed '=', '+', '-' itd., gdy wzor nie miesci sie na szerokosc.
             bool firstChild = true;
@@ -851,28 +895,59 @@ static void _m2dDrawRow(U8G2 &d, const _MRow& r, int top) {
     }
 }
 
-// Ostatni sensowny poczatek przewijania: od niego reszta miesci sie na ekranie.
-static int _m2dMaxScroll(int areaH) {
-    int h = 0, k = _m2d.nRows;
-    while (k > 0) {
-        const int rh = _m2dRowH(_m2d.rows[k - 1]);
-        if (h + rh > areaH) break;
-        h += rh;
-        k--;
-    }
-    return max(0, k == _m2d.nRows ? _m2d.nRows - 1 : k);
-}
-
 // Przegladarka rozwiazania ze wzorami 2D (jak _solDisplaySolution, ale wiersze
 // maja rozna wysokosc; przewijanie po wierszach).
+// Pozycja w pikselach (fw 2.3.3): strzalka = do poczatku nastepnego wiersza;
+// wiersz wyzszy niz ekran (wzor) przewija sie kawalkami po _M2D_STEP_PX,
+// zamiast przeskakiwac caly (wczesniej jego dol byl niewidoczny).
+#define _M2D_STEP_PX 24
+static int32_t _m2dRowTop(int r) {
+    int32_t y = 0;
+    for (int k = 0; k < r && k < _m2d.nRows; k++) y += _m2dRowH(_m2d.rows[k]);
+    return y;
+}
+static int32_t _m2dTotalH() { return _m2dRowTop(_m2d.nRows); }
+
+static int32_t _m2dNextPos(int32_t pos, int area, int32_t maxPos) {
+    int32_t y = 0;
+    for (int r = 0; r < _m2d.nRows; r++) {
+        const int h = _m2dRowH(_m2d.rows[r]);
+        if (y + h > pos) {   // wiersz r widoczny u gory
+            if (h > area && pos + area < y + h) return min(maxPos, min(pos + _M2D_STEP_PX, y + h - area));
+            return min(maxPos, y + h);
+        }
+        y += h;
+    }
+    return maxPos;
+}
+static int32_t _m2dPrevPos(int32_t pos, int area) {
+    int32_t y = 0, prevTop = 0;
+    for (int r = 0; r < _m2d.nRows; r++) {
+        const int h = _m2dRowH(_m2d.rows[r]);
+        if (y >= pos) {
+            // pos na poczatku wiersza r -> poprzedni wiersz (od dolu, gdy wysoki)
+            const int ph = y - prevTop;
+            if (ph > area) return max(prevTop, pos - _M2D_STEP_PX);
+            return prevTop;
+        }
+        if (y + h > pos) {   // pos w srodku wysokiego wiersza
+            return max(y, pos - _M2D_STEP_PX);
+        }
+        prevTop = y;
+        y += h;
+    }
+    return prevTop;
+}
+
 static void _solDisplaySolution2D(U8G2 &d, const char* title, int startRow) {
     const int TOP = 14, AREA = UI_H - TOP;
     _solWaitRelease();
     delay(200);
     _solLastPress = millis();
     powerSetMinTimeout(_SOL_READ_SLEEP_MS);
-    const int maxScroll = _m2dMaxScroll(AREA);
-    int scroll = min(max(0, startRow), maxScroll);
+    const int32_t totalH = _m2dTotalH();
+    const int32_t maxPos = max((int32_t)0, totalH - AREA);
+    int32_t pos = min(_m2dRowTop(max(0, startRow)), maxPos);
     bool needRedraw = true;
     unsigned long holdStart = 0;
     while (true) {
@@ -880,20 +955,25 @@ static void _solDisplaySolution2D(U8G2 &d, const char* title, int startRow) {
         if (panicTriggered()) { powerSetMinTimeout(0); return; }
         if (needRedraw) {
             d.clearBuffer();
-            // Widoczne wiersze -> "8/23" w naglowku (gdy jest co przewijac).
-            int y = TOP, last = scroll;
-            while (last < _m2d.nRows && y + _m2dRowH(_m2d.rows[last]) <= UI_H) { y += _m2dRowH(_m2d.rows[last]); last++; }
-            char pos[16] = "";
-            if (maxScroll > 0) snprintf(pos, sizeof(pos), "%d/%d", max(last, scroll + 1), (int)_m2d.nRows);
-            uiHeader(d, title, true, pos);
+            // Pierwszy wiersz na ekranie i ostatni widoczny w calosci -> "8/23".
+            int first = 0;
+            int32_t y = 0;
+            while (first < _m2d.nRows && y + _m2dRowH(_m2d.rows[first]) <= pos) { y += _m2dRowH(_m2d.rows[first]); first++; }
+            int last = first;
+            int32_t yy = y;
+            while (last < _m2d.nRows && yy + _m2dRowH(_m2d.rows[last]) <= pos + AREA) { yy += _m2dRowH(_m2d.rows[last]); last++; }
+            char hp[16] = "";
+            if (maxPos > 0) snprintf(hp, sizeof(hp), "%d/%d", max(last, first + 1), (int)_m2d.nRows);
+            uiHeader(d, title, true, hp);
             d.setClipWindow(0, UI_HEADER_LINE + 1, UI_W - 1, UI_H - 1);
-            y = TOP;
-            for (int r = scroll; r < _m2d.nRows && y < UI_H; r++) {
-                _m2dDrawRow(d, _m2d.rows[r], y);
+            for (int r = first; r < _m2d.nRows; r++) {
+                const int top = TOP + (int)(y - pos);
+                if (top >= UI_H) break;
+                _m2dDrawRow(d, _m2d.rows[r], top);
                 y += _m2dRowH(_m2d.rows[r]);
             }
             d.setMaxClipWindow();
-            uiScrollbar(d, scroll, maxScroll + 4, 4);
+            if (maxPos > 0) uiScrollbar(d, (int)(pos / 4), (int)(maxPos / 4) + AREA / 4, AREA / 4);
             d.setFont(UI_FONT);
             d.sendBuffer();
             needRedraw = false;
@@ -908,10 +988,12 @@ static void _solDisplaySolution2D(U8G2 &d, const char* title, int startRow) {
         if (now - _solLastPress > interval) {
             if (upHeld) {
                 _solLastPress = now;
-                if (scroll > 0) { scroll = max(0, scroll - step); needRedraw = true; }
+                for (int k = 0; k < step && pos > 0; k++) pos = _m2dPrevPos(pos, AREA);
+                needRedraw = true;
             } else if (dnHeld) {
                 _solLastPress = now;
-                if (scroll < maxScroll) { scroll = min(maxScroll, scroll + step); needRedraw = true; }
+                for (int k = 0; k < step && pos < maxPos; k++) pos = _m2dNextPos(pos, AREA, maxPos);
+                needRedraw = true;
             } else if (inputBtn(BTN_LEFT) == LOW || inputBtn(BTN_OK) == LOW) {
                 _solLastPress = now;
                 _solWaitRelease();
