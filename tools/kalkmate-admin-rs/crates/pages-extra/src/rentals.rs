@@ -89,6 +89,8 @@ struct Rental {
     pickup_point_address: String,
     order_id: Option<String>,
     device_id: Option<String>,
+    /// Device ID wpisany, zanim kalkulator się zarejestrował — serwer przypisze go sam.
+    pending_device_id: Option<String>,
     start_at: Option<String>,
     end_at: Option<String>,
     picked_up_at: Option<String>,
@@ -444,7 +446,13 @@ impl RentalsPage {
             match res {
                 Ok(v) => {
                     self.rentals.invalidate();
-                    let ok_text = pending.as_ref().map(|p| p.ok_text.clone()).unwrap_or_else(|| "zapisano.".into());
+                    // Serwer może zwrócić własny komunikat (np. kalkulator czeka na rejestrację).
+                    let ok_text = v
+                        .get("message")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                        .or_else(|| pending.as_ref().map(|p| p.ok_text.clone()))
+                        .unwrap_or_else(|| "zapisano.".into());
                     if pending.as_ref().is_some_and(|p| p.charge) {
                         self.form = None;
                         let total = v.pointer("/charge/amountGrosze").and_then(Value::as_i64).unwrap_or(0);
@@ -780,6 +788,9 @@ impl RentalsPage {
                 };
                 ui::kv(ui, "Okres", RichText::new(period));
                 ui::kv(ui, "Kalkulator", theme::mono(r.device_id.as_deref().unwrap_or("—")));
+                if let Some(pid) = &r.pending_device_id {
+                    ui::kv(ui, "Czeka na rejestrację", RichText::new(format!("{pid} — przypisze się sam po włączeniu z WiFi")));
+                }
                 ui::kv(ui, "Utworzono", RichText::new(date_of(&r.created_at)));
                 if r.paid_at.is_some() {
                     ui::kv(ui, "Opłacono", RichText::new(date_of(&r.paid_at)));
@@ -902,7 +913,7 @@ impl RentalsPage {
                         self.confirm_ctx = Some((r.id.clone(), r.rental_number.clone(), json!({ "action": "assign", "deviceId": id }), ok.into()));
                     }
                 });
-                ui::faint(ui, "Device ID: menu kalkulatora → Device ID. Urządzenie musi być już zarejestrowane (włączone raz z WiFi).");
+                ui::faint(ui, "Device ID: menu kalkulatora → Device ID. Jeśli kalkulator nie był jeszcze włączony z WiFi, przypisze się sam przy pierwszym połączeniu.");
                 ui.add_space(6.0);
             }
             // dwa wiersze przycisków (węższy panel nie zawija tekstu w przyciskach)

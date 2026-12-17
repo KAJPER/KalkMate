@@ -86,6 +86,10 @@ export interface RentalRow {
   // Odbior paczki z kalkulatorem (InPost "delivered" albo reczne "Odebrano").
   // null = jeszcze w drodze — okres najmu jest tymczasowy.
   pickedUpAt: string | null;
+  // Device ID wpisany przez admina, zanim kalkulator sie zarejestrowal (nie ma
+  // go jeszcze w bazie). /api/device/register przypisuje go automatycznie
+  // przy pierwszej rejestracji (assignPendingRentalForDevice).
+  pendingDeviceId: string | null;
 }
 
 export type IdentityStatus = "pending" | "approved" | "declined" | "mismatch" | "review";
@@ -126,7 +130,7 @@ export async function ensureRentalTable(): Promise<void> {
   `);
   // Kolumny dodane po pierwszym wdrozeniu (weryfikacja Didit).
   const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("Rental")`);
-  for (const c of ["identityStatus", "identitySessionId", "identityName", "identityCheckedAt", "accessToken", "pickedUpAt"]) {
+  for (const c of ["identityStatus", "identitySessionId", "identityName", "identityCheckedAt", "accessToken", "pickedUpAt", "pendingDeviceId"]) {
     if (!cols.some((x) => x.name === c)) await prisma.$executeRawUnsafe(`ALTER TABLE "Rental" ADD COLUMN "${c}" TEXT`);
   }
   // Kazda rejestracja platnosci P24 dla najmu (sesja + kwota). Webhook szuka
@@ -323,7 +327,7 @@ export async function assignRentalDevice(rental: RentalRow, deviceId: string): P
   if (rental.pickedUpAt && rental.endAt) {
     if (rental.deviceId && rental.deviceId !== deviceId) await setDeviceRental(rental.deviceId, null, true);
     await setDeviceRental(deviceId, rental.endAt, false);
-    await prisma.$executeRaw`UPDATE "Rental" SET "deviceId" = ${deviceId} WHERE "id" = ${rental.id}`;
+    await prisma.$executeRaw`UPDATE "Rental" SET "deviceId" = ${deviceId}, "pendingDeviceId" = NULL WHERE "id" = ${rental.id}`;
     return (await getRental(rental.id))!;
   }
   const start = new Date();
@@ -335,10 +339,53 @@ export async function assignRentalDevice(rental: RentalRow, deviceId: string): P
   await prisma.$executeRaw`
     UPDATE "Rental" SET "deviceId" = ${deviceId}, "status" = 'active',
       "startAt" = COALESCE("startAt", ${start.toISOString()}), "endAt" = ${end.toISOString()},
-      "remindBeforeAt" = NULL, "remindOverdueAt" = NULL
+      "remindBeforeAt" = NULL, "remindOverdueAt" = NULL, "pendingDeviceId" = NULL
     WHERE "id" = ${rental.id}
   `;
   return (await getRental(rental.id))!;
+}
+
+// Inne aktywne wypozyczenie z tym kalkulatorem (numer) albo null.
+export async function rentalUsingDevice(deviceId: string, exceptRentalId: string): Promise<string | null> {
+  await ensureRentalTable();
+  const busy = await prisma.$queryRaw<{ rentalNumber: string }[]>`
+    SELECT "rentalNumber" FROM "Rental" WHERE "deviceId" = ${deviceId} AND "status" = 'active' AND "id" <> ${exceptRentalId} LIMIT 1`;
+  return busy[0]?.rentalNumber ?? null;
+}
+
+// Kalkulatora nie ma jeszcze w bazie: zapamietaj Device ID — przypisze sie sam
+// przy pierwszej rejestracji (wlaczenie z WiFi). Ten sam Device ID czekajacy
+// przy innym najmie jest stamtad zdejmowany (wygrywa ostatnie wpisanie).
+export async function setRentalPendingDevice(rental: RentalRow, deviceId: string): Promise<RentalRow> {
+  await ensureRentalTable();
+  await prisma.$executeRaw`UPDATE "Rental" SET "pendingDeviceId" = NULL WHERE "pendingDeviceId" = ${deviceId} AND "id" <> ${rental.id}`;
+  await prisma.$executeRaw`UPDATE "Rental" SET "pendingDeviceId" = ${deviceId} WHERE "id" = ${rental.id}`;
+  await appendRentalNote(rental.id, `${nowIso().slice(0, 16)} kalkulator ${deviceId} czeka na rejestrację — przypisze się sam po włączeniu z WiFi`);
+  return (await getRental(rental.id))!;
+}
+
+// Wolane z /api/device/register po zapisaniu urzadzenia. Atomowo zdejmuje
+// pendingDeviceId (dwie rownolegle rejestracje nie przypisza dwa razy).
+// Zwraca numer najmu, do ktorego przypisano, albo null.
+export async function assignPendingRentalForDevice(deviceId: string): Promise<string | null> {
+  await ensureRentalTable();
+  const rows = (await prisma.$queryRaw<RawRental[]>`
+    SELECT * FROM "Rental" WHERE "pendingDeviceId" = ${deviceId} AND "status" IN ('paid', 'active')
+    ORDER BY "createdAt" DESC LIMIT 1
+  `).map(toRow);
+  const rental = rows[0];
+  if (!rental) return null;
+  const claimed = await prisma.$executeRaw`
+    UPDATE "Rental" SET "pendingDeviceId" = NULL WHERE "id" = ${rental.id} AND "pendingDeviceId" = ${deviceId}`;
+  if (claimed !== 1) return null;
+  const busy = await rentalUsingDevice(deviceId, rental.id);
+  if (busy) {
+    await appendRentalNote(rental.id, `${nowIso().slice(0, 16)} kalkulator ${deviceId} zarejestrował się, ale NIE przypisano — jest w aktywnym wypożyczeniu ${busy}`);
+    return null;
+  }
+  await assignRentalDevice(rental, deviceId);
+  await appendRentalNote(rental.id, `${nowIso().slice(0, 16)} kalkulator ${deviceId} zarejestrował się — przypisany automatycznie`);
+  return rental.rentalNumber;
 }
 
 // Odbior paczki -> start najmu. Dlugosc = obecny okres bez zapasu na dostawe
@@ -434,7 +481,7 @@ export async function markRentalReturned(rental: RentalRow): Promise<RentalRow> 
     await setDeviceRental(rental.deviceId, null, true);
     await prisma.device.updateMany({ where: { deviceId: rental.deviceId }, data: { userId: null, licenseCode: null } });
   }
-  await prisma.$executeRaw`UPDATE "Rental" SET "status" = 'returned', "returnedAt" = ${nowIso()} WHERE "id" = ${rental.id}`;
+  await prisma.$executeRaw`UPDATE "Rental" SET "status" = 'returned', "returnedAt" = ${nowIso()}, "pendingDeviceId" = NULL WHERE "id" = ${rental.id}`;
   await appendRentalNote(rental.id, `${nowIso().slice(0, 16)} zwrot przyjęty — zrób reset fabryczny i zwróć kaucję`);
   return (await getRental(rental.id))!;
 }
@@ -447,7 +494,7 @@ export async function markDepositRefunded(rental: RentalRow, note: string): Prom
 
 export async function cancelRental(rental: RentalRow, reason: string): Promise<RentalRow> {
   if (rental.deviceId) await setDeviceRental(rental.deviceId, null, true);
-  await prisma.$executeRaw`UPDATE "Rental" SET "status" = 'cancelled' WHERE "id" = ${rental.id}`;
+  await prisma.$executeRaw`UPDATE "Rental" SET "status" = 'cancelled', "pendingDeviceId" = NULL WHERE "id" = ${rental.id}`;
   await appendRentalNote(rental.id, `${nowIso().slice(0, 16)} anulowano: ${reason || "—"}`);
   return (await getRental(rental.id))!;
 }

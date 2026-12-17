@@ -12,6 +12,18 @@ import {
   isDeviceAuthStrict,
 } from "@/lib/device-auth";
 import { storeDeviceLogs } from "@/lib/deviceLog";
+import { assignPendingRentalForDevice } from "@/lib/rentals";
+
+// Wypozyczenie czekajace na ten kalkulator (admin wpisal Device ID, zanim
+// urzadzenie sie zarejestrowalo) — przypisz teraz. Blad nie psuje rejestracji.
+async function attachPendingRental(deviceId: string): Promise<void> {
+  try {
+    const number = await assignPendingRentalForDevice(deviceId);
+    if (number) console.log(`[device/register] ${deviceId} przypisany automatycznie do wypozyczenia ${number}`);
+  } catch (e) {
+    console.error("[device/register] auto-przypisanie wypozyczenia nie powiodlo sie:", deviceId, e);
+  }
+}
 
 // POST /api/device/register
 // Headers: x-api-key, x-device-token (wymagany gdy device ma token w DB),
@@ -149,6 +161,7 @@ export async function POST(request: NextRequest) {
       await prisma.$executeRaw`
         UPDATE "Device" SET "deviceTokenHash" = ${hashDeviceToken(assignedToken)} WHERE "deviceId" = ${deviceId}
       `;
+      await attachPendingRental(deviceId);
 
       // factoryReset: czy odpiecie zostalo wykonane (firmware moze na tej
       // podstawie skasowac flage "reset do potwierdzenia" — tylko gdy true).
@@ -181,6 +194,7 @@ export async function POST(request: NextRequest) {
     await prisma.$executeRaw`
       UPDATE "Device" SET "deviceTokenHash" = ${hashDeviceToken(deviceToken)} WHERE "deviceId" = ${deviceId}
     `;
+    await attachPendingRental(deviceId);
 
     return NextResponse.json(
       factoryReset ? { ok: true, deviceToken, factoryReset: true } : { ok: true, deviceToken }

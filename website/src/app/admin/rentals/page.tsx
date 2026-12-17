@@ -27,6 +27,7 @@ interface Rental {
   pickupPoint: string;
   orderId: string | null;
   deviceId: string | null;
+  pendingDeviceId: string | null;
   startAt: string | null;
   endAt: string | null;
   pickedUpAt: string | null;
@@ -128,7 +129,7 @@ export default function RentalsPage() {
       });
       const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
       if (!data.ok) throw new Error(data.error || "Błąd");
-      setMsg({ ok: true, text: `${r.rentalNumber}: ${okText}` });
+      setMsg({ ok: true, text: `${r.rentalNumber}: ${typeof data.message === "string" ? data.message : okText}` });
       await reload();
     } catch (e) {
       setMsg({ ok: false, text: `${r.rentalNumber}: ${(e as Error).message}` });
@@ -218,6 +219,9 @@ export default function RentalsPage() {
                   </div>
                   <div className="text-xs space-y-0.5">
                     <p>Kalkulator: <span className="font-mono">{r.deviceId || "—"}</span></p>
+                    {r.pendingDeviceId && (
+                      <p className="text-amber-300">Czeka na rejestrację: <span className="font-mono">{r.pendingDeviceId}</span> — przypisze się sam po włączeniu z WiFi</p>
+                    )}
                     {r.orderId && (
                       <p><Link href={`/admin/orders/${r.orderId}`} className="text-[#3B82F6] hover:underline">Zamówienie (wysyłka, paragon) →</Link></p>
                     )}
