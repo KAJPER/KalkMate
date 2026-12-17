@@ -1,0 +1,888 @@
+#pragma once
+// =====================================================================
+//  solve_math2d.h — wzory 2D na OLED (fw 2.3.0)
+//
+//  Serwer (fw >= 2.3.0) wysyla wzory w LaTeX miedzy $...$, tekst opisowy
+//  zwyklym tekstem. Tu: maly parser podzbioru LaTeX -> drzewo elementow
+//  (ulamek z kreska, pierwiastek z daszkiem, calka z granicami, suma/
+//  iloczyn, lim z dolnym zapisem, potegi/indeksy, nawiasy rozciagane do
+//  wysokosci zawartosci), pomiar i rysowanie, a nad tym zawijanie akapitow
+//  (slowa + wzory) w wiersze o ROZNEJ wysokosci i przegladarka z
+//  przewijaniem po wierszach.
+//
+//  Dolaczany z solve_screen.h ZA _solDrawMathLine / _solFormatMath (korzysta
+//  z nich dla tekstu opisowego i jako awaryjny zapis liniowy).
+//  Rozwiazanie bez '$' (starszy serwer, solvery offline, stara historia)
+//  idzie dotychczasowa sciezka w _solDisplaySolution.
+//
+//  Pamiec: pule w PSRAM alokowane raz przy pierwszym uzyciu (~0.9 MB z ~7.5).
+//  Gdy pula wezlow sie skonczy, kolejne wzory ida zapisem liniowym.
+// =====================================================================
+
+#include <Arduino.h>
+#include <U8g2lib.h>
+
+#define _M2D_NODES_MAX   12000
+#define _M2D_ITEMS_MAX   16000
+#define _M2D_ROWS_MAX    6000
+#define _M2D_ARENA       32768     // tekst po zapisie liniowym (awaryjnie)
+#define _M2D_SCREEN_W    250       // szerokosc wiersza (px), margines 2 + pasek przewijania
+
+enum : uint8_t { _MN_ROW = 0, _MN_TEXT, _MN_FRAC, _MN_SQRT, _MN_SCRIPT, _MN_BIGOP, _MN_DELIM, _MN_SPACE };
+enum : uint8_t { _MB_INT = 1, _MB_SUM, _MB_PROD, _MB_LIM };
+
+struct _MNode {
+    uint8_t  type;
+    uint8_t  small;    // 1 = male pismo (indeksy, granice)
+    uint8_t  kind;     // BIGOP: _MB_*; DELIM: lewy znak; TEXT: 1 = odstep po nazwie funkcji
+    uint8_t  kind2;    // DELIM: prawy znak; 1 w bicie 7 = \left..\right (zawsze rozciagaj)
+    int16_t  w, asc, desc;
+    int32_t  a, b, c;  // dzieci / -1
+    int32_t  next;     // nastepny w wierszu (ROW)
+    const char* s;     // TEXT
+    uint16_t slen;
+};
+
+struct _MItem {
+    const char* txt;   // slowo tekstu opisowego (nullptr = wezel wzoru)
+    int32_t  node;
+    uint16_t len;
+    int16_t  w, asc, desc;
+    uint8_t  spaceBefore;   // px
+    uint8_t  breakBefore;   // mozna zlamac wiersz przed elementem
+};
+
+struct _MRow {
+    int32_t  first;
+    uint16_t n;
+    int16_t  asc, desc;
+};
+
+struct _M2D {
+    _MNode* nodes; int32_t nNodes;
+    _MItem* items; int32_t nItems;
+    _MRow*  rows;  int32_t nRows;
+    char*   arena; int32_t arenaUsed;
+    bool    ok;
+};
+static _M2D _m2d = {nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, false};
+
+static bool _m2dAlloc() {
+    if (_m2d.ok) return true;
+    _m2d.nodes = (_MNode*)ps_malloc(sizeof(_MNode) * _M2D_NODES_MAX);
+    _m2d.items = (_MItem*)ps_malloc(sizeof(_MItem) * _M2D_ITEMS_MAX);
+    _m2d.rows  = (_MRow*) ps_malloc(sizeof(_MRow)  * _M2D_ROWS_MAX);
+    _m2d.arena = (char*)  ps_malloc(_M2D_ARENA);
+    _m2d.ok = _m2d.nodes && _m2d.items && _m2d.rows && _m2d.arena;
+    if (!_m2d.ok) {
+        free(_m2d.nodes); free(_m2d.items); free(_m2d.rows); free(_m2d.arena);
+        _m2d.nodes = nullptr; _m2d.items = nullptr; _m2d.rows = nullptr; _m2d.arena = nullptr;
+        Serial.println("[M2D] brak PSRAM na wzory 2D — zapis liniowy");
+    }
+    return _m2d.ok;
+}
+
+// ---------------------------------------------------------------------
+// Tekst wewnatrz wzoru: zwykle pismo = fonty jak _solDrawMathLine, male =
+// 5x7 dla ASCII (znaki spoza ASCII zostaja zwyklym fontem — 5x7 ich nie ma).
+// ---------------------------------------------------------------------
+static int _m2dText(U8G2 &d, int x, int y, const char* s, int len, bool small, bool draw) {
+    int xi = x, i = 0;
+    while (i < len) {
+        int cl;
+        const uint32_t cp = _utf8Decode(s + i, cl);
+        char ch[5];
+        int q = 0;
+        for (; q < cl && i < len && q < 4; q++) ch[q] = s[i++];
+        ch[q] = '\0';
+        if (small && cp < 0x80) d.setFont(u8g2_font_5x7_tf);
+        else {
+            d.setFont(_isGreek(cp) ? u8g2_font_unifont_t_greek
+                    : _isCyrillic(cp) ? u8g2_font_6x12_t_cyrillic
+                    : _isHangul(cp) ? u8g2_font_gulim11_t_korean2
+                    : u8g2_font_6x12_te);
+            if (!_isGreek(cp) && !_isCyrillic(cp) && cp > 0xFF && cp <= 0xFFFF &&
+                !u8g2_IsGlyph(d.getU8g2(), (uint16_t)cp))
+                d.setFont(u8g2_font_t0_11_t_all);
+        }
+        const int w = _solU8(d, draw, xi, y, ch);
+        xi += (w > 0 ? w : (small ? 5 : 6));
+    }
+    return xi - x;
+}
+
+// ---------------------------------------------------------------------
+// Parser podzbioru LaTeX
+// ---------------------------------------------------------------------
+struct _MSym { const char* cmd; const char* u; };
+static const _MSym _M2D_SYMS[] = {
+    {"alpha","α"},{"beta","β"},{"gamma","γ"},{"delta","δ"},{"epsilon","ε"},{"varepsilon","ε"},
+    {"zeta","ζ"},{"eta","η"},{"theta","θ"},{"vartheta","θ"},{"iota","ι"},{"kappa","κ"},
+    {"lambda","λ"},{"mu","μ"},{"nu","ν"},{"xi","ξ"},{"pi","π"},{"rho","ρ"},{"sigma","σ"},
+    {"tau","τ"},{"upsilon","υ"},{"phi","φ"},{"varphi","φ"},{"chi","χ"},{"psi","ψ"},{"omega","ω"},
+    {"Gamma","Γ"},{"Delta","Δ"},{"Theta","Θ"},{"Lambda","Λ"},{"Xi","Ξ"},{"Pi","Π"},
+    {"Sigma","Σ"},{"Phi","Φ"},{"Psi","Ψ"},{"Omega","Ω"},
+    {"cdot","·"},{"times","×"},{"div","÷"},{"pm","±"},{"mp","∓"},{"ast","*"},{"star","*"},
+    {"leq","≤"},{"le","≤"},{"geq","≥"},{"ge","≥"},{"neq","≠"},{"ne","≠"},{"approx","≈"},
+    {"equiv","≡"},{"cong","≅"},{"sim","~"},{"propto","∝"},
+    {"infty","∞"},{"partial","∂"},{"nabla","∇"},{"prime","'"},{"degree","°"},{"circ","°"},
+    {"to","→"},{"rightarrow","→"},{"longrightarrow","→"},{"mapsto","→"},{"leftarrow","←"},
+    {"leftrightarrow","↔"},{"Rightarrow","⇒"},{"implies","⇒"},{"Leftarrow","⇐"},
+    {"iff","⇔"},{"Leftrightarrow","⇔"},
+    {"in","∈"},{"notin","∉"},{"subset","⊂"},{"subseteq","⊆"},{"cup","∪"},{"cap","∩"},
+    {"emptyset","∅"},{"varnothing","∅"},{"forall","∀"},{"exists","∃"},
+    {"land","∧"},{"wedge","∧"},{"lor","∨"},{"vee","∨"},{"neg","¬"},{"lnot","¬"},
+    {"parallel","∥"},{"perp","⊥"},{"angle","∠"},
+    {"ldots","…"},{"dots","…"},{"cdots","…"},{"vdots","…"},
+    {"%","%"},{"$","$"},{"#","#"},{"&","&"},{"_","_"},{"{","{"},{"}","}"},{"|","‖"},
+};
+static const int _M2D_SYM_N = sizeof(_M2D_SYMS) / sizeof(_M2D_SYMS[0]);
+
+static const char* const _M2D_FUNCS[] = {
+    "sin","cos","tan","tg","cot","ctg","sec","csc","arcsin","arccos","arctan","arctg","arcctg",
+    "sinh","cosh","tanh","ln","log","lg","exp","max","min","det","gcd","sup","inf","arg","deg",
+};
+static const int _M2D_FUNC_N = sizeof(_M2D_FUNCS) / sizeof(_M2D_FUNCS[0]);
+
+static int32_t _m2dNew(uint8_t type, uint8_t small) {
+    if (_m2d.nNodes >= _M2D_NODES_MAX) return -1;
+    _MNode& n = _m2d.nodes[_m2d.nNodes];
+    memset(&n, 0, sizeof(n));
+    n.type = type; n.small = small;
+    n.a = n.b = n.c = -1; n.next = -1;
+    return _m2d.nNodes++;
+}
+
+static int32_t _m2dTextNode(const char* s, int len, uint8_t small, uint8_t fn = 0) {
+    const int32_t id = _m2dNew(_MN_TEXT, small);
+    if (id < 0) return -1;
+    _m2d.nodes[id].s = s; _m2d.nodes[id].slen = (uint16_t)len; _m2d.nodes[id].kind = fn;
+    return id;
+}
+
+static bool _m2dFail = false;   // pula pelna / zly zapis — wzor idzie liniowo
+static bool _m2dInFrac = false; // parser jest wewnatrz ulamka (zagniezdzony ulamek -> male pismo)
+
+static int32_t _m2dRow(const char* s, int n, uint8_t small, int depth);
+static int32_t _m2dAtom(const char* s, int n, int& i, uint8_t small, int depth);
+static int32_t _m2dAtomCore(const char* s, int n, int& i, uint8_t small, int depth);
+
+// Argument komendy: {...} albo jeden atom.
+static int32_t _m2dArg(const char* s, int n, int& i, uint8_t small, int depth) {
+    while (i < n && s[i] == ' ') i++;
+    if (i >= n) return _m2dNew(_MN_ROW, small);
+    if (s[i] == '{') {
+        i++;
+        const int a = _solBraceSpan(s + i, n - i);
+        const int32_t r = _m2dRow(s + i, a, small, depth + 1);
+        i += a; if (i < n && s[i] == '}') i++;
+        return r;
+    }
+    // Bez klamer: jak w TeX-u tylko JEDEN znak albo jedna komenda (x^2+1 =
+    // x² + 1, nie x^(2+1)).
+    if (s[i] == '\\') return _m2dAtomCore(s, n, i, small, depth + 1);
+    const int cl = _utf8Len((uint8_t)s[i]);
+    const int32_t id = _m2dTextNode(s + i, min(cl, n - i), small);
+    i += cl;
+    return id;
+}
+
+// Pasujacy zamykajacy nawias (ten sam poziom nawiasow i klamer) albo -1.
+static int _m2dMatch(const char* s, int n, int i, char open, char close) {
+    int depth = 0, brace = 0;
+    for (int k = i; k < n; k++) {
+        const char c = s[k];
+        if (c == '\\' && k + 1 < n) { k++; continue; }
+        if (c == '{') brace++;
+        else if (c == '}') { if (--brace < 0) return -1; }
+        else if (brace == 0 && c == open) depth++;
+        else if (brace == 0 && c == close) { if (--depth == 0) return k; }
+    }
+    return -1;
+}
+
+// \left ... \right: indeks poczatku "\right" pasujacego do \left na i (za "\left").
+static int _m2dMatchRight(const char* s, int n, int i) {
+    int depth = 1;
+    for (int k = i; k < n; k++) {
+        if (s[k] != '\\') continue;
+        if (k + 5 <= n && strncmp(s + k + 1, "left", 4) == 0) depth++;
+        else if (k + 6 <= n && strncmp(s + k + 1, "right", 5) == 0) { if (--depth == 0) return k; }
+    }
+    return -1;
+}
+
+// Znak ogranicznika po \left / \right: ( ) [ ] | . \{ \} \langle ...
+static char _m2dDelimChar(const char* s, int n, int& i) {
+    while (i < n && s[i] == ' ') i++;
+    if (i >= n) return '.';
+    if (s[i] == '\\') {
+        int j = i + 1;
+        if (j < n && (s[j] == '{' || s[j] == '}' || s[j] == '|')) { i = j + 1; return s[j] == '|' ? '|' : s[j]; }
+        while (j < n && isalpha((uint8_t)s[j])) j++;
+        const int wl = j - i - 1;
+        char r = '.';
+        if (wl == 6 && strncmp(s + i + 1, "langle", 6) == 0) r = '(';
+        else if (wl == 6 && strncmp(s + i + 1, "rangle", 6) == 0) r = ')';
+        else if (wl == 6 && strncmp(s + i + 1, "lfloor", 6) == 0) r = '[';
+        else if (wl == 6 && strncmp(s + i + 1, "rfloor", 6) == 0) r = ']';
+        else if (wl == 5 && strncmp(s + i + 1, "lceil", 5) == 0) r = '[';
+        else if (wl == 5 && strncmp(s + i + 1, "rceil", 5) == 0) r = ']';
+        else if (wl == 5 && (strncmp(s + i + 1, "lvert", 5) == 0 || strncmp(s + i + 1, "rvert", 5) == 0)) r = '|';
+        i = j;
+        return r;
+    }
+    return s[i++];
+}
+
+static bool _m2dIsWordCmd(const char* s, int len, const char* w) {
+    return (int)strlen(w) == len && strncmp(s, w, len) == 0;
+}
+
+// Jeden atom (bez indeksow). -2 = nic (komenda bez wyniku, np. \displaystyle).
+static int32_t _m2dAtomCore(const char* s, int n, int& i, uint8_t small, int depth) {
+    if (depth > 24) { _m2dFail = true; i = n; return -2; }
+    const char c = s[i];
+    if (c == '{') {
+        i++;
+        const int a = _solBraceSpan(s + i, n - i);
+        const int32_t r = _m2dRow(s + i, a, small, depth + 1);
+        i += a; if (i < n && s[i] == '}') i++;
+        return r;
+    }
+    if (c == '}') { i++; return -2; }
+    if (c == '(' || c == '[') {
+        const char cl = c == '(' ? ')' : ']';
+        const int m = _m2dMatch(s, n, i, c, cl);
+        if (m > i) {
+            const int32_t id = _m2dNew(_MN_DELIM, small);
+            if (id < 0) { _m2dFail = true; i = n; return -2; }
+            _m2d.nodes[id].a = _m2dRow(s + i + 1, m - i - 1, small, depth + 1);
+            _m2d.nodes[id].kind = (uint8_t)c;
+            _m2d.nodes[id].kind2 = (uint8_t)cl;
+            i = m + 1;
+            return id;
+        }
+        // bez pary — zwykly znak
+    }
+    if (c == '\\') {
+        int j = i + 1;
+        if (j >= n) { i = n; return -2; }
+        if (!isalpha((uint8_t)s[j])) {   // \, \; \: \! \\ \{ \} \% ...
+            const char e = s[j];
+            i = j + 1;
+            if (e == ',') { const int32_t id = _m2dNew(_MN_SPACE, small); if (id >= 0) _m2d.nodes[id].w = 2; return id; }
+            if (e == ';' || e == ':' || e == ' ') { const int32_t id = _m2dNew(_MN_SPACE, small); if (id >= 0) _m2d.nodes[id].w = 4; return id; }
+            if (e == '!' || e == '\\') return -2;
+            for (int k = 0; k < _M2D_SYM_N; k++)
+                if (_M2D_SYMS[k].cmd[0] == e && _M2D_SYMS[k].cmd[1] == '\0')
+                    return _m2dTextNode(_M2D_SYMS[k].u, strlen(_M2D_SYMS[k].u), small);
+            return _m2dTextNode(s + j, 1, small);
+        }
+        while (j < n && isalpha((uint8_t)s[j])) j++;
+        const char* w = s + i + 1;
+        const int wl = j - i - 1;
+        i = j;
+        if (_m2dIsWordCmd(w, wl, "frac") || _m2dIsWordCmd(w, wl, "dfrac") ||
+            _m2dIsWordCmd(w, wl, "tfrac") || _m2dIsWordCmd(w, wl, "cfrac")) {
+            const int32_t id = _m2dNew(_MN_FRAC, small);
+            if (id < 0) { _m2dFail = true; i = n; return -2; }
+            // Ulamek w ulamku -> male pismo (inaczej wiersz nie miesci sie na ekranie).
+            const uint8_t sub = _m2dInFrac ? 1 : small;
+            const bool prev = _m2dInFrac;
+            _m2dInFrac = true;
+            const int32_t num = _m2dArg(s, n, i, sub, depth);
+            const int32_t den = _m2dArg(s, n, i, sub, depth);
+            _m2dInFrac = prev;
+            _m2d.nodes[id].a = num; _m2d.nodes[id].b = den;
+            return id;
+        }
+        if (_m2dIsWordCmd(w, wl, "sqrt")) {
+            const int32_t id = _m2dNew(_MN_SQRT, small);
+            if (id < 0) { _m2dFail = true; i = n; return -2; }
+            while (i < n && s[i] == ' ') i++;
+            if (i < n && s[i] == '[') {
+                const int m = _m2dMatch(s, n, i, '[', ']');
+                if (m > i) { _m2d.nodes[id].b = _m2dRow(s + i + 1, m - i - 1, 1, depth + 1); i = m + 1; }
+            }
+            _m2d.nodes[id].a = _m2dArg(s, n, i, small, depth);
+            return id;
+        }
+        if (_m2dIsWordCmd(w, wl, "left")) {
+            const char lc = _m2dDelimChar(s, n, i);
+            const int r = _m2dMatchRight(s, n, i);
+            const int32_t id = _m2dNew(_MN_DELIM, small);
+            if (id < 0) { _m2dFail = true; i = n; return -2; }
+            const int bodyEnd = r >= 0 ? r : n;
+            _m2d.nodes[id].a = _m2dRow(s + i, bodyEnd - i, small, depth + 1);
+            _m2d.nodes[id].kind = (uint8_t)lc;
+            i = bodyEnd;
+            char rc = '.';
+            if (r >= 0) { i = r + 6; rc = _m2dDelimChar(s, n, i); }
+            _m2d.nodes[id].kind2 = (uint8_t)rc | 0x80;
+            return id;
+        }
+        if (_m2dIsWordCmd(w, wl, "right")) { _m2dDelimChar(s, n, i); return -2; }
+        if (_m2dIsWordCmd(w, wl, "int") || _m2dIsWordCmd(w, wl, "iint") || _m2dIsWordCmd(w, wl, "oint") ||
+            _m2dIsWordCmd(w, wl, "sum") || _m2dIsWordCmd(w, wl, "prod") || _m2dIsWordCmd(w, wl, "lim") ||
+            _m2dIsWordCmd(w, wl, "limsup") || _m2dIsWordCmd(w, wl, "liminf")) {
+            const int32_t id = _m2dNew(_MN_BIGOP, small);
+            if (id < 0) { _m2dFail = true; i = n; return -2; }
+            _m2d.nodes[id].kind = w[0] == 's' ? _MB_SUM : w[0] == 'p' ? _MB_PROD : w[0] == 'l' ? _MB_LIM : _MB_INT;
+            return id;
+        }
+        if (_m2dIsWordCmd(w, wl, "text") || _m2dIsWordCmd(w, wl, "mathrm") || _m2dIsWordCmd(w, wl, "textrm") ||
+            _m2dIsWordCmd(w, wl, "textbf") || _m2dIsWordCmd(w, wl, "mathbf") || _m2dIsWordCmd(w, wl, "textit") ||
+            _m2dIsWordCmd(w, wl, "mathit") || _m2dIsWordCmd(w, wl, "operatorname") || _m2dIsWordCmd(w, wl, "mbox")) {
+            while (i < n && s[i] == ' ') i++;
+            if (i < n && s[i] == '{') {
+                i++;
+                const int a = _solBraceSpan(s + i, n - i);
+                const int32_t id = _m2dTextNode(s + i, a, small, w[0] == 'o' ? 1 : 0);
+                i += a; if (i < n && s[i] == '}') i++;
+                return id;
+            }
+            return -2;
+        }
+        if (_m2dIsWordCmd(w, wl, "boxed") || _m2dIsWordCmd(w, wl, "overline") || _m2dIsWordCmd(w, wl, "underline") ||
+            _m2dIsWordCmd(w, wl, "vec") || _m2dIsWordCmd(w, wl, "hat") || _m2dIsWordCmd(w, wl, "bar") ||
+            _m2dIsWordCmd(w, wl, "tilde") || _m2dIsWordCmd(w, wl, "mathbb") || _m2dIsWordCmd(w, wl, "mathcal") ||
+            _m2dIsWordCmd(w, wl, "pmb") || _m2dIsWordCmd(w, wl, "bm"))
+            return _m2dArg(s, n, i, small, depth);
+        if (_m2dIsWordCmd(w, wl, "displaystyle") || _m2dIsWordCmd(w, wl, "textstyle") ||
+            _m2dIsWordCmd(w, wl, "limits") || _m2dIsWordCmd(w, wl, "nolimits") ||
+            _m2dIsWordCmd(w, wl, "big") || _m2dIsWordCmd(w, wl, "Big") || _m2dIsWordCmd(w, wl, "bigg") ||
+            _m2dIsWordCmd(w, wl, "Bigg") || _m2dIsWordCmd(w, wl, "bigl") || _m2dIsWordCmd(w, wl, "bigr") ||
+            _m2dIsWordCmd(w, wl, "Bigl") || _m2dIsWordCmd(w, wl, "Bigr"))
+            return -2;
+        if (_m2dIsWordCmd(w, wl, "quad")) { const int32_t id = _m2dNew(_MN_SPACE, small); if (id >= 0) _m2d.nodes[id].w = 8; return id; }
+        if (_m2dIsWordCmd(w, wl, "qquad")) { const int32_t id = _m2dNew(_MN_SPACE, small); if (id >= 0) _m2d.nodes[id].w = 14; return id; }
+        for (int k = 0; k < _M2D_FUNC_N; k++)
+            if (_m2dIsWordCmd(w, wl, _M2D_FUNCS[k])) return _m2dTextNode(w, wl, small, 1);
+        for (int k = 0; k < _M2D_SYM_N; k++)
+            if (_m2dIsWordCmd(w, wl, _M2D_SYMS[k].cmd)) return _m2dTextNode(_M2D_SYMS[k].u, strlen(_M2D_SYMS[k].u), small);
+        if (_m2dIsWordCmd(w, wl, "begin") || _m2dIsWordCmd(w, wl, "end")) { _m2dFail = true; i = n; return -2; }
+        return _m2dTextNode(w, wl, small);   // nieznana komenda — sama nazwa
+    }
+    // Zwykle znaki: ciag do znaku specjalnego. Gdy po nim ^ lub _, ostatni
+    // znak idzie osobno (indeks dotyczy tylko jego).
+    const int start = i;
+    int lastStart = i;
+    while (i < n) {
+        const char k = s[i];
+        if (k == '\\' || k == '{' || k == '}' || k == '^' || k == '_' || k == '(' || k == '[' || k == ' ' || k == '$') break;
+        // Relacja = < > zawsze osobnym wezlem (odstepy wokol, lamanie wiersza przed nia).
+        if (k == '=' || k == '<' || k == '>') {
+            if (i == start) { i++; return _m2dTextNode(s + start, 1, small); }
+            break;
+        }
+        lastStart = i;
+        i += _utf8Len((uint8_t)k);
+        if (k == ')' || k == ']') break;   // zamykajacy bez pary — sam
+    }
+    if (i > n) i = n;
+    if (i == start) { i++; return -2; }   // spacja itp.
+    if (i < n && (s[i] == '^' || s[i] == '_') && lastStart > start) {
+        i = lastStart;
+        return _m2dTextNode(s + start, lastStart - start, small);
+    }
+    return _m2dTextNode(s + start, i - start, small);
+}
+
+static int32_t _m2dAtom(const char* s, int n, int& i, uint8_t small, int depth) {
+    const int32_t base = _m2dAtomCore(s, n, i, small, depth);
+    if (base == -2 || base < 0) return base;
+    int32_t sup = -1, sub = -1;
+    for (int k = 0; k < 2; k++) {
+        while (i < n && s[i] == ' ') i++;
+        if (i < n && s[i] == '^' && sup < 0) { i++; sup = _m2dArg(s, n, i, 1, depth); }
+        else if (i < n && s[i] == '_' && sub < 0) { i++; sub = _m2dArg(s, n, i, 1, depth); }
+    }
+    if (sup < 0 && sub < 0) return base;
+    const int32_t id = _m2dNew(_MN_SCRIPT, small);
+    if (id < 0) { _m2dFail = true; return base; }
+    _m2d.nodes[id].a = base; _m2d.nodes[id].b = sup; _m2d.nodes[id].c = sub;
+    return id;
+}
+
+static int32_t _m2dRow(const char* s, int n, uint8_t small, int depth) {
+    const int32_t row = _m2dNew(_MN_ROW, small);
+    if (row < 0) { _m2dFail = true; return -1; }
+    int32_t last = -1;
+    int i = 0;
+    while (i < n && !_m2dFail) {
+        if (s[i] == ' ' || s[i] == '$' || s[i] == '&') { i++; continue; }
+        const int32_t a = _m2dAtom(s, n, i, small, depth);
+        if (a == -2) continue;
+        if (a < 0) { _m2dFail = true; break; }
+        if (last < 0) _m2d.nodes[row].a = a; else _m2d.nodes[last].next = a;
+        last = a;
+    }
+    return row;
+}
+
+// Relacja (=, ≈, ≤, →, ...) jako caly wezel tekstu — 2 px odstepu z kazdej
+// strony, jak w zapisie podrecznikowym (monospace bez odstepow byl za ciasny).
+static bool _m2dIsRel(const _MNode& n) {
+    if (n.type != _MN_TEXT || n.slen == 0 || n.kind != 0) return false;
+    int cl;
+    const uint32_t cp = _utf8Decode(n.s, cl);
+    if (cl != n.slen) return false;
+    return cp == '=' || cp == '<' || cp == '>' || cp == 0x2248 || cp == 0x2264 || cp == 0x2265 ||
+           cp == 0x2260 || cp == 0x2192 || cp == 0x21D2 || cp == 0x21D4 || cp == 0x2261;
+}
+
+// ---------------------------------------------------------------------
+// Pomiar (szerokosc, wysokosc nad i pod linia bazowa)
+// ---------------------------------------------------------------------
+#define _M2D_ASC(sm)  ((sm) ? 6 : 10)
+#define _M2D_DESC(sm) ((sm) ? 1 : 2)
+#define _M2D_AXIS(sm) ((sm) ? 3 : 4)   // os ulamka nad linia bazowa
+
+static void _m2dMeasure(U8G2 &d, int32_t id) {
+    if (id < 0) return;
+    _MNode& n = _m2d.nodes[id];
+    const uint8_t sm = n.small;
+    switch (n.type) {
+    case _MN_ROW: {
+        int w = 0, asc = _M2D_ASC(sm), desc = _M2D_DESC(sm);
+        for (int32_t c = n.a; c >= 0; c = _m2d.nodes[c].next) {
+            _m2dMeasure(d, c);
+            const _MNode& k = _m2d.nodes[c];
+            w += k.w;
+            if (k.asc > asc) asc = k.asc;
+            if (k.desc > desc) desc = k.desc;
+        }
+        n.w = w; n.asc = asc; n.desc = desc;
+        break;
+    }
+    case _MN_TEXT:
+        n.w = _m2dText(d, 0, 0, n.s, n.slen, sm, false) + (n.kind ? 2 : 0) + (_m2dIsRel(n) ? (sm ? 2 : 4) : 0);
+        n.asc = _M2D_ASC(sm); n.desc = _M2D_DESC(sm);
+        break;
+    case _MN_SPACE:
+        n.asc = 0; n.desc = 0;
+        break;
+    case _MN_FRAC: {
+        _m2dMeasure(d, n.a); _m2dMeasure(d, n.b);
+        const _MNode& a = _m2d.nodes[n.a];
+        const _MNode& b = _m2d.nodes[n.b];
+        n.w = max(a.w, b.w) + 4;
+        const int ax = _M2D_AXIS(sm);
+        n.asc = ax + 2 + a.desc + a.asc;
+        n.desc = max(0, b.asc + b.desc + 2 - ax);
+        break;
+    }
+    case _MN_SQRT: {
+        _m2dMeasure(d, n.a);
+        const _MNode& a = _m2d.nodes[n.a];
+        int idxW = 0;
+        if (n.b >= 0) { _m2dMeasure(d, n.b); idxW = max(0, _m2d.nodes[n.b].w - 3); }
+        n.w = a.w + 7 + idxW;
+        n.asc = a.asc + 3;
+        n.desc = a.desc + 1;
+        if (n.b >= 0) n.asc = max((int)n.asc, (int)(a.asc / 2 + _m2d.nodes[n.b].asc + _m2d.nodes[n.b].desc + 2));
+        break;
+    }
+    case _MN_BIGOP:
+        if (n.kind == _MB_INT)       { n.w = 7;  n.asc = sm ? 9 : 15; n.desc = sm ? 3 : 7; }
+        else if (n.kind == _MB_LIM)  { n.w = _m2dText(d, 0, 0, "lim", 3, sm, false) + 2; n.asc = _M2D_ASC(sm); n.desc = _M2D_DESC(sm); }
+        else                         { n.w = sm ? 7 : 10; n.asc = sm ? 7 : 12; n.desc = sm ? 2 : 3; }
+        break;
+    case _MN_SCRIPT: {
+        _m2dMeasure(d, n.a);
+        _MNode& base = _m2d.nodes[n.a];
+        int supW = 0, supA = 0, supD = 0, subW = 0, subA = 0, subD = 0;
+        if (n.b >= 0) { _m2dMeasure(d, n.b); const _MNode& k = _m2d.nodes[n.b]; supW = k.w; supA = k.asc; supD = k.desc; }
+        if (n.c >= 0) { _m2dMeasure(d, n.c); const _MNode& k = _m2d.nodes[n.c]; subW = k.w; subA = k.asc; subD = k.desc; }
+        if (base.type == _MN_BIGOP && base.kind != _MB_INT) {
+            // Granice nad/pod (suma, iloczyn, lim); za lim odstep, zeby dlugi
+            // dolny zapis (b→∞) nie dotykal nastepnego znaku.
+            n.w = max((int)base.w, max(supW, subW)) + (base.kind == _MB_LIM ? 4 : 1);
+            n.asc = base.asc + (n.b >= 0 ? supA + supD + 1 : 0);
+            n.desc = base.desc + (n.c >= 0 ? subA + subD + 1 : 0);
+        } else if (base.type == _MN_BIGOP) {
+            // Calka: granice po prawej, gora i dol znaku
+            n.w = base.w + max(supW, subW) + 2;
+            n.asc = max((int)base.asc, supA + 1);
+            n.desc = max((int)base.desc, subD + 1);
+        } else {
+            const int supShift = max((int)base.asc - 4, 4);
+            const int subShift = max((int)base.desc + 2, 3);
+            n.w = base.w + max(supW, subW) + 1;
+            n.asc = max((int)base.asc, n.b >= 0 ? supShift + supA : 0);
+            n.desc = max((int)base.desc, n.c >= 0 ? subShift + subD : 0);
+        }
+        break;
+    }
+    case _MN_DELIM: {
+        _m2dMeasure(d, n.a);
+        const _MNode& a = _m2d.nodes[n.a];
+        const bool tall = (n.kind2 & 0x80) || (a.asc + a.desc > _M2D_ASC(sm) + _M2D_DESC(sm) + 1);
+        const int lw = (char)n.kind == '.' ? 0 : (tall ? 5 : (sm ? 5 : 6));
+        const int rw = (char)(n.kind2 & 0x7f) == '.' ? 0 : (tall ? 5 : (sm ? 5 : 6));
+        n.w = a.w + lw + rw;
+        n.asc = tall ? a.asc + 1 : max((int)a.asc, _M2D_ASC(sm));
+        n.desc = tall ? a.desc + 1 : max((int)a.desc, _M2D_DESC(sm));
+        break;
+    }
+    }
+}
+
+// ---------------------------------------------------------------------
+// Rysowanie (x = lewa krawedz, y = linia bazowa)
+// ---------------------------------------------------------------------
+static void _m2dDelimDraw(U8G2 &d, char c, int x, int top, int bot, bool left) {
+    if (c == '(' || c == ')') {
+        const bool L = c == '(';
+        const int xo = L ? x + 1 : x + 3;   // kolumna pionowej kreski
+        const int xe = L ? x + 3 : x + 1;   // konce lukow
+        d.drawPixel(xe, top); d.drawPixel(L ? xe - 1 : xe + 1, top + 1);
+        d.drawVLine(xo, top + 2, max(1, bot - top - 3));
+        d.drawPixel(L ? xe - 1 : xe + 1, bot - 1); d.drawPixel(xe, bot);
+    } else if (c == '[' || c == ']') {
+        const int xv = c == '[' ? x + 1 : x + 3;
+        d.drawVLine(xv, top, bot - top + 1);
+        d.drawHLine(c == '[' ? xv : xv - 2, top, 3);
+        d.drawHLine(c == '[' ? xv : xv - 2, bot, 3);
+    } else if (c == '|') {
+        d.drawVLine(x + 2, top, bot - top + 1);
+    } else if (c != '.') {
+        char t[2] = {c, 0};
+        d.setFont(u8g2_font_6x12_te);
+        d.drawStr(x, (top + bot) / 2 + 4, t);
+    }
+    (void)left;
+}
+
+static void _m2dDraw(U8G2 &d, int32_t id, int x, int y) {
+    if (id < 0) return;
+    const _MNode& n = _m2d.nodes[id];
+    const uint8_t sm = n.small;
+    switch (n.type) {
+    case _MN_ROW:
+        for (int32_t c = n.a; c >= 0; c = _m2d.nodes[c].next) {
+            _m2dDraw(d, c, x, y);
+            x += _m2d.nodes[c].w;
+        }
+        break;
+    case _MN_TEXT:
+        _m2dText(d, x + (_m2dIsRel(n) ? (sm ? 1 : 2) : 0), y, n.s, n.slen, sm, true);
+        break;
+    case _MN_SPACE:
+        break;
+    case _MN_FRAC: {
+        const _MNode& a = _m2d.nodes[n.a];
+        const _MNode& b = _m2d.nodes[n.b];
+        const int barY = y - _M2D_AXIS(sm);
+        d.drawHLine(x + 1, barY, n.w - 2);
+        _m2dDraw(d, n.a, x + (n.w - a.w) / 2, barY - 2 - a.desc);
+        _m2dDraw(d, n.b, x + (n.w - b.w) / 2, barY + 2 + b.asc);
+        break;
+    }
+    case _MN_SQRT: {
+        const _MNode& a = _m2d.nodes[n.a];
+        int idxW = 0;
+        if (n.b >= 0) idxW = max(0, _m2d.nodes[n.b].w - 3);
+        const int top = y - a.asc - 2;
+        const int bot = y + a.desc;
+        const int x0 = x + idxW;
+        d.drawLine(x0, y - 3, x0 + 2, bot);          // haczyk
+        d.drawLine(x0 + 2, bot, x0 + 5, top);        // ramie
+        d.drawHLine(x0 + 5, top, a.w + 2);           // daszek
+        if (n.b >= 0) {
+            const _MNode& k = _m2d.nodes[n.b];
+            _m2dDraw(d, n.b, x, y - a.asc / 2 - 2 - k.desc);
+        }
+        _m2dDraw(d, n.a, x0 + 6, y);
+        break;
+    }
+    case _MN_BIGOP:
+        if (n.kind == _MB_INT) {
+            // Znak calki rysowany kreskami na wysokosc asc+desc.
+            const int top = y - n.asc, bot = y + n.desc;
+            d.drawPixel(x + 5, top); d.drawPixel(x + 4, top); d.drawPixel(x + 6, top + 1);
+            d.drawPixel(x + 3, top + 1);
+            d.drawVLine(x + 3, top + 2, bot - top - 3);
+            d.drawPixel(x + 2, bot - 1); d.drawPixel(x + 1, bot); d.drawPixel(x + 2, bot);
+            d.drawPixel(x, bot - 1);
+        } else if (n.kind == _MB_LIM) {
+            _m2dText(d, x, y, "lim", 3, sm, true);
+        } else {
+            _m2dText(d, x, y + (sm ? 0 : 1), n.kind == _MB_SUM ? "Σ" : "Π", 2, false, true);
+        }
+        break;
+    case _MN_SCRIPT: {
+        const _MNode& base = _m2d.nodes[n.a];
+        if (base.type == _MN_BIGOP && base.kind != _MB_INT) {
+            const int cx = x + (n.w - (base.kind == _MB_LIM ? 4 : 1)) / 2;
+            _m2dDraw(d, n.a, cx - base.w / 2, y);
+            if (n.b >= 0) {
+                const _MNode& k = _m2d.nodes[n.b];
+                _m2dDraw(d, n.b, cx - k.w / 2, y - base.asc - 1 - k.desc);
+            }
+            if (n.c >= 0) {
+                const _MNode& k = _m2d.nodes[n.c];
+                _m2dDraw(d, n.c, cx - k.w / 2, y + base.desc + 1 + k.asc);
+            }
+        } else if (base.type == _MN_BIGOP) {
+            _m2dDraw(d, n.a, x, y);
+            if (n.b >= 0) _m2dDraw(d, n.b, x + base.w + 1, y - base.asc + _m2d.nodes[n.b].asc);
+            if (n.c >= 0) _m2dDraw(d, n.c, x + base.w + 1, y + base.desc - _m2d.nodes[n.c].desc);
+        } else {
+            _m2dDraw(d, n.a, x, y);
+            const int supShift = max((int)base.asc - 4, 4);
+            const int subShift = max((int)base.desc + 2, 3);
+            if (n.b >= 0) _m2dDraw(d, n.b, x + base.w + 1, y - supShift);
+            if (n.c >= 0) _m2dDraw(d, n.c, x + base.w + 1, y + subShift);
+        }
+        break;
+    }
+    case _MN_DELIM: {
+        const _MNode& a = _m2d.nodes[n.a];
+        const char lc = (char)n.kind, rc = (char)(n.kind2 & 0x7f);
+        const bool tall = (n.kind2 & 0x80) || (a.asc + a.desc > _M2D_ASC(sm) + _M2D_DESC(sm) + 1);
+        const int lw = lc == '.' ? 0 : (tall ? 5 : (sm ? 5 : 6));
+        if (tall) {
+            const int top = y - a.asc, bot = y + a.desc;
+            if (lc != '.') _m2dDelimDraw(d, lc, x, top, bot, true);
+            _m2dDraw(d, n.a, x + lw, y);
+            if (rc != '.') _m2dDelimDraw(d, rc, x + lw + a.w, top, bot, false);
+        } else {
+            char t[2] = {lc, 0};
+            if (lc != '.') _m2dText(d, x, y, t, 1, sm, true);
+            _m2dDraw(d, n.a, x + lw, y);
+            t[0] = rc;
+            if (rc != '.') _m2dText(d, x + lw + a.w, y, t, 1, sm, true);
+        }
+        break;
+    }
+    }
+}
+
+// ---------------------------------------------------------------------
+// Akapity: slowa + wzory -> wiersze o roznej wysokosci
+// ---------------------------------------------------------------------
+static bool _m2dIsOpText(const _MNode& n) {
+    if (n.type != _MN_TEXT || n.slen == 0) return false;
+    int cl;
+    const uint32_t cp = _utf8Decode(n.s, cl);
+    return cp == '=' || cp == '+' || cp == '-' || cp == '<' || cp == '>' ||
+           cp == 0x2264 || cp == 0x2265 || cp == 0x2260 || cp == 0x2248 || cp == 0x2192 ||
+           cp == 0x21D2 || cp == 0x21D4 || cp == 0x2261 || cp == 0x00B7 || cp == 0x00D7;
+}
+
+static bool _m2dPushItem(const char* txt, int32_t node, int len, int w, int asc, int desc, int sp, bool brk) {
+    if (_m2d.nItems >= _M2D_ITEMS_MAX) return false;
+    _MItem& it = _m2d.items[_m2d.nItems++];
+    it.txt = txt; it.node = node; it.len = (uint16_t)len;
+    it.w = (int16_t)w; it.asc = (int16_t)asc; it.desc = (int16_t)desc;
+    it.spaceBefore = (uint8_t)sp; it.breakBefore = brk ? 1 : 0;
+    return true;
+}
+
+// Slowa tekstu opisowego (zapis liniowy ^(...) jak dotad — _solDrawMathLine).
+static void _m2dPushWords(U8G2 &d, const char* s, int n, bool& spacePending, bool& first) {
+    int i = 0;
+    while (i < n) {
+        if (s[i] == ' ') { spacePending = true; i++; continue; }
+        int j = i;
+        while (j < n && s[j] != ' ') j++;
+        char tmp[_SOL_LINE_LEN + 1];
+        const int len = min(j - i, (int)_SOL_LINE_LEN);
+        memcpy(tmp, s + i, len); tmp[len] = '\0';
+        const int w = _solDrawMathLine(d, 0, 0, tmp, false);
+        _m2dPushItem(s + i, -1, len, w, 10, 2, (spacePending && !first) ? 6 : 0, true);
+        spacePending = false; first = false;
+        i = j;
+    }
+}
+
+static void _m2dCloseRow(int32_t first, int asc, int desc) {
+    if (_m2d.nRows >= _M2D_ROWS_MAX) return;
+    _MRow& r = _m2d.rows[_m2d.nRows++];
+    r.first = first;
+    r.n = (uint16_t)(_m2d.nItems - first);
+    r.asc = (int16_t)asc; r.desc = (int16_t)desc;
+}
+
+// Uklad calego rozwiazania. false = brak pamieci (wolajacy uzywa starego widoku).
+static bool _m2dLayout(U8G2 &d, const char* sol) {
+    if (!_m2dAlloc()) return false;
+    _m2d.nNodes = _m2d.nItems = _m2d.nRows = _m2d.arenaUsed = 0;
+    const char* p = sol;
+    while (*p && _m2d.nRows < _M2D_ROWS_MAX - 1) {
+        const char* eol = strchr(p, '\n');
+        const int ln = eol ? (int)(eol - p) : (int)strlen(p);
+        const int32_t lineFirst = _m2d.nItems;
+        bool spacePending = false, first = true;
+        int i = 0;
+        while (i < ln) {
+            // Tekst do '$'
+            int j = i;
+            while (j < ln && p[j] != '$') j++;
+            if (j > i) _m2dPushWords(d, p + i, j - i, spacePending, first);
+            if (j >= ln) break;
+            // Wzor $...$
+            int k = j + 1;
+            while (k < ln && p[k] != '$') k++;
+            const char* fs = p + j + 1;
+            const int fn = k - j - 1;
+            i = (k < ln) ? k + 1 : ln;
+            if (fn <= 0) continue;
+            const int32_t nodesBefore = _m2d.nNodes;
+            _m2dFail = false;
+            _m2dInFrac = false;
+            const int32_t root = _m2dRow(fs, fn, 0, 0);
+            if (_m2dFail || root < 0) {
+                // Zapis liniowy jak dotad (_solFormatMath) — w arenie.
+                _m2d.nNodes = nodesBefore;
+                if (_m2d.arenaUsed + fn * 2 + 8 < _M2D_ARENA) {
+                    char* dst = _m2d.arena + _m2d.arenaUsed;
+                    int di = 0;
+                    _solLatexEmit(fs, fn, dst, di, fn * 2 + 6);
+                    dst[di] = '\0';
+                    _m2d.arenaUsed += di + 1;
+                    _m2dPushWords(d, dst, di, spacePending, first);
+                }
+                continue;
+            }
+            _m2dMeasure(d, root);
+            // Dzieci glownego wiersza wzoru = osobne elementy: lamanie wiersza
+            // przed '=', '+', '-' itd., gdy wzor nie miesci sie na szerokosc.
+            bool firstChild = true;
+            for (int32_t c = _m2d.nodes[root].a; c >= 0; c = _m2d.nodes[c].next) {
+                const _MNode& cn = _m2d.nodes[c];
+                const int sp = firstChild ? ((spacePending && !first) ? 6 : 0) : 0;
+                _m2dPushItem(nullptr, c, 0, cn.w, cn.asc, cn.desc, sp, firstChild || _m2dIsOpText(cn));
+                firstChild = false;
+                first = false;
+            }
+            spacePending = false;
+        }
+        // Wiersze ekranu z elementow tej linii (zachlannie).
+        if (_m2d.nItems == lineFirst) {
+            _m2dCloseRow(lineFirst, 4, 1);    // pusta linia — niski odstep
+        } else {
+            int32_t rowFirst = lineFirst;
+            int x = 0, asc = 10, desc = 2;
+            for (int32_t q = lineFirst; q < _m2d.nItems; q++) {
+                const _MItem& it = _m2d.items[q];
+                const int add = (q == rowFirst ? 0 : it.spaceBefore) + it.w;
+                if (q > rowFirst && it.breakBefore && x + add > _M2D_SCREEN_W) {
+                    // Zamknij wiersz bez elementu q (sztuczka: tymczasowo nItems).
+                    const int32_t save = _m2d.nItems;
+                    _m2d.nItems = q;
+                    _m2dCloseRow(rowFirst, asc, desc);
+                    _m2d.nItems = save;
+                    rowFirst = q; x = it.w; asc = max(10, (int)it.asc); desc = max(2, (int)it.desc);
+                    continue;
+                }
+                x += add;
+                if (it.asc > asc) asc = it.asc;
+                if (it.desc > desc) desc = it.desc;
+            }
+            _m2dCloseRow(rowFirst, asc, desc);
+        }
+        if (!eol) break;
+        p = eol + 1;
+    }
+    Serial.printf("[M2D] wezly=%ld elementy=%ld wiersze=%ld\n",
+                  (long)_m2d.nNodes, (long)_m2d.nItems, (long)_m2d.nRows);
+    return true;
+}
+
+static inline int _m2dRowH(const _MRow& r) {
+    // Wiersz tekstu = 12 px jak dotad; wyzsze wiersze (wzory) + 1 px odstepu.
+    const int h = r.asc + r.desc;
+    return h <= 12 ? 12 : h + 2;
+}
+
+static void _m2dDrawRow(U8G2 &d, const _MRow& r, int top) {
+    const int base = top + (_m2dRowH(r) > 12 ? r.asc + 1 : 10);
+    int x = 2;
+    for (int32_t q = r.first; q < r.first + r.n; q++) {
+        const _MItem& it = _m2d.items[q];
+        if (q > r.first) x += it.spaceBefore;
+        if (it.node >= 0) _m2dDraw(d, it.node, x, base);
+        else {
+            char tmp[_SOL_LINE_LEN + 1];
+            memcpy(tmp, it.txt, it.len); tmp[it.len] = '\0';
+            _solDrawMathLine(d, x, base, tmp);
+        }
+        x += it.w;
+    }
+}
+
+// Ostatni sensowny poczatek przewijania: od niego reszta miesci sie na ekranie.
+static int _m2dMaxScroll(int areaH) {
+    int h = 0, k = _m2d.nRows;
+    while (k > 0) {
+        const int rh = _m2dRowH(_m2d.rows[k - 1]);
+        if (h + rh > areaH) break;
+        h += rh;
+        k--;
+    }
+    return max(0, k == _m2d.nRows ? _m2d.nRows - 1 : k);
+}
+
+// Przegladarka rozwiazania ze wzorami 2D (jak _solDisplaySolution, ale wiersze
+// maja rozna wysokosc; przewijanie po wierszach).
+static void _solDisplaySolution2D(U8G2 &d, const char* title, int startRow) {
+    const int TOP = 14, AREA = UI_H - TOP;
+    _solWaitRelease();
+    delay(200);
+    _solLastPress = millis();
+    powerSetMinTimeout(_SOL_READ_SLEEP_MS);
+    const int maxScroll = _m2dMaxScroll(AREA);
+    int scroll = min(max(0, startRow), maxScroll);
+    bool needRedraw = true;
+    unsigned long holdStart = 0;
+    while (true) {
+        if (_solTick()) needRedraw = true;
+        if (panicTriggered()) { powerSetMinTimeout(0); return; }
+        if (needRedraw) {
+            d.clearBuffer();
+            // Widoczne wiersze -> "8/23" w naglowku (gdy jest co przewijac).
+            int y = TOP, last = scroll;
+            while (last < _m2d.nRows && y + _m2dRowH(_m2d.rows[last]) <= UI_H) { y += _m2dRowH(_m2d.rows[last]); last++; }
+            char pos[16] = "";
+            if (maxScroll > 0) snprintf(pos, sizeof(pos), "%d/%d", max(last, scroll + 1), (int)_m2d.nRows);
+            uiHeader(d, title, true, pos);
+            d.setClipWindow(0, UI_HEADER_LINE + 1, UI_W - 1, UI_H - 1);
+            y = TOP;
+            for (int r = scroll; r < _m2d.nRows && y < UI_H; r++) {
+                _m2dDrawRow(d, _m2d.rows[r], y);
+                y += _m2dRowH(_m2d.rows[r]);
+            }
+            d.setMaxClipWindow();
+            uiScrollbar(d, scroll, maxScroll + 4, 4);
+            d.setFont(UI_FONT);
+            d.sendBuffer();
+            needRedraw = false;
+        }
+        const unsigned long now = millis();
+        const bool upHeld = inputBtn(BTN_UP) == LOW, dnHeld = inputBtn(BTN_DOWN) == LOW;
+        if (!upHeld && !dnHeld) holdStart = 0;
+        else if (!holdStart) holdStart = now;
+        const unsigned long held = holdStart ? now - holdStart : 0;
+        const int step = held > 3000UL ? 12 : held > 800UL ? 3 : 1;
+        const unsigned long interval = held > 800UL ? 110UL : 180UL;
+        if (now - _solLastPress > interval) {
+            if (upHeld) {
+                _solLastPress = now;
+                if (scroll > 0) { scroll = max(0, scroll - step); needRedraw = true; }
+            } else if (dnHeld) {
+                _solLastPress = now;
+                if (scroll < maxScroll) { scroll = min(maxScroll, scroll + step); needRedraw = true; }
+            } else if (inputBtn(BTN_LEFT) == LOW || inputBtn(BTN_OK) == LOW) {
+                _solLastPress = now;
+                _solWaitRelease();
+                delay(100);
+                powerSetMinTimeout(0);
+                return;
+            }
+        }
+        delay(10);
+    }
+}
