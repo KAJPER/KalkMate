@@ -323,12 +323,32 @@ fn write_font(w: &mut Writer, face: &Face, base_name: &str) -> Result<usize, Str
     )))
 }
 
+/// Wartość licencji z pudełka (model tokenowy od 2026-10, jak `LICENSE_TOKENS_LABEL` na WWW).
+pub const LICENSE_VALUE_LABEL: &str = "2 mln tokenów AI";
+
+/// Kod do druku: nowy format (16 znaków bez mylących liter) → 2 linie po 2 grupy
+/// WIELKIMI literami, np. `ABCD EFGH` / `JKMN PQRS`. Inny (stary) kod → bez zmian, 1 linia.
+/// Odpowiednik `formatLicenseForPrint` z `website/src/lib/licensePdf.ts`.
+pub fn format_license_for_print(code: &str) -> Vec<String> {
+    let new_format = code.chars().count() == 16
+        && code
+            .chars()
+            .all(|c| matches!(c, 'a'..='h' | 'j' | 'k' | 'm' | 'n' | 'p'..='z' | '2'..='9'));
+    if !new_format {
+        return vec![code.to_string()];
+    }
+    let up = code.to_uppercase();
+    vec![
+        format!("{} {}", &up[0..4], &up[4..8]),
+        format!("{} {}", &up[8..12], &up[12..16]),
+    ]
+}
+
 /// Buduje arkusze PDF (po 2 strony na każde `CARDS_PER_SHEET` kodów).
-pub fn license_sheet_pdf(codes: &[String], duration_days: i64) -> Result<Vec<u8>, String> {
+pub fn license_sheet_pdf(codes: &[String]) -> Result<Vec<u8>, String> {
     let mut reg = Face::new(INTER_REGULAR)?;
     let mut bold = Face::new(INTER_SEMIBOLD)?;
     let sheets = codes.len().div_ceil(CARDS_PER_SHEET).max(1);
-    let duration_label = format!("{duration_days} dni dostępu");
 
     let mut pages: Vec<String> = Vec::new();
     for s in 0..sheets {
@@ -347,12 +367,29 @@ pub fn license_sheet_pdf(codes: &[String], duration_days: i64) -> Result<Vec<u8>
             let (cx, top) = card_origin(i);
             cv.text_centered_in_card(Font::Bold, "KalkMate", cx, top - mm(7.0), 7.0, ACCENT);
             // Kod licencji — zmniejsz czcionkę, jeśli za długi na szerokość karty.
-            let mut size = 9.0;
             let max_w = CARD_W - mm(4.0);
-            while size > 5.0 && courier_width(code, size) > max_w {
-                size -= 0.5;
+            let lines = format_license_for_print(code);
+            if lines.len() == 2 {
+                // Nowy format: 2 linie po 2 grupy, dużo większy druk.
+                let widest = |size: f64| {
+                    lines
+                        .iter()
+                        .map(|l| courier_width(l, size))
+                        .fold(0.0, f64::max)
+                };
+                let mut size = 12.0;
+                while size > 6.0 && widest(size) > max_w {
+                    size -= 0.5;
+                }
+                cv.mono_centered_in_card(&lines[0], cx, top - mm(20.5), size, INK);
+                cv.mono_centered_in_card(&lines[1], cx, top - mm(26.0), size, INK);
+            } else {
+                let mut size = 9.0;
+                while size > 5.0 && courier_width(code, size) > max_w {
+                    size -= 0.5;
+                }
+                cv.mono_centered_in_card(code, cx, top - mm(25.0), size, INK);
             }
-            cv.mono_centered_in_card(code, cx, top - mm(25.0), size, INK);
             cv.text_centered_in_card(
                 Font::Regular,
                 "To jest Twoja licencja",
@@ -363,7 +400,7 @@ pub fn license_sheet_pdf(codes: &[String], duration_days: i64) -> Result<Vec<u8>
             );
             cv.text_centered_in_card(
                 Font::Regular,
-                &duration_label,
+                LICENSE_VALUE_LABEL,
                 cx,
                 top - mm(36.0),
                 5.0,
@@ -391,9 +428,9 @@ pub fn license_sheet_pdf(codes: &[String], duration_days: i64) -> Result<Vec<u8>
         let steps = [
             "1. Wejdź na kalkmate.pl",
             "2. Zaloguj się / załóż konto",
-            "3. Panel → Subskrypcja",
+            "3. Otwórz Panel",
             "4. Wpisz kod licencji",
-            "5. Kliknij Aktywuj",
+            "5. Aktywuj = 2 mln tokenów AI",
         ];
         for i in 0..sheet_codes.len() {
             let (cx, top) = card_origin(i);
@@ -464,11 +501,34 @@ mod tests {
     #[test]
     fn builds_pdf() {
         let codes: Vec<String> = (0..30).map(|i| format!("ab{i:02}+=%1234-56x")).collect();
-        let pdf = license_sheet_pdf(&codes, 30).unwrap();
+        let pdf = license_sheet_pdf(&codes).unwrap();
         assert!(pdf.starts_with(b"%PDF-1.5"));
         assert!(pdf.ends_with(b"%%EOF\n"));
         if let Ok(dir) = std::env::var("KALKMATE_PDF_OUT") {
             std::fs::write(dir, &pdf).unwrap();
+        }
+    }
+
+    #[test]
+    fn new_codes_print_in_two_lines() {
+        assert_eq!(
+            format_license_for_print("abcdefgh23456789"),
+            vec!["ABCD EFGH".to_string(), "2345 6789".to_string()]
+        );
+        // Stary format (z -+=%) albo zła długość → 1 linia bez zmian.
+        assert_eq!(format_license_for_print("ab01+=%1234-56x"), vec!["ab01+=%1234-56x".to_string()]);
+        assert_eq!(format_license_for_print("abcdefgh2345678"), vec!["abcdefgh2345678".to_string()]);
+        // Mylące znaki (i, l, o, 0, 1) nie należą do nowego alfabetu.
+        assert_eq!(format_license_for_print("abcdefgh2345678i").len(), 1);
+    }
+
+    #[test]
+    fn builds_pdf_new_codes() {
+        let codes: Vec<String> = (0..3).map(|_| "abcdefgh23456789".to_string()).collect();
+        let pdf = license_sheet_pdf(&codes).unwrap();
+        assert!(pdf.starts_with(b"%PDF-1.5"));
+        if let Ok(path) = std::env::var("KALKMATE_PDF_OUT_NEW") {
+            std::fs::write(path, &pdf).unwrap();
         }
     }
 }

@@ -487,6 +487,13 @@ def parse_efuse_summary(text):
     dme = field("DIS_DOWNLOAD_MANUAL_ENCRYPT")
     kp0 = field("KEY_PURPOSE_0")
     kp1 = field("KEY_PURPOSE_1")
+    # Wszystkie bloki kluczy: druga polowa klucza XTS-AES-256 nie musi lezec w
+    # BLOCK_KEY1 — espefuse burn_key bierze nastepny WOLNY blok (np. BLOCK_KEY2,
+    # gdy KEY1 byl juz zajety), a sprzet akceptuje dowolna pare blokow.
+    purposes = []
+    for n in range(6):
+        f = field(f"KEY_PURPOSE_{n}")
+        purposes.append(purpose_kind(f.get("value")) if f else None)
     return {
         "key_burned": bk0.get("readable", True) is False,
         "crypt_enabled": _crypt_cnt_enabled(cc.get("value")),
@@ -494,6 +501,7 @@ def parse_efuse_summary(text):
         "manual_encrypt_disabled": _bool_value(dme.get("value")) if dme else None,
         "key_purpose_0": purpose_kind(kp0.get("value")) if kp0 else None,
         "key_purpose_1": purpose_kind(kp1.get("value")) if kp1 else None,
+        "key_purposes": purposes,
     }
 
 
@@ -510,8 +518,20 @@ def check_key_purposes(state, log):
             f"Na chipie spalony klucz o przeznaczeniu {k0} (oczekiwane XTS_AES_256_KEY_1). "
             "To chip z innej serii / starym kluczem 32 B - obrazy zaszyfrowane kluczem "
             "64 B nie wystartuja. Przerywam.")
-    if k1 is not None and k1 != "XTS_AES_256_KEY_2":
-        raise RuntimeError(f"KEY_PURPOSE_1 = {k1} (oczekiwane XTS_AES_256_KEY_2) - przerywam.")
+    purposes = state.get("key_purposes") or [k0, k1]
+    known = [(n, v) for n, v in enumerate(purposes) if v is not None and n > 0]
+    if not known:
+        log("  [!] Nie udalo sie odczytac KEY_PURPOSE_1..5 - nie weryfikuje drugiej polowy klucza", "warn")
+        return
+    second = [n for n, v in known if v == "XTS_AES_256_KEY_2"]
+    if len(second) != 1:
+        found = ", ".join(f"KEY_PURPOSE_{n}={v}" for n, v in known)
+        raise RuntimeError(
+            "Druga polowa klucza FE (XTS_AES_256_KEY_2) "
+            + ("nie jest spalona w zadnym bloku" if not second else f"jest w {len(second)} blokach")
+            + f" ({found}) - przerywam.")
+    if second[0] != 1:
+        log(f"  [i] Druga polowa klucza FE w BLOCK_KEY{second[0]} (BLOCK_KEY1 byl zajety) - OK", "info")
 
 
 # ----------------------------------------------------------------------
