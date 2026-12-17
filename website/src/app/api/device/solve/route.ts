@@ -538,7 +538,27 @@ function normalizeTextKeepEdges(p: string, mathFont: boolean): string {
   return lead + core + trail;
 }
 
+// Model czasem pisze LaTeX bez $...$ (np. "Odpowiedź: \int 2x \cdot e^{x^2} dx = e^{x^2} + C"),
+// mimo instrukcji — wtedy linia szla liniowo i e^{x^2} dawalo e^(x^(2)).
+// Linia bez '$' z komendami LaTeX / ^{ / _{: etykieta "Coś:" zostaje tekstem,
+// reszta staje sie wzorem — o ile nie ma w niej zwyklych slow (>= 4 litery
+// poza komendami i \text{}), bo spacje we wzorze znikaja.
+const LATEX_HINT = /\\[A-Za-z]+|\^\{|_\{/;
+function wrapBareLatex(line: string): string | null {
+  if (line.includes("$") || !LATEX_HINT.test(line)) return null;
+  const m = line.match(/^(\s*(?:\d+\.\s*)?[^\\^_{}=$]{1,40}?:\s+)(\S.*)$/);
+  const prefix = m ? m[1] : "";
+  const rest = (m ? m[2] : line).trim();
+  const stripped = rest
+    .replace(/\\(?:text|mathrm|operatorname|textbf)\s*\{[^{}]*\}/g, " ")
+    .replace(/\\[A-Za-z]+/g, " ");
+  if (/\p{L}{4,}/u.test(stripped)) return null;
+  return prefix + "$" + rest + "$";
+}
+
 function normalizeLine2D(line: string, mathFont: boolean): string {
+  const wrapped = wrapBareLatex(line);
+  if (wrapped !== null) line = wrapped;
   const parts = line.split("$");
   if (parts.length % 2 === 0) return normalizeForCalc(line, mathFont);
   let out = "";

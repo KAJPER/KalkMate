@@ -771,11 +771,26 @@ static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text, bool draw =
     while (i < len) {
         if (text[i] == '^' && i + 1 < len) {
             i++; // pominij ^
-            char exp[24] = "";
+            char exp[40] = "";
             int elen = 0;
             if (text[i] == '(') {
+                // fw 2.3.1: nawiasy liczone parami — e^(x^(2)) to wykladnik
+                // "x^(2)", a nie "x^(2" i osobne ")". Wewnetrzne ^(1|2|3) -> ¹²³
+                // (font 5x7 je ma), inne ^(...) -> ^... bez nawiasow.
                 i++;
-                while (i < len && text[i] != ')' && elen < 22) exp[elen++] = text[i++];
+                int depth = 1;
+                while (i < len && elen < 34) {
+                    if (text[i] == '(') depth++;
+                    else if (text[i] == ')' && --depth == 0) break;
+                    if (text[i] == '^' && i + 3 < len && text[i + 1] == '(' && text[i + 3] == ')' &&
+                        text[i + 2] >= '1' && text[i + 2] <= '3') {
+                        const char* sup = text[i + 2] == '1' ? "\xC2\xB9" : text[i + 2] == '2' ? "\xC2\xB2" : "\xC2\xB3";
+                        exp[elen++] = sup[0]; exp[elen++] = sup[1];
+                        i += 4;
+                        continue;
+                    }
+                    exp[elen++] = text[i++];
+                }
                 if (i < len && text[i] == ')') i++;
             } else {
                 // jeden kodpunkt (konwerter wstawia ^(...) dla wieloznakowych)
