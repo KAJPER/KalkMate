@@ -491,11 +491,11 @@ class Worker:
             return True
 
         if mode == "PROD_REL" and (code or lang) and not wipe:
-            need("prod_rel_wipe", "Kod AI / język w PROD_REL",
-                 "Okno prowizjonowania (kod AI, język) otwiera się tylko przy pierwszym boocie na "
-                 "świeżym NVS. W PROD_REL NVS nie jest domyślnie czyszczony, więc kod by się nie "
-                 "wgrał (= FAIL).\n\nWyczyścić NVS + otadata dla tej sztuki? (kasuje token "
-                 "urządzenia, WiFi z QC, ustawienia)")
+            # Okno prowizjonowania (kod AI, jezyk) otwiera sie tylko na swiezym NVS —
+            # bez czyszczenia kod by sie nie wgral (= FAIL). Czyscimy automatycznie,
+            # bez pytania (wlasciciel: PROD_REL bez serii potwierdzen).
+            if confirmed is not None:
+                self.log("[i] PROD_REL z kodem AI/jezykiem: czyszcze NVS + otadata (okno prowizjonowania)", "info")
             wipe = True
 
         fw = self.emit_firmware()
@@ -529,14 +529,11 @@ class Worker:
                 self.emit_key()
                 raise CommandError(chk["msg"])
 
-        if mode == "PROD_REL":
-            need("prod_rel", "UWAGA — operacja NIEODWRACALNA",
-                 f"PROD_REL: po flashu urządzenie {mac} BĘDZIE NA ZAWSZE zablokowane (eFuses).\n\n"
-                 "Wymagane: chip po PROD_DEV + QC (sprawdzę eFuse — inaczej FAIL).\n"
-                 "Release palony dopiero PO poprawnym starcie firmware'u.\n\n"
-                 "Czy NA PEWNO pakujesz to do wysyłki klientowi?",
-                 typed=TYPED_PROD_REL, danger=True)
-        elif mode == "PROD_DEV":
+        # PROD_REL: bez potwierdzen (wybor trybu w programatorze wystarcza) — eFuse
+        # i tak sprawdzane (chip musi byc po PROD_DEV + QC), Release palony dopiero
+        # po poprawnym starcie firmware'u. Zostaja tylko pytania o realne problemy
+        # (ostrzezenia firmware'u, pierwsze przypiecie odcisku klucza).
+        if mode == "PROD_DEV":
             need("prod_dev", "Flash Encryption (Development)",
                  f"Włączam Flash Encryption na {mac}.\n\n"
                  "Możesz jeszcze sflashować kilka razy w trybie dev, ale po PRZEŁĄCZENIU na "

@@ -319,21 +319,18 @@ class FlashPlanTests(WorkerTestBase):
         self.assertEqual(log["rows"][0]["result"], "FAIL")
         self.assertEqual(log["rows"][0]["error"], "[klucz] NO_KEY")
 
-    def test_prod_rel_confirms(self):
+    def test_prod_rel_has_no_confirms(self):
         self.connect_device()
         self.make_firmware()
         self.assertTrue(self.cmd("generate_key", confirm="nowy klucz")["ok"])
+        # z kodem AI: NVS czyszczony automatycznie, bez pytania
         r = self.cmd("preflight", mode="PROD_REL", code="4321")
         self.assertTrue(r["ok"], r)
-        kinds = [c["kind"] for c in r["confirms"]]
-        self.assertEqual(kinds, ["prod_rel_wipe", "prod_rel"])
-        rel = r["confirms"][-1]
-        self.assertEqual(rel["typed"], "PROD_REL")
-        self.assertTrue(rel["danger"])
-        self.assertIn(MAC, rel["text"])
-        # z zaznaczonym czyszczeniem NVS pytania o NVS nie ma
-        r = self.cmd("preflight", mode="PROD_REL", code="4321", wipe_rel=True)
-        self.assertEqual([c["kind"] for c in r["confirms"]], ["prod_rel"])
+        self.assertEqual(r["confirms"], [])
+        self.assertTrue(r["wipe"])
+        r = self.cmd("preflight", mode="PROD_REL")
+        self.assertEqual(r["confirms"], [])
+        self.assertFalse(r["wipe"])
 
     def test_prod_dev_pin_key_tofu(self):
         self.connect_device()
@@ -367,14 +364,9 @@ class FlashPlanTests(WorkerTestBase):
         self.connect_device()
         self.make_firmware()
         self.cmd("generate_key", confirm="NOWY KLUCZ")
-        self.assertFalse(self.cmd("flash", mode="PROD_REL")["ok"])
-        r = self.cmd("flash", mode="PROD_REL", confirmed={"prod_rel": True})
-        self.assertFalse(r["ok"])
-        self.assertIn("PROD_REL", r["error"])
-        r = self.cmd("flash", mode="PROD_REL", confirmed={"prod_rel": "PROD"})
-        self.assertFalse(r["ok"])
-        r = self.cmd("flash", mode="PROD_REL", code="1111", confirmed={"prod_rel": "PROD_REL"})
-        self.assertFalse(r["ok"])     # brak prod_rel_wipe
+        self.assertFalse(self.cmd("flash", mode="PROD_REL")["ok"])   # bez preflightu (brak slownika)
+        r = self.cmd("flash", mode="PROD_DEV", confirmed={})
+        self.assertFalse(r["ok"])     # PROD_DEV nadal wymaga potwierdzenia
         self.assertFalse(self.w.busy)
 
     def test_flash_dev_success(self):
