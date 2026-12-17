@@ -28,7 +28,7 @@
 #define _M2D_ARENA       32768     // tekst po zapisie liniowym (awaryjnie)
 #define _M2D_SCREEN_W    250       // szerokosc wiersza (px), margines 2 + pasek przewijania
 
-enum : uint8_t { _MN_ROW = 0, _MN_TEXT, _MN_FRAC, _MN_SQRT, _MN_SCRIPT, _MN_BIGOP, _MN_DELIM, _MN_SPACE };
+enum : uint8_t { _MN_ROW = 0, _MN_TEXT, _MN_FRAC, _MN_SQRT, _MN_SCRIPT, _MN_BIGOP, _MN_DELIM, _MN_SPACE, _MN_OVER };
 enum : uint8_t { _MB_INT = 1, _MB_SUM, _MB_PROD, _MB_LIM };
 
 struct _MNode {
@@ -337,6 +337,18 @@ static int32_t _m2dAtomCore(const char* s, int n, int& i, uint8_t small, int dep
             _m2d.nodes[id].kind2 = (small || _m2dCompact) ? 1 : 0;   // ciasny: 1 px od kreski
             return id;
         }
+        // fw 2.3.4: \overset{H}{=} (regula de l'Hospitala), \stackrel, \underset —
+        // maly zapis nad/pod znakiem.
+        if (_m2dIsWordCmd(w, wl, "overset") || _m2dIsWordCmd(w, wl, "stackrel") ||
+            _m2dIsWordCmd(w, wl, "underset")) {
+            const int32_t id = _m2dNew(_MN_OVER, small);
+            if (id < 0) { _m2dFail = true; i = n; return -2; }
+            const int32_t note = _m2dArg(s, n, i, 1, depth);
+            const int32_t base = _m2dArg(s, n, i, small, depth);
+            _m2d.nodes[id].a = base;
+            if (w[0] == 'u') _m2d.nodes[id].c = note; else _m2d.nodes[id].b = note;
+            return id;
+        }
         if (_m2dIsWordCmd(w, wl, "sqrt")) {
             const int32_t id = _m2dNew(_MN_SQRT, small);
             if (id < 0) { _m2dFail = true; i = n; return -2; }
@@ -490,6 +502,12 @@ static int32_t _m2dRow(const char* s, int n, uint8_t small, int depth) {
 // Relacja (=, ≈, ≤, →, ...) jako caly wezel tekstu — 2 px odstepu z kazdej
 // strony, jak w zapisie podrecznikowym (monospace bez odstepow byl za ciasny).
 static bool _m2dIsRel(const _MNode& n) {
+    if (n.type == _MN_OVER && n.a >= 0) {
+        // ROW z jednym elementem (argument w klamrach) albo sam tekst
+        const _MNode& b = _m2d.nodes[n.a];
+        const _MNode& t = (b.type == _MN_ROW && b.a >= 0 && _m2d.nodes[b.a].next < 0) ? _m2d.nodes[b.a] : b;
+        return t.type == _MN_TEXT && _m2dIsRel(t);
+    }
     if (n.type != _MN_TEXT || n.slen == 0 || n.kind != 0) return false;
     int cl;
     const uint32_t cp = _utf8Decode(n.s, cl);
@@ -523,7 +541,7 @@ static void _m2dMeasure(U8G2 &d, int32_t id) {
         break;
     }
     case _MN_TEXT:
-        n.w = _m2dText(d, 0, 0, n.s, n.slen, sm, false) + (n.kind ? 2 : 0) + (_m2dIsRel(n) ? (sm ? 2 : 4) : 0);
+        n.w = _m2dText(d, 0, 0, n.s, n.slen, sm, false) + (n.kind == 1 ? 4 : 0) + (_m2dIsRel(n) ? (sm ? 2 : 4) : 0);
         n.asc = _M2D_ASC(sm); n.desc = _M2D_DESC(sm);
         break;
     case _MN_SPACE:
@@ -580,6 +598,29 @@ static void _m2dMeasure(U8G2 &d, int32_t id) {
             n.asc = max((int)base.asc, n.b >= 0 ? supShift + supA : 0);
             n.desc = max((int)base.desc, n.c >= 0 ? subShift + subD : 0);
         }
+        break;
+    }
+    case _MN_OVER: {
+        _m2dMeasure(d, n.a);
+        const _MNode& a = _m2d.nodes[n.a];
+        const bool rel = _m2dIsRel(n);
+        // Nad relacja (=) zapis tuz nad znakiem, nie nad pelna wysokoscia litery.
+        const int baseTop = rel ? (sm ? 5 : 7) : a.asc;
+        int w = a.w;
+        n.asc = a.asc; n.desc = a.desc;
+        if (n.b >= 0) {
+            _m2dMeasure(d, n.b);
+            const _MNode& o = _m2d.nodes[n.b];
+            w = max(w, (int)o.w);
+            n.asc = max((int)n.asc, baseTop + 1 + o.desc + o.asc);
+        }
+        if (n.c >= 0) {
+            _m2dMeasure(d, n.c);
+            const _MNode& u = _m2d.nodes[n.c];
+            w = max(w, (int)u.w);
+            n.desc = a.desc + 1 + u.asc + u.desc;
+        }
+        n.w = w + (rel ? (sm ? 2 : 4) : 0);
         break;
     }
     case _MN_DELIM: {
@@ -706,6 +747,25 @@ static void _m2dDraw(U8G2 &d, int32_t id, int x, int y) {
         }
         break;
     }
+    case _MN_OVER: {
+        const _MNode& a = _m2d.nodes[n.a];
+        const bool rel = _m2dIsRel(n);
+        const int pad = rel ? (sm ? 1 : 2) : 0;
+        const int inner = n.w - 2 * pad;
+        // Wezel bazowy relacji ma wlasne odstepy (_m2dIsRel na tekscie) —
+        // tu rysujemy go bez nich, wysrodkowany.
+        _m2dDraw(d, n.a, x + pad + (inner - a.w) / 2, y);
+        const int baseTop = rel ? (sm ? 5 : 7) : a.asc;
+        if (n.b >= 0) {
+            const _MNode& o = _m2d.nodes[n.b];
+            _m2dDraw(d, n.b, x + pad + (inner - o.w) / 2, y - baseTop - 1 - o.desc);
+        }
+        if (n.c >= 0) {
+            const _MNode& u = _m2d.nodes[n.c];
+            _m2dDraw(d, n.c, x + pad + (inner - u.w) / 2, y + a.desc + 1 + u.asc);
+        }
+        break;
+    }
     case _MN_DELIM: {
         const _MNode& a = _m2d.nodes[n.a];
         const char lc = (char)n.kind, rc = (char)(n.kind2 & 0x7f);
@@ -732,6 +792,7 @@ static void _m2dDraw(U8G2 &d, int32_t id, int x, int y) {
 // Akapity: slowa + wzory -> wiersze o roznej wysokosci
 // ---------------------------------------------------------------------
 static bool _m2dIsOpText(const _MNode& n) {
+    if (n.type == _MN_OVER) return _m2dIsRel(n);
     if (n.type != _MN_TEXT || n.slen == 0) return false;
     int cl;
     const uint32_t cp = _utf8Decode(n.s, cl);

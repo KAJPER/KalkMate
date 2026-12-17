@@ -320,7 +320,9 @@ const FORMAT_RULES_2D = `Formatowanie pod ekran kalkulatora (256×64 px). Kalkul
 - KAŻDY wzór i każde wyrażenie matematyczne zapisz w LaTeX między pojedynczymi znakami $...$, np. $\\int_1^{\\infty} \\frac{dx}{x\\sqrt{1+x^2}} = \\lim_{b\\to\\infty} \\int_1^{b} \\frac{dx}{x\\sqrt{1+x^2}}$. Także krótkie wyrażenia w zdaniu, np. podstawienie $t = \\frac{1}{x}$.
 - Wzór musi być w JEDNEJ linii: bez \\\\, \\begin{...}, align, tabel, $$ i \\boxed.
 - Tekst opisowy pisz zwykłym tekstem, bez markdown (gwiazdek, #, tabel, pogrubień).
-- Rozwiązanie dziel na ponumerowane kroki: w osobnej linii "1. Krótki opis kroku:", a pod nim wzór lub przekształcenie w osobnej linii. Jedna linia = jedno przekształcenie; długie rachunki rozbij na kilka linii (ekran ma ok. 40 znaków szerokości).
+- Rozwiązanie dziel na ponumerowane kroki: w osobnej linii "1. Krótki opis kroku:", a pod nim wzory w osobnych liniach.
+- Kolejne przekształcenia tego samego wyrażenia zapisuj jako ciąg równości połączony znakiem = (np. $\lim_{b\to\infty} \frac{1}{b} = 0$), a nie jako osobne wyrażenia bez znaku =. Długi ciąg możesz kontynuować w następnej linii zaczynając od =. Kalkulator sam łamie za długie wzory przed znakiem =.
+- Granice z symbolem nieoznaczonym ($\left[\frac{\infty}{\infty}\right]$ lub $\left[\frac{0}{0}\right]$): nazwij symbol, zastosuj regułę de l'Hospitala i zaznacz ją literą H nad znakiem równości, np. $\lim_{b\to\infty} \frac{\ln b}{b} \overset{H}{=} \lim_{b\to\infty} \frac{\frac{1}{b}}{1} = \lim_{b\to\infty} \frac{1}{b} = 0$. Pochodne licznika i mianownika możesz podać w zdaniu, np. $(\ln b)' = \frac{1}{b}$.
 - Na końcu osobna linia "Odpowiedź: ..." (wynik też w $...$).
 - ZAWSZE dokończ całe rozwiązanie — nie przerywaj w połowie.`;
 
