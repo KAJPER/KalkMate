@@ -1947,6 +1947,20 @@ export const EMAIL_SUBJECTS = {
     fr: "Comment trouves-tu KalkMate ? Note-le en 30 secondes – KalkMate",
     it: "Come ti trovi con KalkMate? Valutalo in 30 secondi – KalkMate",
   },
+  // Ponowiona prosba z panelu (lib/reviews.ts resendReviewRequest).
+  reviewFollowUp: {
+    pl: "Zajęliśmy się Twoim zgłoszeniem – zaktualizujesz opinię? – KalkMate",
+    de: "Wir haben uns um dein Anliegen gekümmert – Bewertung aktualisieren? – KalkMate",
+    en: "We've taken care of your issue – update your review? – KalkMate",
+    cs: "Tvůj problém jsme vyřešili – aktualizuješ recenzi? – KalkMate",
+    sk: "Tvoj problém sme vyriešili – aktualizuješ recenziu? – KalkMate",
+    lt: "Išsprendėme tavo problemą – atnaujinsi atsiliepimą? – KalkMate",
+    be: "Мы вырашылі тваю праблему – абновіш водгук? – KalkMate",
+    es: "Hemos resuelto tu problema – ¿actualizas tu opinión? – KalkMate",
+    pt: "Resolvemos o teu problema – atualizas a tua opinião? – KalkMate",
+    fr: "Nous avons réglé ton problème – tu mets à jour ton avis ? – KalkMate",
+    it: "Abbiamo risolto il tuo problema – aggiorni la recensione? – KalkMate",
+  },
 } satisfies Record<string, Record<EmailLocale, string>>;
 
 // Temat potwierdzenia zamówienia z numerem (webhook Stripe, P24, przypomnienia).
@@ -2375,7 +2389,80 @@ export interface ReviewRequestData {
   customerName: string;   // pelne imie i nazwisko z zamowienia (bierzemy pierwsze slowo)
   reviewUrl: string;      // https://kalkmate.pl/opinia/<token>
   unsubscribeUrl: string; // lib/newsletter.ts unsubscribeUrl(email)
+  /** Ponowiona prosba z panelu (problem klienta zalatwiony) — inny naglowek i tekst. */
+  followUp?: boolean;
 }
+
+// Ponowiona prosba (lib/reviews.ts resendReviewRequest): klient zglosil problem
+// w opinii, wlasciciel go zalatwil i prosi o aktualizacje oceny.
+const REVIEW_FOLLOWUP_TX: Record<EmailLocale, { eyebrow: string; headline: string; line: string; cta: string }> = {
+  pl: {
+    eyebrow: "Opinia · aktualizacja",
+    headline: "Zajęliśmy się Twoim zgłoszeniem",
+    line: "Dziękujemy za opinię o KalkMate — dzięki niej mogliśmy rozwiązać problem. Jeśli wszystko już działa, będzie nam bardzo miło, jeśli zaktualizujesz ocenę. Zajmie to 30 sekund.",
+    cta: "Zaktualizuj opinię",
+  },
+  de: {
+    eyebrow: "Bewertung · Aktualisierung",
+    headline: "Wir haben uns um dein Anliegen gekümmert",
+    line: "Danke für deine Bewertung von KalkMate — dadurch konnten wir das Problem lösen. Wenn jetzt alles funktioniert, würden wir uns sehr freuen, wenn du deine Bewertung aktualisierst. Es dauert 30 Sekunden.",
+    cta: "Bewertung aktualisieren",
+  },
+  en: {
+    eyebrow: "Review · update",
+    headline: "We've taken care of your issue",
+    line: "Thank you for your KalkMate review — it helped us fix the problem. If everything works now, we'd really appreciate it if you updated your rating. It takes 30 seconds.",
+    cta: "Update my review",
+  },
+  cs: {
+    eyebrow: "Recenze · aktualizace",
+    headline: "Tvůj problém jsme vyřešili",
+    line: "Děkujeme za recenzi KalkMate — díky ní jsme mohli problém vyřešit. Pokud už vše funguje, budeme moc rádi, když hodnocení aktualizuješ. Zabere to 30 sekund.",
+    cta: "Aktualizovat recenzi",
+  },
+  sk: {
+    eyebrow: "Recenzia · aktualizácia",
+    headline: "Tvoj problém sme vyriešili",
+    line: "Ďakujeme za recenziu KalkMate — vďaka nej sme mohli problém vyriešiť. Ak už všetko funguje, budeme veľmi radi, keď hodnotenie aktualizuješ. Zaberie to 30 sekúnd.",
+    cta: "Aktualizovať recenziu",
+  },
+  lt: {
+    eyebrow: "Atsiliepimas · atnaujinimas",
+    headline: "Išsprendėme tavo problemą",
+    line: "Ačiū už atsiliepimą apie KalkMate — jo dėka galėjome išspręsti problemą. Jei viskas jau veikia, labai džiaugtumėmės, jei atnaujintum įvertinimą. Tai užtruks 30 sekundžių.",
+    cta: "Atnaujinti atsiliepimą",
+  },
+  be: {
+    eyebrow: "Водгук · абнаўленне",
+    headline: "Мы вырашылі тваю праблему",
+    line: "Дзякуй за водгук пра KalkMate — дзякуючы яму мы змаглі вырашыць праблему. Калі ўсё ўжо працуе, будзем вельмі рады, калі ты абновіш ацэнку. Гэта зойме 30 секунд.",
+    cta: "Абнавіць водгук",
+  },
+  es: {
+    eyebrow: "Opinión · actualización",
+    headline: "Hemos resuelto tu problema",
+    line: "Gracias por tu opinión sobre KalkMate: gracias a ella pudimos solucionar el problema. Si ya todo funciona, nos encantaría que actualizaras tu valoración. Solo te llevará 30 segundos.",
+    cta: "Actualizar mi opinión",
+  },
+  pt: {
+    eyebrow: "Opinião · atualização",
+    headline: "Resolvemos o teu problema",
+    line: "Obrigado pela tua opinião sobre o KalkMate — graças a ela conseguimos resolver o problema. Se já está tudo a funcionar, ficaríamos muito contentes se atualizasses a tua avaliação. Demora 30 segundos.",
+    cta: "Atualizar opinião",
+  },
+  fr: {
+    eyebrow: "Avis · mise à jour",
+    headline: "Nous avons réglé ton problème",
+    line: "Merci pour ton avis sur KalkMate : grâce à lui, nous avons pu résoudre le problème. Si tout fonctionne maintenant, nous serions ravis que tu mettes à jour ta note. Cela prend 30 secondes.",
+    cta: "Mettre à jour mon avis",
+  },
+  it: {
+    eyebrow: "Recensione · aggiornamento",
+    headline: "Abbiamo risolto il tuo problema",
+    line: "Grazie per la tua recensione di KalkMate: grazie a essa abbiamo potuto risolvere il problema. Se ora funziona tutto, saremmo felici se aggiornassi la tua valutazione. Ci vogliono 30 secondi.",
+    cta: "Aggiorna la recensione",
+  },
+};
 
 const REVIEW_TX: Record<EmailLocale, {
   eyebrow: string;
@@ -2491,11 +2578,12 @@ export function reviewRequestEmail(d: ReviewRequestData, locale: EmailLocale = "
   const tx = REVIEW_TX[locale] ?? REVIEW_TX.en;
   // Tylko imie (pierwsze slowo); strongName escapuje
   const first = (d.customerName || "").trim().split(/\s+/)[0] || "";
+  const fu = d.followUp ? (REVIEW_FOLLOWUP_TX[locale] ?? REVIEW_FOLLOWUP_TX.en) : null;
   const inner = `
-    ${eyebrowBlock(tx.eyebrow)}
-    ${headline(tx.headline, "KalkMate")}
-    ${lead(`${tx.hi(first ? strongName(first) : "")} ${tx.line}`)}
-    ${ctaButton(tx.cta, escHtml(d.reviewUrl))}
+    ${eyebrowBlock(fu ? fu.eyebrow : tx.eyebrow)}
+    ${headline(fu ? fu.headline : tx.headline, "KalkMate")}
+    ${lead(`${tx.hi(first ? strongName(first) : "")} ${fu ? fu.line : tx.line}`)}
+    ${ctaButton(fu ? fu.cta : tx.cta, escHtml(d.reviewUrl))}
   `;
   return shell(inner, locale, {
     footerExtraHtml: `

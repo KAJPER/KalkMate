@@ -1,7 +1,7 @@
 //! „Z zamówienia” — wybór kodu AI klienta z zamówienia zamiast ręcznego wpisywania.
 //!
-//! Dane: `GET /api/admin/orders?view=to_ship&limit=50` (albo `?q=KM-…` dla zamówień spoza
-//! „Do wysłania”). Każde zamówienie ma `quantity` sztuk i `personalizations: [{code, name}]`
+//! Dane: `GET /api/admin/orders?view=to_ship&limit=50`, z czego lista pokazuje tylko zamówienia
+//! „W realizacji” (`fulfillment_status = in_progress`); `?q=KM-…` szuka wśród wszystkich. Każde zamówienie ma `quantity` sztuk i `personalizations: [{code, name}]`
 //! (stara para `personalized_code` / `personalized_name` = 1 sztuka).
 //!
 //! Po udanym programowaniu z kodem z zamówienia dopisujemy do notatek admina zamówienia
@@ -49,6 +49,8 @@ pub struct PickOrder {
     pub number: String,
     pub customer: String,
     pub country: String,
+    /// `fulfillment_status` z API (`unfulfilled`, `in_progress`, `shipped`, …).
+    pub fulfillment: String,
     pub quantity: usize,
     /// Zawsze `max(quantity, liczba personalizacji)` pozycji (brakujące = puste).
     pub units: Vec<PickUnit>,
@@ -75,6 +77,7 @@ impl PickOrder {
             number: vs(v, "order_number"),
             customer: vs(v, "customer_name"),
             country: vs(v, "customer_country"),
+            fulfillment: vs(v, "fulfillment_status"),
             quantity,
             units: list,
         }
@@ -93,6 +96,11 @@ pub fn parse_orders(v: &Value) -> Vec<PickOrder> {
         .and_then(Value::as_array)
         .map(|a| a.iter().map(PickOrder::from_value).filter(|o| !o.id.is_empty() && !o.number.is_empty()).collect())
         .unwrap_or_default()
+}
+
+/// Domyślna lista programatora: tylko zamówienia „W realizacji”.
+pub fn in_progress_only(orders: Vec<PickOrder>) -> Vec<PickOrder> {
+    orders.into_iter().filter(|o| o.fulfillment == "in_progress").collect()
 }
 
 fn vs(v: &Value, k: &str) -> String {
@@ -237,7 +245,7 @@ pub struct NoteJob {
 
 pub struct OrderPicker {
     orders: Remote<Vec<PickOrder>>,
-    /// Zapytanie, dla którego załadowano `orders` (puste = „Do wysłania”).
+    /// Zapytanie, dla którego załadowano `orders` (puste = „W realizacji”).
     loaded_q: String,
     query: String,
     selected: Option<PickOrder>,
@@ -270,10 +278,11 @@ impl OrderPicker {
         } else {
             format!("/api/admin/orders?view=all&limit={LIMIT}&q={}", enc(&q))
         };
-        self.loaded_q = q;
+        self.loaded_q = q.clone();
         self.orders.request(ctx, move || {
             let v: Value = api.get(&path)?;
-            Ok(parse_orders(&v))
+            let list = parse_orders(&v);
+            Ok(if q.is_empty() { in_progress_only(list) } else { list })
         });
     }
 
@@ -369,7 +378,7 @@ impl OrderPicker {
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui::search(ui, &mut self.query, "Numer zamówienia (KM-…)", 260.0);
                     let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    let go = ui::button(ui, icons::MAGNIFYING_GLASS, "Szukaj").on_hover_text("Szuka też zamówień spoza „Do wysłania” (puste pole = do wysłania)").clicked();
+                    let go = ui::button(ui, icons::MAGNIFYING_GLASS, "Szukaj").on_hover_text("Szuka wśród wszystkich zamówień (puste pole = tylko w realizacji)").clicked();
                     if (go || enter && self.query.trim() != self.loaded_q) && !locked {
                         reload = true;
                     }
@@ -378,12 +387,13 @@ impl OrderPicker {
                     ui::callout(ui, Tone::Danger, &format!("Nie udało się wczytać zamówień: {err}"));
                 }
                 let list: Vec<PickOrder> = self.orders.data().cloned().unwrap_or_default();
-                let scope = if self.loaded_q.is_empty() { "do wysłania".to_string() } else { format!("wyniki dla „{}”", self.loaded_q) };
+                let scope = if self.loaded_q.is_empty() { "w realizacji".to_string() } else { format!("wyniki dla „{}”", self.loaded_q) };
                 ui.add_enabled_ui(!locked, |ui| {
                     let cur = self.selected.as_ref().map(PickOrder::label).unwrap_or_else(|| format!("Wybierz zamówienie ({}: {})", scope, list.len()));
                     egui::ComboBox::from_id_salt("flasher_order_pick").width(ui.available_width()).selected_text(cur).height(320.0).show_ui(ui, |ui| {
                         if list.is_empty() {
-                            ui.label(RichText::new("Brak zamówień").color(p.text_faint));
+                            let empty = if self.loaded_q.is_empty() { "Brak zamówień w realizacji (wyszukaj numer KM-…, żeby wybrać inne)" } else { "Brak zamówień" };
+                            ui.label(RichText::new(empty).color(p.text_faint));
                         }
                         for o in &list {
                             let sel = self.selected.as_ref().is_some_and(|s| s.id == o.id);
@@ -458,6 +468,17 @@ mod tests {
         let none = PickOrder::from_value(&json!({"id":"a","order_number":"KM-3"}));
         assert_eq!(none.units.len(), 1);
         assert!(!none.units[0].code_ok());
+    }
+
+    #[test]
+    fn default_list_keeps_only_in_progress() {
+        let v = json!({"orders": [
+            {"id": "a", "order_number": "KM-1", "fulfillment_status": "unfulfilled"},
+            {"id": "b", "order_number": "KM-2", "fulfillment_status": "in_progress"},
+            {"id": "c", "order_number": "KM-3"}
+        ]});
+        let list = in_progress_only(parse_orders(&v));
+        assert_eq!(list.iter().map(|o| o.number.as_str()).collect::<Vec<_>>(), vec!["KM-2"]);
     }
 
     #[test]
