@@ -13,27 +13,57 @@ use kalkmate_core::{enc, fmt, icons, ui, Action, Ctx, Page, Remote, Route, Tone}
 use crate::common::{self, bar, date_axis, dec, int_y_axis, load, nearest, plot, tokens, usd, Refresh};
 
 const TOKEN_GRANT: f64 = 1_000_000.0;
+/// Maks. jednorazowe doładowanie (limit serwera, `api/admin/users/[id]`).
+const MAX_TOPUP: i64 = 1_000_000_000;
 /// Kurs orientacyjny USD→PLN użyty w panelu WWW.
 const USD_PLN: f64 = 3.9;
 
 /// Mnożniki kosztu modeli — kopia `website/src/lib/aiModels.ts` (id, nazwa, mnożnik).
 /// Przy zmianie listy na serwerze trzeba zaktualizować także tutaj.
-const MODELS: [(&str, &str, f64); 14] = [
-    ("default", "Domyślny (Gemini 2.5 Pro)", 4.0),
+const MODELS: &[(&str, &str, f64)] = &[
+    ("default", "Domyślny (Gemini 3.1 Pro)", 4.0),
     ("google/gemini-3.1-pro-preview", "Gemini 3.1 Pro", 5.0),
-    ("google/gemini-3.8-flash", "Gemini 3.8 Flash", 1.6),
-    ("anthropic/claude-opus-5", "Claude Opus 5", 10.7),
-    ("anthropic/claude-sonnet-5", "Claude Sonnet 5", 4.3),
-    ("anthropic/claude-fable-5.1", "Claude Fable 5.1", 21.4),
-    ("openai/gpt-6-astra", "GPT-6 Astra", 21.4),
-    ("openai/gpt-5.6-luna", "GPT-5.6 Luna", 0.5),
-    ("x-ai/grok-4.6", "Grok 4.6", 2.9),
-    ("deepseek/deepseek-v4.1-flash", "DeepSeek V4.1 Flash", 0.5),
+    ("google/gemini-4-argon", "Gemini 4 Argon", 8.6),
+    ("google/gemini-4-hydrogen", "Gemini 4 Hydrogen", 3.2),
+    ("google/gemini-3.8-flash", "Gemini 3.8 Flash", 1.8),
+    ("anthropic/claude-fable-5.2", "Claude Fable 5.2", 17.1),
+    ("anthropic/claude-opus-5.5", "Claude Opus 5.5", 8.6),
+    ("anthropic/claude-sonnet-5.5", "Claude Sonnet 5.5", 4.3),
+    ("anthropic/claude-haiku-5.5", "Claude Haiku 5.5", 0.2),
+    ("openai/gpt-6.3-astra", "GPT-6.3 Astra", 17.1),
+    ("openai/gpt-6.2-sol", "GPT-6.2 Sol", 4.3),
+    ("openai/gpt-6-luna", "GPT-6 Luna", 0.2),
+    ("x-ai/grok-4.7", "Grok 4.7", 2.9),
+    ("qwen/qwen4-max", "Qwen4 Max", 2.0),
     ("qwen/qwen3.8-flash", "Qwen3.8 Flash", 0.2),
+    ("deepseek/deepseek-v4.1-flash", "DeepSeek V4.1 Flash", 0.2),
+    ("moonshotai/kimi-k3.1-pro", "Kimi K3.1 Pro", 3.0),
+    ("z-ai/glm-5.4", "GLM 5.4", 2.1),
     ("meta/muse-spark-1.3", "Muse Spark 1.3", 2.0),
-    ("mistralai/mistral-medium-3-5", "Mistral Medium 3.5", 3.2),
+    ("mistralai/mistral-large-4-0", "Mistral Large 4", 1.0),
+    ("google/gemini-2.5-flash-lite", "Gemini 2.5 Flash Lite", 0.18),
+    ("openai/gpt-5-nano", "GPT-5 Nano", 0.16),
+    ("meta-llama/llama-4-scout", "Llama 4 Scout", 0.14),
     ("perplexity/sonar-pro", "Sonar Pro", 6.4),
 ];
+
+/// Kopia `MODEL_UPGRADES` z `website/src/lib/aiModels.ts`: stary zapisany model → następca.
+const MODEL_UPGRADES: &[(&str, &str)] = &[
+    ("anthropic/claude-opus-5", "anthropic/claude-opus-5.5"),
+    ("anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5.5"),
+    ("anthropic/claude-fable-5.1", "anthropic/claude-fable-5.2"),
+    ("openai/gpt-6-astra", "openai/gpt-6.3-astra"),
+    ("openai/gpt-5.6-luna", "openai/gpt-6-luna"),
+    ("openai/gpt-5.4", "openai/gpt-6.2-sol"),
+    ("x-ai/grok-4.6", "x-ai/grok-4.7"),
+    ("x-ai/grok-4.3", "x-ai/grok-4.7"),
+    ("mistralai/mistral-medium-3-5", "mistralai/mistral-large-4-0"),
+];
+
+fn resolve_model(id: &str) -> &str {
+    let id = if id.is_empty() { "default" } else { id };
+    MODEL_UPGRADES.iter().find(|(old, _)| *old == id).map_or(id, |(_, new)| *new)
+}
 
 // --- typy odpowiedzi ------------------------------------------------------------------------------------
 
@@ -309,11 +339,11 @@ impl Page for AiPage {
                 egui::CollapsingHeader::new(theme::h2("Mnożniki modeli (koszt efektywny)").color(p.text))
                     .default_open(false)
                     .show(ui, |ui| {
-                        ui::faint(ui, "Mnożnik ×1,0 = Gemini 2.5 Flash (baza $1,40/1M). Efektywne tokeny = realne tokeny × mnożnik. Koszt zawsze: efektywne × $1,40/1M.");
+                        ui::faint(ui, "Mnożnik ×1,0 = $1,40 za 1M tokenów (średnia cena wejścia i wyjścia). To szacunek do rezerwacji — faktyczne zużycie liczy się z kosztu podanego przez OpenRouter.");
                         ui.add_space(6.0);
                         ui::columns(ui, 3, |c| {
                             for (i, (id, label, mult)) in MODELS.iter().enumerate() {
-                                let n = d.users.iter().filter(|u| u.ai_model == *id).count();
+                                let n = d.users.iter().filter(|u| resolve_model(&u.ai_model) == *id).count();
                                 let tone = if *mult >= 6.0 { Tone::Danger } else if *mult >= 2.0 { Tone::Warning } else { Tone::Success };
                                 let col = &mut c[i % 3];
                                 col.horizontal(|ui| {
@@ -344,7 +374,8 @@ impl AiPage {
     fn topup_modal(&mut self, ui: &mut Ui, cx: &mut Ctx) {
         let Some(mut t) = self.topup.take() else { return };
         let busy = self.topup_action.is_running();
-        let tokens_val = t.amount.trim().replace([' ', '\u{a0}'], "").parse::<i64>().ok().filter(|n| *n != 0);
+        // Serwer i tak odrzuci więcej niż 1 mld na raz (saldo > ~2,1 mld psuje odczyty w bazie).
+        let tokens_val = t.amount.trim().replace([' ', '\u{a0}'], "").parse::<i64>().ok().filter(|n| *n != 0 && n.abs() <= MAX_TOPUP);
         let mut close = false;
         let mut submit = false;
         let modal = egui::Modal::new(egui::Id::unique("insights_ai_topup")).show(ui.ctx(), |ui| {
@@ -364,7 +395,7 @@ impl AiPage {
                 }
             });
             if tokens_val.is_none() {
-                ui::faint(ui, "Podaj liczbę całkowitą różną od zera.");
+                ui::faint(ui, "Podaj liczbę całkowitą różną od zera, najwyżej 1 000 000 000 na raz.");
             }
             ui.add_space(8.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

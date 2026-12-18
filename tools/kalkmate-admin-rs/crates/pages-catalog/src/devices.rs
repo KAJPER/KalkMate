@@ -1,5 +1,6 @@
 //! Urządzenia ESP32: lista, odpinanie, najem, blokady, usuwanie (z wpisaniem ID).
-//! API: GET /api/admin/devices, PATCH (odepnij / `action=rental`), DELETE.
+//! API: GET /api/admin/devices, PATCH (odepnij / `action=rental`), DELETE,
+//! GET /api/admin/devices/{id}/logs (zdarzenia z `src/event_log.h`).
 
 use std::time::{Duration, Instant};
 
@@ -96,6 +97,44 @@ fn parse(v: Value) -> Data {
     }
 }
 
+/// Wpis z dziennika zdarzeń kalkulatora (boot, WiFi/TLS, kamera…).
+#[derive(Clone)]
+struct LogEntry {
+    /// Czas wg zegara kalkulatora (null, gdy jeszcze bez NTP).
+    device_ts: Value,
+    /// Czas odebrania przez serwer (zawsze pewny).
+    received_at: Value,
+    tag: String,
+    message: String,
+}
+
+fn parse_logs(v: Value) -> Vec<LogEntry> {
+    v.get("logs")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .map(|l| LogEntry {
+                    device_ts: l.get("deviceTs").cloned().unwrap_or(Value::Null),
+                    received_at: l.get("receivedAt").cloned().unwrap_or(Value::Null),
+                    tag: str_of(l, "tag"),
+                    message: str_of(l, "message"),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn log_tone(tag: &str, message: &str) -> Tone {
+    let m = message.to_lowercase();
+    if m.contains("fail") || m.contains("error") || m.contains("timeout") || m.contains("blad") {
+        Tone::Danger
+    } else if tag == "BOOT" {
+        Tone::Neutral
+    } else {
+        Tone::Accent
+    }
+}
+
 /// Okno ustawiania końca najmu.
 #[derive(Default)]
 struct RentalDialog {
@@ -113,6 +152,7 @@ enum Pending {
     Lock(Device),
     Unlock(Device),
     Delete(String),
+    Logs(String),
 }
 
 pub struct DevicesPage {
@@ -127,6 +167,9 @@ pub struct DevicesPage {
     typed: TypedConfirm,
     rental: RentalDialog,
     kind: ConfirmKind,
+    /// Urządzenie, którego logi są otwarte w oknie.
+    logs_for: Option<String>,
+    logs: Remote<Vec<LogEntry>>,
 }
 
 impl Default for DevicesPage {
@@ -143,6 +186,8 @@ impl Default for DevicesPage {
             typed: TypedConfirm::default(),
             rental: RentalDialog::default(),
             kind: ConfirmKind::Unpair,
+            logs_for: None,
+            logs: Remote::default(),
         }
     }
 }
@@ -179,6 +224,108 @@ impl DevicesPage {
         self.busy_id = Some(id.to_string());
         self.act_msg = msg.to_string();
         self.act.start(ctx, f);
+    }
+
+    fn open_logs(&mut self, id: String) {
+        self.logs.take();
+        self.logs.invalidate();
+        self.logs_for = Some(id);
+    }
+
+    fn show_logs_dialog(&mut self, ctx: &egui::Context, cx: &mut Ctx) {
+        let Some(id) = self.logs_for.clone() else { return };
+        if self.logs.needs_load() {
+            let api = cx.api.clone();
+            let url = format!("/api/admin/devices/{}/logs", enc(&id));
+            self.logs.request(ctx, move || api.get::<Value>(&url).map(parse_logs));
+        }
+        let loading = self.logs.is_loading();
+        let error = self.logs.error().map(str::to_string);
+        let entries = self.logs.data().cloned();
+        let mut close = false;
+        let mut refresh = false;
+        let modal = egui::Modal::new(egui::Id::unique("devices_logs")).show(ctx, |ui| {
+            ui.set_width(760.0);
+            let p = pal(ui);
+            ui.horizontal(|ui| {
+                ui.label(theme::h2("Logi").color(p.text));
+                ui.label(theme::mono(&id).color(p.text_muted));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if ui::icon_button(ui, icons::X, "Zamknij").clicked() {
+                        close = true;
+                    }
+                    if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
+                        refresh = true;
+                    }
+                    if let Some(list) = entries.as_ref().filter(|l| !l.is_empty())
+                        && ui::icon_button(ui, icons::COPY, "Kopiuj wszystkie logi").clicked()
+                    {
+                        let text: String = list
+                            .iter()
+                            .map(|l| {
+                                let when = if l.device_ts.is_null() { &l.received_at } else { &l.device_ts };
+                                format!("{}  {:<5} {}\n", fmt::datetime(when), l.tag, l.message)
+                            })
+                            .collect();
+                        ui.ctx().copy_text(text);
+                        cx.toasts.success("Skopiowano logi");
+                    }
+                    if loading {
+                        ui.add(egui::Spinner::new().size(14.0));
+                    }
+                });
+            });
+            ui::faint(
+                ui,
+                "Ważne zdarzenia z kalkulatora (start i powód resetu, WiFi/TLS, kamera), wysyłane przy każdym połączeniu z serwerem. \
+                 Błąd, który wystąpi przed włączeniem WiFi (np. zdjęcie), pojawi się tu dopiero po następnym połączeniu.",
+            );
+            ui.add_space(8.0);
+            if let Some(err) = &error {
+                ui::callout(ui, Tone::Danger, &format!("Nie udało się pobrać logów: {err}"));
+            }
+            match &entries {
+                None if loading => ui::spinner_row(ui, "Ładowanie logów…"),
+                None => {}
+                Some(list) if list.is_empty() => {
+                    ui::empty(ui, icons::SCROLL, "Brak logów", "Kalkulator jeszcze nic nie zgłosił (albo ma firmware bez dziennika zdarzeń).");
+                }
+                Some(list) => {
+                    egui::ScrollArea::vertical()
+                        .max_height(460.0)
+                        .auto_shrink([false, true])
+                        .show(ui, |ui| {
+                            egui::Grid::new("devices_logs_grid")
+                                .num_columns(3)
+                                .spacing([12.0, 6.0])
+                                .striped(true)
+                                .show(ui, |ui| {
+                                    for l in list {
+                                        let (when, hint) = if l.device_ts.is_null() {
+                                            (fmt::datetime(&l.received_at), "czas odebrania przez serwer (kalkulator nie miał jeszcze zegara)")
+                                        } else {
+                                            (fmt::datetime(&l.device_ts), "czas wg kalkulatora")
+                                        };
+                                        ui.label(theme::mono(when).color(p.text_muted))
+                                            .on_hover_text(format!("{hint}\nodebrano: {}", fmt::datetime(&l.received_at)));
+                                        ui::badge(ui, &l.tag, log_tone(&l.tag, &l.message));
+                                        ui.add(egui::Label::new(theme::mono(&l.message).color(p.text)).wrap());
+                                        ui.end_row();
+                                    }
+                                });
+                        });
+                }
+            }
+        });
+        if modal.should_close() {
+            close = true;
+        }
+        if refresh {
+            self.logs.invalidate();
+        }
+        if close {
+            self.logs_for = None;
+        }
     }
 
     fn show_rental_dialog(&mut self, ctx: &egui::Context, cx: &mut Ctx) {
@@ -326,6 +473,7 @@ impl Page for DevicesPage {
             });
         }
         self.show_rental_dialog(ui.ctx(), cx);
+        self.show_logs_dialog(ui.ctx(), cx);
 
         let p = pal(ui);
         let data = self.data.data().cloned();
@@ -427,7 +575,7 @@ impl Page for DevicesPage {
                     .column(egui_extras::Column::exact(100.0))
                     .column(egui_extras::Column::exact(90.0))
                     .column(egui_extras::Column::exact(115.0))
-                    .column(egui_extras::Column::exact(125.0))
+                    .column(egui_extras::Column::exact(152.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
                         h.col(|ui| ui::th(ui, "Device ID (MAC)"));
                         h.col(|ui| ui::th(ui, "Ostatnio"));
@@ -533,6 +681,9 @@ impl Page for DevicesPage {
                             row.col(|ui| {
                                 ui.add_enabled_ui(!busy_row, |ui| {
                                     ui.spacing_mut().item_spacing.x = 0.0;
+                                    if ui::icon_button(ui, icons::SCROLL, "Logi kalkulatora (start, WiFi, kamera…)").clicked() {
+                                        pending = Some(Pending::Logs(dev.device_id.clone()));
+                                    }
                                     if ui::icon_button(
                                         ui,
                                         icons::CALENDAR_BLANK,
@@ -656,6 +807,7 @@ impl Page for DevicesPage {
                     locked: dev.rental_locked,
                 };
             }
+            Some(Pending::Logs(id)) => self.open_logs(id),
             Some(Pending::Delete(id)) => {
                 self.typed.open(
                     "Usunąć urządzenie z bazy?",

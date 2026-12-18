@@ -9,6 +9,8 @@ import {
   getRental,
   markDepositRefunded,
   markRentalReturned,
+  rentalUsingDevice,
+  setRentalPendingDevice,
   startRentalAtPickup,
 } from "@/lib/rentals";
 import {
@@ -23,7 +25,9 @@ import {
 } from "@/lib/rentalChargesServer";
 
 // PATCH /api/admin/rentals/[id] { action, ... }
-//   assign  { deviceId }  — przypisz kalkulator (start najmu: AI do konca okresu)
+//   assign  { deviceId }  — przypisz kalkulator (start najmu: AI do konca okresu).
+//            Kalkulatora jeszcze nie ma w bazie → { ok, pending: true, message }:
+//            Device ID czeka i przypisze sie sam przy pierwszej rejestracji.
 //   pickup               — klient odebral paczke TERAZ (recznie; normalnie cron z InPost)
 //   extend  { days }      — przedluz od obecnego konca
 //   return               — zwrot przyjety: kalkulator odpiety i zablokowany
@@ -48,14 +52,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
       const deviceId = normalizeDeviceId(body?.deviceId);
       if (!deviceId) return NextResponse.json({ ok: false, error: "Device ID: 12 znaków hex (menu kalkulatora → Device ID)." }, { status: 400 });
+      const busy = await rentalUsingDevice(deviceId, rental.id);
+      if (busy) {
+        return NextResponse.json({ ok: false, error: `Ten kalkulator jest w aktywnym wypożyczeniu ${busy}.` }, { status: 409 });
+      }
       const device = await prisma.device.findUnique({ where: { deviceId }, select: { id: true } });
       if (!device) {
-        return NextResponse.json({ ok: false, error: "Tego kalkulatora nie ma w bazie — włącz go raz z WiFi, żeby się zarejestrował." }, { status: 404 });
-      }
-      const busy = await prisma.$queryRaw<{ rentalNumber: string }[]>`
-        SELECT "rentalNumber" FROM "Rental" WHERE "deviceId" = ${deviceId} AND "status" = 'active' AND "id" <> ${rental.id} LIMIT 1`;
-      if (busy.length) {
-        return NextResponse.json({ ok: false, error: `Ten kalkulator jest w aktywnym wypożyczeniu ${busy[0].rentalNumber}.` }, { status: 409 });
+        return NextResponse.json({
+          ok: true,
+          pending: true,
+          message: `${deviceId} jeszcze się nie zarejestrował — przypisze się sam, gdy kalkulator połączy się z WiFi.`,
+          rental: await setRentalPendingDevice(rental, deviceId),
+        });
       }
       return NextResponse.json({ ok: true, rental: await assignRentalDevice(rental, deviceId) });
     }

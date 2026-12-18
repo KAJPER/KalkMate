@@ -7,6 +7,9 @@ edition.workspace = true
 name = "kalkmate-admin"
 path = "src/main.rs"
 
+[build-dependencies]
+winresource = "0.1"
+
 [dependencies]
 eframe.workspace = true
 egui.workspace = true

@@ -749,18 +749,48 @@ static const char* _solTruncMark() {
 // Rysuje linie UTF-8 (font 6x12_te przez drawUTF8 — ma polskie glyphy/greke/
 // symbole) z obsluga poteg: "e^3" -> "e" + "3" malym fontem wyzej. Iteruje po
 // kodpunktach UTF-8 (nie bajtach). Zwraca szerokosc w px.
-static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text) {
+// draw=false: tylko pomiar szerokosci (fw 2.3.0, zawijanie tekstu obok wzorow 2D).
+// Pomiar = suma przesuniec glifow (jak drawUTF8). getUTF8Width bierze dla
+// ostatniego znaku szerokosc samego ksztaltu, nie przesuniecie — liczone znak
+// po znaku zanizalo szerokosc o ~1 px na znak (slowa nachodzily na siebie).
+static inline int _solU8(U8G2 &d, bool draw, int x, int y, const char* s) {
+    if (draw) return d.drawUTF8(x, y, s);
+    int w = 0;
+    while (*s) {
+        int cl;
+        const uint32_t cp = _utf8Decode(s, cl);
+        s += cl;
+        w += u8g2_GetGlyphWidth(d.getU8g2(), (uint16_t)(cp > 0xFFFF ? '?' : cp));
+    }
+    return w;
+}
+static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text, bool draw = true) {
     int xi = x;
     int len = strlen(text);
     int i = 0;
     while (i < len) {
         if (text[i] == '^' && i + 1 < len) {
             i++; // pominij ^
-            char exp[24] = "";
+            char exp[40] = "";
             int elen = 0;
             if (text[i] == '(') {
+                // fw 2.3.1: nawiasy liczone parami — e^(x^(2)) to wykladnik
+                // "x^(2)", a nie "x^(2" i osobne ")". Wewnetrzne ^(1|2|3) -> ¹²³
+                // (font 5x7 je ma), inne ^(...) -> ^... bez nawiasow.
                 i++;
-                while (i < len && text[i] != ')' && elen < 22) exp[elen++] = text[i++];
+                int depth = 1;
+                while (i < len && elen < 34) {
+                    if (text[i] == '(') depth++;
+                    else if (text[i] == ')' && --depth == 0) break;
+                    if (text[i] == '^' && i + 3 < len && text[i + 1] == '(' && text[i + 3] == ')' &&
+                        text[i + 2] >= '1' && text[i + 2] <= '3') {
+                        const char* sup = text[i + 2] == '1' ? "\xC2\xB9" : text[i + 2] == '2' ? "\xC2\xB2" : "\xC2\xB3";
+                        exp[elen++] = sup[0]; exp[elen++] = sup[1];
+                        i += 4;
+                        continue;
+                    }
+                    exp[elen++] = text[i++];
+                }
                 if (i < len && text[i] == ')') i++;
             } else {
                 // jeden kodpunkt (konwerter wstawia ^(...) dla wieloznakowych)
@@ -770,7 +800,7 @@ static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text) {
             exp[elen] = '\0';
             if (elen > 0) {
                 d.setFont(u8g2_font_5x7_tf);
-                int w = d.drawUTF8(xi, y - 4, exp);
+                int w = _solU8(d, draw, xi, y - 4, exp);
                 xi += (w > 0 ? w : elen * 5) + 1;
             }
         } else {
@@ -783,7 +813,7 @@ static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text) {
                 i += cl;
                 char exp1[2] = { supAscii, '\0' };
                 d.setFont(u8g2_font_5x7_tf);
-                int w = d.drawUTF8(xi, y - 4, exp1);
+                int w = _solU8(d, draw, xi, y - 4, exp1);
                 xi += (w > 0 ? w : 5) + 1;
                 continue;
             }
@@ -813,7 +843,7 @@ static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text) {
             if (!_isGreek(cp) && !_isCyrillic(cp) && cp > 0xFF && cp <= 0xFFFF &&
                 !u8g2_IsGlyph(d.getU8g2(), (uint16_t)cp))
                 d.setFont(u8g2_font_t0_11_t_all);
-            int w = d.drawUTF8(xi, y, ch);
+            int w = _solU8(d, draw, xi, y, ch);
             xi += (w > 0 ? w : 6);
         }
     }
@@ -824,7 +854,19 @@ static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text) {
 // (wczesniej trwala blokada snu — zapomniany kalkulator rozladowywal sie).
 #define _SOL_READ_SLEEP_MS  (10UL * 60UL * 1000UL)
 
+#include "solve_math2d.h"   // wzory 2D (fw 2.3.0) — rozwiazania z $...$
+
 static void _solDisplaySolution(U8G2 &d, const char* solution, const char* headerLabel = "AI", int startLine = 0) {
+    // fw 2.3.0: serwer wysyla wzory w LaTeX miedzy $...$ -> ulamki, pierwiastki,
+    // calki i granice rysowane 2D. Bez '$' (starszy serwer, offline, stara
+    // historia) — dotychczasowy widok liniowy ponizej.
+    if (strchr(solution, '$') && _m2dLayout(d, solution)) {
+        const char* t2 = (headerLabel && strcmp(headerLabel, "OFFLINE") == 0)
+            ? _solLabel(_solT("[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline"))
+            : _solT("Rozwiazanie", "Solution", "Loesung", "Reseni");
+        _solDisplaySolution2D(d, t2, startLine);
+        return;
+    }
     _SolBufs* B = _solGetBufs();
     if (!B) {
         _solDrawError(d, _solT("Brak pamieci!", "Out of memory!", "Kein Speicher!", "Malo pameti!"), "");
@@ -1069,7 +1111,14 @@ static void _solDrawLive(U8G2 &d, _SolBufs* B, _SolLive& L, const char* el) {
             const int ll = B->lineLen[li];
             memcpy(lb, B->body + B->lineStart[li], ll);
             lb[ll] = '\0';
-            _solDrawMathLine(d, 2, LINE_Y0 + i * LINE_H, lb);
+            // Wzory $...$ w trakcie pisania liniowo (ladne 2D po zakonczeniu).
+            if (strchr(lb, '$') || strchr(lb, '\\')) {
+                char lin[_SOL_LINE_LEN * 2 + 8];
+                _solFormatMath(lb, lin, sizeof(lin));
+                _solDrawMathLine(d, 2, LINE_Y0 + i * LINE_H, lin);
+            } else {
+                _solDrawMathLine(d, 2, LINE_Y0 + i * LINE_H, lb);
+            }
         }
         uiScrollbar(d, L.scroll, L.lines, VISIBLE);
     }

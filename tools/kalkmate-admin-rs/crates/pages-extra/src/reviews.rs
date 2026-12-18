@@ -1,8 +1,10 @@
 //! Opinie klientów — odpowiednik `/admin/opinie` w panelu WWW (website/src/app/admin/opinie).
 //!
 //! API: `GET /api/admin/reviews` (do moderacji + historia + statystyki) oraz
-//! `PATCH /api/admin/reviews?id=…` z `{status: "approved" | "rejected"}`.
-//! Opinie powstają wyłącznie z linku wysyłanego po dostawie — tu się ich nie tworzy ani nie edytuje.
+//! `PATCH /api/admin/reviews?id=…` z `{status: "approved" | "rejected"}` oraz
+//! `POST /api/admin/reviews` z `{id, action: "resend"}` — ponowna prośba o opinię, gdy problem
+//! klienta jest już załatwiony (nowy link + mail „zajęliśmy się zgłoszeniem”; opinia wraca do
+//! „czeka na odpowiedź”). Opinie powstają wyłącznie z linku od klienta — tu się ich nie tworzy ani nie edytuje.
 
 use kalkmate_core::egui::{self, RichText};
 use kalkmate_core::serde::Deserialize;
@@ -25,6 +27,8 @@ struct Review {
     requested_at: Value,
     submitted_at: Value,
     moderated_at: Value,
+    resend_count: i64,
+    resent_at: Value,
 }
 
 #[derive(Deserialize, Clone, Default)]
@@ -43,6 +47,8 @@ struct Stats {
 struct ReviewsData {
     pending: Vec<Review>,
     history: Vec<Review>,
+    /// Ponowione prośby czekające na odpowiedź (starszy serwer: brak pola = pusto).
+    resent: Vec<Review>,
     stats: Stats,
 }
 
@@ -64,11 +70,16 @@ pub struct ReviewsPage {
     moderate: Action<Moderated>,
     /// Id opinii, której zapis trwa (blokuje jej przyciski).
     busy: Option<String>,
+    /// Ponowna prośba o opinię: potwierdzenie + wysyłka (wynik = adres e-mail).
+    confirm: ui::Confirm,
+    confirm_review: Option<Review>,
+    resend: Action<String>,
 }
 
 enum Decision {
     Approve,
     Reject,
+    Resend,
 }
 
 impl ReviewsPage {
@@ -90,6 +101,39 @@ impl ReviewsPage {
             // jak w WWW: po każdej próbie odświeżamy listę
             self.data.invalidate();
         }
+        if let Some(res) = self.resend.poll() {
+            self.busy = None;
+            match res {
+                Ok(email) => cx.toasts.success(format!("Wysłano ponownie prośbę o opinię do {email}")),
+                Err(e) => cx.toasts.error(format!("Nie wysłano prośby: {e}")),
+            }
+            self.data.invalidate();
+        }
+    }
+
+    fn ask_resend(&mut self, r: &Review) {
+        let text = format!(
+            "Do {} pójdzie nowa prośba o opinię („zajęliśmy się Twoim zgłoszeniem — zaktualizujesz opinię?”).\n\n\
+             Obecna opinia zniknie z moderacji i ze statystyk do czasu odpowiedzi, a stary link przestanie działać. \
+             Użyj, gdy problem klienta jest już załatwiony.",
+            r.email
+        );
+        self.confirm.open("Wysłać ponownie prośbę o opinię?", &text, "Wyślij prośbę", false, r.id.clone());
+        self.confirm_review = Some(r.clone());
+    }
+
+    fn start_resend(&mut self, ctx: &egui::Context, cx: &Ctx, r: &Review) {
+        let id = r.id.clone();
+        self.busy = Some(id.clone());
+        let api = cx.api.clone();
+        self.resend.start(ctx, move || {
+            let v: Value = api.post("/api/admin/reviews", &json!({ "id": id, "action": "resend" }))?;
+            if v.get("ok").and_then(Value::as_bool) != Some(true) {
+                let message = v.get("error").and_then(Value::as_str).unwrap_or("Błąd serwera").to_string();
+                return Err(ApiError::Http { status: 200, message });
+            }
+            Ok(v.get("email").and_then(Value::as_str).unwrap_or_default().to_string())
+        });
     }
 
     fn start(&mut self, ctx: &egui::Context, cx: &Ctx, r: &Review, decision: Decision) {
@@ -177,7 +221,7 @@ impl ReviewsPage {
         let mut decision = None;
         let busy = self.busy.as_deref() == Some(r.id.as_str());
         ui.horizontal_top(|ui| {
-            let actions_w = 150.0;
+            let actions_w = 190.0;
             let text_w = (ui.available_width() - actions_w - ui.spacing().item_spacing.x).max(240.0);
             ui.vertical(|ui| {
                 ui.set_width(text_w);
@@ -216,11 +260,14 @@ impl ReviewsPage {
                     if !r.moderated_at.is_null() {
                         ui::faint(ui, format!("· decyzja: {}", dt(&r.moderated_at)));
                     }
+                    if r.resend_count > 0 {
+                        ui::faint(ui, format!("· ponowiono {}× ({})", r.resend_count, dt(&r.resent_at)));
+                    }
                 });
             });
             ui.vertical(|ui| {
                 ui.set_width(actions_w);
-                ui.add_enabled_ui(!busy && !self.moderate.is_running(), |ui| {
+                ui.add_enabled_ui(!busy && !self.moderate.is_running() && !self.resend.is_running(), |ui| {
                     ui.horizontal_wrapped(|ui| {
                         if (!in_history || r.status != "approved") && ui::button_primary(ui, icons::CHECK, "Zatwierdź").clicked() {
                             decision = Some(Decision::Approve);
@@ -230,6 +277,14 @@ impl ReviewsPage {
                             if ui::button_danger(ui, icons::X, label).clicked() {
                                 decision = Some(Decision::Reject);
                             }
+                        }
+                        // problem klienta załatwiony → nowa prośba (opublikowanej nie cofamy)
+                        if r.status != "approved"
+                            && ui::button(ui, icons::PAPER_PLANE_TILT, "Wyślij ponownie")
+                                .on_hover_text("Nowa prośba o opinię, gdy problem klienta jest już załatwiony")
+                                .clicked()
+                        {
+                            decision = Some(Decision::Resend);
                         }
                     });
                 });
@@ -308,6 +363,32 @@ impl Page for ReviewsPage {
                 },
             );
 
+            if !d.resent.is_empty() {
+                ui::section(
+                    ui,
+                    &format!("Ponowione prośby — czekają na odpowiedź ({})", d.resent.len()),
+                    |_| {},
+                    |ui| {
+                        let p = pal(ui);
+                        for (i, r) in d.resent.iter().enumerate() {
+                            if i > 0 {
+                                ui::divider(ui);
+                            }
+                            ui.horizontal_wrapped(|ui| {
+                                ui.spacing_mut().item_spacing.x = 10.0;
+                                stars(ui, r.rating);
+                                ui.label(theme::strong(if r.name.is_empty() { "—" } else { &r.name }).color(p.text));
+                                ui::badge(ui, &r.lang.to_uppercase(), Tone::Neutral);
+                                let order = r.order_number.clone().unwrap_or_else(|| r.order_id.clone());
+                                ui.label(theme::mono(order).color(p.text_muted));
+                                ui::faint(ui, format!("· {}", r.email));
+                                ui::faint(ui, format!("· wysłano: {} ({}×)", dt(&r.resent_at), r.resend_count));
+                            });
+                        }
+                    },
+                );
+            }
+
             let shown: Vec<&Review> = d
                 .history
                 .iter()
@@ -348,7 +429,16 @@ impl Page for ReviewsPage {
             self.data.invalidate();
         }
         if let Some((r, dec)) = chosen {
-            self.start(&ctx, cx, &r, dec);
+            match dec {
+                Decision::Resend => self.ask_resend(&r),
+                dec => self.start(&ctx, cx, &r, dec),
+            }
+        }
+        if self.confirm.show(&ctx) == Some(true)
+            && let Some(r) = self.confirm_review.take()
+            && r.id == self.confirm.tag
+        {
+            self.start_resend(&ctx, cx, &r);
         }
     }
 }

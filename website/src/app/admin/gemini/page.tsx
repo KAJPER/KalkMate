@@ -102,7 +102,8 @@ export default function OpenRouterPage() {
         );
         setAddTokensFor(null);
       } else {
-        toast("Nie udało się doładować tokenów", "error");
+        const j = await res.json().catch(() => null);
+        toast(j?.error || "Nie udało się doładować tokenów", "error");
       }
     } catch {
       toast("Błąd sieci", "error");

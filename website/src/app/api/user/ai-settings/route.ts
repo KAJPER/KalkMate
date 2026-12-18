@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { AI_MODELS, AI_MODEL_IDS } from "@/lib/aiModels";
+import { AI_MODELS, AI_MODEL_IDS, resolveModelId } from "@/lib/aiModels";
 import { AI_CUSTOM_PROMPT_MAX, sanitizeCustomPrompt } from "@/lib/aiCustomPrompt";
 
 // Ustawienia AI per-user: wybor modelu (przez OpenRouter) + tryb prompta
@@ -37,7 +37,8 @@ export async function GET() {
   const customPrompt = row?.aiCustomPrompt || "";
   return NextResponse.json({
     ok: true,
-    aiModel: row?.aiModel || "default",
+    // Stary model usuniety z listy -> pokazujemy nastepce (tak samo liczy solve/chat).
+    aiModel: resolveModelId(row?.aiModel),
     // "custom" bez promptu = matura (tak samo traktuje to /api/device/solve)
     aiMode: row?.aiMode === "raw" ? "raw" : row?.aiMode === "custom" && customPrompt ? "custom" : "matura",
     aiCustomPrompt: customPrompt,
@@ -56,7 +57,7 @@ export async function PATCH(req: NextRequest) {
   const updates: { aiModel?: string; aiMode?: string; aiCustomPrompt?: string } = {};
 
   if (body?.aiModel !== undefined) {
-    const m = String(body.aiModel);
+    const m = resolveModelId(String(body.aiModel));
     if (!AI_MODEL_IDS.includes(m)) {
       return NextResponse.json({ ok: false, error: "Nieznany model" }, { status: 400 });
     }

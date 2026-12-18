@@ -72,7 +72,6 @@ struct TokenPurchase {
 #[serde(crate = "kalkmate_core::serde", default, rename_all = "camelCase")]
 struct LicenseUse {
     code: String,
-    duration_days: i64,
     used_at: Option<String>,
     description: Option<String>,
 }
@@ -566,12 +565,12 @@ fn purchases_body(ui: &mut Ui, d: &Purchases) {
         ui::table(ui, "purchases_licenses").id_salt("purchases_licenses")
             .column(Column::exact(170.0))
             .column(Column::remainder().at_least(100.0).clip(true))
-            .column(Column::exact(80.0))
+            .column(Column::exact(110.0))
             .column(Column::exact(100.0))
             .header(ui::HEADER_HEIGHT, |mut h| {
                 h.col(|ui| ui::th(ui, "Kod"));
                 h.col(|ui| ui::th(ui, "Opis"));
-                h.col(|ui| ui::th(ui, "Okres"));
+                h.col(|ui| ui::th(ui, "Wartość"));
                 h.col(|ui| ui::th(ui, "Użyto"));
             })
             .body(|body| {
@@ -584,7 +583,7 @@ fn purchases_body(ui: &mut Ui, d: &Purchases) {
                         ui.add(egui::Label::new(RichText::new(l.description.as_deref().unwrap_or("")).color(p.text_muted)).truncate());
                     });
                     row.col(|ui| {
-                        ui.label(RichText::new(format!("{} dni", l.duration_days)).color(p.text_muted));
+                        ui.label(RichText::new("2 mln tokenów").color(p.text_muted));
                     });
                     row.col(|ui| {
                         let when = l.used_at.as_deref().map(|s| fmt::date(&common::date_value(s))).unwrap_or_else(|| "—".into());

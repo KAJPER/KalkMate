@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { AI_MODEL_IDS, getCostMultiplier, modelSupportsVision } from "@/lib/aiModels";
+import { AI_MODEL_IDS, getCostMultiplier, modelSupportsVision, resolveModelId } from "@/lib/aiModels";
 import {
   effectiveTokensFromUsage,
   estimateInputTokens,
@@ -263,7 +263,7 @@ class SolveLineEmitter {
   private pending = "";
   private started = false;
   private lastEmpty = false;
-  constructor(private channel: SolveTextChannel, private mathFont: boolean) {}
+  constructor(private channel: SolveTextChannel, private mathFont: boolean, private math2d = false) {}
   add(delta: string): void {
     this.pending += delta;
     let i: number;
@@ -278,7 +278,8 @@ class SolveLineEmitter {
   }
   private emit(raw: string, newline: boolean): void {
     // Znaki sterujace (w tym \x02 \x03 \x16 ramek) nie moga trafic do tresci.
-    const line = normalizeForCalc(raw, this.mathFont).replace(/[\x00-\x09\x0B-\x1F\x7F]/g, "");
+    const norm = this.math2d ? normalizeForCalc2D(raw, this.mathFont) : normalizeForCalc(raw, this.mathFont);
+    const line = norm.replace(/[\x00-\x09\x0B-\x1F\x7F]/g, "");
     if (!line) {
       if (!this.started || this.lastEmpty) return;
       this.lastEmpty = true;
@@ -311,6 +312,19 @@ const FORMAT_RULES = `Formatowanie pod mały ekran kalkulatora:
 - NIE używaj LaTeX (żadnych \\frac, \\sqrt, \\(, \\[, $, \\boxed, \\begin) ani markdown (gwiazdek, #, |, tabel, pogrubień).
 - Pisz matematykę zwykłym tekstem z symbolami Unicode: ułamek a/b, potęga x² lub x^n, pierwiastek √(x), mnożenie ·, oraz Δ, π, α, ≤, ≥, ≠, °, ± gdy trzeba.
 - Każdy krok w osobnej linii. ZAWSZE dokończ całe rozwiązanie — nie przerywaj w połowie.`;
+
+// fw >= 2.3.0 (MATH2D_FW): kalkulator rysuje wzory 2D (ulamki z kreska,
+// pierwiastki, calki z granicami, sumy, lim, potegi/indeksy) z LaTeX-a
+// miedzy $...$ — firmware src/solve_math2d.h. Tekst opisowy jak dotad.
+const FORMAT_RULES_2D = `Formatowanie pod ekran kalkulatora (256×64 px). Kalkulator rysuje wzory jak w podręczniku: ułamki z kreską, pierwiastki, potęgi, indeksy, całki z granicami, sumy i granice (lim).
+- KAŻDY wzór i każde wyrażenie matematyczne zapisz w LaTeX między pojedynczymi znakami $...$, np. $\\int_1^{\\infty} \\frac{dx}{x\\sqrt{1+x^2}} = \\lim_{b\\to\\infty} \\int_1^{b} \\frac{dx}{x\\sqrt{1+x^2}}$. Także krótkie wyrażenia w zdaniu, np. podstawienie $t = \\frac{1}{x}$.
+- Wzór musi być w JEDNEJ linii: bez \\\\, \\begin{...}, align, tabel, $$ i \\boxed.
+- Tekst opisowy pisz zwykłym tekstem, bez markdown (gwiazdek, #, tabel, pogrubień).
+- Rozwiązanie dziel na ponumerowane kroki: w osobnej linii "1. Krótki opis kroku:", a pod nim wzory w osobnych liniach.
+- Kolejne przekształcenia tego samego wyrażenia zapisuj jako ciąg równości połączony znakiem = (np. $\lim_{b\to\infty} \frac{1}{b} = 0$), a nie jako osobne wyrażenia bez znaku =. Długi ciąg możesz kontynuować w następnej linii zaczynając od =. Kalkulator sam łamie za długie wzory przed znakiem =.
+- Granice z symbolem nieoznaczonym ($\left[\frac{\infty}{\infty}\right]$ lub $\left[\frac{0}{0}\right]$): nazwij symbol, zastosuj regułę de l'Hospitala i zaznacz ją literą H nad znakiem równości, np. $\lim_{b\to\infty} \frac{\ln b}{b} \overset{H}{=} \lim_{b\to\infty} \frac{\frac{1}{b}}{1} = \lim_{b\to\infty} \frac{1}{b} = 0$. Pochodne licznika i mianownika możesz podać w zdaniu, np. $(\ln b)' = \frac{1}{b}$.
+- Na końcu osobna linia "Odpowiedź: ..." (wynik też w $...$).
+- ZAWSZE dokończ całe rozwiązanie — nie przerywaj w połowie.`;
 
 // Jezyk odpowiedzi — sterowany ustawieniem kalkulatora (kalkSettings.language),
 // wysylanym w naglowku x-language: "pl" (domyslnie), "en", "de", "cs", "sk",
@@ -349,17 +363,18 @@ const SUPPORTED_LANGUAGES = new Set(Object.keys(LANGUAGE_NAMES));
 // framing ORAZ poziom szczegolowosci (solveMode z kalkulatora pomijany — user
 // opisuje to sam). FORMAT_RULES i jezyk zostaja, bo wynikaja z ograniczen
 // ekranu/fontu OLED, nie z preferencji.
-function buildSystemPrompt(aiMode: string, solveMode: number, language: string, customPrompt = ""): string {
+function buildSystemPrompt(aiMode: string, solveMode: number, language: string, customPrompt = "", math2d = false): string {
+  const rules = math2d ? FORMAT_RULES_2D : FORMAT_RULES;
   const langName = LANGUAGE_NAMES[language] ?? LANGUAGE_NAMES.pl;
   const langRule = language === "pl"
     ? ""
     : `\n\nODPOWIADAJ WYŁĄCZNIE w języku ${langName}, niezależnie od języka treści zadania. Terminy matematyczne/fizyczne/chemiczne/biologiczne oraz cała odpowiedź (w tym słowo "Odpowiedź:" na końcu) mają być w tym języku.`;
   if (aiMode === "custom" && customPrompt) {
-    return `${customPrompt}\n\n${FORMAT_RULES}${langRule}`;
+    return `${customPrompt}\n\n${rules}${langRule}`;
   }
   const base = aiMode === "raw" ? BASE_RAW : BASE_MATURA;
   const detail = DETAIL_PROMPTS[solveMode] ?? DETAIL_PROMPTS[0];
-  return `${base}\n\n${detail}\n\n${FORMAT_RULES}${langRule}`;
+  return `${base}\n\n${detail}\n\n${rules}${langRule}`;
 }
 
 // === Normalizacja odpowiedzi AI dla malego ekranu kalkulatora ===
@@ -419,6 +434,8 @@ function _toScript(x: string, map: Record<string, string>): string | null {
 // dostaje je jako Unicode (takze z LaTeX-a: \leq -> ≤). Starszy firmware
 // pokazywal w ich miejscu pusta luke — dla niego zamiana na ASCII.
 const MATH_FONT_FW = "2.1.6";
+// fw >= 2.3.0: wzory 2D z LaTeX-a miedzy $...$ (FORMAT_RULES_2D, normalizeForCalc2D).
+const MATH2D_FW = "2.3.0";
 const _MATH_ASCII: Record<string, string> = {
   "≠":"!=","≤":"<=","≥":">=","≈":"~=","≡":"===","≅":"~=","∼":"~","∝":"~",
   "√":"sqrt","∛":"cbrt","∞":"inf","∂":"d","∇":"nabla","∑":"sum","∏":"prod","∫":"int",
@@ -500,6 +517,78 @@ function normalizeForCalc(input: string, mathFont = false): string {
   // sprzataj biale znaki
   t = t.replace(/[ \t]{2,}/g, " ").replace(/ +\n/g, "\n").replace(/\n{3,}/g, "\n\n");
   return t.trim();
+}
+
+// === Wzory 2D (fw >= MATH2D_FW) ============================================
+// Wzory zostaja w LaTeX-u miedzy $...$ (kalkulator rysuje je sam), tekst
+// opisowy przechodzi przez normalizeForCalc jak dotad. $$...$$, \[...\] i
+// \(...\) -> $...$ w jednej linii. Linia z niesparowanym '$' -> cala liniowo.
+function sanitizeMath2D(f: string): string {
+  return f
+    .replace(/\\(?:displaystyle|textstyle)\b/g, "")
+    .replace(/[\x00-\x1F\x7F]/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function normalizeTextKeepEdges(p: string, mathFont: boolean): string {
+  if (!p) return "";
+  const lead = /^\s/.test(p) ? " " : "";
+  const trail = /\s$/.test(p) ? " " : "";
+  const core = normalizeForCalc(p, mathFont);
+  if (!core) return lead || trail ? " " : "";
+  return lead + core + trail;
+}
+
+// Model czasem pisze LaTeX bez $...$ (np. "Odpowiedź: \int 2x \cdot e^{x^2} dx = e^{x^2} + C"),
+// mimo instrukcji — wtedy linia szla liniowo i e^{x^2} dawalo e^(x^(2)).
+// Linia bez '$' z komendami LaTeX / ^{ / _{: etykieta "Coś:" zostaje tekstem,
+// reszta staje sie wzorem — o ile nie ma w niej zwyklych slow (>= 4 litery
+// poza komendami i \text{}), bo spacje we wzorze znikaja.
+// Tez zapis "po ludzku": ∫ ∑ ∏ √ i potegi ^ (np. "∫ 2x · e^(x^2) dx").
+const LATEX_HINT = /\\[A-Za-z]+|\^|_\{|[∫∑∏√]/;
+function wrapBareLatex(line: string): string | null {
+  if (line.includes("$") || !LATEX_HINT.test(line)) return null;
+  const m = line.match(/^(\s*(?:\d+\.\s*)?[^\\^_{}=$]{1,40}?:\s+)(\S.*)$/);
+  const prefix = m ? m[1] : "";
+  const rest = (m ? m[2] : line).trim();
+  const stripped = rest
+    .replace(/\\(?:text|mathrm|operatorname|textbf)\s*\{[^{}]*\}/g, " ")
+    .replace(/\\[A-Za-z]+/g, " ");
+  if (/\p{L}{4,}/u.test(stripped)) return null;
+  return prefix + "$" + rest + "$";
+}
+
+function normalizeLine2D(line: string, mathFont: boolean): string {
+  const wrapped = wrapBareLatex(line);
+  if (wrapped !== null) line = wrapped;
+  const parts = line.split("$");
+  if (parts.length % 2 === 0) return normalizeForCalc(line, mathFont);
+  let out = "";
+  parts.forEach((p, k) => {
+    if (k % 2 === 1) {
+      const f = sanitizeMath2D(p);
+      if (f) out += "$" + f + "$";
+    } else {
+      out += normalizeTextKeepEdges(p, mathFont);
+    }
+  });
+  return out.replace(/[ \t]{2,}/g, " ").trim();
+}
+
+function normalizeForCalc2D(input: string, mathFont: boolean): string {
+  if (!input) return input;
+  const oneLine = (f: string) => "$" + String(f).replace(/\s*\n\s*/g, " ").trim() + "$";
+  let t = input;
+  t = t.replace(/\$\$([\s\S]*?)\$\$/g, (_m, f) => oneLine(f));
+  t = t.replace(/\\\[([\s\S]*?)\\\]/g, (_m, f) => oneLine(f));
+  t = t.replace(/\\\(([\s\S]*?)\\\)/g, (_m, f) => oneLine(f));
+  return t
+    .split("\n")
+    .map((l) => normalizeLine2D(l, mathFont))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 // === K3: idempotencja ponowien =============================================
@@ -833,7 +922,10 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
   // Tolerujemy tez warianty regionalne ("pt-PT", "fr_FR") — liczy sie kod jezyka.
   const langHeader = (request.headers.get("x-language") || "pl").trim().toLowerCase().split(/[-_]/)[0];
   const language = SUPPORTED_LANGUAGES.has(langHeader) ? langHeader : "pl";
-  const systemPrompt = buildSystemPrompt(aiMode, solveMode, language, customPrompt);
+  const math2d = fwAtLeast(fwVersion, MATH2D_FW);
+  const systemPrompt = buildSystemPrompt(aiMode, solveMode, language, customPrompt, math2d);
+  // Stary zapisany model (usuniety z listy) -> nastepca (lib/aiModels.ts MODEL_UPGRADES).
+  aiModel = resolveModelId(aiModel);
   let modelToUse = (aiModel !== "default" && aiModel.includes("/") && AI_MODEL_IDS.includes(aiModel))
     ? aiModel
     : OPENROUTER_DEFAULT_MODEL;
@@ -972,13 +1064,13 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
     // z x-resp-stream: 2 pokazuje je od razu); pozostali klienci i tak
     // dostaja cale rozwiazanie na koncu, jak dotad.
     const mathFont = fwAtLeast(fwVersion, MATH_FONT_FW);
-    const lines = channel ? new SolveLineEmitter(channel, mathFont) : null;
+    const lines = channel ? new SolveLineEmitter(channel, mathFont, math2d) : null;
     const effortHdr = (request.headers.get("x-ai-effort") || "").trim().toLowerCase();
     const reasoningEffort = REASONING_EFFORTS.includes(effortHdr) ? effortHdr : SOLVE_REASONING_EFFORT;
     const r = await callOpenRouter(modelToUse, systemPrompt, mode, (text || "").trim(), base64Data, imgMime, maxTokens,
       lines ? (d) => lines.add(d) : undefined, reasoningEffort);
     lines?.end();
-    const solution = r.ok && r.solution && r.finishReason !== "error" ? normalizeForCalc(r.solution, mathFont) : "";
+    const solution = r.ok && r.solution && r.finishReason !== "error" ? (math2d ? normalizeForCalc2D(r.solution, mathFont) : normalizeForCalc(r.solution, mathFont)) : "";
     if (!r.ok || !solution) {
       // Nie rozliczaj bledu ani pustej odpowiedzi — zwrot calej rezerwacji.
       if (reserved) await refundTokens(ownerUserId, reserved);

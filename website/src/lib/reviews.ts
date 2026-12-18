@@ -10,6 +10,9 @@
 //      Wysylka nieudana -> wiersz usuwany (nastepny cron ponowi).
 //   2. Klient: /opinia/<token> -> POST /api/reviews/submit -> 'submitted'.
 //   3. Admin: /admin/opinie -> 'approved' | 'rejected'.
+//      Albo "Wyslij ponownie prosbe" (resendReviewRequest): problem klienta
+//      zalatwiony -> wiersz wraca do 'requested' z NOWYM tokenem (stary link
+//      przestaje dzialac) + mail "zajelismy sie zgloszeniem, zaktualizujesz?".
 //   4. Publicznie (Reviews.tsx, /api/reviews, JSON-LD) tylko 'approved'.
 //
 // Tabela poza Prisma (raw SQL, tworzona leniwie — jak Coupon). Znaczniki czasu
@@ -59,6 +62,14 @@ export async function ensureCustomerReviewTable(): Promise<void> {
     )`);
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "CustomerReview_status" ON "CustomerReview" ("status")`);
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "CustomerReview_email" ON "CustomerReview" ("email")`);
+  // Ponowne prosby z panelu (resendReviewRequest).
+  const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("CustomerReview")`);
+  if (!cols.some((c) => c.name === "resendCount")) {
+    await prisma.$executeRawUnsafe(`ALTER TABLE "CustomerReview" ADD COLUMN "resendCount" INTEGER NOT NULL DEFAULT 0`).catch(() => {});
+  }
+  if (!cols.some((c) => c.name === "resentAt")) {
+    await prisma.$executeRawUnsafe(`ALTER TABLE "CustomerReview" ADD COLUMN "resentAt" BIGINT`).catch(() => {});
+  }
   // Wypisani z maili (lib/newsletter.ts tworzy ja tak samo) — tu tylko na
   // wypadek, gdyby cron ruszyl, zanim newsletter kiedykolwiek jej uzyl.
   await prisma.$executeRawUnsafe(`
@@ -249,6 +260,8 @@ export interface AdminReviewRow {
   requestedAt: number;
   submittedAt: number | null;
   moderatedAt: number | null;
+  resendCount: number;
+  resentAt: number | null;
 }
 
 export interface ReviewStats {
@@ -261,14 +274,16 @@ export interface ReviewStats {
   pending: number;     // czekaja na moderacje
 }
 
-type RawAdminRow = Omit<AdminReviewRow, "rating" | "requestedAt" | "submittedAt" | "moderatedAt"> & {
+type RawAdminRow = Omit<AdminReviewRow, "rating" | "requestedAt" | "submittedAt" | "moderatedAt" | "resendCount" | "resentAt"> & {
+  resendCount: bigint | number | null;
+  resentAt: bigint | number | null;
   rating: bigint | number | null;
   requestedAt: bigint | number;
   submittedAt: bigint | number | null;
   moderatedAt: bigint | number | null;
 };
 
-export async function listReviewsForAdmin(historyLimit = 300): Promise<{ pending: AdminReviewRow[]; history: AdminReviewRow[]; stats: ReviewStats }> {
+export async function listReviewsForAdmin(historyLimit = 300): Promise<{ pending: AdminReviewRow[]; history: AdminReviewRow[]; resent: AdminReviewRow[]; stats: ReviewStats }> {
   await ensureCustomerReviewTable();
   const map = (r: RawAdminRow): AdminReviewRow => ({
     ...r,
@@ -276,21 +291,31 @@ export async function listReviewsForAdmin(historyLimit = 300): Promise<{ pending
     requestedAt: Number(r.requestedAt),
     submittedAt: toNum(r.submittedAt),
     moderatedAt: toNum(r.moderatedAt),
+    resendCount: Number(r.resendCount ?? 0),
+    resentAt: toNum(r.resentAt),
   });
   const pending = await prisma.$queryRaw<RawAdminRow[]>`
     SELECT r."id", r."orderId", o."orderNumber", r."email", r."name", r."rating", r."text", r."lang", r."status",
-           r."requestedAt", r."submittedAt", r."moderatedAt"
+           r."requestedAt", r."submittedAt", r."moderatedAt", r."resendCount", r."resentAt"
     FROM "CustomerReview" r LEFT JOIN "Order" o ON o.id = r."orderId"
     WHERE r."status" = 'submitted'
     ORDER BY r."submittedAt" ASC`;
   const history = await prisma.$queryRaw<RawAdminRow[]>`
     SELECT r."id", r."orderId", o."orderNumber", r."email", r."name", r."rating", r."text", r."lang", r."status",
-           r."requestedAt", r."submittedAt", r."moderatedAt"
+           r."requestedAt", r."submittedAt", r."moderatedAt", r."resendCount", r."resentAt"
     FROM "CustomerReview" r LEFT JOIN "Order" o ON o.id = r."orderId"
     WHERE r."status" IN ('approved', 'rejected')
     ORDER BY r."moderatedAt" DESC
     LIMIT ${historyLimit}`;
-  return { pending: pending.map(map), history: history.map(map), stats: await reviewStats() };
+  // Ponowione prosby czekajace na odpowiedz klienta.
+  const resent = await prisma.$queryRaw<RawAdminRow[]>`
+    SELECT r."id", r."orderId", o."orderNumber", r."email", r."name", r."rating", r."text", r."lang", r."status",
+           r."requestedAt", r."submittedAt", r."moderatedAt", r."resendCount", r."resentAt"
+    FROM "CustomerReview" r LEFT JOIN "Order" o ON o.id = r."orderId"
+    WHERE r."status" = 'requested' AND r."resendCount" > 0
+    ORDER BY r."resentAt" DESC
+    LIMIT 100`;
+  return { pending: pending.map(map), history: history.map(map), resent: resent.map(map), stats: await reviewStats() };
 }
 
 export async function reviewStats(): Promise<ReviewStats> {
@@ -334,6 +359,76 @@ export async function moderateReview(id: string, status: "approved" | "rejected"
     WHERE "id" = ${id} AND "status" IN ('submitted', 'approved', 'rejected') AND "rating" IS NOT NULL`;
   if (Number(changed) > 0) invalidatePublicReviewsCache();
   return Number(changed) > 0;
+}
+
+// Admin: ponowna prosba o opinie, gdy problem klienta jest juz zalatwiony
+// (np. wymieniona kamerka). Tylko 'submitted' / 'rejected' — opublikowanej
+// opinii nie cofamy. Wiersz wraca do 'requested' z nowym tokenem (stary link
+// gasnie), stara ocena/tresc zostaje w wierszu do czasu nowej odpowiedzi
+// (submitReview ja nadpisze), ale nie liczy sie juz do statystyk odpowiedzi.
+// Wysylka nieudana -> przywracamy poprzedni stan.
+export type ResendResult =
+  | { ok: true; email: string; orderNumber: string | null }
+  | { ok: false; status: number; error: string };
+
+const RESENDABLE: readonly string[] = ["submitted", "rejected"];
+
+export async function resendReviewRequest(id: string): Promise<ResendResult> {
+  await ensureCustomerReviewTable();
+  const rows = await prisma.$queryRaw<{
+    id: string; token: string; email: string; lang: string; status: string;
+    requestedAt: bigint | number; moderatedAt: bigint | number | null; resentAt: bigint | number | null;
+    orderNumber: string | null; customerName: string | null;
+  }[]>`
+    SELECT r."id", r."token", r."email", r."lang", r."status", r."requestedAt", r."moderatedAt", r."resentAt",
+           o."orderNumber", o."customerName"
+    FROM "CustomerReview" r LEFT JOIN "Order" o ON o.id = r."orderId"
+    WHERE r."id" = ${id} LIMIT 1`;
+  const r = rows[0];
+  if (!r) return { ok: false, status: 404, error: "Nie znaleziono opinii" };
+  if (r.status === "approved") return { ok: false, status: 409, error: "Opinia jest opublikowana — najpierw ją ukryj (odrzuć)" };
+  if (!RESENDABLE.includes(r.status)) return { ok: false, status: 409, error: "Prośba już czeka na odpowiedź klienta" };
+  const unsub = await prisma.$queryRaw<{ email: string }[]>`
+    SELECT "email" FROM "NewsletterUnsubscribe" WHERE "email" = ${r.email.trim().toLowerCase()} LIMIT 1`;
+  if (unsub.length) return { ok: false, status: 409, error: "Klient wypisał się z maili — nie wysyłamy" };
+
+  const token = newReviewToken();
+  const now = Date.now();
+  // Atomowo: tylko jesli nikt w miedzyczasie nie zmienil wiersza (ten sam token i status).
+  const claimed = await prisma.$executeRaw`
+    UPDATE "CustomerReview"
+    SET "token" = ${token}, "status" = 'requested', "requestedAt" = ${now}, "moderatedAt" = NULL,
+        "resendCount" = COALESCE("resendCount", 0) + 1, "resentAt" = ${now}
+    WHERE "id" = ${id} AND "token" = ${r.token} AND "status" = ${r.status}`;
+  if (Number(claimed) === 0) return { ok: false, status: 409, error: "Opinia zmieniła się w międzyczasie — odśwież listę" };
+  invalidatePublicReviewsCache();
+
+  const locale: Locale = isLocale(r.lang) ? r.lang : "pl";
+  const unsubUrl = unsubscribeUrl(r.email);
+  const html = reviewRequestEmail({ customerName: r.customerName || "", reviewUrl: reviewUrl(token), unsubscribeUrl: unsubUrl, followUp: true }, locale);
+  const sent = await sendMail({
+    to: r.email,
+    subject: EMAIL_SUBJECTS.reviewFollowUp[locale],
+    html,
+    headers: {
+      "List-Unsubscribe": `<${unsubUrl}>, <mailto:kontakt@kalkmate.pl?subject=unsubscribe>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  }).catch((err) => ({ ok: false, error: String(err) }));
+  if (!sent.ok) {
+    console.error(`[reviews] resend failed for ${r.orderNumber ?? id}:`, sent.error);
+    await prisma.$executeRaw`
+      UPDATE "CustomerReview"
+      SET "token" = ${r.token}, "status" = ${r.status}, "requestedAt" = ${Number(r.requestedAt)},
+          "moderatedAt" = ${r.moderatedAt == null ? null : Number(r.moderatedAt)},
+          "resendCount" = MAX(COALESCE("resendCount", 1) - 1, 0),
+          "resentAt" = ${r.resentAt == null ? null : Number(r.resentAt)}
+      WHERE "id" = ${id} AND "token" = ${token}`
+      .catch((e) => console.error(`[reviews] resend rollback failed ${id}:`, e));
+    invalidatePublicReviewsCache();
+    return { ok: false, status: 502, error: `Nie udało się wysłać maila: ${String(sent.error || "błąd wysyłki").slice(0, 200)}` };
+  }
+  return { ok: true, email: r.email, orderNumber: r.orderNumber };
 }
 
 // === Publicznie (tylko 'approved') ===

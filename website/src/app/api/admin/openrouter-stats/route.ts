@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdminAuth } from "@/lib/admin-auth";
-import { AI_MODELS } from "@/lib/aiModels";
+import { AI_MODELS, resolveModelId } from "@/lib/aiModels";
 import { EFFECTIVE_TOKEN_USD } from "@/lib/aiCost";
 import { getOpenRouterAccountUsage } from "@/lib/openrouterAccount";
 import { cachedStats, lastWarsawDays, warsawDay } from "../_lib/stats";
@@ -99,7 +99,7 @@ async function computeStats() {
     const chatMessages = chatCountByUser.get(u.id) ?? 0;
     const deviceSolves = solveCountByUser.get(u.id) ?? 0;
     const estimatedCostUSD = tokensConsumed * COST_PER_EFFECTIVE_TOKEN;
-    const modelLabel = AI_MODELS.find((m) => m.id === (u.aiModel || "default"))?.label ?? "Domyślny";
+    const modelLabel = AI_MODELS.find((m) => m.id === resolveModelId(u.aiModel))?.label ?? "Domyślny";
     return {
       id: u.id,
       email: u.email,

@@ -17,6 +17,7 @@ SetCompressor /SOLID lzma
 !define APPNAME   "KalkMate Admin 2"
 !define APPEXE    "kalkmate-admin.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\KalkMateAdminRs"
+!define RUNKEY    "Software\Microsoft\Windows\CurrentVersion\Run"
 
 Name "${APPNAME}"
 OutFile "${OUTFILE}"
@@ -92,6 +93,9 @@ Section "KalkMate Admin" SecMain
   CreateShortCut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\${APPEXE}" "" "$INSTDIR\${APPEXE}" 0
   CreateShortCut "$DESKTOP\${APPNAME}.lnk"    "$INSTDIR\${APPEXE}" "" "$INSTDIR\${APPEXE}" 0
 
+  ; Autostart z Windows (bieżący użytkownik); deinstalator usuwa wpis.
+  WriteRegStr   HKCU "${RUNKEY}" "${APPNAME}" '"$INSTDIR\${APPEXE}"'
+
   WriteRegStr   HKCU "${UNINSTKEY}" "DisplayName"     "${APPNAME}"
   WriteRegStr   HKCU "${UNINSTKEY}" "DisplayVersion"  "${VERSION}"
   WriteRegStr   HKCU "${UNINSTKEY}" "Publisher"       "KalkMate"
@@ -116,5 +120,6 @@ Section "Uninstall"
   Delete "$INSTDIR\Odinstaluj.exe"
   RMDir "$INSTDIR"
 
+  DeleteRegValue HKCU "${RUNKEY}" "${APPNAME}"
   DeleteRegKey HKCU "${UNINSTKEY}"
 SectionEnd

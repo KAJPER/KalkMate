@@ -6,6 +6,10 @@
 #  (tools\kalkmate-admin-desktop, extraResources -> resources\flasher).
 #
 #  Uzycie:  .\build_exe.ps1            (z folderu tools\flasher)
+#           .\build_exe.ps1 -FirmwareDir C:\fw -FirmwareVersion 2.1.9
+#             - firmware z innego folderu (np. wydanie OTA z serwera) zamiast
+#               .pio\build\esp32s3; folder musi miec bootloader/partitions/
+#               firmware.bin, a napis wersji musi byc w firmware.bin.
 #  Wymaga:  python + pip: pyinstaller, esptool (4.x), pyserial
 #           zbudowany firmware w ..\..\.pio\build\esp32s3 (pio run -e esp32s3)
 #
@@ -20,10 +24,18 @@
 #  UWAGA: plik celowo tylko ASCII - PowerShell 5.1 czyta skrypty bez BOM
 #  jako ANSI i wywala parser na znakach UTF-8 (np. dlugi myslnik).
 # =====================================================================
+param(
+    [string]$FirmwareDir = "",
+    [string]$FirmwareVersion = ""
+)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
 $fwSrc = Join-Path $PSScriptRoot "..\..\.pio\build\esp32s3"
+if ($FirmwareDir) {
+    if (-not $FirmwareVersion) { throw "Z -FirmwareDir podaj tez -FirmwareVersion (np. 2.1.9)" }
+    $fwSrc = (Resolve-Path $FirmwareDir).Path
+}
 $fwDst = Join-Path $PSScriptRoot "build_firmware"
 $bins  = @("bootloader.bin", "partitions.bin", "firmware.bin")
 
@@ -40,12 +52,16 @@ foreach ($b in $bins) {
 # tez, czy ten napis wystepuje w firmware.bin (ostrzega, gdy bin jest stary).
 $mainCpp = Join-Path $PSScriptRoot "..\..\src\main.cpp"
 $fwVer = $null
-if (Test-Path $mainCpp) {
+if ($FirmwareDir) {
+    $fwVer = $FirmwareVersion
+    $raw = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes((Join-Path $fwSrc "firmware.bin")))
+    if (-not $raw.Contains($fwVer)) { throw "Napisu wersji $fwVer nie ma w $fwSrc\firmware.bin - zly plik?" }
+} elseif (Test-Path $mainCpp) {
     $m = [regex]::Match([System.IO.File]::ReadAllText($mainCpp), '#define\s+FW_VERSION\s+"([^"]+)"')
     if ($m.Success) { $fwVer = $m.Groups[1].Value }
 }
 if (-not $fwVer) { throw "Nie znaleziono #define FW_VERSION w $mainCpp" }
-if ((Get-Item $mainCpp).LastWriteTime -gt (Get-Item (Join-Path $fwSrc "firmware.bin")).LastWriteTime) {
+if (-not $FirmwareDir -and (Get-Item $mainCpp).LastWriteTime -gt (Get-Item (Join-Path $fwSrc "firmware.bin")).LastWriteTime) {
     Write-Host "  UWAGA: src\main.cpp nowszy niz firmware.bin - czy na pewno przebudowales (pio run -e esp32s3)?" -ForegroundColor Yellow
 }
 [System.IO.File]::WriteAllText((Join-Path $fwDst "fw_version.txt"), $fwVer + "`n", (New-Object System.Text.UTF8Encoding($false)))

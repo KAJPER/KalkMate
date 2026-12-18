@@ -23,6 +23,9 @@ interface ReviewRow {
   requestedAt: number;
   submittedAt: number | null;
   moderatedAt: number | null;
+  // Ponowna prosba (POST action=resend). Opcjonalne — starszy serwer ich nie zwraca.
+  resendCount?: number;
+  resentAt?: number | null;
 }
 
 interface Stats {
@@ -57,7 +60,7 @@ function StatBox({ label, value, sub }: { label: string; value: string; sub?: st
   );
 }
 
-async function fetchAdminReviews(): Promise<{ pending: ReviewRow[]; history: ReviewRow[]; stats: Stats } | null> {
+async function fetchAdminReviews(): Promise<{ pending: ReviewRow[]; history: ReviewRow[]; resent?: ReviewRow[]; stats: Stats } | null> {
   try {
     const res = await fetch("/api/admin/reviews");
     if (res.ok) return await res.json();
@@ -72,6 +75,7 @@ async function fetchAdminReviews(): Promise<{ pending: ReviewRow[]; history: Rev
 export default function ReviewsAdminPage() {
   const [pending, setPending] = useState<ReviewRow[]>([]);
   const [history, setHistory] = useState<ReviewRow[]>([]);
+  const [resent, setResent] = useState<ReviewRow[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -83,6 +87,7 @@ export default function ReviewsAdminPage() {
       if (d) {
         setPending(d.pending || []);
         setHistory(d.history || []);
+        setResent(d.resent ?? []);
         setStats(d.stats || null);
       }
       setLoading(false);
@@ -120,6 +125,41 @@ export default function ReviewsAdminPage() {
     }
   };
 
+  // Ponowna prosba: gdy problem klienta zostal zalatwiony (np. wymiana kamery),
+  // klient dostaje nowy link, a obecna opinia wraca do statusu "requested".
+  const resend = async (r: ReviewRow) => {
+    if (
+      !confirm(
+        `Wysłać do ${r.email} nową prośbę o opinię?\n\nObecna opinia zniknie z moderacji, a klient dostanie nowy link (stary przestanie działać). Użyj, gdy problem klienta jest już załatwiony.`,
+      )
+    )
+      return;
+    setBusyId(r.id);
+    try {
+      const res = await fetch("/api/admin/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: r.id, action: "resend" }),
+      });
+      const d = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast(`Nie udało się wysłać prośby: ${d?.error || `HTTP ${res.status}`}`, "error");
+      } else {
+        toast(`Wysłano ponowną prośbę do ${d?.email || r.email}${d?.orderNumber ? ` (${d.orderNumber})` : ""}`);
+      }
+    } catch {
+      toast("Nie udało się wysłać prośby: błąd sieci", "error");
+    } finally {
+      setBusyId(null);
+      fetchReviews();
+    }
+  };
+
+  const resendNote = (r: ReviewRow) =>
+    (r.resendCount ?? 0) > 0 ? (
+      <span className="text-[#3B82F6]/80">• ponowiono {r.resendCount}× · {fmtDate(r.resentAt ?? null)}</span>
+    ) : null;
+
   const shownHistory = historyFilter === "all" ? history : history.filter((r) => r.status === historyFilter);
 
   const card = (r: ReviewRow, actions: React.ReactNode) => (
@@ -147,20 +187,23 @@ export default function ReviewsAdminPage() {
           <span>• Prośba: {fmtDate(r.requestedAt)}</span>
           <span>• Opinia: {fmtDate(r.submittedAt)}</span>
           {r.moderatedAt && <span>• Decyzja: {fmtDate(r.moderatedAt)}</span>}
+          {resendNote(r)}
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">{actions}</div>
     </motion.div>
   );
 
-  const btn = (label: string, onClick: () => void, kind: "ok" | "no", disabled: boolean) => (
+  const btn = (label: string, onClick: () => void, kind: "ok" | "no" | "secondary", disabled: boolean) => (
     <button
       onClick={onClick}
       disabled={disabled}
       className={`px-3 py-1.5 text-xs rounded-lg transition-colors disabled:opacity-50 ${
         kind === "ok"
           ? "bg-green-500/15 hover:bg-green-500/25 text-green-400"
-          : "bg-[#2B2D31] hover:bg-red-500/20 text-[#E0E0E0]/60 hover:text-red-400"
+          : kind === "secondary"
+            ? "bg-[#2B2D31] hover:bg-[#3B82F6]/20 text-[#E0E0E0]/60 hover:text-[#3B82F6]"
+            : "bg-[#2B2D31] hover:bg-red-500/20 text-[#E0E0E0]/60 hover:text-red-400"
       }`}
     >
       {label}
@@ -225,6 +268,7 @@ export default function ReviewsAdminPage() {
                   <>
                     {btn("Zatwierdź", () => moderate(r, "approved"), "ok", busyId === r.id)}
                     {btn("Odrzuć", () => moderate(r, "rejected"), "no", busyId === r.id)}
+                    {btn("Wyślij ponownie prośbę", () => resend(r), "secondary", busyId === r.id)}
                   </>
                 ))
               )}
@@ -234,6 +278,36 @@ export default function ReviewsAdminPage() {
           <div className="p-12 text-center text-[#E0E0E0]/40">Brak opinii czekających na moderację</div>
         )}
       </motion.div>
+
+      {!loading && resent.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05 }}
+          className="bg-gradient-to-br from-[#313338] to-[#2B2D31] rounded-2xl border border-[#3F4147] shadow-xl overflow-hidden mb-6"
+        >
+          <div className="p-6 border-b border-[#3F4147]">
+            <h2 className="text-xl font-bold text-[#E0E0E0]">Ponowione prośby — czekają na odpowiedź ({resent.length})</h2>
+          </div>
+          <div className="divide-y divide-[#3F4147]">
+            {resent.map((r) => (
+              <div key={r.id} className="p-4 hover:bg-[#313338] transition-colors">
+                <div className="flex items-center gap-3 flex-wrap">
+                  {r.rating != null && <Stars rating={r.rating} />}
+                  <span className="text-sm font-semibold text-[#E0E0E0]">{r.name || "—"}</span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-[#2B2D31] text-[#E0E0E0]/60 uppercase">{r.lang}</span>
+                </div>
+                <div className="mt-2 flex items-center gap-x-4 gap-y-1 text-xs text-[#E0E0E0]/50 flex-wrap">
+                  <span>Zamówienie: <b className="text-[#E0E0E0]/80 font-mono">{r.orderNumber || r.orderId}</b></span>
+                  <span>• {r.email}</span>
+                  <span>• Ponowiono: {fmtDate(r.resentAt ?? null)}</span>
+                  {(r.resendCount ?? 0) > 1 && <span>• {r.resendCount}×</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -265,7 +339,12 @@ export default function ReviewsAdminPage() {
                   r,
                   r.status === "approved"
                     ? btn("Ukryj (odrzuć)", () => moderate(r, "rejected"), "no", busyId === r.id)
-                    : btn("Zatwierdź", () => moderate(r, "approved"), "ok", busyId === r.id),
+                    : (
+                      <>
+                        {btn("Zatwierdź", () => moderate(r, "approved"), "ok", busyId === r.id)}
+                        {btn("Wyślij ponownie prośbę", () => resend(r), "secondary", busyId === r.id)}
+                      </>
+                    ),
                 )
               )}
             </AnimatePresence>

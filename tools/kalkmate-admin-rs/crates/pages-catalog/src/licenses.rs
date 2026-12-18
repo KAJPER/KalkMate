@@ -1,5 +1,9 @@
 //! Licencje: generator kodów (1/5/10 + arkusz PDF do druku) i lista ze stronicowaniem.
 //! API: POST /api/admin/licenses, GET /api/admin/licenses/list
+//!
+//! Model tokenowy (jak `website/src/components/admin/licenseGen.ts`): kod z pudełka
+//! po aktywacji dodaje jednorazowo 2 mln tokenów AI, bez okresu dostępu.
+//! `durationDays` wysyłamy już tylko dla zgodności z kolumną License.durationDays.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -13,10 +17,12 @@ use kalkmate_core::{
 };
 
 use crate::common::{bool_of, i64_of, opt_str, str_of};
-use crate::pdf::{self, CARDS_PER_SHEET};
+use crate::pdf::{self, CARDS_PER_SHEET, LICENSE_VALUE_LABEL};
 
 const PAGE_SIZE: i64 = 50;
 const MAX_SHEETS: usize = 4; // API ogranicza count do 100 na żądanie (4 × 25)
+/// Tylko dla zgodności API/kolumny — nie oznacza żadnego okresu (`LEGACY_DURATION_DAYS` na WWW).
+const LEGACY_DURATION_DAYS: i64 = 30;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Filter {
@@ -35,28 +41,12 @@ impl Filter {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Period {
-    Week,
-    Month,
-    Quarter,
-}
-
-impl Period {
-    fn days(self) -> i64 {
-        match self {
-            Period::Week => 7,
-            Period::Month => 30,
-            Period::Quarter => 90,
-        }
-    }
-}
-
 #[derive(Clone)]
 struct Row {
     code: String,
     description: String,
-    duration_days: i64,
+    /// Użyta licencja bez `tokensGrantedAt` = aktywowana jeszcze w starym modelu czasowym.
+    legacy_time: bool,
     used: bool,
     used_by: String,
     used_at: Value,
@@ -81,7 +71,8 @@ fn parse_list(v: Value) -> ListData {
                 .map(|l| Row {
                     code: str_of(l, "code"),
                     description: str_of(l, "description"),
-                    duration_days: i64_of(l, "durationDays"),
+                    legacy_time: bool_of(l, "isUsed")
+                        && opt_str(l, "tokensGrantedAt").is_none(),
                     used: bool_of(l, "isUsed"),
                     used_by: l
                         .get("usedByUser")
@@ -127,7 +118,6 @@ pub struct LicensesPage {
     query: String,
     search_edit: Option<Instant>,
 
-    period: Period,
     sheets: usize,
     generate: Action<Generated>,
     busy: Option<Busy>,
@@ -146,7 +136,6 @@ impl Default for LicensesPage {
             search: String::new(),
             query: String::new(),
             search_edit: None,
-            period: Period::Month,
             sheets: 1,
             generate: Action::default(),
             busy: None,
@@ -251,7 +240,7 @@ impl Page for LicensesPage {
             ui::page_header(
                 ui,
                 "Generator licencji",
-                "Zarządzaj kodami dostępu do AI Chat",
+                &format!("Kody z pudełka — każdy jednorazowo dodaje {LICENSE_VALUE_LABEL}"),
                 |ui| {
                     if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
                         self.list.invalidate();
@@ -261,7 +250,7 @@ impl Page for LicensesPage {
 
             // --- generowanie -------------------------------------------------------------
             let help = format!(
-                "Kod: 16 znaków (a-z, 0-9, -+=%), dostęp do AI Chat na wybrany okres.\nArkusz PDF: karty 35×50 mm z liniami do wycięcia — przód (kod) + tył (instrukcja aktywacji), {CARDS_PER_SHEET} kart na arkusz A4."
+                "Kod: 16 znaków bez mylących (bez i, l, o, 0, 1), na karcie WIELKIMI literami w 2 liniach — jednorazowo {LICENSE_VALUE_LABEL} na konto (bez okresu ważności).\nArkusz PDF: karty 35×50 mm z liniami do wycięcia — przód (kod) + tył (instrukcja aktywacji), {CARDS_PER_SHEET} kart na arkusz A4."
             );
             ui::section(
                 ui,
@@ -272,15 +261,7 @@ impl Page for LicensesPage {
                 |ui| {
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing.x = 12.0;
-                        ui::tabs(
-                            ui,
-                            &mut self.period,
-                            &[
-                                (Period::Week, "7 dni"),
-                                (Period::Month, "30 dni"),
-                                (Period::Quarter, "90 dni"),
-                            ],
-                        );
+                        ui::badge(ui, LICENSE_VALUE_LABEL, Tone::Accent);
                         for n in [1usize, 5, 10] {
                             let label = format!("Generuj {n}");
                             if ui
@@ -413,7 +394,7 @@ impl Page for LicensesPage {
 impl LicensesPage {
     fn start_generate(&mut self, ctx: &egui::Context, cx: &mut Ctx, count: usize, sheet: bool) {
         let api = cx.api.clone();
-        let days = self.period.days();
+        let days = LEGACY_DURATION_DAYS;
         self.generated = None;
         self.busy = Some(if sheet { Busy::Sheet } else { Busy::Codes });
         self.generate.start(ctx, move || {
@@ -426,7 +407,7 @@ impl LicensesPage {
             let codes = parse_codes(&resp)?;
             let mut g = Generated { codes, pdf: None, pdf_name: String::new(), saved: None, pdf_error: None };
             if sheet {
-                match pdf::license_sheet_pdf(&g.codes, days) {
+                match pdf::license_sheet_pdf(&g.codes) {
                     Ok(bytes) => {
                         let name = format!("kalkmate-licencje-{}szt-{}.pdf", g.codes.len(), chrono::Local::now().format("%Y-%m-%d"));
                         match desktop::save_dialog(&name, "PDF", &["pdf"], &bytes) {
@@ -512,14 +493,14 @@ impl LicensesPage {
                 ui::table(ui, "licenses")
                     .column(egui_extras::Column::exact(190.0))
                     .column(egui_extras::Column::exact(100.0))
-                    .column(egui_extras::Column::exact(80.0))
+                    .column(egui_extras::Column::exact(150.0))
                     .column(egui_extras::Column::exact(150.0))
                     .column(egui_extras::Column::remainder().at_least(220.0).clip(true))
                     .column(egui_extras::Column::exact(44.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
                         h.col(|ui| ui::th(ui, "Kod"));
                         h.col(|ui| ui::th(ui, "Status"));
-                        h.col(|ui| ui::th(ui, "Okres"));
+                        h.col(|ui| ui::th(ui, "Wartość"));
                         h.col(|ui| ui::th(ui, "Utworzona"));
                         h.col(|ui| ui::th(ui, "Użyta przez"));
                         h.col(|_| {});
@@ -542,8 +523,12 @@ impl LicensesPage {
                             });
                             row.col(|ui| {
                                 ui.label(
-                                    RichText::new(format!("{} dni", r.duration_days))
-                                        .color(p.text_muted),
+                                    RichText::new(if r.legacy_time {
+                                        "stary model (czasowa)"
+                                    } else {
+                                        LICENSE_VALUE_LABEL
+                                    })
+                                    .color(p.text_muted),
                                 );
                             });
                             row.col(|ui| {
