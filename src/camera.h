@@ -36,6 +36,7 @@
 
 #include <Arduino.h>
 #include <esp_camera.h>
+#include <img_converters.h>   // fmt2jpg — tryb awaryjny 3 (JPEG kodowany na ESP32-S3)
 #include <driver/ledc.h>
 #include <driver/gpio.h>
 #include "input.h"   // _inMcp (MCP23017) dla PWDN/RESET
@@ -510,10 +511,14 @@ static void _camApplyAwbHandoff(sensor_t* s) {
 // jest powtarzane w bezpieczniejszym trybie:
 //   0 = QXGA + podwojony PLL (szybko, domyslnie),
 //   1 = QXGA, PLL sterownika (2x wolniejszy sygnal na tasmie),
-//   2 = UXGA (2 MP), PLL sterownika, jakosc 12.
+//   2 = UXGA (2 MP), PLL sterownika, jakosc 12,
+//   3 = (fw 2.3.7) UXGA w odcieniach szarosci (jak podglad, ktory dziala),
+//       JPEG kodowany programowo na ESP32-S3 (fmt2jpg) — dla modulow, ktorych
+//       sprzetowy JPEG w ogole nie dziala (log 2026-12-19: tryby 0-2 bez klatek).
 // Dzialajacy tryb zapisywany w NVS ("kalkmate"/"camJpegMode") — nastepne
 // zdjecia od razu w nim, bez straconych sekund.
-#define CAM_JPEG_MODE_MAX 2
+#define CAM_JPEG_MODE_MAX 3
+#define CAM_GRAY_JPEG_QUALITY 85   // fmt2jpg: 0-100, wiecej = lepiej
 static int8_t _camJpegMode = -1;     // -1 = jeszcze nie wczytany
 static bool   _camNoFrame = false;   // ostatnia rozgrzewka/seria: brak klatek
 
@@ -669,14 +674,15 @@ inline bool camBegin() {
 
     camera_config_t config;
     _camFillCommonConfig(config);
-    config.pixel_format = PIXFORMAT_JPEG;
+    const bool grayMode = camJpegMode() >= 3;
+    config.pixel_format = grayMode ? PIXFORMAT_GRAYSCALE : PIXFORMAT_JPEG;
     const bool ov5640 = _camModel() == CAM_MODEL_OV5640;
     if (ov5640) {
         // QXGA 2048x1536 (3MP) z 5MP OV5640 — wiecej detalu niz UXGA, a JPEG
         // (~300-500KB) miesci sie w buforze kamery (w*h/5 = 629KB), kolejce
         // offline (SPIFFS) i limicie serwera (6MB). Jakosc 12 zamiast 10, zeby
         // gesta kartka nie przepelnila bufora. Tryb awaryjny 2: UXGA.
-        config.frame_size   = camJpegMode() >= 2 ? FRAMESIZE_UXGA : FRAMESIZE_QXGA;
+        config.frame_size   = camJpegMode() >= 2 ? FRAMESIZE_UXGA : FRAMESIZE_QXGA;   // tryb 3: UXGA gray
         config.jpeg_quality = 12;
     } else {
         // UXGA 1600x1200 - max rozdzielczosc OV2640 (2MP). Dla matury wazne
@@ -722,7 +728,8 @@ inline bool camBegin() {
     _camApplyAecHandoff(esp_camera_sensor_get());     // ekspozycja z podgladu (jesli byla)
 
     _camReady = true;
-    Serial.printf("[CAM] OK JPEG/%s %s (AEC/AGC/AWB enabled, tryb %u, %lu ms)\n",
+    Serial.printf("[CAM] OK %s/%s %s (AEC/AGC/AWB enabled, tryb %u, %lu ms)\n",
+                  grayMode ? "GRAY" : "JPEG",
                   (ov5640 && camJpegMode() < 2) ? "QXGA" : "UXGA", camModelName(_camDetected),
                   (unsigned)camJpegMode(), millis() - t0);
     return true;
@@ -885,6 +892,17 @@ inline camera_fb_t* camCapture() {
 #ifndef KALK_CAM_BURST
 #define KALK_CAM_BURST 3
 #endif
+// Wyjscie programowego kodera JPEG (tryb awaryjny 3) do bufora w PSRAM.
+struct _CamJpgOut { uint8_t* buf; size_t len, cap; bool ovf; };
+static size_t _camJpgWrite(void* arg, size_t index, const void* data, size_t len) {
+    _CamJpgOut* o = (_CamJpgOut*)arg;
+    if (!data) return 0;                       // koniec obrazu
+    if (index + len > o->cap) { o->ovf = true; return 0; }
+    memcpy(o->buf + index, data, len);
+    if (index + len > o->len) o->len = index + len;
+    return len;
+}
+
 inline uint8_t* camCaptureBest(size_t* outLen, CamProgressFn progress = nullptr, bool* aborted = nullptr) {
     *outLen = 0;
     if (aborted) *aborted = false;
@@ -896,6 +914,32 @@ inline uint8_t* camCaptureBest(size_t* outLen, CamProgressFn progress = nullptr,
     size_t sp = 0;
     const unsigned long t0 = millis();
     _camNoFrame = false;
+    if (camJpegMode() >= 3) {
+        // Tryb awaryjny 3: klatka w odcieniach szarosci -> JPEG na ESP32-S3.
+        // Jedna klatka (kodowanie ~1-2 s; seria trwalaby za dlugo).
+        camera_fb_t* fb = esp_camera_fb_get();
+        if (!fb) { _camNoFrame = true; return nullptr; }
+        // fmt2jpg ma staly bufor 128 KB i po cichu UCINA wiekszy wynik (uszkodzony
+        // JPEG) — wlasny bufor w PSRAM przez fmt2jpg_cb, przepelnienie = blad.
+        _CamJpgOut o;
+        o.cap = 1024 * 1024;
+        o.len = 0;
+        o.ovf = false;
+        o.buf = (uint8_t*)ps_malloc(o.cap);
+        if (!o.buf) { esp_camera_fb_return(fb); return nullptr; }
+        const unsigned long tj = millis();
+        const bool ok = fmt2jpg_cb(fb->buf, fb->len, fb->width, fb->height, PIXFORMAT_GRAYSCALE,
+                                   CAM_GRAY_JPEG_QUALITY, _camJpgWrite, &o) && !o.ovf;
+        uint8_t* jpg = o.buf;
+        size_t jlen = o.len;
+        Serial.printf("[CAM] gray %ux%u -> JPEG %u KB w %lu ms (%s)\n", (unsigned)fb->width,
+                      (unsigned)fb->height, (unsigned)(jlen / 1024), millis() - tj, ok ? "OK" : "BLAD");
+        esp_camera_fb_return(fb);
+        if (!ok || !jpg || !jlen) { free(jpg); return nullptr; }
+        // fmt2jpg alokuje w PSRAM (_malloc w to_jpg.cpp) — zwalniane free() jak zwykle.
+        *outLen = jlen;
+        return jpg;
+    }
     for (int i = 0; i < KALK_CAM_BURST; i++) {
         camera_fb_t* fb = esp_camera_fb_get();
         if (!fb) {   // pusta klatka (4 s) — nie czekaj na kolejne
