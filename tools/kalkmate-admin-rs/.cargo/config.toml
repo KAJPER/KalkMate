@@ -1,0 +1,4 @@
+# Biblioteki C/C++ (vcruntime140.dll itd.) wbudowane w exe — admin startuje
+# także na komputerach bez "Microsoft Visual C++ Redistributable".
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
