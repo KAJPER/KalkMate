@@ -1,14 +1,13 @@
 import { A, B, Callout, CalloutP, CompanyBox, OL, P, TierTable, type LegalDoc } from "@/components/legal/LegalPage";
 
-// Regulamin sklepu — tlumaczenie wloskie pliku pl.tsx. Wiazaca jest wersja
-// polska (pl.tsx); sekcje i kotwice musza zostac takie same jak w oryginale.
+// Regulamin sklepu — tlumaczenie wloskie pl.tsx. Wiazaca jest wersja polska.
 const doc: LegalDoc = {
   metaTitle: "Termini e condizioni: ordini, resi e garanzia | KalkMate",
   metaDescription:
     "Termini e condizioni del negozio KalkMate: ordini, pagamenti (Przelewy24, carta), spedizione (InPost gratuita in Polonia), diritto di recesso e l’eccezione per il dispositivo personalizzato, 24 mesi di garanzia e chat con l’assistente IA.",
   badge: "Conforme alla legge polacca sui diritti dei consumatori",
-  dateLabel: "In vigore dal · 2026-01-01",
-  eyebrow: "[ termini ] · 10 sezioni",
+  dateLabel: "In vigore dal · 2026-12-19",
+  eyebrow: "[ termini ] · 15 sezioni",
   h1: "Termini",
   h1Accent: "e condizioni",
   intro: "Regole per l’effettuazione degli ordini, i pagamenti, la consegna, i resi e i reclami nel negozio online kalkmate.pl.",
@@ -58,6 +57,15 @@ const doc: LegalDoc = {
           <li>Tutti i prezzi indicati sul sito sono prezzi lordi (IVA inclusa).</li>
           <li>I pagamenti sono gestiti dal servizio Przelewy24 (PayPro SA, ul. Kanclerska 15, 60-327 Poznań).</li>
           <li>Metodi di pagamento disponibili: carta di pagamento, BLIK, bonifico bancario e altri metodi disponibili nel servizio Przelewy24.</li>
+          <li>
+            I pagamenti degli ordini internazionali (in EUR) e dei pacchetti di token IA possono essere gestiti da Stripe
+            (Stripe Payments Europe Ltd., Irlanda) — con carta di pagamento o con un altro metodo indicato nel modulo di
+            pagamento (ad es. Klarna). Per il pagamento posticipato Klarna si applicano inoltre le condizioni di Klarna.
+          </li>
+          <li>
+            Un ordine da pagare con BLIK o bonifico che non viene pagato entro 30 giorni dalla sua effettuazione viene
+            annullato automaticamente. Prima di tale termine il Venditore può inviare un promemoria di pagamento (cfr. §10).
+          </li>
         </OL>
       ),
     },
@@ -68,7 +76,16 @@ const doc: LegalDoc = {
           <li>Il prodotto KalkMate è fabbricato su ordinazione, come produzione propria del Venditore.</li>
           <li>Il termine di evasione è di massimo 4 settimane dal momento dell’accredito del pagamento. Il tempo di evasione standard è di 1–2 settimane.</li>
           <li>La consegna in Polonia avviene tramite InPost (armadietto automatico Paczkomat). Costo di consegna in Polonia: 0 PLN.</li>
-          <li>Consegna all’estero (paesi dell’UE): 20 EUR. Consegna fuori dall’UE: 35 EUR.</li>
+          <li>Consegna all’estero (paesi dell’UE): 20 EUR. Consegna fuori dall’UE: 35 EUR. Le spedizioni internazionali vengono consegnate all’indirizzo indicato da un corriere scelto dal Venditore (ad es. DPD, UPS, GLS).</li>
+          <li>
+            Le spedizioni verso paesi al di fuori dell’Unione europea sono soggette a sdoganamento nel paese del destinatario.
+            Il Venditore trasmette al corriere e alle autorità doganali i dati e i documenti necessari allo sdoganamento. Il
+            prezzo del prodotto e il costo di consegna non comprendono gli oneri all’importazione del paese del destinatario.
+            Dazi doganali, imposte all’importazione (ad es. IVA all’importazione) e commissioni del corriere o per lo
+            sdoganamento sono a carico dell’Acquirente — il loro importo e le soglie di esenzione dipendono dalla legge del
+            paese del destinatario e sono riscossi dal corriere o dall’ufficio doganale alla consegna. Prima dell’acquisto
+            l’Acquirente può chiedere al Venditore una stima degli oneri per il proprio paese.
+          </li>
           <li>L’Acquirente riceve il numero di tracciamento della spedizione dopo l’invio.</li>
         </OL>
       ),
@@ -137,12 +154,19 @@ const doc: LegalDoc = {
       body: (
         <OL>
           <li>Titolare del trattamento dei dati personali è il Venditore.</li>
-          <li>I dati personali sono trattati esclusivamente ai fini dell’evasione dell’ordine e non vengono comunicati a terzi, ad eccezione dei corrieri e degli operatori di pagamento.</li>
-          <li>L’Acquirente ha il diritto di accedere ai propri dati, di rettificarli e di chiederne la cancellazione.</li>
           <li>
-            Il sito utilizza cookie, compreso lo strumento di analisi Microsoft Clarity
-            (mappe di calore, registrazioni delle sessioni), caricato esclusivamente previo consenso espresso nel
-            banner dei cookie. I dettagli sono riportati nella{" "}
+            I dati personali sono trattati ai fini dell’evasione degli ordini e della prestazione dei servizi (account, chat,
+            funzioni IA, programma partner) e, nella misura descritta nell’Informativa sulla privacy, anche per finalità
+            statistiche e contabili e, previo consenso, di marketing. Tra i destinatari figurano gli operatori di pagamento, i
+            corrieri, i fornitori di hosting e di posta elettronica e i fornitori di modelli di IA — l’elenco completo è
+            riportato nella <A href="/it/polityka-prywatnosci#sek-3">Informativa sulla privacy</A>.
+          </li>
+          <li>L’Acquirente ha il diritto di accesso ai propri dati, di rettifica, di cancellazione, di limitazione del trattamento, alla portabilità dei dati, di opposizione e di revoca del consenso, nonché il diritto di proporre reclamo al Presidente dell’Ufficio polacco per la protezione dei dati personali (UODO).</li>
+          <li>
+            Il sito utilizza cookie e la memoria del browser. Lo strumento di analisi Microsoft Clarity (mappe di calore,
+            registrazioni delle sessioni) e la memorizzazione della fonte di traffico vengono caricati esclusivamente previo
+            consenso espresso nel banner dei cookie. Le statistiche delle visite e l’analisi anonima degli acquisti
+            funzionano senza cookie. I dettagli sono riportati nella{" "}
             <A href="/it/polityka-prywatnosci#sek-9">Informativa sulla privacy</A>.
           </li>
         </OL>
@@ -265,13 +289,224 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-10", eyebrow: "10", short: "Disposizioni finali", title: "Disposizioni", accent: "finali",
+      id: "sek-11", eyebrow: "10", short: "E-mail e newsletter", title: "Messaggi", accent: "e-mail",
+      body: (
+        <OL>
+          <li>
+            In relazione a un ordine, a un account o al programma partner, il Venditore invia messaggi transazionali e di
+            servizio, in particolare: conferme dell’ordine e del pagamento, informazioni sulla spedizione e sulla consegna,
+            fatture, messaggi relativi all’account e informazioni importanti su un prodotto posseduto dall’Acquirente. Tali
+            messaggi fanno parte del servizio e non contengono pubblicità.
+          </li>
+          <li>
+            Se un ordine da pagare con BLIK o bonifico rimane non pagato, il Venditore può inviare un promemoria con un link per
+            completare il pagamento. Se un pagamento con carta (Stripe) viene avviato ma non completato, il Venditore può inviare
+            un promemoria (non più di una volta ogni 7 giorni allo stesso indirizzo). Le persone che non hanno acconsentito a
+            ricevere informazioni commerciali (punto 6) ricevono il promemoria senza sconti né pubblicità. Le persone che hanno
+            prestato tale consenso possono ricevere un promemoria contenente un codice sconto personale ai sensi del §13,
+            punto 2, e — se il codice non viene utilizzato — un ulteriore messaggio poco prima della sua scadenza. È possibile
+            disiscriversi da tali promemoria tramite il link contenuto nel messaggio.
+          </li>
+          <li>
+            Dopo la consegna di un ordine il Venditore può inviare una richiesta di recensione (§11). È possibile disiscriversi
+            dalle richieste di recensione tramite il link contenuto nel messaggio.
+          </li>
+          <li>
+            Il Venditore invia inoltre messaggi di servizio automatici relativi a un ordine, a un account o a un servizio, privi
+            di pubblicità, in particolare: l’avviso che il pacco è in preparazione (imballaggio) ed è stato spedito, consigli
+            sulla configurazione e sull’uso del dispositivo dopo la consegna, un avviso quando il saldo di token IA dell’account
+            è basso, messaggi relativi a una carta regalo (§13, punto 4) e a un premio «Invita un amico», nonché messaggi per i
+            partecipanti al programma partner (§9 — ad es. riepiloghi delle vendite e promemoria su un saldo disponibile per il
+            pagamento; i partner possono disattivare i riepiloghi nell’area clienti).
+          </li>
+          <li>
+            Chi si iscrive tramite il modulo «Avvisami quando disponibile» riceve un unico messaggio quando il prodotto torna
+            disponibile. L’indirizzo e-mail indicato in tale modulo è utilizzato esclusivamente a questo scopo e viene
+            cancellato dopo l’invio dell’avviso e comunque al più tardi 180 giorni dopo l’iscrizione. L’iscrizione non
+            costituisce consenso alla newsletter.
+          </li>
+          <li>
+            La newsletter (novità KalkMate, promozioni e buoni sconto) è un servizio elettronico gratuito inviato esclusivamente
+            alle persone che hanno prestato un consenso separato e volontario — in fase di registrazione, nel modulo d’ordine,
+            nell’area clienti o in un modulo di iscrizione sul sito (confermato tramite un link inviato all’indirizzo indicato).
+            Il mancato consenso non incide sulla possibilità di effettuare un ordine. Nell’ambito della newsletter il Venditore
+            può inviare anche messaggi commerciali automatici, in particolare una serie di benvenuto (fino a tre messaggi entro
+            circa 7 giorni dall’iscrizione), campagne stagionali (ad es. prima dell’esame di maturità polacco — la matura — o
+            dell’inizio dell’anno scolastico), un invito al programma «Invita un amico» (§13, punto 3) e messaggi con codici
+            sconto personali (§13, punto 2).
+          </li>
+          <li>
+            Chi si iscrive alla newsletter tramite un modulo che offre il materiale «30 esercizi della matura» (PDF) vi accede
+            dopo aver confermato l’iscrizione. Il materiale è gratuito e il consenso alla newsletter è volontario — è possibile
+            scaricarlo e disiscriversi in qualsiasi momento senza perdere l’accesso al file scaricato. Il materiale è protetto
+            dal diritto d’autore ed è destinato esclusivamente allo studio personale.
+          </li>
+          <li>
+            Il consenso alla newsletter può essere revocato in qualsiasi momento, senza indicarne il motivo e gratuitamente —
+            tramite il link «disiscriviti» presente in ogni messaggio, nell’area clienti o scrivendo a kontakt@kalkmate.pl. Il
+            contratto di prestazione del servizio di newsletter si scioglie al momento della revoca del consenso.
+          </li>
+          <li>
+            Per ricevere i messaggi e-mail sono necessari un indirizzo e-mail attivo e un programma di posta o un browser. I
+            reclami relativi alla newsletter possono essere inviati a kontakt@kalkmate.pl; il Venditore li esamina entro 14
+            giorni. Il trattamento dei dati è descritto nella{" "}
+            <A href="/it/polityka-prywatnosci#sek-3">Informativa sulla privacy</A>.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-12", eyebrow: "11", short: "Recensioni dei clienti", title: "Recensioni", accent: "dei clienti",
+      body: (
+        <OL>
+          <li>
+            Il sito presenta recensioni provenienti da due fonti: (a) recensioni raccolte nel negozio kalkmate.pl — il modulo
+            di recensione è accessibile esclusivamente tramite un link personale inviato via e-mail all’Acquirente dopo la
+            consegna di un ordine pagato (link valido 60 giorni, una recensione per ordine), il che consente al Venditore di
+            verificare che l’autore abbia acquistato e ricevuto il prodotto; (b) recensioni precedenti di clienti raccolte dal
+            Venditore prima dell’avvio del negozio (modulo di recensione e piattaforma Allegro), pubblicate esclusivamente con
+            il consenso dei loro autori.
+          </li>
+          <li>
+            Il contrassegno «acquisto verificato» viene attribuito solo alle recensioni della fonte (a) e alle recensioni della
+            fonte (b) per le quali il Venditore ha confermato l’acquisto. Le recensioni prive del contrassegno non sono state
+            verificate quanto all’acquisto. Nelle versioni non polacche del sito il testo della recensione può essere una
+            traduzione automatica — in tal caso è contrassegnato come tale e l’originale è disponibile.
+          </li>
+          <li>
+            Una recensione della fonte (a) comprende una valutazione da 1 a 5 stelle, un testo facoltativo (fino a 1000
+            caratteri) e una firma (fino a 40 caratteri, ad es. nome e iniziale del cognome). Viene pubblicata esclusivamente
+            con il consenso dell’autore espresso nel modulo, insieme alla firma, alla valutazione e alla data.
+          </li>
+          <li>
+            Il Venditore non modifica il contenuto delle recensioni e non concede sconti, token o altri vantaggi in cambio del
+            loro rilascio. Il Venditore può rifiutare la pubblicazione o rimuovere una recensione che: non riguardi il prodotto
+            o l’acquisto, contenga contenuti illeciti, offensivi o volgari, dati personali di altre persone, pubblicità o link,
+            oppure violi diritti di terzi.
+          </li>
+          <li>
+            La valutazione complessiva del prodotto (media e numero di recensioni) è calcolata sulle recensioni della fonte (a)
+            quando ve ne sono almeno cinque; fino ad allora — sulle recensioni della fonte (b).
+          </li>
+          <li>L’autore può in qualsiasi momento chiedere la rimozione della propria recensione scrivendo a kontakt@kalkmate.pl.</li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-13", eyebrow: "12", short: "Contenuti informativi e regole d’uso", title: "Contenuti", accent: "informativi",
+      body: (
+        <OL>
+          <li>
+            I contenuti pubblicati sul sito, in particolare gli articoli del blog (kalkmate.pl/blog), la pagina di assistenza e
+            le FAQ, hanno carattere esclusivamente informativo ed educativo. Il Venditore si impegna a mantenerli aggiornati e
+            corretti, ma non ne garantisce la completezza né l’idoneità a uno scopo particolare; in materia di esami prevalgono
+            le comunicazioni della Commissione centrale d’esame polacca (CKE) e delle autorità d’esame competenti.
+          </li>
+          <li>
+            Le soluzioni generate dalle funzioni IA (calcolatrice, Chat IA, chat sul sito) sono prodotte automaticamente da
+            modelli di intelligenza artificiale e possono contenere errori. Servono a supportare lo studio — l’utente deve
+            verificarle. Il Venditore non garantisce alcun risultato particolare nello studio, nelle verifiche o negli esami,
+            compresa la matura.
+          </li>
+          <li>
+            <B>KalkMate non è ammesso durante la matura, gli esami, le verifiche o le interrogazioni.</B> Portare e utilizzare
+            dispositivi elettronici (comprese calcolatrici dotate di connettività wireless e fotocamera) durante un esame è
+            vietato dalle regole e dalle comunicazioni della CKE (nonché dalle regole di altre autorità d’esame) e può comportare
+            l’annullamento dell’esame. Il dispositivo è destinato allo studio a casa. L’utente è responsabile dell’uso del
+            dispositivo in violazione delle regole d’esame o del regolamento scolastico.
+          </li>
+          <li>
+            I contenuti del sito (testi, foto, grafiche, articoli del blog) sono protetti dal diritto d’autore. Possono essere
+            utilizzati nei limiti dell’uso consentito dalla legge, compresa la citazione di estratti con indicazione della fonte;
+            qualsiasi altro utilizzo richiede il consenso del Venditore.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-promocje", eyebrow: "13", short: "Codici sconto, inviti e carte regalo", title: "Codici sconto", accent: "e carte regalo",
+      body: (
+        <OL>
+          <li>
+            <B>Codici sconto — regole generali.</B> Il codice sconto si inserisce nel modulo d’ordine prima del pagamento. Per
+            ogni ordine è possibile utilizzare un solo codice (codice sconto, codice partner, codice invito o carta regalo). Lo
+            sconto si applica al prezzo dei prodotti, non alle spese di spedizione. I codici non possono essere convertiti in
+            denaro né in altre prestazioni; le condizioni di un determinato codice (entità dello sconto, validità, numero di
+            utilizzi, eventuale associazione a un indirizzo e-mail) sono indicate nel messaggio o nell’avviso con cui il codice
+            è stato messo a disposizione. Lo sconto viene applicato se il codice è valido al momento dell’avvio del pagamento.
+          </li>
+          <li>
+            <B>Codici personali nei messaggi.</B> I codici sconto personali (ad es. in un promemoria relativo a un pagamento non
+            completato — §10, punto 2, o nella serie di benvenuto della newsletter — §10, punto 6) vengono inviati esclusivamente
+            alle persone che hanno acconsentito a ricevere informazioni commerciali per via elettronica. Il codice contenuto in
+            un promemoria di pagamento non completato riduce il prezzo del 5%, è valido 4 giorni dall’invio (la data e l’ora
+            esatte di scadenza sono indicate nel messaggio), è monouso ed è <B>associato all’indirizzo e-mail</B> al quale è
+            stato inviato — funziona solo per un ordine effettuato con tale indirizzo. Il Venditore non invia più di un codice
+            di questo tipo allo stesso indirizzo e-mail nell’arco di 30 giorni. Il ricevimento di un codice non è garantito e
+            non sussiste alcun diritto alla sua emissione.
+          </li>
+          <li>
+            <B>Programma «Invita un amico».</B> Il cliente che dispone di un account e di un ordine pagato riceve un codice invito
+            personale (visibile nell’area clienti; l’invito via e-mail viene inviato solo previo consenso alle informazioni
+            commerciali). La persona invitata che inserisce il codice o utilizza il link di invito ottiene uno sconto del 5% sul
+            suo primo acquisto nel negozio. Chi invita riceve un premio di 500 000 token IA accreditati sul saldo del proprio
+            account una volta che l’ordine della persona invitata è stato pagato, sono trascorsi 14 giorni dal pagamento e in
+            tale periodo l’ordine non è stato annullato né restituito (anche a seguito di recesso dal contratto o reclamo). Il
+            premio non spetta per l’invito di se stessi (ordine dall’account o con l’indirizzo e-mail di chi invita) né se la
+            persona invitata ha già effettuato acquisti in precedenza. I token non possono essere convertiti in denaro. Il
+            programma «Invita un amico» è distinto dal programma partner di cui al §9.
+          </li>
+          <li>
+            <B>Carte regalo.</B> Una carta regalo può essere acquistata su kalkmate.pl/karta-podarunkowa per un importo a scelta
+            (da 50 PLN a 2000 PLN), pagabile in zloty. L’acquirente indica il nome e l’indirizzo e-mail del destinatario, una
+            dedica facoltativa e la data di invio (al più tardi 365 giorni dall’acquisto). Dopo l’accredito del pagamento,
+            l’acquirente riceve una conferma con il codice della carta e il destinatario riceve un messaggio con il codice nel
+            giorno scelto (verso le 9:00 ora polacca). La carta è valida 12 mesi dal giorno dell’invio al destinatario (la data
+            è indicata nel messaggio), è monouso e serve al pagamento di un ordine nel negozio kalkmate.pl pagato in PLN. Se il
+            valore della carta supera il prezzo dell’ordine, l’eccedenza va persa (resta da pagare l’importo minimo
+            dell’operatore di pagamento, pari a 2 PLN). La carta non può essere convertita in denaro e il valore non utilizzato
+            non viene rimborsato dopo la scadenza. L’acquirente che è un consumatore può recedere dall’acquisto della carta entro
+            14 giorni dall’acquisto, se la carta non è stata utilizzata — il Venditore rimborsa in tal caso l’importo pagato e
+            annulla la carta. L’acquirente è responsabile della correttezza dell’indirizzo e-mail del destinatario.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-10", eyebrow: "14", short: "Disposizioni finali", title: "Disposizioni", accent: "finali",
       body: (
         <OL>
           <li>Per quanto non disciplinato dai presenti termini e condizioni si applicano le disposizioni del Codice civile polacco, della legge polacca sui diritti dei consumatori e della legge polacca sulla prestazione di servizi per via elettronica.</li>
-          <li>Il Venditore si riserva il diritto di modificare i termini e condizioni. Le modifiche entrano in vigore il giorno della loro pubblicazione sul sito.</li>
-          <li>Tutte le controversie saranno risolte dal tribunale competente per la sede del Venditore.</li>
+          <li>
+            Il Venditore può modificare i presenti termini e condizioni per motivi rilevanti (ad es. modifiche legislative,
+            modifiche dei metodi di pagamento o di consegna, nuovi servizi). Le modifiche entrano in vigore il giorno della loro
+            pubblicazione sul sito; gli utenti che dispongono di un account o utilizzano servizi continuativi (ad es. la
+            newsletter) ne vengono informati via e-mail. Ai contratti conclusi prima dell’entrata in vigore di una modifica si
+            applicano i termini e condizioni nella versione vigente alla data della loro conclusione.
+          </li>
+          <li>
+            Le controversie con professionisti sono risolte dal tribunale competente per la sede del Venditore. Le controversie
+            con consumatori sono risolte dal tribunale competente secondo le regole generali; ciò non priva il consumatore della
+            tutela garantitagli dalle disposizioni inderogabili della legge del paese della sua residenza abituale. Il
+            consumatore può inoltre avvalersi di procedure extragiudiziali di trattamento dei reclami e di risoluzione delle
+            controversie, ad es. dei difensori civici dei consumatori o delle associazioni dei consumatori.
+          </li>
         </OL>
+      ),
+    },
+    {
+      id: "sek-14", eyebrow: "15", short: "Cronologia delle modifiche", title: "Cronologia", accent: "delle modifiche",
+      body: (
+        <>
+          <P>Versione dei termini e condizioni del 19 dicembre 2026. Modifiche precedenti:</P>
+          <OL>
+            <li><B>2026-12-19</B> — §10 messaggi automatici (di servizio e di marketing), promemoria di pagamento non completato con codice sconto per chi ha prestato il consenso, «Avvisami quando disponibile», materiale «30 esercizi della matura»; nuovo §13 (codici sconto, programma «Invita un amico», carte regalo); gli ex §13–14 diventano §14–15.</li>
+            <li><B>2026-12-14</B> — §3 pagamenti Stripe/Klarna e annullamento degli ordini non pagati; §4 spedizioni internazionali e dogana; §7 aggiornamento delle regole di protezione dei dati; nuovi §10 (e-mail e newsletter), §11 (recensioni dei clienti), §12 (contenuti informativi, blog, divieto di utilizzo durante gli esami); §13 regole di modifica e foro competente per i consumatori.</li>
+            <li><B>2026-10-28</B> — §9 programma partner.</li>
+            <li><B>2026-01-01</B> — prima versione dei termini e condizioni.</li>
+          </OL>
+          <P>Le versioni precedenti sono disponibili su richiesta presso il Venditore (kontakt@kalkmate.pl).</P>
+        </>
       ),
     },
   ],
@@ -281,7 +516,7 @@ const doc: LegalDoc = {
       resi o reclami siamo a disposizione all’indirizzo kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "In vigore dal · 2026-01-01 · ultima modifica 2026-10-28 (§9 programma partner)",
+  footerNote: "In vigore dal · 2026-12-19 · versione 2026-12-19 (§10 e-mail e newsletter, §13 codici sconto, inviti e carte regalo; cronologia delle modifiche al §15)",
   otherDocLabel: "→ Informativa sulla privacy",
   homeLabel: "← Home",
 };
