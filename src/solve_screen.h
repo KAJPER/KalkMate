@@ -2186,29 +2186,41 @@ static void _solRunPhotoMode(U8G2 &d) {
     // I2C dzielony z MCP23017 (sccb_i2c_port=0 w camera.h).
     _solCaptureScreen(d, _solT("Wlaczam kamere...", "Powering camera...", "Kamera wird gestartet...", "Zapinam kameru..."));
 
-    if (!camBegin()) {
-        _solDrawError(d, _solT("Init kamery!", "Camera init!", "Kamera-Init!", "Init kamery!"), "esp_camera_init");
-        return;
-    }
-
-    // Warm-up - po switchu z podgladu AEC/AGC zbiega na nowo (3 klatki), na
-    // OV5640 tu tez ostrzy — od tej chwili kadr musi stac, stad komunikat.
-    _solCaptureScreen(d, _solT("Nie ruszaj - robie zdjecie...", "Hold still - taking photo...",
-                               "Stillhalten - Foto...", "Nehybejte - fotim..."));
-    _solCamD = &d;
-    if (!camWarmup(3, _solCamProgress)) {   // false = panic
-        camEnd();
-        return;
-    }
-    // Seria zdjec, wybierane najostrzejsze (camera.h, KALK_CAM_BURST), od
-    // razu w PSRAM — bufor kamery zwolniony w srodku.
+    // fw 2.3.6: gdy kamera w trybie JPEG nie oddaje klatek (niektore moduly
+    // OV5640), zdjecie powtarzane w bezpieczniejszym trybie (camera.h,
+    // camJpegModeFallback) — tryb zapamietany na nastepne zdjecia.
     size_t jpegLen = 0;
-    bool capAborted = false;
-    uint8_t* jpegBuf = camCaptureBest(&jpegLen, _solCamProgress, &capAborted);
-    if (capAborted) {
-        free(jpegBuf);
+    uint8_t* jpegBuf = nullptr;
+    for (int attempt = 0; attempt <= CAM_JPEG_MODE_MAX; attempt++) {
+        if (!camBegin()) {
+            _solDrawError(d, _solT("Init kamery!", "Camera init!", "Kamera-Init!", "Init kamery!"), "esp_camera_init");
+            return;
+        }
+        // Warm-up - po switchu z podgladu AEC/AGC zbiega na nowo, na OV5640 tu
+        // tez ostrzy — od tej chwili kadr musi stac, stad komunikat.
+        _solCaptureScreen(d, _solT("Nie ruszaj - robie zdjecie...", "Hold still - taking photo...",
+                                   "Stillhalten - Foto...", "Nehybejte - fotim..."));
+        _solCamD = &d;
+        const bool warmOk = camWarmup(3, _solCamProgress);
+        if (!warmOk && !camLastNoFrame()) {   // panic
+            camEnd();
+            return;
+        }
+        bool capAborted = false;
+        if (warmOk) {
+            // Seria zdjec, wybierane najostrzejsze (camera.h, KALK_CAM_BURST),
+            // od razu w PSRAM — bufor kamery zwolniony w srodku.
+            jpegBuf = camCaptureBest(&jpegLen, _solCamProgress, &capAborted);
+            if (capAborted) {
+                free(jpegBuf);
+                camEnd();
+                return;
+            }
+            if (jpegBuf) break;
+        }
+        // Brak klatek: ponow w bezpieczniejszym trybie (jesli jest).
         camEnd();
-        return;
+        if (!camLastNoFrame() || !camJpegModeFallback()) break;
     }
     if (!jpegBuf) {
         camEnd();

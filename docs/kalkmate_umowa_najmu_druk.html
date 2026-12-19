@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>KalkMate — Umowa najmu kalkulatora (do druku)</title>
+<!--
+  Umowa najmu kalkulatora KalkMate do wydruku i wypełnienia odręcznego (2 egzemplarze).
+  Treść na podstawie regulaminu kalkmate.pl, § 10 „Wypożyczenie kalkulatora”
+  (website/src/content/legal/regulamin/pl.tsx) i cennika opłat
+  (website/src/lib/content/rentalCharges.ts). Zmiana cennika lub zasad najmu
+  w regulaminie = zmień też ten dokument.
+-->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --black:#0a0a0a;
+  --gray2:#333;
+  --gray3:#555;
+  --gray4:#888;
+  --gray5:#bbb;
+  --gray6:#e8e8e8;
+  --gray7:#f5f5f5;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'IBM Plex Sans',sans-serif;
+}
+
+body{
+  font-family:var(--sans);
+  background:#fff;
+  color:var(--black);
+  font-size:10.3px;
+  line-height:1.45;
+}
+
+.page{
+  width:210mm;
+  height:297mm;
+  padding:12mm 15mm 16mm 15mm;
+  position:relative;
+  overflow:hidden;
+  page-break-after:always;
+}
+.page:last-child{ page-break-after:auto; }
+
+/* HEADER */
+.header{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  border-bottom:3px solid var(--black);
+  padding-bottom:7px;
+  margin-bottom:10px;
+}
+.brand{
+  font-family:var(--mono);
+  font-size:26px;
+  font-weight:700;
+  letter-spacing:-1px;
+  line-height:1;
+}
+.doc-title{
+  font-size:9px;
+  color:var(--gray3);
+  text-align:right;
+  letter-spacing:0.5px;
+  line-height:1.6;
+}
+.doc-title b{ color:var(--black); font-size:12px; display:block; }
+
+.contract-meta{
+  display:flex;
+  gap:14px;
+  align-items:flex-end;
+  margin-bottom:10px;
+  font-size:10px;
+}
+.contract-meta .inl{ flex:1; }
+
+/* SECTIONS */
+.sec{ margin-bottom:9px; }
+.sec-title{
+  font-family:var(--mono);
+  font-weight:700;
+  font-size:10.5px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  border-bottom:2px solid var(--black);
+  padding-bottom:3px;
+  margin-bottom:6px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.sec-num{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:20px;height:16px;
+  padding:0 3px;
+  background:var(--black);
+  color:#fff;
+  font-size:9px;
+  border-radius:2px;
+}
+
+/* PARTIES */
+.parties{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.party{
+  border:1px solid var(--gray5);
+  padding:7px 9px;
+  border-radius:2px;
+}
+.party h4{
+  font-family:var(--mono);
+  font-size:9.5px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  margin-bottom:5px;
+}
+.party.filled{ background:var(--gray7); }
+.party.filled p{ line-height:1.65; }
+
+.grid{ display:grid; gap:5px 12px; }
+.grid-2{ grid-template-columns:1fr 1fr; }
+.field label{
+  display:block;
+  font-size:7.8px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  color:var(--gray4);
+  margin-bottom:1px;
+}
+.line{ border-bottom:1px solid var(--black); height:15px; width:100%; }
+
+/* fill-in boxes (price, days) */
+.fillrow{ display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 2px; }
+.fillbox{
+  border:2px solid var(--black);
+  padding:4px 8px 5px;
+  min-width:150px;
+}
+.fillbox label{
+  display:block;
+  font-family:var(--mono);
+  font-size:8px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  color:var(--gray3);
+}
+.fillbox .val{
+  height:24px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:flex-end;
+  font-family:var(--mono);
+  font-weight:700;
+  font-size:11px;
+  gap:4px;
+}
+.fillbox .val .blank{ flex:1; border-bottom:1px dotted var(--gray4); height:18px; }
+
+.inline-blank{
+  display:inline-block;
+  border-bottom:1px solid var(--black);
+  min-width:90px;
+  height:12px;
+  vertical-align:bottom;
+}
+.inline-blank.w40{ min-width:40px; }
+.inline-blank.w140{ min-width:140px; }
+
+/* PARAGRAPH TEXT */
+ol.pts{ padding-left:15px; }
+ol.pts > li{ margin-bottom:3px; padding-left:2px; }
+ol.pts > li::marker{ font-family:var(--mono); font-weight:700; font-size:9px; }
+
+/* CHECKBOXES */
+.checks{ display:flex; flex-wrap:wrap; gap:4px 16px; margin:3px 0; }
+.check{ display:flex; align-items:center; gap:5px; }
+.box{
+  flex:0 0 auto;
+  width:11px;height:11px;
+  border:1.5px solid var(--black);
+  display:inline-block;
+}
+
+/* PRICE TABLE */
+table.price{
+  width:100%;
+  border-collapse:collapse;
+  margin:5px 0 4px;
+  font-size:9.8px;
+}
+table.price th{
+  font-family:var(--mono);
+  font-size:8px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  text-align:left;
+  border-bottom:2px solid var(--black);
+  padding:3px 6px;
+}
+table.price td{
+  border-bottom:1px solid var(--gray6);
+  padding:3px 6px;
+}
+table.price td.amt, table.price th.amt{ text-align:right; font-family:var(--mono); font-weight:600; white-space:nowrap; }
+table.price tr:nth-child(even) td{ background:var(--gray7); }
+
+/* HANDOVER PROTOCOL */
+table.proto{
+  width:100%;
+  border-collapse:collapse;
+  font-size:9px;
+  margin-top:4px;
+}
+table.proto th, table.proto td{
+  border:1px solid var(--gray5);
+  padding:4px 6px;
+  text-align:left;
+}
+table.proto th{
+  font-family:var(--mono);
+  font-size:8px;
+  text-transform:uppercase;
+  background:var(--gray7);
+}
+table.proto td.c{ text-align:center; width:62px; }
+
+.note{
+  font-size:8.3px;
+  color:var(--gray3);
+  font-style:italic;
+  margin-top:3px;
+}
+
+/* SIGNATURES */
+.sign-block{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:36px;
+  margin-top:14px;
+}
+.sign-space{ height:50px; }
+.sign-line{
+  border-top:1px solid var(--black);
+  padding-top:4px;
+  font-size:8.5px;
+  color:var(--gray3);
+  text-align:center;
+  line-height:1.5;
+}
+.sign-line b{ color:var(--black); font-family:var(--mono); text-transform:uppercase; font-size:9px; letter-spacing:0.5px; }
+
+/* FOOTER */
+.foot{
+  position:absolute;
+  bottom:7mm;
+  left:15mm;
+  right:15mm;
+  display:flex;
+  justify-content:space-between;
+  font-size:7.8px;
+  color:var(--gray4);
+  border-top:1px solid var(--gray6);
+  padding-top:4px;
+}
+
+@media print{
+  @page{ size:A4; margin:0; }
+}
+@media screen{
+  body{ background:#ddd; }
+  .page{ box-shadow:0 0 20px rgba(0,0,0,0.25); background:#fff; margin:20px auto; }
+  .print-btn{
+    position:fixed; top:16px; right:16px;
+    font-family:var(--mono); font-weight:700; font-size:12px;
+    background:var(--black); color:#fff; border:none;
+    padding:10px 16px; border-radius:4px; cursor:pointer;
+    z-index:10;
+  }
+}
+@media print{ .print-btn{ display:none; } }
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">DRUKUJ ⎙</button>
+
+<!-- ============================== STRONA 1 ============================== -->
+<div class="page">
+
+  <div class="header">
+    <div class="brand">KalkMate</div>
+    <div class="doc-title"><b>UMOWA NAJMU KALKULATORA</b>wersja do wydruku · sporządzić w 2 egzemplarzach</div>
+  </div>
+
+  <div class="contract-meta">
+    <div>Umowa nr</div><div class="inl"><div class="line"></div></div>
+    <div>zawarta w</div><div class="inl"><div class="line"></div></div>
+    <div>dnia</div><div class="inl"><div class="line"></div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§1</span>Strony umowy</div>
+    <div class="parties">
+      <div class="party filled">
+        <h4>Wynajmujący</h4>
+        <p>
+          <b>KAJPA Kacper Popko</b><br>
+          ul. Zastawie I 37, 16-070 Choroszcz<br>
+          NIP: 9662222951 · REGON: 545011444<br>
+          tel. 600 580 888 · kontakt@kalkmate.pl<br>
+          zwany dalej „Wynajmującym”
+        </p>
+      </div>
+      <div class="party">
+        <h4>Najemca</h4>
+        <div class="grid grid-2">
+          <div class="field" style="grid-column:1/-1"><label>Imię i nazwisko</label><div class="line"></div></div>
+          <div class="field" style="grid-column:1/-1"><label>Adres zamieszkania</label><div class="line"></div></div>
+          <div class="field"><label>Seria i nr dowodu osobistego</label><div class="line"></div></div>
+          <div class="field"><label>Telefon</label><div class="line"></div></div>
+          <div class="field" style="grid-column:1/-1"><label>E-mail</label><div class="line"></div></div>
+        </div>
+        <div class="note" style="margin-top:4px">zwany dalej „Najemcą”</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§2</span>Przedmiot najmu</div>
+    <ol class="pts">
+      <li>
+        Wynajmujący oddaje Najemcy do używania kalkulator <b>KalkMate</b> wraz z dostępem do funkcji AI na czas najmu,
+        a Najemca zobowiązuje się płacić czynsz i zwrócić kalkulator na zasadach tej umowy. Kalkulator pozostaje
+        własnością Wynajmującego.
+      </li>
+      <li>
+        Numer urządzenia (Device ID / MAC): <span class="inline-blank w140"></span>
+        &nbsp; Numer seryjny (SN): <span class="inline-blank"></span>
+      </li>
+      <li>
+        Kalkulator wydawany jest w komplecie (zaznaczyć elementy wydane):
+        <div class="checks">
+          <span class="check"><span class="box"></span> oryginalne pudełko</span>
+          <span class="check"><span class="box"></span> kabel USB-C</span>
+          <span class="check"><span class="box"></span> instrukcja obsługi</span>
+          <span class="check"><span class="box"></span> wszystkie śrubki obudowy</span>
+        </div>
+        Stan kalkulatora przy wydaniu opisuje protokół na stronie 3. Najemca potwierdza, że kalkulator jest sprawny.
+      </li>
+      <li>
+        Najemcą może być wyłącznie osoba pełnoletnia, posiadająca pełną zdolność do czynności prawnych. Najemca może
+        udostępnić kalkulator domownikowi (np. dziecku-uczniowi), odpowiadając za niego jak za siebie. Zakazany jest
+        podnajem i udostępnianie kalkulatora osobom trzecim w zamian za wynagrodzenie.
+      </li>
+    </ol>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§3</span>Okres najmu</div>
+    <div class="fillrow">
+      <div class="fillbox"><label>Liczba dni najmu</label><div class="val"><span class="blank"></span>dni</div></div>
+      <div class="fillbox"><label>Od dnia (wydanie)</label><div class="val"><span class="blank"></span></div></div>
+      <div class="fillbox"><label>Do dnia (koniec najmu)</label><div class="val"><span class="blank"></span></div></div>
+    </div>
+    <ol class="pts" style="margin-top:4px">
+      <li>
+        Najem trwa przez liczbę dni wpisaną powyżej, licząc od dnia wydania kalkulatora Najemcy. Gdy kalkulator jest
+        wysyłany, okres najmu liczy się od dnia odebrania przesyłki przez Najemcę i jest wydłużony o 1 dzień na odesłanie.
+      </li>
+      <li>
+        Po upływie okresu najmu funkcje AI kalkulatora są automatycznie wyłączane; kalkulator działa dalej jako zwykły
+        kalkulator. Najem można przedłużyć przed jego końcem — po zgłoszeniu (e-mail, telefon) i dopłacie czynszu za
+        dodatkowe dni w wysokości uzgodnionej przez strony.
+      </li>
+    </ol>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§4</span>Czynsz i kaucja</div>
+    <div class="fillrow">
+      <div class="fillbox" style="min-width:200px"><label>Cena najmu za cały okres (brutto)</label><div class="val"><span class="blank"></span>zł</div></div>
+      <div class="fillbox" style="min-width:200px"><label>Kaucja zwrotna</label><div class="val"><span class="blank"></span>zł</div></div>
+    </div>
+    <ol class="pts" style="margin-top:4px">
+      <li>
+        Czynsz i kaucja płatne są z góry, przy wydaniu kalkulatora, w formie:
+        <span class="check" style="display:inline-flex;margin-left:6px"><span class="box"></span> gotówka</span>
+        <span class="check" style="display:inline-flex;margin-left:10px"><span class="box"></span> BLIK</span>
+        <span class="check" style="display:inline-flex;margin-left:10px"><span class="box"></span> przelew</span>.
+        Najemca otrzymuje paragon lub fakturę za czynsz.
+      </li>
+      <li>
+        Kaucja zabezpiecza należności z tej umowy i nie stanowi wynagrodzenia Wynajmującego. Należności, o których mowa
+        w §6, potrąca się z kaucji; pozostała część kaucji zwracana jest w terminie 7 dni od otrzymania kalkulatora przez
+        Wynajmującego — w tej samej formie, w jakiej została wpłacona, albo na rachunek wskazany przez Najemcę:
+        <span class="inline-blank" style="min-width:230px"></span>.
+      </li>
+    </ol>
+  </div>
+
+  <div class="foot">
+    <div>KalkMate — umowa najmu kalkulatora · strona 1/3</div>
+    <div>Parafy stron: Wynajmujący ______ &nbsp; Najemca ______</div>
+  </div>
+</div>
+
+<!-- ============================== STRONA 2 ============================== -->
+<div class="page">
+
+  <div class="header">
+    <div class="brand">KalkMate</div>
+    <div class="doc-title"><b>UMOWA NAJMU KALKULATORA</b>ciąg dalszy</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§5</span>Obowiązki Najemcy i zwrot kalkulatora</div>
+    <ol class="pts">
+      <li>
+        Najemca używa kalkulatora zgodnie z jego przeznaczeniem i instrukcją obsługi oraz dba o niego z należytą
+        starannością. Najemca może otwierać tylną klapkę kalkulatora w celu jego ładowania. Najemca nie może odkręcać
+        śrubek ani rozkręcać obudowy, przerabiać kalkulatora ani wgrywać na niego oprogramowania. W razie naruszenia tych
+        zasad lub zwłoki w zwrocie Wynajmujący może zdalnie wyłączyć funkcje AI, a na ekranie kalkulatora może
+        wyświetlić się informacja o konieczności zwrotu.
+      </li>
+      <li>
+        Najemca zwraca kalkulator najpóźniej w ostatnim dniu najmu, w sposób zaznaczony poniżej:
+        <div class="checks" style="flex-direction:column;gap:3px;margin-top:3px">
+          <span class="check"><span class="box"></span><span>osobiście Wynajmującemu (miejsce: <span class="inline-blank w140"></span>)</span></span>
+          <span class="check" style="align-items:flex-start"><span class="box" style="margin-top:1px"></span><span>przesyłką InPost do Paczkomatu <b>BIA10M</b> (ul. Sowlańska 2A, 15-560 Białystok, przy sklepie Lidl),
+            odbiorca: KalkMate, tel. 600 580 888, e-mail kontakt@kalkmate.pl — koszt odesłania pokrywa Najemca</span></span>
+        </div>
+      </li>
+      <li>
+        Kalkulator należy zwrócić <b>kompletny</b>: w oryginalnym pudełku, z kablem USB-C, instrukcją obsługi i wszystkimi
+        śrubkami obudowy, czysty i — przy wysyłce — zabezpieczony na czas transportu.
+      </li>
+      <li>
+        Po zwrocie kalkulator jest przywracany do ustawień fabrycznych: notatki, sprawdziany, historia rozwiązań
+        i powiązanie z kontem Najemcy są usuwane z urządzenia.
+      </li>
+    </ol>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§6</span>Opłaty za opóźnienie, braki i uszkodzenia</div>
+    <ol class="pts">
+      <li>
+        Wynajmujący może obciążyć Najemcę:
+        (a) opłatą <b>10 zł za każdy dzień opóźnienia</b> w zwrocie kalkulatora, licząc od 3. dnia po końcu najmu;
+        (b) opłatami ryczałtowymi za braki w zwróconym komplecie oraz uszkodzenia powstałe z winy Najemcy, według
+        poniższego cennika;
+        (c) za uszkodzenia nieujęte w cenniku — udokumentowanym kosztem naprawy.
+      </li>
+    </ol>
+
+    <table class="price">
+      <thead><tr><th>Brak lub uszkodzenie</th><th class="amt">Opłata (brutto)</th></tr></thead>
+      <tbody>
+        <tr><td>Brak oryginalnego pudełka</td><td class="amt">30 zł</td></tr>
+        <tr><td>Brak instrukcji obsługi</td><td class="amt">10 zł</td></tr>
+        <tr><td>Brak kabla USB-C</td><td class="amt">25 zł</td></tr>
+        <tr><td>Brak śrubki obudowy</td><td class="amt">10 zł / szt.</td></tr>
+        <tr><td>Czyszczenie silnie zabrudzonego kalkulatora</td><td class="amt">30 zł</td></tr>
+        <tr><td>Rozkręcenie obudowy (sprawdzenie i ponowne złożenie)</td><td class="amt">50 zł</td></tr>
+        <tr><td>Głębokie rysy lub obicia obudowy (wymiana panelu obudowy)</td><td class="amt">80 zł / panel</td></tr>
+        <tr><td>Pęknięta lub złamana obudowa</td><td class="amt">150 zł</td></tr>
+        <tr><td>Uszkodzona klawiatura (wymiana membrany)</td><td class="amt">80 zł</td></tr>
+        <tr><td>Uszkodzona kamera</td><td class="amt">120 zł</td></tr>
+        <tr><td>Uszkodzony lub pęknięty ekran</td><td class="amt">250 zł</td></tr>
+        <tr><td>Opóźnienie w zwrocie (od 3. dnia po końcu najmu)</td><td class="amt">10 zł / dzień</td></tr>
+      </tbody>
+    </table>
+
+    <ol class="pts" start="2">
+      <li>
+        Zwykłe ślady użytkowania (drobne rysy, lekkie zabrudzenia) nie obciążają Najemcy. Najemca może wykazać, że
+        rzeczywisty koszt uzupełnienia braku lub naprawy albo rzeczywista szkoda jest niższa od opłaty z cennika —
+        wówczas płaci kwotę niższą. Łączna kwota opłat za braki i uszkodzenia nie przekroczy ceny nowego egzemplarza
+        kalkulatora (<b>699 zł</b>).
+      </li>
+      <li>
+        O obciążeniu Wynajmujący informuje Najemcę e-mailem lub pisemnie, podając jego podstawę i wysokość oraz załączając
+        zdjęcia. Należności potrąca się z kaucji (§4). Jeżeli kaucja nie wystarcza na ich pokrycie, Najemca dopłaca
+        brakującą kwotę w terminie 14 dni od otrzymania informacji o obciążeniu.
+      </li>
+      <li>
+        Jeżeli kalkulator nie zostanie zwrócony w ciągu 30 dni od końca najmu albo zostanie utracony, kaucja przepada
+        na poczet jego wartości, a Wynajmujący może dochodzić od Najemcy pozostałej części wartości kalkulatora (według
+        ceny sprzedaży nowego egzemplarza na kalkmate.pl), pomniejszonej o przepadłą kaucję.
+      </li>
+    </ol>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§7</span>Usterki</div>
+    <ol class="pts">
+      <li>
+        Usterkę niezawinioną przez Najemcę Wynajmujący usuwa na swój koszt (naprawa lub wymiana egzemplarza), a okres
+        najmu przedłuża o czas, w którym kalkulator nie działał. Usterki należy zgłaszać niezwłocznie na
+        kontakt@kalkmate.pl lub pod numerem 600 580 888.
+      </li>
+    </ol>
+  </div>
+
+  <div class="foot">
+    <div>KalkMate — umowa najmu kalkulatora · strona 2/3</div>
+    <div>Parafy stron: Wynajmujący ______ &nbsp; Najemca ______</div>
+  </div>
+</div>
+
+<!-- ============================== STRONA 3 ============================== -->
+<div class="page">
+
+  <div class="header">
+    <div class="brand">KalkMate</div>
+    <div class="doc-title"><b>UMOWA NAJMU KALKULATORA</b>ciąg dalszy</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§8</span>Odstąpienie od umowy</div>
+    <ol class="pts">
+      <li>
+        Jeżeli umowa została zawarta poza lokalem przedsiębiorstwa Wynajmującego lub na odległość, Najemca będący
+        konsumentem może od niej odstąpić w terminie 14 dni od otrzymania kalkulatora, bez podania przyczyny, składając
+        oświadczenie na kontakt@kalkmate.pl lub pisemnie na adres Wynajmującego. Jeżeli przed upływem tego terminu
+        korzystał z kalkulatora, Wynajmujący może potrącić czynsz proporcjonalny do liczby dni faktycznego korzystania.
+        Kaucja zwracana jest w całości po zwrocie sprawnego i kompletnego kalkulatora (§5).
+      </li>
+    </ol>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§9</span>Dane osobowe</div>
+    <ol class="pts">
+      <li>
+        Administratorem danych osobowych Najemcy jest Wynajmujący. Dane (imię i nazwisko, adres, numer dokumentu, telefon,
+        e-mail) przetwarzane są w celu zawarcia i wykonania tej umowy oraz rozliczenia kaucji (art. 6 ust. 1 lit. b RODO),
+        a także w celu wypełnienia obowiązków podatkowych i dochodzenia roszczeń (art. 6 ust. 1 lit. c i f RODO).
+        Szczegóły, w tym prawa Najemcy, opisuje Polityka Prywatności na kalkmate.pl/polityka-prywatnosci.
+      </li>
+    </ol>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">§10</span>Postanowienia końcowe</div>
+    <ol class="pts">
+      <li>W sprawach nieuregulowanych umową stosuje się przepisy Kodeksu cywilnego, w szczególności o najmie (art. 659 i nast.).</li>
+      <li>Zmiany umowy wymagają formy pisemnej lub dokumentowej (np. e-mail) pod rygorem nieważności.</li>
+      <li>Spory rozstrzyga sąd właściwy według przepisów ogólnych. Najemca będący konsumentem może skorzystać z pozasądowych sposobów rozwiązywania sporów.</li>
+      <li>Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron.</li>
+    </ol>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><span class="sec-num">P</span>Protokół wydania i zwrotu kalkulatora</div>
+    <table class="proto">
+      <thead>
+        <tr><th>Element / stan</th><th class="c">Wydanie</th><th class="c">Zwrot</th><th>Uwagi</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Kalkulator włącza się i działa</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td></td></tr>
+        <tr><td>Ekran bez pęknięć i uszkodzeń</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td></td></tr>
+        <tr><td>Kamera robi zdjęcia</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td></td></tr>
+        <tr><td>Klawiatura działa (wszystkie klawisze)</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td></td></tr>
+        <tr><td>Obudowa bez pęknięć, rys i obić</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td></td></tr>
+        <tr><td>Komplet śrubek obudowy</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td></td></tr>
+        <tr><td>Oryginalne pudełko</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td></td></tr>
+        <tr><td>Kabel USB-C</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td></td></tr>
+        <tr><td>Instrukcja obsługi</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td></td></tr>
+        <tr><td>Data</td><td class="c"></td><td class="c"></td><td></td></tr>
+      </tbody>
+    </table>
+    <div class="grid grid-2" style="margin-top:6px">
+      <div class="field"><label>Rozliczenie kaucji przy zwrocie — potrącono (zł)</label><div class="line"></div></div>
+      <div class="field"><label>Zwrócono Najemcy (zł) · data</label><div class="line"></div></div>
+    </div>
+  </div>
+
+  <div class="sign-block">
+    <div>
+      <div class="sign-space"></div>
+      <div class="sign-line"><b>Wynajmujący</b><br>KAJPA Kacper Popko — data i czytelny podpis</div>
+    </div>
+    <div>
+      <div class="sign-space"></div>
+      <div class="sign-line"><b>Najemca</b><br>data i czytelny podpis</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div>KalkMate — umowa najmu kalkulatora · strona 3/3</div>
+    <div>KAJPA Kacper Popko · ul. Zastawie I 37, 16-070 Choroszcz · kontakt@kalkmate.pl</div>
+  </div>
+</div>
+
+</body>
+</html>
