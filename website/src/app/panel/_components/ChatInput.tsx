@@ -14,11 +14,13 @@ import {
 // wszystkich wiadomości — na słabych telefonach pisanie się zacinało. Teraz
 // rodzic dostaje tekst i pliki dopiero przy wysyłce (onSend).
 //
-// Szkic (tekst + pliki) jest lustrzany do `draftRef` rodzica (bez re-renderu),
+// Szkic (tekst + pliki) jest lustrzany do `draft` rodzica (bez re-renderu),
 // żeby przełączenie zakładki nie kasowało wpisanego zadania, a rodzic mógł
-// przywrócić treść po błędzie wysyłki (zapisuje draftRef i zmienia `key`).
+// przywrócić treść po błędzie wysyłki (zapisuje szkic i zmienia `key`).
 
 export type ChatDraft = { text: string; files: File[] };
+/** Szkic trzymany poza Reactem (PanelStore) — odczyt przy montowaniu, zapis przy zmianie. */
+export type ChatDraftStore = { get: () => ChatDraft; set: (d: ChatDraft) => void };
 
 export type ChatInputLabels = {
   placeholder: string;
@@ -33,7 +35,7 @@ export type ChatInputLabels = {
 };
 
 interface ChatInputProps {
-  draftRef: { current: ChatDraft };
+  draft: ChatDraftStore;
   disabled: boolean;
   labels: ChatInputLabels;
   onSend: (text: string, files: File[]) => void;
@@ -72,9 +74,9 @@ function Thumb({ file }: { file: File }) {
   );
 }
 
-function ChatInput({ draftRef, disabled, labels, onSend }: ChatInputProps) {
-  const [text, setText] = useState(() => draftRef.current.text);
-  const [files, setFiles] = useState<File[]>(() => draftRef.current.files);
+function ChatInput({ draft, disabled, labels, onSend }: ChatInputProps) {
+  const [text, setText] = useState(() => draft.get().text);
+  const [files, setFiles] = useState<File[]>(() => draft.get().files);
   const [processing, setProcessing] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -92,8 +94,8 @@ function ChatInput({ draftRef, disabled, labels, onSend }: ChatInputProps) {
   // Lustro szkicu do rodzica (ref — bez re-renderu rodzica).
   useEffect(() => {
     filesRef.current = files;
-    draftRef.current = { text, files };
-  }, [text, files, draftRef]);
+    draft.set({ text, files });
+  }, [text, files, draft]);
 
   const addFiles = async (incoming: File[]) => {
     if (incoming.length === 0) return;
@@ -130,10 +132,8 @@ function ChatInput({ draftRef, disabled, labels, onSend }: ChatInputProps) {
       setNotice(msgs.length ? msgs.join(" ") : null);
     } else {
       // Komponent zniknął (zmiana zakładki) — dopisz do szkicu rodzica.
-      draftRef.current = {
-        ...draftRef.current,
-        files: [...draftRef.current.files, ...done].slice(0, MAX_CHAT_IMAGES),
-      };
+      const cur = draft.get();
+      draft.set({ ...cur, files: [...cur.files, ...done].slice(0, MAX_CHAT_IMAGES) });
     }
   };
 
@@ -151,7 +151,7 @@ function ChatInput({ draftRef, disabled, labels, onSend }: ChatInputProps) {
     setText("");
     setFiles([]);
     setNotice(null);
-    draftRef.current = { text: "", files: [] };
+    draft.set({ text: "", files: [] });
     if (fileInputRef.current) fileInputRef.current.value = "";
     onSend(t, fs);
   };
