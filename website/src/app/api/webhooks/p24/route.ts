@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   const {
     merchantId, posId, sessionId, amount, originAmount,
     currency, orderId, methodId, statement, sign,
-  } = body as Record<string, any>;
+  } = body as Record<string, unknown>;
 
   // Validate required fields
   if (!sessionId || !orderId || !amount || !currency || !sign) {

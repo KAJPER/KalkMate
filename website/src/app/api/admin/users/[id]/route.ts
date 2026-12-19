@@ -57,8 +57,8 @@ export async function PATCH(
         });
         if (emailChanged) await bumpSessionVersion(id);
         return NextResponse.json({ success: true, user: updated });
-      } catch (e: any) {
-        if (e?.code === "P2002") {
+      } catch (e: unknown) {
+        if ((e as { code?: string } | null)?.code === "P2002") {
           return NextResponse.json({ error: "Ten email jest już używany przez inne konto" }, { status: 409 });
         }
         throw e;

@@ -22,10 +22,10 @@ export async function POST(request: NextRequest) {
     const result = await blikChargeByCode(String(token), String(blikCode));
 
     return NextResponse.json({ orderId: result.orderId, message: result.message });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[P24] BLIK charge error:", error);
 
-    const msg = error?.message || "";
+    const msg = error instanceof Error ? error.message : String(error ?? "");
     if (msg.includes("400")) {
       return NextResponse.json(
         { error: "Nieprawidłowy kod BLIK. Sprawdź kod i spróbuj ponownie." },

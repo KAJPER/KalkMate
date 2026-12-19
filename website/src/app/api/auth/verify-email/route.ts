@@ -99,8 +99,8 @@ export async function POST(req: NextRequest) {
           where: { id: r.userId },
           data: { email: r.targetEmail, emailVerified: new Date() },
         });
-      } catch (e: any) {
-        if (e?.code === "P2002") {
+      } catch (e: unknown) {
+        if ((e as { code?: string } | null)?.code === "P2002") {
           // Wyscig: ktos zajal adres miedzy sprawdzeniem a zapisem — oddaj token.
           await prisma.$executeRaw`UPDATE "EmailVerification" SET "verifiedAt" = NULL WHERE "id" = ${r.id}`;
           return NextResponse.json({ ok: false, error: EMAIL_TAKEN_ERROR }, { status: 409 });

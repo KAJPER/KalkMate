@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { type Locale, locales, defaultLocale } from "@/lib/i18n";
 
 const KEY = "kalkmate-panel-lang";
@@ -24,41 +24,50 @@ function detectBrowserLocale(): Locale | null {
   return null;
 }
 
+// Wybór z tej karty (działa też, gdy localStorage jest zablokowany) + subskrybenci.
+let memoryLang: Locale | null = null;
+const listeners = new Set<() => void>();
+
+function subscribe(cb: () => void): () => void {
+  listeners.add(cb);
+  window.addEventListener("storage", cb); // zmiana języka w innej karcie
+  return () => {
+    listeners.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+function readLang(): Locale {
+  if (memoryLang) return memoryLang;
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved && (locales as readonly string[]).includes(saved)) return saved as Locale;
+  } catch {
+    /* localStorage niedostępny */
+  }
+  return detectBrowserLocale() ?? defaultLocale;
+}
+
 // Język panelu (zalogowany dashboard). Panel ma jedną ścieżkę /panel bez routingu
-// językowego, więc wybór języka trzymamy w localStorage. Pierwszy render (SSR i
-// pierwsza hydracja) używa domyślnego "pl", a useEffect podmienia na zapamiętany
-// wybór / język przeglądarki — krótki flash jest akceptowalny w panelu aplikacji.
+// językowego, więc wybór języka trzymamy w localStorage. SSR i pierwsza hydracja
+// dostają null (domyślne "pl", ready=false), potem React czyta zapamiętany wybór /
+// język przeglądarki — krótki flash jest akceptowalny w panelu aplikacji.
 export function usePanelLang(): {
   lang: Locale;
   setLang: (l: Locale) => void;
   ready: boolean;
 } {
-  const [lang, setLangState] = useState<Locale>(defaultLocale);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(KEY);
-      if (saved && (locales as readonly string[]).includes(saved)) {
-        setLangState(saved as Locale);
-      } else {
-        const detected = detectBrowserLocale();
-        if (detected) setLangState(detected);
-      }
-    } catch {
-      /* localStorage niedostępny — zostaje domyślny */
-    }
-    setReady(true);
-  }, []);
+  const stored = useSyncExternalStore<Locale | null>(subscribe, readLang, () => null);
 
   const setLang = (l: Locale) => {
-    setLangState(l);
+    memoryLang = l;
     try {
       localStorage.setItem(KEY, l);
     } catch {
       /* ignore */
     }
+    listeners.forEach((f) => f());
   };
 
-  return { lang, setLang, ready };
+  return { lang: stored ?? defaultLocale, setLang, ready: stored !== null };
 }

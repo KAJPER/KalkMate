@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
 
     const conversation = await prisma.conversation.create({
       data: {
-        id: require("crypto").randomUUID(),
+        id: randomUUID(),
         userId: user.id,
         title: sanitizedTitle || "Nowa konwersacja",
         updatedAt: new Date(),

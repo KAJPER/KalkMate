@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { verifyDeviceAuth } from "@/lib/device-auth";
 
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
     const before = url.searchParams.get("before");
     const limit = Math.min(50, Math.max(1, parseInt(limitRaw || "20", 10)));
 
-    const where: any = { deviceId };
+    const where: Prisma.DeviceSolveWhereInput = { deviceId };
     if (before) {
       const ref = await prisma.deviceSolve.findUnique({ where: { id: before } });
       if (ref) where.createdAt = { lt: ref.createdAt };

@@ -141,9 +141,9 @@ export async function POST(req: NextRequest) {
       user = await prisma.user.create({
         data: { email, password: hashedPassword, name: name || null },
       });
-    } catch (e: any) {
+    } catch (e: unknown) {
       // Rownolegla rejestracja na ten sam adres — traktuj jak istniejace konto.
-      if (e?.code === "P2002") {
+      if ((e as { code?: string } | null)?.code === "P2002") {
         void sendAccountExistsNotice(email, locale).catch(() => {});
         return NextResponse.json(NEUTRAL_RESPONSE, { status: 201 });
       }

@@ -18,7 +18,7 @@ export async function GET() {
   const user = await getUser();
   if (!user) return NextResponse.json({ ok: false, error: "Nie zalogowany" }, { status: 401 });
 
-  const testModel = (prisma as any).test;
+  const testModel = prisma.test;
   if (!testModel) return NextResponse.json({ ok: true, tests: [] });
 
   const tests = await testModel.findMany({
@@ -60,7 +60,7 @@ export async function PUT(req: NextRequest) {
   if (!test || test.userId !== user.id) {
     return NextResponse.json({ ok: false, error: "Nie znaleziono" }, { status: 404 });
   }
-  const updates: any = {};
+  const updates: { title?: string; content?: string; position?: number } = {};
   if (typeof body.title === "string") updates.title = body.title.slice(0, MAX_TITLE_LEN);
   if (typeof body.content === "string") updates.content = body.content.slice(0, MAX_CONTENT_LEN);
   if (typeof body.position === "number") updates.position = body.position;

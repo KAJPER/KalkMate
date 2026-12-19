@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdminAuth } from "@/lib/admin-auth";
-import { randomInt } from "crypto";
+import { randomInt, randomUUID } from "crypto";
 import { LICENSE_TOKENS } from "@/lib/tokenGrants";
 
 // Generator licencji: 16 znaków z alfabetu BEZ mylacych znakow (bez i, l, o,
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
 
       const license = await prisma.license.create({
         data: {
-          id: require("crypto").randomUUID(),
+          id: randomUUID(),
           code,
           description: description || `Generated ${new Date().toISOString()}`,
         },
