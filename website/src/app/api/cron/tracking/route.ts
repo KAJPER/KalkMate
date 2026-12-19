@@ -5,6 +5,7 @@ import { syncAllPendingBaseCourierOrders } from "@/lib/basecourierTracking";
 import { cancelStaleUnpaidOrders, STALE_DAYS } from "@/lib/orderCleanup";
 import { sendPaymentReminders, type ReminderResult } from "@/lib/paymentReminders";
 import { sendAbandonedCheckoutReminders, type AbandonedReminderResult } from "@/lib/abandonedCheckouts";
+import { runMailingFlows, type FlowRunResult } from "@/lib/mailing";
 import { ensureDailyBackup } from "@/lib/dbBackup";
 import { purgeOldSupportChats } from "@/lib/supportChat";
 import { claimRentalReminders, formatPln, syncRentalPickups } from "@/lib/rentals";
@@ -175,6 +176,16 @@ export async function GET(req: NextRequest) {
       errors.push(`fwUpdateNotices: ${(e as Error).message}`);
     }
 
+    // Automatyczne maile (lib/mailing — flow wlaczane w adminie, zakladka Mailing).
+    let mailingFlows: FlowRunResult[] = [];
+    try {
+      mailingFlows = await runMailingFlows();
+      for (const f of mailingFlows) if (f.error) errors.push(`mailing ${f.flowId}: ${f.error}`);
+    } catch (e) {
+      console.error("[cron/tracking] mailing flows failed:", e);
+      errors.push(`mailing: ${(e as Error).message}`);
+    }
+
     // Najpierw porzucone zamowienia — zeby sledzenie nie odpytywalo InPost
     // o numery, ktorych i tak nie bedzie.
     let stale: Awaited<ReturnType<typeof cancelStaleUnpaidOrders>> = { cancelled: [], skippedShipped: [] };
@@ -238,6 +249,7 @@ export async function GET(req: NextRequest) {
       abandonedCheckouts,
       reviewRequests,
       fwUpdateNotices,
+      mailingFlows,
       backup,
       clarity,
       staleUnpaid: {
