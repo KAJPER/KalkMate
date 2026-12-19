@@ -8,6 +8,7 @@ import { purgeOldFunnelEvents } from "@/lib/funnel";
 import { ensureShopPriceTables } from "@/lib/shopPrice";
 import { ensureBannerTable } from "@/lib/siteBanners";
 import { ensureInventorySchema } from "@/lib/inventory";
+import { ensureLicenseCodeKey } from "@/lib/licenseTokens";
 
 // Inicjalizacja bazy przy starcie serwera (wolane z src/instrumentation.ts).
 //
@@ -70,6 +71,17 @@ const INDEXES: [string, string, string[]][] = [
   ["DeviceSolve_createdAt_idx", "DeviceSolve", ["createdAt"]],
   ["ChatMessage_role_createdAt_idx", "ChatMessage", ["role", "createdAt"]],
   ["Visit_createdAt_idx", "Visit", ["createdAt"]],
+  // Order (perf 2026-12): statystyki (analytics, funnel, conversion, newsletter)
+  // filtruja po status + paidAt/createdAt, lista w panelu sortuje po createdAt,
+  // zakladki filtruja po fulfillmentStatus — bez indeksow kazde z tych zapytan
+  // to pelny skan tabeli zamowien.
+  ["Order_status_paidAt_idx", "Order", ["status", "paidAt"]],
+  ["Order_status_createdAt_idx", "Order", ["status", "createdAt"]],
+  ["Order_createdAt_idx", "Order", ["createdAt"]],
+  ["Order_fulfillmentStatus_idx", "Order", ["fulfillmentStatus"]],
+  // Liczniki zakladek listy zamowien (groupBy status, fulfillmentStatus) —
+  // indeks pokrywajacy: skan indeksu zamiast tabeli (lib/adminOrderViews.ts).
+  ["Order_status_fulfillmentStatus_idx", "Order", ["status", "fulfillmentStatus"]],
 ];
 
 // Tabele z prisma/schema.prisma, ktore NIGDY nie przeszly przez migracje (brak
@@ -126,11 +138,18 @@ async function pragma(sql: string): Promise<void> {
 
 let _schemaPromise: Promise<void> | null = null;
 
+// Blad NIE jest juz polykany (dawniej obietnica konczyla sie sukcesem z
+// undefined i wywolujacy nie mial jak sie dowiedziec, ze schemat jest
+// niepelny). Teraz: log + odrzucenie; obietnica jest zerowana, wiec kolejne
+// wywolanie probuje od nowa (blad przejsciowy, np. SQLITE_BUSY, nie zostaje
+// "na zawsze"). Jedyny wywolujacy w aplikacji to initDatabase() (start
+// serwera) — patrz komentarz tam, dlaczego start mimo to nie pada.
 export function ensureSchema(): Promise<void> {
   if (!_schemaPromise) {
     _schemaPromise = runEnsureSchema().catch((e) => {
       console.error("[dbInit] ensureSchema fail:", e);
       _schemaPromise = null;
+      throw e;
     });
   }
   return _schemaPromise;
@@ -196,6 +215,40 @@ async function runEnsureSchema(): Promise<void> {
   await ensureShopPriceTables(); // ShopPriceHistory + Order.unitCents (cena z panelu, lib/shopPrice.ts)
   await ensureBannerTable(); // SiteBanner (banery promocyjne, lib/siteBanners.ts)
   await ensureInventorySchema(); // Inventory (kind/perUnit/required/minAlert) + InventoryMovement + seed BOM
+  const keys = await ensureLicenseCodeKey(); // License.codeKey + indeks (dopasowanie rozmyte kodu, lib/licenseTokens.ts)
+  if (keys > 0) console.log(`[dbInit] uzupelniono License.codeKey dla ${keys} licencji`);
+
+  // Statystyki planera dla nowych indeksow (patrz refreshPlannerStats).
+  if (await indexesMissingStats()) await refreshPlannerStats();
+}
+
+// === Statystyki planera zapytan (ANALYZE) ===
+// Bez sqlite_stat1 planer SQLite zgaduje selektywnosc i woli KAZDY indeks z
+// rownoscia na pierwszej kolumnie — po dodaniu Order(status, ...) zapytanie
+// "userId IN (...) AND status = 'paid'" (lista kont w panelu) przeszlo z
+// indeksu userId na skan wszystkich oplaconych (0.2 ms -> 9 ms, zmierzone na
+// bazie z 20 tys. zamowien). ANALYZE z analysis_limit = ograniczony koszt
+// (probkowanie ~1000 wierszy na indeks), wiec tez na duzej bazie to ulamek
+// sekundy. Uruchamiane przy starcie, gdy ktorys indeks z INDEXES nie ma
+// jeszcze statystyk, i raz na dobe w runMaintenance(). Transakcja wsadowa =
+// jedno polaczenie z puli (analysis_limit jest per polaczenie).
+async function indexesMissingStats(): Promise<boolean> {
+  const stat = await prisma.$queryRawUnsafe<{ n: number | bigint }[]>(
+    `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'sqlite_stat1'`
+  );
+  if (!Number(stat[0]?.n)) return true;
+  const rows = await prisma.$queryRawUnsafe<{ idx: string | null }[]>(`SELECT "idx" FROM sqlite_stat1`);
+  const have = new Set(rows.map((r) => r.idx));
+  const existing = await prisma.$queryRawUnsafe<{ name: string }[]>(`SELECT name FROM sqlite_master WHERE type = 'index'`);
+  const exists = new Set(existing.map((r) => r.name));
+  return INDEXES.some(([name]) => exists.has(name) && !have.has(name));
+}
+
+export async function refreshPlannerStats(): Promise<void> {
+  await prisma.$transaction([
+    prisma.$queryRawUnsafe(`PRAGMA analysis_limit=1000`),
+    prisma.$executeRawUnsafe(`ANALYZE`),
+  ]);
 }
 
 // --- Zadania okresowe (raz na dobe) ---------------------------------------
@@ -219,6 +272,11 @@ async function runMaintenance(): Promise<void> {
   } catch (e) {
     console.error("[dbInit] funnel purge fail:", e);
   }
+  try {
+    await refreshPlannerStats();
+  } catch (e) {
+    console.error("[dbInit] ANALYZE fail:", e);
+  }
 }
 
 export function startMaintenance(): void {
@@ -232,7 +290,39 @@ export function startMaintenance(): void {
   every.unref?.();
 }
 
+// Ponawianie ensureSchema po nieudanym starcie (blad przejsciowy, np. baza
+// zablokowana przez backup). Wykladniczo do 30 min.
+const SCHEMA_RETRY_MS = [30_000, 120_000, 600_000, 1_800_000];
+
+function scheduleSchemaRetry(attempt: number): void {
+  const delay = SCHEMA_RETRY_MS[Math.min(attempt, SCHEMA_RETRY_MS.length - 1)];
+  const t = setTimeout(() => {
+    ensureSchema().then(
+      () => console.log(`[dbInit] ensureSchema udane przy ponowieniu #${attempt + 1}`),
+      () => scheduleSchemaRetry(attempt + 1),
+    );
+  }, delay);
+  t.unref?.();
+}
+
+// Wybor (2026-12): start serwera NIE pada, gdy ensureSchema sie nie uda.
+// Wszystkie kolumny/tabele z ensureSchema maja tez wlasne leniwe ensure*()
+// w modulach, ktore ich uzywaja (ensureLicenseTokensColumn, ensureCaptureTable,
+// ensureRentalColumns, ...), a zdecydowana wiekszosc zadan (sklep, webhooki
+// platnosci, /api/device/*) nie zalezy od nowych kolumn — zabicie procesu przy
+// przejsciowym SQLITE_BUSY zamieniloby drobny problem w calkowita niedostepnosc
+// (systemd restartuje, ale webhooki Stripe/P24 w tym czasie dostaja 502).
+// Zamiast tego: blad jest logowany i propagowany do instrumentation.ts (tam
+// tez log), konserwacja startuje normalnie, a ensureSchema jest ponawiane w tle.
+// Kto potrzebuje gwarancji schematu (testy, skrypty), wola ensureSchema()
+// bezposrednio — ta odrzuca blad (fail closed).
 export async function initDatabase(): Promise<void> {
-  await ensureSchema();
+  try {
+    await ensureSchema();
+  } catch (e) {
+    scheduleSchemaRetry(0);
+    startMaintenance();
+    throw e;
+  }
   startMaintenance();
 }

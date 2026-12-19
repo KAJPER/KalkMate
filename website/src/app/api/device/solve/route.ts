@@ -99,7 +99,10 @@ async function callOpenRouter(
   onDelta?: (text: string) => void,
   reasoningEffort = "",
 ): Promise<OpenRouterResult> {
-  const content: any[] = [];
+  type ContentPart =
+    | { type: "text"; text: string | undefined }
+    | { type: "image_url"; image_url: { url: string } };
+  const content: ContentPart[] = [];
   if (mode === "text") {
     content.push({ type: "text", text });
   } else {
@@ -151,7 +154,11 @@ async function callOpenRouter(
     try {
       const j = JSON.parse(t);
       if (j?.error?.message) detail = String(j.error.message).slice(0, 200);
-    } catch {}
+    } catch {
+      // Cialo bledu upstream nie jest JSON-em (np. strona HTML z proxy) —
+      // detail zostaje surowym tekstem; sam blad HTTP loguje wywolujacy.
+      console.warn(`[solve] OpenRouter HTTP ${res.status}: cialo bledu nie jest JSON`);
+    }
     return { ok: false, status: res.status, solution: null, detail, tokensUsed: 0, costUsd: 0, finishReason: null };
   }
   if (onDelta && res.body) return readOpenRouterStream(res.body, onDelta);
@@ -899,8 +906,12 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
       }
       if (urows?.[0]?.aiModel) aiModel = urows[0].aiModel;
     } catch (e) {
-      // Kolumny aiModel/aiMode moga nie istniec (stara baza) — fallback na default
-      console.error("[solve] ai-settings read fail:", e);
+      // Kolumny aiModel/aiMode moga nie istniec (stara baza) albo baza chwilowo
+      // niedostepna. Fallback na domyslny model + tryb matura jest celowy
+      // (kalkulator i tak dostanie rozwiazanie; rozliczenie wg mnoznika
+      // modelu domyslnego, bo aiModel zostaje "default"), ale NIE cichy: log z userId, zeby bylo widac,
+      // ze uzytkownik dostal inny model/tryb niz wybral.
+      console.warn(`[solve] ai-settings read fail user=${ownerUserId} — uzywam domyslnego modelu i trybu matura:`, e);
     }
   }
   // Fallback trybu na ustawienie per-device (legacy) gdy user nie wybral "raw"
@@ -911,7 +922,7 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
       `;
       if (rows?.[0]?.promptMode === "raw") aiMode = "raw";
     } catch (e) {
-      console.error("[solve] promptMode read fail:", e);
+      console.warn(`[solve] promptMode read fail device=${deviceId} — zostaje tryb ${aiMode}:`, e);
     }
   }
   // Poziom szczegolowosci z kalkulatora (kalkSettings.solveMode -> naglowek).
@@ -958,7 +969,7 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
     mimeType = f.type || "image/jpeg";
     mode = "image";
   } else {
-    let body: any;
+    let body: { mode?: string; text?: string; image?: string; mimeType?: string } | null;
     try {
       body = await request.json();
     } catch {

@@ -2,57 +2,58 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireAdminAuth } from "@/lib/admin-auth";
-import { getRentalInfo, getRentalInfoBatch, setDeviceRental } from "@/lib/deviceRental";
+import { ensureRentalColumns, getRentalInfo, setDeviceRental } from "@/lib/deviceRental";
 
-// Pola urzadzenia zwracane do panelu. Jawny select: deviceToken (sekret
-// uwierzytelniajacy kalkulator) i unlockCode NIE wychodza poza serwer —
-// dawniej lista zwracala je dla wszystkich urzadzen (audyt 2026-10-16).
-const DEVICE_PUBLIC_SELECT = {
-  id: true,
-  deviceId: true,
-  userId: true,
-  licenseCode: true,
-  firstSeen: true,
-  lastSeen: true,
-  requestCount: true,
-  firmwareVersion: true,
-  lastIp: true,
-} as const;
+// Pola urzadzenia zwracane do panelu: jawna lista kolumn w GET (DevicePageRow).
+// deviceToken (sekret uwierzytelniajacy kalkulator) i unlockCode NIE wychodza
+// poza serwer — dawniej lista zwracala je dla wszystkich urzadzen (audyt
+// 2026-10-16). Z tokenu wychodzi tylko fakt posiadania (hasToken).
 
 async function deviceHasColumn(name: string): Promise<boolean> {
   const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("Device")`);
   return cols.some((c) => c.name === name);
 }
 
-// deviceId urzadzen, ktore maja zapisany token (plaintext albo hash) — sam
-// fakt posiadania, bez wartosci (do przycisku "Resetuj token" w panelu).
-async function devicesWithToken(): Promise<Set<string>> {
-  const hasHash = await deviceHasColumn("deviceTokenHash");
-  const rows = hasHash
-    ? await prisma.$queryRawUnsafe<{ deviceId: string }[]>(
-        `SELECT "deviceId" FROM "Device" WHERE "deviceToken" IS NOT NULL OR "deviceTokenHash" IS NOT NULL`
-      )
-    : await prisma.$queryRawUnsafe<{ deviceId: string }[]>(`SELECT "deviceId" FROM "Device" WHERE "deviceToken" IS NOT NULL`);
-  return new Set(rows.map((r) => r.deviceId));
+type DevicePageRow = {
+  id: string; deviceId: string; userId: string | null; licenseCode: string | null;
+  firstSeen: number | bigint | string | null; lastSeen: number | bigint | string | null;
+  requestCount: number | bigint | null; firmwareVersion: string | null; lastIp: string | null;
+  rentalUntil: string | null; rentalLocked: number | bigint | null;
+  hasToken: number | bigint; lockedUntil: string | number | bigint | null;
+};
+
+// DATETIME z SQLite (INTEGER ms albo tekst ISO / "YYYY-MM-DD HH:MM:SS" = UTC)
+// -> Date, jak zwracala Prisma przy dawnym findMany.
+function sqliteDate(v: number | bigint | string | null): Date | null {
+  if (v == null) return null;
+  if (typeof v !== "string") return new Date(Number(v));
+  const iso = /^\d{4}-\d{2}-\d{2} \d/.test(v) ? v.replace(" ", "T") : v;
+  return new Date(/T.*(Z|[+-]\d{2}:?\d{2})$/.test(iso) || !iso.includes("T") ? iso : `${iso}Z`);
 }
 
-// deviceId urzadzen z aktywna blokada parowania (anty brute-force kodu
-// odblokowania, /api/user/devices: failedPairs + lockedUntil — kolumny poza
-// Prisma schema, moga nie istniec na starszej bazie).
-async function devicesPairLocked(): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
-  if (!(await deviceHasColumn("lockedUntil"))) return map;
-  const rows = await prisma.$queryRawUnsafe<{ deviceId: string; lockedUntil: string | number | null }[]>(
-    `SELECT "deviceId", "lockedUntil" FROM "Device" WHERE "lockedUntil" IS NOT NULL`
-  );
-  const now = Date.now();
-  for (const r of rows) {
-    if (r.lockedUntil == null) continue;
-    const ts = typeof r.lockedUntil === "number" ? r.lockedUntil : new Date(r.lockedUntil).getTime();
-    if (Number.isFinite(ts) && ts > now) map.set(r.deviceId, new Date(ts).toISOString());
-  }
-  return map;
+// Aktywna blokada parowania (anty brute-force kodu odblokowania,
+// /api/user/devices: failedPairs + lockedUntil — kolumny poza Prisma schema).
+function pairLockedIso(v: string | number | bigint | null): string | null {
+  if (v == null) return null;
+  const ts = typeof v === "string" ? new Date(v).getTime() : Number(v);
+  return Number.isFinite(ts) && ts > Date.now() ? new Date(ts).toISOString() : null;
 }
+
+// lastSeen bywa zapisany jako INTEGER ms albo tekst ISO (stare wiersze) —
+// ORDER BY po surowej kolumnie mieszalby typy (SQLite sortuje INTEGER i TEXT
+// osobnymi blokami). Normalizacja do ms w SQL.
+const LAST_SEEN_MS = `(CASE WHEN typeof("lastSeen") IN ('integer', 'real') THEN "lastSeen" ELSE CAST((julianday("lastSeen") - 2440587.5) * 86400000 AS INTEGER) END)`;
+
+// Lista jest stronicowana (perf 2026-12): wczesniej kazde odswiezenie (panel
+// i kalkmate-admin-rs co 30 s) ciagnelo CALA tabele Device do pamieci, zeby
+// policzyc statystyki i posortowac. Teraz statystyki = agregaty SQL dla calej
+// bazy, lista = strona posortowana w SQL. Domyslny limit = maksimum, bo obaj
+// klienci wolaja bez ?limit, a kalkmate-admin-rs filtruje/szuka LOKALNIE na
+// otrzymanej liscie — mniejszy domyslny limit ukrylby urzadzenia. Odpowiedz
+// ma total/hasMore; po przekroczeniu limitu klienci powinni przejsc na
+// ?q= / ?limit=&offset= (do tego czasu lista jest ucinana do najnowszych).
+const DEFAULT_DEVICE_LIMIT = 5000;
+const MAX_DEVICE_LIMIT = 5000;
 
 // Escapowanie wzorca LIKE (znak ucieczki "!") — wpisane % / _ to zwykle znaki.
 function likeEscape(s: string): string {
@@ -83,30 +84,59 @@ async function searchDeviceIds(qRaw: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.id));
 }
 
-const toMs = (v: Date | string | number) => (v instanceof Date ? v.getTime() : new Date(v).getTime());
-
-// GET /api/admin/devices[?q=...] — lista urzadzen + dane sparowanego usera.
-// stats = zawsze dla CALEJ bazy; devices = wynik wyszukiwania (bez q: wszystkie).
+// GET /api/admin/devices[?q=...&limit=&offset=] — lista urzadzen + dane
+// sparowanego usera. stats = zawsze dla CALEJ bazy; devices = strona wyniku
+// wyszukiwania (bez q: wszystkie), od ostatnio widzianych.
 export async function GET(req: NextRequest) {
   const authErr = await requireAdminAuth(req); if (authErr) return authErr;
   try {
-    const q = (new URL(req.url).searchParams.get("q") || "").trim().slice(0, 100);
+    const sp = new URL(req.url).searchParams;
+    const q = (sp.get("q") || "").trim().slice(0, 100);
+    const limit = Math.min(MAX_DEVICE_LIMIT, Math.max(1, parseInt(sp.get("limit") || "", 10) || DEFAULT_DEVICE_LIMIT));
+    const offset = Math.max(0, parseInt(sp.get("offset") || "0", 10) || 0);
 
-    const all = await prisma.device.findMany({
-      orderBy: { lastSeen: "desc" },
-      select: DEVICE_PUBLIC_SELECT,
-    });
-    // lastSeen bywa zapisany jako INTEGER ms albo tekst ISO — ORDER BY w SQLite
-    // miesza wtedy typy; sortujemy jeszcze raz po realnym czasie.
-    all.sort((a, b) => (toMs(b.lastSeen) || 0) - (toMs(a.lastSeen) || 0));
+    await ensureRentalColumns();
+    const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("Device")`);
+    const hasHash = cols.some((c) => c.name === "deviceTokenHash");
+    const hasLockedUntil = cols.some((c) => c.name === "lockedUntil");
+
+    // Statystyki calej bazy w jednym zapytaniu (semantyka jak dawne filtry w JS:
+    // sparowane = userId niepusty, najem = rentalUntil niepusty albo blokada).
+    const now = Date.now();
+    const tokenCond = hasHash ? `("deviceToken" IS NOT NULL OR "deviceTokenHash" IS NOT NULL)` : `"deviceToken" IS NOT NULL`;
+    const [st] = await prisma.$queryRawUnsafe<Record<string, bigint | number | null>[]>(
+      `SELECT COUNT(*) AS totalDevices,
+              COALESCE(SUM("requestCount"), 0) AS totalRequests,
+              COALESCE(SUM(CASE WHEN ${LAST_SEEN_MS} > ? THEN 1 ELSE 0 END), 0) AS activeNow,
+              COALESCE(SUM(CASE WHEN ${LAST_SEEN_MS} > ? THEN 1 ELSE 0 END), 0) AS active24h,
+              COALESCE(SUM(CASE WHEN "userId" IS NOT NULL AND "userId" <> '' THEN 1 ELSE 0 END), 0) AS pairedCount,
+              COALESCE(SUM(CASE WHEN ${tokenCond} THEN 1 ELSE 0 END), 0) AS withTokenCount,
+              COALESCE(SUM(CASE WHEN ("rentalUntil" IS NOT NULL AND "rentalUntil" <> '' AND "rentalUntil" <> 0) OR COALESCE("rentalLocked", 0) <> 0 THEN 1 ELSE 0 END), 0) AS rentalCount
+       FROM "Device"`,
+      now - 5 * 60 * 1000,
+      now - 24 * 60 * 60 * 1000,
+    );
+    const n = (v: bigint | number | null | undefined) => Number(v ?? 0);
 
     const matched = q ? await searchDeviceIds(q) : null;
-    const devices = matched ? all.filter((d) => matched.has(d.id)) : all;
+    const matchedIds = matched ? [...matched] : [];
+    const whereSql = matched ? (matchedIds.length ? `WHERE "id" IN (${matchedIds.map(() => "?").join(",")})` : "WHERE 0") : "";
+    const total = matched ? matchedIds.length : n(st?.totalDevices);
+    // Strona listy jednym zapytaniem: pola publiczne + najem + fakt posiadania
+    // tokenu + blokada parowania (bez wartosci tokenow/kodow — jak dawny select).
+    const pageRows = await prisma.$queryRawUnsafe<DevicePageRow[]>(
+      `SELECT "id", "deviceId", "userId", "licenseCode", "firstSeen", "lastSeen", "requestCount",
+              "firmwareVersion", "lastIp", "rentalUntil", "rentalLocked",
+              ${tokenCond} AS hasToken, ${hasLockedUntil ? `"lockedUntil"` : "NULL"} AS lockedUntil
+       FROM "Device" ${whereSql}
+       ORDER BY ${LAST_SEEN_MS} DESC, "id" LIMIT ? OFFSET ?`,
+      ...matchedIds, limit, offset,
+    );
 
     // Pobierz userow w jednej kwerendzie (bez .include — schema serwerowa nie ma
     // relation Device.User w Prisma modelu, choc kolumna userId istnieje)
     const userIds = Array.from(
-      new Set(devices.map((d) => d.userId).filter((x): x is string => !!x))
+      new Set(pageRows.map((d) => d.userId).filter((x): x is string => !!x))
     );
     const users = userIds.length
       ? await prisma.user.findMany({
@@ -115,43 +145,41 @@ export async function GET(req: NextRequest) {
         })
       : [];
     const userMap = new Map(users.map((u) => [u.id, u]));
-    const rentalMap = await getRentalInfoBatch(all.map((d) => d.deviceId));
-    const withToken = await devicesWithToken();
-    const pairLocked = await devicesPairLocked();
 
-    const enriched = devices.map((d) => ({
-      ...d,
+    // Ksztalt i kolejnosc pol jak dawniej (Prisma select + wzbogacenie).
+    const enriched = pageRows.map((d) => ({
+      id: d.id,
+      deviceId: d.deviceId,
+      userId: d.userId,
+      licenseCode: d.licenseCode,
+      firstSeen: sqliteDate(d.firstSeen),
+      lastSeen: sqliteDate(d.lastSeen),
+      requestCount: Number(d.requestCount ?? 0),
+      firmwareVersion: d.firmwareVersion,
+      lastIp: d.lastIp,
       User: d.userId ? userMap.get(d.userId) ?? null : null,
-      rentalUntil: rentalMap.get(d.deviceId)?.rentalUntil ?? null,
-      rentalLocked: rentalMap.get(d.deviceId)?.rentalLocked ?? false,
-      hasToken: withToken.has(d.deviceId),
-      pairLockedUntil: pairLocked.get(d.deviceId) ?? null,
+      rentalUntil: d.rentalUntil ?? null,
+      rentalLocked: !!Number(d.rentalLocked ?? 0),
+      hasToken: !!Number(d.hasToken),
+      pairLockedUntil: pairLockedIso(d.lockedUntil),
     }));
-
-    const now = Date.now();
-    const totalRequests = all.reduce((sum, d) => sum + d.requestCount, 0);
-    const activeNow = all.filter((d) => now - toMs(d.lastSeen) < 5 * 60 * 1000).length;
-    const active24h = all.filter((d) => now - toMs(d.lastSeen) < 24 * 60 * 60 * 1000).length;
-    const pairedCount = all.filter((d) => d.userId).length;
-    const withTokenCount = all.filter((d) => withToken.has(d.deviceId)).length;
-    const rentalCount = all.filter((d) => {
-      const r = rentalMap.get(d.deviceId);
-      return !!r && (!!r.rentalUntil || r.rentalLocked);
-    }).length;
-
     return NextResponse.json({
       ok: true,
       q,
       stats: {
-        totalDevices: all.length,
-        totalRequests,
-        activeNow,
-        active24h,
-        pairedCount,
-        withTokenCount,
-        rentalCount,
+        totalDevices: n(st?.totalDevices),
+        totalRequests: n(st?.totalRequests),
+        activeNow: n(st?.activeNow),
+        active24h: n(st?.active24h),
+        pairedCount: n(st?.pairedCount),
+        withTokenCount: n(st?.withTokenCount),
+        rentalCount: n(st?.rentalCount),
       },
       devices: enriched,
+      total,
+      limit,
+      offset,
+      hasMore: offset + enriched.length < total,
     });
   } catch (e) {
     console.error("[admin/devices GET]", e);

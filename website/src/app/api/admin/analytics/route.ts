@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminAuth } from "@/lib/admin-auth";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { cachedStats, lastWarsawDays, warsawDay, warsawDayStartMs } from "../_lib/stats";
+import { cachedStats, lastWarsawDays, warsawDayKeyFromNumber, warsawDayNumberSql, warsawDayStartMs } from "../_lib/stats";
 
 // Kurs orientacyjny do zsumowania przychodu w jednej walucie (PLN) na
 // dashboardzie — realny kurs w dniu transakcji nie jest nigdzie zapisywany
@@ -50,26 +51,47 @@ const SHIPPED = new Set(["shipped", "fulfilled"]);
 
 // Wypozyczenia (lib/rentals.ts) maja zamowienia "KW-..." z kwota najem + kaucja
 // (kaucja zwrotna, to nie przychod) — nie licza sie jako sprzedaz kalkulatora.
-const NOT_RENTAL = { NOT: { orderNumber: { startsWith: "KW-" } } };
+// W SQL: NOT ("orderNumber" LIKE 'KW-%') (= dawne Prisma startsWith "KW-").
 
 async function computeAnalytics() {
   const now = Date.now();
   const staleBefore = new Date(now - ABANDON_AFTER_MS);
 
-  const [groups, stalePending] = await Promise.all([
-    prisma.order.groupBy({
-      by: ["status", "fulfillmentStatus", "currency"],
-      where: NOT_RENTAL,
-      _count: { _all: true },
-      _sum: { amount: true },
-    }),
-    prisma.order.groupBy({
-      by: ["currency"],
-      where: { status: "pending", createdAt: { lt: staleBefore } },
-      _count: { _all: true },
-      _sum: { amount: true },
-    }),
-  ]);
+  // Jeden przebieg po tabeli zamiast dwoch groupBy (perf 2026-12). NOT INDEXED:
+  // to i tak agregat po calej tabeli — skan sekwencyjny jest szybszy niz skan
+  // po indeksie Order(status, fulfillmentStatus) z dociaganiem wierszy, ktory
+  // planer wybieral sam (zmierzone: 24 ms vs 19 ms przy 20 tys. zamowien).
+  // Semantyka 1:1 z dawnymi zapytaniami:
+  //   groups       = wiersze z notRental = 1 (dawne where: bez "KW-..."),
+  //   stalePending = wiersze ze stale = 1 (dawne where: pending i createdAt <
+  //                  staleBefore — BEZ filtra wypozyczen, jak wczesniej).
+  const raw = await prisma.$queryRaw<{
+    status: string; fulfillmentStatus: string; currency: string;
+    notRental: bigint | number; stale: bigint | number; n: bigint | number; amount: bigint | number | null;
+  }[]>`
+    SELECT "status", "fulfillmentStatus", "currency",
+           NOT ("orderNumber" LIKE 'KW-%') AS notRental,
+           ("status" = 'pending' AND "createdAt" < ${staleBefore.getTime()}) AS stale,
+           COUNT(*) AS n, SUM("amount") AS amount
+    FROM "Order" NOT INDEXED
+    GROUP BY 1, 2, 3, 4, 5`;
+  const groups: { status: string; fulfillmentStatus: string; currency: string; _count: { _all: number }; _sum: { amount: number | null } }[] = [];
+  const staleByCurrency = new Map<string, { n: number; amount: number }>();
+  for (const r of raw) {
+    const n = Number(r.n);
+    const amount = r.amount == null ? 0 : Number(r.amount);
+    if (Number(r.notRental)) {
+      const g = groups.find((x) => x.status === r.status && x.fulfillmentStatus === r.fulfillmentStatus && x.currency === r.currency);
+      if (g) { g._count._all += n; g._sum.amount = (g._sum.amount ?? 0) + amount; }
+      else groups.push({ status: r.status, fulfillmentStatus: r.fulfillmentStatus, currency: r.currency, _count: { _all: n }, _sum: { amount } });
+    }
+    if (Number(r.stale)) {
+      const c = staleByCurrency.get(r.currency) ?? { n: 0, amount: 0 };
+      c.n += n; c.amount += amount;
+      staleByCurrency.set(r.currency, c);
+    }
+  }
+  const stalePending = [...staleByCurrency.entries()].map(([currency, c]) => ({ currency, _count: { _all: c.n }, _sum: { amount: c.amount } }));
 
   let totalOrders = 0;
   let soldOrders = 0, totalRevenue = 0;
@@ -110,20 +132,27 @@ async function computeAnalytics() {
   const days = lastWarsawDays(30, now);
   const dailyOrders: Record<string, { count: number; revenue: number }> = {};
   for (const d of days) dailyOrders[d] = { count: 0, revenue: 0 };
-  const since = new Date(warsawDayStartMs(days[0]));
-  const recent = await prisma.order.findMany({
-    where: {
-      status: "paid",
-      AND: [{ NOT: { fulfillmentStatus: "cancelled" } }, NOT_RENTAL],
-      OR: [{ paidAt: { gte: since } }, { paidAt: null, createdAt: { gte: since } }],
-    },
-    select: { amount: true, currency: true, paidAt: true, createdAt: true },
-  });
-  for (const o of recent) {
-    const key = warsawDay(o.paidAt ?? o.createdAt);
+  const sinceMs = warsawDayStartMs(days[0]);
+  // Agregacja w SQL (perf 2026-12): wczesniej findMany wszystkich oplaconych
+  // zamowien z 30 dni do pamieci. Grupujemy po (dzien, waluta, kwota) — toPln
+  // zaokragla PER ZAMOWIENIE, wiec n * toPln(kwota) daje dokladnie te sama
+  // sume co dawne dodawanie wiersz po wierszu (test: tests/perf-aggregation.test.ts).
+  // Warunki 1:1 z dawnym where Prismy (startsWith = LIKE 'KW-%').
+  const dayExpr = Prisma.raw(warsawDayNumberSql(`COALESCE("paidAt", "createdAt")`, sinceMs, now + 86_400_000));
+  const recent = await prisma.$queryRaw<{ d: bigint | number; currency: string; amount: bigint | number; n: bigint | number }[]>`
+    SELECT ${dayExpr} AS d, "currency", "amount", COUNT(*) AS n
+    FROM "Order"
+    WHERE "status" = 'paid'
+      AND NOT ("fulfillmentStatus" = 'cancelled')
+      AND NOT ("orderNumber" LIKE 'KW-%')
+      AND (("paidAt" >= ${sinceMs}) OR ("paidAt" IS NULL AND "createdAt" >= ${sinceMs}))
+    GROUP BY d, "currency", "amount"`;
+  for (const g of recent) {
+    const key = warsawDayKeyFromNumber(g.d);
+    const n = Number(g.n);
     if (dailyOrders[key]) {
-      dailyOrders[key].count++;
-      dailyOrders[key].revenue += toPln(o.amount, o.currency);
+      dailyOrders[key].count += n;
+      dailyOrders[key].revenue += n * toPln(Number(g.amount), g.currency);
     }
   }
 

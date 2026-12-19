@@ -347,15 +347,24 @@ export async function listRecipients(filter: AudienceFilter): Promise<Recipient[
   };
 
   // Kupujacy liczeni zawsze (do kolumny "kupil" i kraju), filtr nizej.
-  const orders = await prisma.order.findMany({
-    where: { status: "paid" },
-    select: { customerEmail: true, customerName: true, customerCountry: true },
-    orderBy: { createdAt: "desc" },
-  });
+  // Bez filtra "kupujacy" potrzebny jest tylko zbior adresow — DISTINCT w SQL
+  // zamiast kazdego oplaconego zamowienia z imieniem i krajem (perf 2026-12).
+  // Normalizacja (trim + toLowerCase) dalej w JS, wiec zbior jest identyczny.
   const buyerEmails = new Set<string>();
-  for (const o of orders) {
-    buyerEmails.add(o.customerEmail.trim().toLowerCase());
-    if (filter.buyers) upsert(o.customerEmail, { name: o.customerName, country: o.customerCountry, buyer: true });
+  if (filter.buyers) {
+    const orders = await prisma.order.findMany({
+      where: { status: "paid" },
+      select: { customerEmail: true, customerName: true, customerCountry: true },
+      orderBy: { createdAt: "desc" },
+    });
+    for (const o of orders) {
+      buyerEmails.add(o.customerEmail.trim().toLowerCase());
+      upsert(o.customerEmail, { name: o.customerName, country: o.customerCountry, buyer: true });
+    }
+  } else {
+    const rows = await prisma.$queryRaw<{ customerEmail: string }[]>`
+      SELECT DISTINCT "customerEmail" FROM "Order" WHERE "status" = 'paid'`;
+    for (const o of rows) buyerEmails.add(o.customerEmail.trim().toLowerCase());
   }
   try {
     const tokenBuyers = await prisma.$queryRaw<{ email: string; name: string | null }[]>`

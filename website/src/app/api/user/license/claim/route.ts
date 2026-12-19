@@ -70,11 +70,15 @@ export async function POST(request: NextRequest) {
     // zwraca 404 (sprawdza userId === user.id).
     // Jak dawniej w GET: tylko gdy konto nie ma zadnego sparowanego urzadzenia,
     // i tylko ostatnio widziane urzadzenie z tym kodem.
+    // Kod kanoniczny z bazy (act.code) — wpis klienta mogl byc dopasowany
+    // tolerancyjnie (spacje, l/1, 0/o), a Device/DeviceSolve trzymaja kod z bazy.
+    const claimedCode = act.code;
+    let warning: string | undefined;
     try {
       const own = await prisma.device.findFirst({ where: { userId: user.id } });
       if (!own) {
         const dev = await prisma.device.findFirst({
-          where: { licenseCode: code },
+          where: { licenseCode: claimedCode },
           orderBy: { lastSeen: "desc" },
         });
         if (dev && dev.userId !== user.id) {
@@ -83,21 +87,27 @@ export async function POST(request: NextRequest) {
       }
     } catch (e) {
       console.error("[user/license/claim] device takeover failed:", e);
+      warning = "Licencja aktywowana, ale nie udało się przypisać kalkulatora do konta. Spróbuj ponownie aktywować ten sam kod później — tokeny nie zostaną naliczone drugi raz.";
     }
 
-    // Linkuj wszystkie poprzednie DeviceSolve z tej licencji do user'a
-    // (model moze nie byc jeszcze w schemie — pomin gracefully)
+    // Linkuj wszystkie poprzednie DeviceSolve z tej licencji do user'a.
+    // Blad NIE jest juz polykany po cichu (2026-12): tokeny zostaly przyznane
+    // (transakcja wyzej juz zatwierdzona), wiec odpowiedz dalej jest ok: true,
+    // ale z polem `warning` — klient wie, ze historia rozwiazan z kalkulatora
+    // moze sie nie pokazac w panelu (ponowny claim tego samego kodu ponawia
+    // linkowanie, bez ponownego przyznania tokenow).
     try {
-      const ds = (prisma as any).deviceSolve;
-      if (ds) {
-        await ds.updateMany({
-          where: { licenseCode: code, userId: null },
-          data: { userId: user.id },
-        });
-      }
-    } catch {}
+      await prisma.deviceSolve.updateMany({
+        where: { licenseCode: claimedCode, userId: null },
+        data: { userId: user.id },
+      });
+    } catch (e) {
+      console.warn(`[user/license/claim] linkowanie DeviceSolve nieudane user=${user.id}:`, e);
+      warning ??= "Licencja aktywowana, ale nie udało się przypisać historii rozwiązań z kalkulatora. Spróbuj ponownie aktywować ten sam kod później — tokeny nie zostaną naliczone drugi raz.";
+    }
 
     return NextResponse.json({
+      ...(warning ? { warning } : {}),
       ok: true,
       code: act.code,
       tokensGranted: act.tokensGranted,
@@ -139,24 +149,23 @@ export async function GET() {
     // moze sparowac urzadzenie. Dostep do AI zalezy tylko od salda tokenow.
 
     // Znajdz device sparowane z tym kontem (nowy model: Device.userId).
-    // Model Device moze nie byc jeszcze w schemie — gracefully fallback do null.
-    let device: any = null;
+    // Blad odczytu = brak urzadzenia w odpowiedzi (GET tylko wyswietla), ale z logiem.
+    type DeviceRow = NonNullable<Awaited<ReturnType<typeof prisma.device.findFirst>>> & { promptMode?: string | null };
+    let device: DeviceRow | null = null;
     try {
-      const deviceModel = (prisma as any).device;
-      if (deviceModel) {
-        device = await deviceModel.findFirst({
-          where: { userId: user.id },
+      device = await prisma.device.findFirst({
+        where: { userId: user.id },
+        orderBy: { lastSeen: "desc" },
+      });
+      if (!device && license) {
+        // Tylko do wyswietlenia — przejecie urzadzenia robi POST claim.
+        device = await prisma.device.findFirst({
+          where: { licenseCode: license.code },
           orderBy: { lastSeen: "desc" },
         });
-        if (!device && license) {
-          // Tylko do wyswietlenia — przejecie urzadzenia robi POST claim.
-          device = await deviceModel.findFirst({
-            where: { licenseCode: license.code },
-            orderBy: { lastSeen: "desc" },
-          });
-        }
       }
-    } catch {
+    } catch (e) {
+      console.warn("[user/license/claim GET] odczyt urzadzenia nieudany:", e);
       device = null;
     }
 
@@ -194,7 +203,7 @@ export async function GET() {
             requestCount: device.requestCount,
             firmwareVersion: device.firmwareVersion,
             // promptMode nie ma w Prisma schemie wiec raw SQL nizej go dolacza
-            promptMode: (device as any).promptMode ?? null,
+            promptMode: device.promptMode ?? null,
           }
         : null,
     });

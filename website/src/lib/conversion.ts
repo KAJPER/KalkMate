@@ -8,7 +8,8 @@
 // zamowieniach z innych sciezek (np. /koszyk, reczne) wartosc moze przekroczyc 100%.
 
 import { prisma } from "@/lib/db";
-import { warsawDay, warsawDayStartMs } from "@/app/api/admin/_lib/stats";
+import { Prisma } from "@prisma/client";
+import { warsawDay, warsawDayKeyFromNumber, warsawDayNumberSql, warsawDayStartMs } from "@/app/api/admin/_lib/stats";
 import { paidOrdersWithAttribution } from "@/lib/attribution";
 import { lastDaysRange } from "@/lib/funnel";
 
@@ -143,12 +144,14 @@ export async function conversionReport(daysRaw: number, now: number = Date.now()
   const prevToMs = fromMs;
 
   const range = { fromMs, toMs };
-  const [evHours, evDevice, evLang, evChannel, evCampaign, evDetail, prevTotals, paidCur, paidPrev] = await Promise.all([
+  // Dzien warszawski liczony w SQL (perf 2026-12; wczesniej grupy godzinowe do JS).
+  const evDayExpr = Prisma.raw(warsawDayNumberSql(`"createdAt"`, fromMs, toMs));
+  const [evDays, evDevice, evLang, evChannel, evCampaign, evDetail, prevTotals, paidCur, paidPrev] = await Promise.all([
     prisma.$queryRaw<Row[]>`
-      SELECT "event", ("createdAt" / 3600000) AS h, COUNT(*) AS n FROM "FunnelEvent"
+      SELECT "event", ${evDayExpr} AS d, COUNT(*) AS n FROM "FunnelEvent"
       WHERE "createdAt" >= ${fromMs} AND "createdAt" < ${toMs}
         AND "event" IN ('landing_view', 'view_buy', 'form_open', 'form_submit', 'payment_start')
-      GROUP BY "event", h`,
+      GROUP BY "event", d`,
     prisma.$queryRaw<Row[]>`
       SELECT "event", "device", COUNT(*) AS n FROM "FunnelEvent"
       WHERE "createdAt" >= ${fromMs} AND "createdAt" < ${toMs}
@@ -191,11 +194,11 @@ export async function conversionReport(daysRaw: number, now: number = Date.now()
   }
   const daily: Record<string, StepCounts> = {};
   for (const k of dayKeys) daily[k] = zero();
-  for (const r of evHours) {
+  for (const r of evDays) {
     const k = r.event as StepKey;
     const n = num(r.n);
     totals[k] += n;
-    const day = dayStr(num(r.h) * 3_600_000);
+    const day = warsawDayKeyFromNumber(num(r.d));
     if (daily[day]) daily[day][k] += n;
   }
   for (const o of paidCur) {

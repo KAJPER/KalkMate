@@ -3,20 +3,13 @@ import { requireAdminAuth } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { ensureOrderPersonalizationColumns, parseOrderUnitsRow } from "@/lib/orderPersonalization";
+import { ORDER_VIEWS as VIEWS, orderViewCounts } from "@/lib/adminOrderViews";
 
 const PAYMENT_STATUS: Record<string, string> = {
   pending: "requires_payment_method",
   paid: "succeeded",
   cancelled: "canceled",
   refunded: "refunded",
-};
-
-// Zakladki listy zamowien (/admin/orders).
-const VIEWS: Record<string, Prisma.OrderWhereInput> = {
-  all: {},
-  to_ship: { status: "paid", fulfillmentStatus: { in: ["unfulfilled", "in_progress"] } },
-  unpaid: { status: "pending", fulfillmentStatus: { not: "cancelled" } },
-  shipped: { fulfillmentStatus: "shipped" },
 };
 
 // Szukanie po WSZYSTKICH zamowieniach (wczesniej filtr dzialal tylko na 50
@@ -60,11 +53,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const where: Prisma.OrderWhereInput = idsParam.length ? { id: { in: idsParam } } : { AND: [VIEWS[view], search] };
-    const counts = Object.fromEntries(
-      await Promise.all(
-        Object.entries(VIEWS).map(async ([k, w]) => [k, await prisma.order.count({ where: { AND: [w, search] } })] as const)
-      )
-    );
+    const counts = await orderViewCounts(search);
     const rows = await prisma.order.findMany({
       where,
       orderBy: { createdAt: "desc" },

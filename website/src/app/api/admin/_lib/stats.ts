@@ -50,6 +50,63 @@ export function warsawDayStartMs(dayKey: string): number {
   return guess - warsawOffsetMs(guess);
 }
 
+// === Dzien warszawski liczony w SQL ===
+// Grupowanie po dniu w bazie (zamiast ciagniecia kazdego wiersza albo grup
+// godzinowych do JS). SQLite nie zna stref czasowych, wiec przesuniecie
+// Warszawy (+1h/+2h) podajemy jako CASE po momentach zmiany czasu w zakresie
+// [fromMs, toMs]. Zmiana czasu w Europie zawsze nastepuje o pelnej godzinie
+// UTC (01:00), wiec szukanie z dokladnoscia do godziny jest dokladne.
+// Wynik wyrazenia = liczba dni od epoki dla daty lokalnej; klucz "YYYY-MM-DD"
+// daje warsawDayKeyFromNumber() — identyczny z warsawDay(ms) (test:
+// tests/perf-aggregation.test.ts).
+const HOUR_MS = 3_600_000;
+
+/** Segmenty [do (wylacznie), przesuniecie] stalego offsetu Warszawy w zakresie. */
+export function warsawOffsetSegments(fromMs: number, toMs: number): { untilMs: number; offsetMs: number }[] {
+  const start = Math.floor(fromMs / HOUR_MS) * HOUR_MS;
+  const segs: { untilMs: number; offsetMs: number }[] = [];
+  let cur = warsawOffsetMs(start);
+  let t = start;
+  while (t < toMs) {
+    const next = Math.min(t + 24 * HOUR_MS, Math.ceil(toMs / HOUR_MS) * HOUR_MS);
+    const off = warsawOffsetMs(next);
+    if (off !== cur) {
+      // Zmiana gdzies w (t, next] — szukamy pierwszej godziny z nowym offsetem.
+      let h = t + HOUR_MS;
+      while (h <= next && warsawOffsetMs(h) === cur) h += HOUR_MS;
+      segs.push({ untilMs: h, offsetMs: cur });
+      cur = warsawOffsetMs(h);
+      t = h;
+      continue;
+    }
+    t = next;
+  }
+  segs.push({ untilMs: Number.POSITIVE_INFINITY, offsetMs: cur });
+  return segs;
+}
+
+/**
+ * Wyrazenie SQL (tekst — tylko liczby wyliczone tutaj, zadnych danych od
+ * uzytkownika) zwracajace numer dnia warszawskiego dla kolumny ms (INTEGER).
+ * Poprawne dla wartosci w [fromMs, toMs]; uzywac z Prisma.raw().
+ */
+export function warsawDayNumberSql(colExpr: string, fromMs: number, toMs: number): string {
+  const segs = warsawOffsetSegments(fromMs, toMs);
+  const off =
+    segs.length === 1
+      ? String(segs[0].offsetMs)
+      : `CASE ${segs
+          .slice(0, -1)
+          .map((s) => `WHEN ${colExpr} < ${s.untilMs} THEN ${s.offsetMs}`)
+          .join(" ")} ELSE ${segs[segs.length - 1].offsetMs} END`;
+  return `((${colExpr} + ${off}) / 86400000)`;
+}
+
+/** Klucz "YYYY-MM-DD" z numeru dnia zwroconego przez warsawDayNumberSql. */
+export function warsawDayKeyFromNumber(n: number | bigint): string {
+  return new Date(Number(n) * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** n ostatnich dni (klucze "YYYY-MM-DD", od najstarszego, ostatni = dzis w Warszawie). Arytmetyka kalendarzowa — bez problemow ze zmiana czasu. */
 export function lastWarsawDays(n: number, now: number = Date.now()): string[] {
   const [y, m, d] = warsawDay(now).split("-").map(Number);

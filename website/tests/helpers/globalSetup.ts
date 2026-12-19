@@ -26,8 +26,21 @@ export default async function setup() {
   const saved = { log: console.log, warn: console.warn, error: console.error };
   console.log = noop; console.warn = noop; console.error = noop; // dbInit logs every ALTER
   try { await ensureSchema(); } finally { Object.assign(console, saved); }
-  await prisma.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE)");
-  await prisma.$queryRawUnsafe("PRAGMA journal_mode=DELETE");
+  // Zmiana journal_mode z WAL wymaga wylacznego dostepu — inne polaczenie z puli
+  // Prismy (jeszcze otwarte po ensureSchema) dawalo losowo "database is locked"
+  // (zdarzalo sie juz przed 2026-12, ok. co drugi `npm test` pod obciazeniem).
+  // Zamykamy pule i ponawiamy na swiezym polaczeniu.
+  for (let attempt = 1; ; attempt++) {
+    await prisma.$disconnect();
+    try {
+      await prisma.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE)");
+      await prisma.$queryRawUnsafe("PRAGMA journal_mode=DELETE");
+      break;
+    } catch (e) {
+      if (attempt >= 10 || !/database is locked/i.test(String((e as Error)?.message))) throw e;
+      await new Promise((r) => setTimeout(r, 100 * attempt));
+    }
+  }
   await prisma.$disconnect();
 
   process.env.KM_TEST_TEMPLATE_DB = tpl;

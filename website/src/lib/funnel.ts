@@ -13,7 +13,8 @@
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
 import { isLocale, localeFromPathname, type Locale } from "@/lib/i18n";
-import { warsawDay, warsawDayStartMs } from "@/app/api/admin/_lib/stats";
+import { Prisma } from "@prisma/client";
+import { warsawDay, warsawDayKeyFromNumber, warsawDayNumberSql, warsawDayStartMs } from "@/app/api/admin/_lib/stats";
 import { classify, type Channel } from "@/lib/attribution";
 
 /** Zdarzenia wysylane z przegladarki (/api/funnel). */
@@ -232,18 +233,20 @@ export async function funnelStats(fromMs: number, toMs: number): Promise<FunnelS
   const byDevice: FunnelStats["byDevice"] = { mobile: zero(), desktop: zero(), unknown: zero() };
   const byLang: Record<string, Counts> = {};
 
-  // Grupowanie po godzinie (offset Warszawy to pelne godziny, wiec godzina
-  // jednoznacznie trafia w dzien) — zamiast ciagnac kazdy wiersz.
-  const rows = await prisma.$queryRaw<{ event: string; device: string | null; lang: string | null; h: bigint | number; n: bigint | number }[]>`
-    SELECT "event", "device", "lang", ("createdAt" / 3600000) AS h, COUNT(*) AS n
+  // Grupowanie po dniu warszawskim liczonym w SQL (perf 2026-12: wczesniej
+  // grupy godzinowe — przy 90 dniach ~35 tys. wierszy przez Prisme do JS;
+  // teraz kilka tysiecy). Wynik identyczny (tests/perf-aggregation.test.ts).
+  const evDay = Prisma.raw(warsawDayNumberSql(`"createdAt"`, fromMs, toMs));
+  const rows = await prisma.$queryRaw<{ event: string; device: string | null; lang: string | null; d: bigint | number; n: bigint | number }[]>`
+    SELECT "event", "device", "lang", ${evDay} AS d, COUNT(*) AS n
     FROM "FunnelEvent"
     WHERE "createdAt" >= ${fromMs} AND "createdAt" < ${toMs}
-    GROUP BY "event", "device", "lang", h`;
+    GROUP BY "event", "device", "lang", d`;
   for (const r of rows) {
     if (!(FUNNEL_KEYS as string[]).includes(r.event)) continue;
     const k = r.event as FunnelKey;
     const n = Number(r.n);
-    const day = warsawDay(Number(r.h) * 3_600_000);
+    const day = warsawDayKeyFromNumber(r.d);
     if (daily[day]) daily[day][k] += n;
     totals[k] += n;
     const dev = r.device === "mobile" || r.device === "desktop" ? r.device : "unknown";
@@ -254,20 +257,22 @@ export async function funnelStats(fromMs: number, toMs: number): Promise<FunnelS
 
   // Oplacone: z tabeli Order (webhooki zostaja nietkniete). Bez anulowanych —
   // anulowane sa zawsze wczesniej zwracane (jak w /api/admin/analytics).
-  const from = new Date(fromMs);
-  const to = new Date(toMs);
-  const paid = await prisma.order.findMany({
-    where: {
-      status: "paid",
-      NOT: { fulfillmentStatus: "cancelled" },
-      OR: [{ paidAt: { gte: from, lt: to } }, { paidAt: null, createdAt: { gte: from, lt: to } }],
-    },
-    select: { paidAt: true, createdAt: true },
-  });
-  for (const o of paid) {
-    const day = warsawDay(o.paidAt ?? o.createdAt);
-    if (daily[day]) daily[day].paid++;
-    totals.paid++;
+  // COUNT per dzien w SQL (wczesniej findMany kazdego zamowienia); warunki
+  // 1:1 z dawnym where Prismy, indeks Order(status, paidAt) z dbInit.
+  const paidDay = Prisma.raw(warsawDayNumberSql(`COALESCE("paidAt", "createdAt")`, fromMs, toMs));
+  const paid = await prisma.$queryRaw<{ d: bigint | number; n: bigint | number }[]>`
+    SELECT ${paidDay} AS d, COUNT(*) AS n
+    FROM "Order"
+    WHERE "status" = 'paid'
+      AND NOT ("fulfillmentStatus" = 'cancelled')
+      AND (("paidAt" >= ${fromMs} AND "paidAt" < ${toMs})
+        OR ("paidAt" IS NULL AND "createdAt" >= ${fromMs} AND "createdAt" < ${toMs}))
+    GROUP BY d`;
+  for (const g of paid) {
+    const n = Number(g.n);
+    const day = warsawDayKeyFromNumber(g.d);
+    if (daily[day]) daily[day].paid += n;
+    totals.paid += n;
   }
 
   return { fromMs, toMs, days, daily, totals, byDevice, byLang };

@@ -22,13 +22,46 @@ export async function ensureLicenseTokensColumn(): Promise<void> {
     _colReady = true;
   } catch (e) {
     // Rownolegly ALTER z innego zadania ("duplicate column") — kolumna jest.
-    const msg = String((e as any)?.message || e);
+    const msg = String((e as Error)?.message || e);
     if (/duplicate column/i.test(msg)) {
       _colReady = true;
       return;
     }
     console.error("[licenseTokens] ensure column fail:", e);
     throw e;
+  }
+}
+
+// === Klucz rozmyty licencji (kolumna License."codeKey") ===
+// Kolumna poza Prisma schema (runtime ALTER, jak tokensGrantedAt) + indeks.
+// Backfill: wszystkie wiersze z NULL — przy starcie (dbInit) i przed kazdym
+// wyszukiwaniem rozmytym (zwykle 0 wierszy, zapytanie po indeksie), wiec
+// licencje dodane dowolna sciezka (panel, skrypty) nie wypadaja z dopasowania.
+// Kod licencji sie nie zmienia, wiec raz policzony klucz jest aktualny.
+let _codeKeyColReady = false;
+export async function ensureLicenseCodeKey(): Promise<number> {
+  if (!_codeKeyColReady) {
+    const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("License")`);
+    if (!cols.some((c) => c.name === "codeKey")) {
+      try {
+        await prisma.$executeRawUnsafe(`ALTER TABLE "License" ADD COLUMN "codeKey" TEXT`);
+      } catch (e) {
+        // Rownolegly ALTER z innego zadania — kolumna jest; inny blad = rzuc.
+        if (!/duplicate column/i.test(String((e as Error)?.message || e))) throw e;
+      }
+    }
+    await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "License_codeKey_idx" ON "License" ("codeKey")`);
+    _codeKeyColReady = true;
+  }
+  let filled = 0;
+  for (;;) {
+    const rows = await prisma.$queryRaw<{ id: string; code: string }[]>`
+      SELECT "id", "code" FROM "License" WHERE "codeKey" IS NULL LIMIT 500`;
+    if (!rows.length) return filled;
+    await prisma.$transaction(
+      rows.map((r) => prisma.$executeRaw`UPDATE "License" SET "codeKey" = ${fuzzyLicenseKey(r.code)} WHERE "id" = ${r.id}`),
+    );
+    filled += rows.length;
   }
 }
 
@@ -69,7 +102,7 @@ export function normalizeLicenseInput(raw: string): string {
     .replace(/[\s ​]+/g, "");
 }
 
-function fuzzyLicenseKey(code: string): string {
+export function fuzzyLicenseKey(code: string): string {
   return code.replace(/[li1|!]/g, "1").replace(/0/g, "o");
 }
 
@@ -89,14 +122,15 @@ async function findLicenseByInput(raw: string) {
     const byNoDash = await prisma.license.findUnique({ where: { code: noDash } });
     if (byNoDash) return { license: byNoDash, code: noDash, fuzzy: true };
   }
-  // Rozmyte: tabela licencji jest mala (setki wierszy) — porownanie w pamieci.
+  // Rozmyte: po kolumnie License."codeKey" (= fuzzyLicenseKey(code)) z
+  // indeksem — wczesniej kazde chybienie czytalo CALA tabele licencji do
+  // pamieci (perf 2026-12). Wiersze bez klucza (nowe licencje z dowolnej
+  // sciezki INSERT) sa uzupelniane tuz przed zapytaniem.
   const key = fuzzyLicenseKey(code);
   const keyNoDash = fuzzyLicenseKey(noDash);
-  const all = await prisma.license.findMany({ select: { code: true } });
-  const hits = all.filter((l) => {
-    const k = fuzzyLicenseKey(l.code);
-    return k === key || k === keyNoDash;
-  });
+  await ensureLicenseCodeKey();
+  const hits = await prisma.$queryRaw<{ code: string }[]>`
+    SELECT "code" FROM "License" WHERE "codeKey" IN (${key}, ${keyNoDash})`;
   if (hits.length === 1) {
     const license = await prisma.license.findUnique({ where: { code: hits[0].code } });
     return { license, code, fuzzy: true };
