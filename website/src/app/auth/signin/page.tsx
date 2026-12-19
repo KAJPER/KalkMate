@@ -566,7 +566,7 @@ const DICT: Record<
     checkInbox: "/ VÉRIFIE TA BOÎTE MAIL",
     verificationSentText: (email) => (
       <>
-        Nous avons envoyé un lien d'activation à <strong className="text-[#F2EDE3]">{email}</strong>.
+        Nous avons envoyé un lien d&apos;activation à <strong className="text-[#F2EDE3]">{email}</strong>.
         Clique dessus pour activer ton compte (le lien expire dans 24 h). Vérifie aussi les SPAM.
       </>
     ),
@@ -620,7 +620,7 @@ const DICT: Record<
     verificationSentText: (email) => (
       <>
         Abbiamo inviato un link di attivazione a <strong className="text-[#F2EDE3]">{email}</strong>.
-        Cliccalo per attivare l'account (il link scade tra 24 h). Controlla anche lo SPAM.
+        Cliccalo per attivare l&apos;account (il link scade tra 24 h). Controlla anche lo SPAM.
       </>
     ),
     continueGoogle: "Continua con Google",

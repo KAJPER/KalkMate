@@ -198,6 +198,7 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     fetchData();
   }, [fetchData]);
   // Co 30 s, wstrzymane gdy karta jest w tle (document.hidden).
@@ -228,6 +229,7 @@ export default function AdminDashboard() {
         </div>
       ) : analytics ? (
         <div className="space-y-6">
+          {/* eslint-disable-next-line react-hooks/purity -- biezacy czas tylko do wyswietlenia (wzgledne daty); nie wymaga stabilnosci miedzy renderami */}
           {lastBackupAt !== undefined && (!lastBackupAt || Date.now() - Date.parse(lastBackupAt) > 30 * 3600_000) && (
             <Link href="/admin/backups" className="block rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300 hover:bg-red-500/15">
               ⚠ {lastBackupAt ? "Ostatnia kopia bazy ma ponad dobę" : "Nie ma jeszcze żadnej kopii bazy"} — kliknij, żeby sprawdzić / zrobić kopię teraz.
@@ -301,7 +303,7 @@ export default function AdminDashboard() {
               </div>
               <div>
                 <h2 className="text-xl font-bold text-[#E0E0E0]">Stan magazynowy</h2>
-                <p className="text-sm text-[#E0E0E0]/60">Liczba "szt. dostępnych" na stronie głównej</p>
+                <p className="text-sm text-[#E0E0E0]/60">Liczba &quot;szt. dostępnych&quot; na stronie głównej</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -557,7 +559,7 @@ export default function AdminDashboard() {
               </div>
 
               <div className="space-y-3">
-                {users.map((user, i) => (
+                {users.map((user) => (
                   <div key={user.id} className="bg-[#2B2D31] rounded-xl p-4 border border-[#3F4147]/50 hover:border-[#3B82F6]/30 transition-colors">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">

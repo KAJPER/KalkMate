@@ -15,27 +15,32 @@ interface OrdersPieChartProps {
   canceled: number;
 }
 
+interface TooltipProps {
+  active?: boolean;
+  payload?: { payload: { name: string; value: number; color: string } }[];
+}
+
+const CustomTooltip = ({ active, payload }: TooltipProps) => {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    return (
+      <div className="bg-[#2B2D31] border border-[#3F4147] rounded-xl p-3 shadow-xl flex items-center gap-2">
+        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: data.color }}></div>
+        <p className="text-[#E0E0E0] font-medium">
+          {data.name}: <span className="font-bold">{data.value}</span>
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
+
 export default function OrdersPieChart({ succeeded, pending, canceled }: OrdersPieChartProps) {
   const data = [
     { name: "Opłacone", value: succeeded, color: "#10B981" },
     { name: "Oczekujące", value: pending, color: "#F59E0B" },
     { name: "Anulowane", value: canceled, color: "#EF4444" },
   ].filter(d => d.value > 0); // Ukryj statusy z zerową ilością
-
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="bg-[#2B2D31] border border-[#3F4147] rounded-xl p-3 shadow-xl flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: data.color }}></div>
-          <p className="text-[#E0E0E0] font-medium">
-            {data.name}: <span className="font-bold">{data.value}</span>
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <div className="bg-gradient-to-br from-[#313338] to-[#2B2D31] rounded-2xl border border-[#3F4147] p-6 shadow-xl flex flex-col h-full w-full">

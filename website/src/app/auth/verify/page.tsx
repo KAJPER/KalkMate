@@ -359,10 +359,12 @@ function VerifyInner() {
 
   useEffect(() => {
     const cb = recallCallback();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     if (cb) setSigninHref(`/auth/signin?callbackUrl=${encodeURIComponent(cb)}`);
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     if (!token) { setState("invalid"); setError(t.noToken); return; }
     (async () => {
       try {

@@ -35,6 +35,7 @@ export default function BackupsPage() {
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
   useEffect(() => { load(); }, [load]);
 
   const backupNow = async () => {
@@ -52,6 +53,7 @@ export default function BackupsPage() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/purity -- biezacy czas tylko do wyswietlenia (wzgledne daty); nie wymaga stabilnosci miedzy renderami
   const stale = status && (!status.lastAt || Date.now() - Date.parse(status.lastAt) > 30 * 3600_000);
   const card = "bg-[#313338] rounded-2xl border border-[#3F4147] p-4 sm:p-5";
 

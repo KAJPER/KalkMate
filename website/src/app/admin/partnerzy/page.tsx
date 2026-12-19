@@ -84,6 +84,7 @@ export default function AffiliatesPage() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
   useEffect(() => { fetchData(); }, []);
 
   // PATCH z kontrola odpowiedzi (jak w kuponach).

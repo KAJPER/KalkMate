@@ -176,6 +176,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const [me, setMe] = useState<AdminMe | null>(null);
 
   useEffect(() => {
+    // Mostek Electron (window.kalkmateDesktop) istnieje tylko w przegladarce — czytamy po hydratacji.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsDesktop(!!window.kalkmateDesktop?.isDesktop);
   }, []);
 

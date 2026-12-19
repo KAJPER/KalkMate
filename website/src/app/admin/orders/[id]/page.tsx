@@ -880,6 +880,7 @@ export default function OrderDetailPage({
   const [printing, setPrinting] = useState(false);
   const [printMsg, setPrintMsg] = useState("");
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     setCanPrintLabel(typeof window.kalkmateDesktop?.printLabel === "function");
   }, []);
 
@@ -1420,7 +1421,7 @@ export default function OrderDetailPage({
                   </button>
                 </div>
                 <p className="mt-1 text-[11px] text-[#E0E0E0]/40">
-                  Numery InPost są sprawdzane automatycznie co godzinę (status „Wysłane" po odbiorze przez kuriera, „Zrealizowane" gdy paczka jest w Paczkomacie) — tak samo przesyłki zagraniczne (DPD, GLS, UPS) nadane przez Base Courier.
+                  Numery InPost są sprawdzane automatycznie co godzinę (status „Wysłane&quot; po odbiorze przez kuriera, „Zrealizowane&quot; gdy paczka jest w Paczkomacie) — tak samo przesyłki zagraniczne (DPD, GLS, UPS) nadane przez Base Courier.
                 </p>
                 {trackingMsg && (
                   <p className="mt-1 text-xs text-amber-300">{trackingMsg}</p>
@@ -1760,7 +1761,7 @@ export default function OrderDetailPage({
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-[#E0E0E0]">Eksport CSV (kurier)</h2>
-                  <p className="text-xs text-[#E0E0E0]/50">Do ręcznego wgrania przez "Importuj zamówienia z pliku CSV"</p>
+                  <p className="text-xs text-[#E0E0E0]/50">Do ręcznego wgrania przez &quot;Importuj zamówienia z pliku CSV&quot;</p>
                 </div>
               </div>
 

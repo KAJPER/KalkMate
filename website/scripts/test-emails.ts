@@ -4,13 +4,13 @@ import { join } from "path";
 // Załaduj zmienne środowiskowe przed importem innych modułów
 config({ path: join(process.cwd(), ".env.local") });
 
-import { resend, FROM_EMAIL } from "./src/lib/resend";
+import { resend, FROM_EMAIL } from "../src/lib/resend";
 import {
   purchaseConfirmationEmail,
   statusInProgressEmail,
   statusShippedEmail,
   statusFulfilledEmail,
-} from "./src/lib/email-templates";
+} from "../src/lib/email-templates";
 
 const TEST_EMAIL = "gordulek@gmail.com";
 

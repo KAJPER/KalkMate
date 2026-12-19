@@ -20,25 +20,31 @@ interface OrdersChartProps {
   data: DailyData[];
 }
 
+interface TooltipProps {
+  active?: boolean;
+  label?: string;
+  payload?: { value: number }[];
+}
+
+const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-[#2B2D31] border border-[#3F4147] rounded-xl p-3 shadow-xl">
+        <p className="text-[#E0E0E0] font-bold mb-1">{label}</p>
+        <p className="text-[#3B82F6] font-medium">
+          Zamówienia: <span className="font-bold text-white">{payload[0].value}</span>
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
+
 export default function OrdersChart({ data }: OrdersChartProps) {
   const formattedData = data.map(d => ({
     ...d,
     displayDate: d.date.slice(5),
   }));
-
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-[#2B2D31] border border-[#3F4147] rounded-xl p-3 shadow-xl">
-          <p className="text-[#E0E0E0] font-bold mb-1">{label}</p>
-          <p className="text-[#3B82F6] font-medium">
-            Zamówienia: <span className="font-bold text-white">{payload[0].value}</span>
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <div className="bg-gradient-to-br from-[#313338] to-[#2B2D31] rounded-2xl border border-[#3F4147] p-6 shadow-xl flex flex-col h-full w-full">

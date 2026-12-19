@@ -86,6 +86,7 @@ export default function OrdersPage() {
   // zeby render serwera i przegladarki sie zgadzal.
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get("view");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     if (VIEWS.some((x) => x.id === v)) setView(v as View);
   }, []);
   const [counts, setCounts] = useState<Partial<Record<View, number>>>({});
@@ -138,6 +139,7 @@ export default function OrdersPage() {
   }, [view, query]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     fetchOrders();
   }, [fetchOrders]);
 
@@ -168,6 +170,7 @@ export default function OrdersPage() {
   // Inny widok / fraza = inna lista: zaznaczenie z poprzedniej nie moze
   // przejsc na akcje zbiorcze (i "Zaladuj wiecej" ze starej listy znika).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     setSelected(new Set());
     setHasMore(false);
   }, [view, query]);

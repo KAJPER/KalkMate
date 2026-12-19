@@ -1,6 +1,6 @@
 // Generuje nowy sekret TOTP dla panelu admina (ADMIN_2FA_SECRET) + kod QR.
 //
-// Uzycie:  node generate_2fa.js [sciezka/do/qr.png]      (z katalogu website/)
+// Uzycie:  node website/scripts/generate_2fa.js [sciezka/do/qr.png]
 //
 // Audyt 2026-10-16: QR (= pelny sekret 2FA) zapisywal sie jako ./qr_code.png
 // w katalogu repo (website/qr_code.png trafil do commita). Teraz plik idzie
@@ -12,7 +12,7 @@ const path = require('path');
 const OTPAuth = require('otpauth');
 const qrcode = require('qrcode');
 
-const REPO_ROOT = path.resolve(__dirname, '..');
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
 function insideRepo(p) {
   const rel = path.relative(REPO_ROOT, path.resolve(p));

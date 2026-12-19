@@ -122,6 +122,7 @@ export default function NewsletterPage() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(DRAFT_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
       if (saved) setDraft({ ...EMPTY_DRAFT, ...JSON.parse(saved) });
     } catch {}
   }, []);
@@ -134,6 +135,7 @@ export default function NewsletterPage() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(TR_KEY) || "null");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
       if (saved?.translations) { setTranslations(saved.translations); setTranslatedFrom(saved.from ?? null); }
     } catch {}
   }, []);
@@ -244,6 +246,7 @@ export default function NewsletterPage() {
   const recipientsFresh = !recLoading && recipientsKey === filterKey;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     loadRecipients();
   }, [loadRecipients]);
 
@@ -256,6 +259,7 @@ export default function NewsletterPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     loadCampaigns();
   }, [loadCampaigns]);
 

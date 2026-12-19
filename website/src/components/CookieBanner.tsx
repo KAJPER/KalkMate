@@ -245,6 +245,7 @@ export default function CookieBanner() {
   const [show, setShow] = useState<boolean | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     setShow(!read());
     const open = () => setShow(true);
     window.addEventListener(OPEN_CONSENT_EVENT, open);

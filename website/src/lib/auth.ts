@@ -1,4 +1,5 @@
-import { NextAuthOptions } from "next-auth"
+import type { NextAuthOptions } from "next-auth"
+import type { Provider } from "next-auth/providers/index"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { encode, getToken } from "next-auth/jwt"
 import type { NextRequest, NextResponse } from "next/server"
@@ -10,6 +11,10 @@ import { rateLimit, clientIp } from "./rate-limit"
 import { SIGNUP_TOKENS } from "./tokenGrants"
 import { linkGuestOrders } from "./guestOrders"
 import { detachAffiliateUser } from "./affiliates"
+
+// Minimalne typy dla recznie zaimplementowanego providera Google (patrz `providers`).
+type GoogleProviderCtx = { callbackUrl: string; clientId?: string; clientSecret?: string }
+type GoogleProfile = { name?: string | null; picture?: string | null }
 
 // ---------------------------------------------------------------------------
 // Wspolne reguly kont
@@ -240,31 +245,31 @@ export const authOptions: NextAuthOptions = {
       },
       token: {
         url: "https://oauth2.googleapis.com/token",
-        async request(context: any) {
+        async request(context: { params: { code?: string }; provider: GoogleProviderCtx }) {
           const { params, provider } = context
           const res = await fetch("https://oauth2.googleapis.com/token", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: new URLSearchParams({
               grant_type: "authorization_code",
-              code: params.code,
+              code: params.code ?? "",
               // provider.callbackUrl (nie process.env.NEXTAUTH_URL) — musi byc
               // IDENTYCZNY z redirect_uri uzytym w kroku autoryzacji (Google
               // tego wymaga). Dzieki AUTH_TRUST_HOST oba sa liczone z hosta
               // requestu, wiec kalkmate.pl i kalkmate.eu dzialaja poprawnie.
               redirect_uri: provider.callbackUrl,
-              client_id: provider.clientId,
-              client_secret: provider.clientSecret,
+              client_id: provider.clientId ?? "",
+              client_secret: provider.clientSecret ?? "",
             }),
           })
-          const tokens = await res.json()
+          const tokens = (await res.json()) as Record<string, unknown>
           delete tokens.id_token  // Strip id_token — www.googleapis.com/oauth2/v3/certs blocked on VPS
           return { tokens }
         },
       },
       userinfo: {
         url: "https://openidconnect.googleapis.com/v1/userinfo",
-        async request({ tokens }: any) {
+        async request({ tokens }: { tokens: { access_token?: string } }) {
           // Raw fetch — bypasses openid-client's client.userinfo() which calls TokenSet.claims()
           const res = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
             headers: { Authorization: `Bearer ${tokens.access_token}` },
@@ -283,7 +288,7 @@ export const authOptions: NextAuthOptions = {
       },
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    } as any,
+    } as unknown as Provider,
     CredentialsProvider({
       name: "credentials",
       credentials: {
@@ -357,8 +362,8 @@ export const authOptions: NextAuthOptions = {
           dbUser = await prisma.user.create({
             data: {
               email,
-              name: (profile as any)?.name || user.name || null,
-              image: (profile as any)?.picture || user.image || null,
+              name: (profile as GoogleProfile | undefined)?.name || user.name || null,
+              image: (profile as GoogleProfile | undefined)?.picture || user.image || null,
               emailVerified: new Date(),
             },
           })

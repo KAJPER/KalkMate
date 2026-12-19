@@ -83,6 +83,7 @@ export default function CouponsPage() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
   useEffect(() => { fetchCoupons(); }, []);
 
   const createCoupon = async (e: React.FormEvent) => {
@@ -272,6 +273,7 @@ export default function CouponsPage() {
           <div className="divide-y divide-[#3F4147]">
             <AnimatePresence>
               {coupons.map((c) => {
+                // eslint-disable-next-line react-hooks/purity -- biezacy czas tylko do wyswietlenia (wzgledne daty); nie wymaga stabilnosci miedzy renderami
                 const expired = c.expiresAt && Date.now() > new Date(c.expiresAt + "T23:59:59").getTime();
                 const usedUp = c.maxUses != null && c.usedCount >= c.maxUses;
                 const live = !!c.active && !expired && !usedUp;

@@ -41,13 +41,16 @@ export default function ProductLabelLink({
   const [printMsg, setPrintMsg] = useState<{ ok: boolean; text: string } | null>(null);
   // Etykieta na tyl (Niimbot 50x30): numer z pola SN, 1 albo 5 kopii tego samego numeru.
   const [canNiimbot, setCanNiimbot] = useState(false);
-  const [backSn, setBackSn] = useState("");
-  const [backSnEdited, setBackSnEdited] = useState(false);
+  // Numer tylnej naklejki: dopoki uzytkownik go nie edytuje, wynika z listy SN (pochodna, bez efektu).
+  const [backSnOverride, setBackSnOverride] = useState<string | null>(null);
   const [backBusy, setBackBusy] = useState(false);
   useEffect(() => {
     const bridge = (window as DesktopWindow).kalkmateDesktop;
+    // Detekcja mostka Electron dostepna dopiero po hydratacji (SSR nie ma window).
+    /* eslint-disable react-hooks/set-state-in-effect */
     setCanPrint(typeof bridge?.printProductLabel === "function");
     setCanNiimbot(typeof bridge?.printNiimbotBack === "function");
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   const printBack = async (copies: number) => {
@@ -107,9 +110,7 @@ export default function ProductLabelLink({
   const list = serials ?? own ?? [];
   const range = formatSerialRange(list);
   const firstSn = list.length ? String(Math.min(...list)).padStart(2, "0") : "";
-  useEffect(() => {
-    if (!backSnEdited) setBackSn(firstSn);
-  }, [firstSn, backSnEdited]);
+  const backSn = backSnOverride ?? firstSn;
 
   return (
     <span className="inline-flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -149,7 +150,7 @@ export default function ProductLabelLink({
           <span className="text-xs text-[#E0E0E0]/70">Tył SN</span>
           <input
             value={backSn}
-            onChange={(e) => { setBackSn(e.target.value.replace(/[^A-Za-z0-9-]/g, "").slice(0, 12)); setBackSnEdited(true); }}
+            onChange={(e) => { setBackSnOverride(e.target.value.replace(/[^A-Za-z0-9-]/g, "").slice(0, 12)); }}
             placeholder="47"
             className="w-12 rounded bg-[#1E1F22] px-1 py-0.5 text-center font-mono text-xs text-[#E0E0E0] outline-none focus:ring-1 focus:ring-[#D8FF3D]"
           />

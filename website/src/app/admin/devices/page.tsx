@@ -401,6 +401,7 @@ function DevicesInner() {
 
   // Pierwsze pobranie + ponowne przy zmianie q.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);

@@ -66,6 +66,8 @@ export default function OrderFiscalCard({ orderId, paid }: { orderId: string; pa
     }
   }, [orderId]);
 
+  // Pobranie danych przy montowaniu / zmianie zamowienia; load() ustawia stan asynchronicznie po fetchu.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
   const active = data?.jobs.find((j) => !INACTIVE.has(j.state));

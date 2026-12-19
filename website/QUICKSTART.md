@@ -178,7 +178,7 @@ NEXT_PUBLIC_APP_URL=https://kalkmate.pl
 ## Następne kroki
 
 Po uruchomieniu lokalnie:
-1. Przeczytaj [SETUP.md](./SETUP.md) dla pełnej konfiguracji
+1. Przeczytaj [SETUP.md](./docs/archive/SETUP.md) dla pełnej konfiguracji
 2. Skonfiguruj webhooks (patrz SETUP.md → Webhook Setup)
 3. Deploy na VPS (patrz SETUP.md → Deployment na VPS)
 
@@ -224,7 +224,7 @@ website/
 │       ├── auth.ts             # NextAuth config
 │       └── stripe.ts           # Stripe client
 ├── .env.local.example          # Template zmiennych
-├── SETUP.md                    # Pełna dokumentacja
+├── docs/archive/SETUP.md                 # Pełna dokumentacja
 └── QUICKSTART.md               # Ten plik
 ```
 

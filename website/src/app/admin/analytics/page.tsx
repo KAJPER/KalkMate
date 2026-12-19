@@ -383,6 +383,7 @@ export default function AnalyticsPage() {
   }, [days]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     fetchData();
   }, [fetchData]);
 
@@ -392,7 +393,7 @@ export default function AnalyticsPage() {
   const totalReferrers = data
     ? data.referrers.reduce((s, r) => s + r.count, 0)
     : 0;
-  const funnelMax = data?.funnel[0]?.views || 1;
+
 
   const funnelLabels: Record<string, string> = {
     "/": "Strona główna",

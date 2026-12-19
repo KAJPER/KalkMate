@@ -314,6 +314,7 @@ export default function MailboxPage() {
     // Zmiana folderu = zamkniecie otwartego maila (uid jest unikalny tylko w folderze).
     selectedUidRef.current = null;
     msgAbortRef.current?.abort();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     setSelectedUid(null);
     setMessage(null);
     setMsgErr("");

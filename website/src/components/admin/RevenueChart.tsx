@@ -20,6 +20,29 @@ interface RevenueChartProps {
   data: DailyData[];
 }
 
+interface TooltipProps {
+  active?: boolean;
+  label?: string;
+  payload?: { value: number; payload: { count: number } }[];
+}
+
+const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-[#2B2D31] border border-[#3F4147] rounded-xl p-3 shadow-xl">
+        <p className="text-[#E0E0E0] font-bold mb-1">{label}</p>
+        <p className="text-emerald-400 font-medium">
+          Przychód: <span className="font-bold">{payload[0].value.toLocaleString("pl-PL")} zł</span>
+        </p>
+        <p className="text-[#3B82F6] font-medium text-sm mt-1">
+          Zamówienia: {payload[0].payload.count}
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
+
 export default function RevenueChart({ data }: RevenueChartProps) {
   // Przekonwertuj revenue z groszy na złotówki dla łatwiejszego czytania osi Y
   const formattedData = data.map(d => ({
@@ -27,23 +50,6 @@ export default function RevenueChart({ data }: RevenueChartProps) {
     displayDate: d.date.slice(5), // np. "06-12"
     revenuePln: d.revenue / 100,
   }));
-
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-[#2B2D31] border border-[#3F4147] rounded-xl p-3 shadow-xl">
-          <p className="text-[#E0E0E0] font-bold mb-1">{label}</p>
-          <p className="text-emerald-400 font-medium">
-            Przychód: <span className="font-bold">{payload[0].value.toLocaleString("pl-PL")} zł</span>
-          </p>
-          <p className="text-[#3B82F6] font-medium text-sm mt-1">
-            Zamówienia: {payload[0].payload.count}
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <div className="bg-gradient-to-br from-[#313338] to-[#2B2D31] rounded-2xl border border-[#3F4147] p-6 shadow-xl flex flex-col h-full w-full">

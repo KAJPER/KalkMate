@@ -54,6 +54,8 @@ export default function InPostGeowidget({
       onPointSelectRef.current(point);
     };
 
+    // Kontener zapamietany na czas efektu — w cleanupie ref moze juz wskazywac inny wezel.
+    const container = containerRef.current;
     const existingScript = document.querySelector(
       'script[src*="inpost-geowidget.js"]'
     );
@@ -82,8 +84,8 @@ export default function InPostGeowidget({
     }
 
     return () => {
-      if (containerRef.current) {
-        containerRef.current.innerHTML = "";
+      if (container) {
+        container.innerHTML = "";
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       delete (window as any)[CALLBACK_NAME];

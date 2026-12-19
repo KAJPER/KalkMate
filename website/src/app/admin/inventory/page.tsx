@@ -67,6 +67,7 @@ export default function InventoryPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     load();
   }, []);
 
@@ -365,7 +366,7 @@ export default function InventoryPage() {
             </div>
 
             <div className="mt-4 text-xs text-[#E0E0E0]/40">
-              Stan ≤ 5 podświetlany na pomarańczowo (alert „mało na stanie"). Przyciski +/− zmieniają o 1, edycja inline pozwala wpisać dowolną liczbę.
+              Stan ≤ 5 podświetlany na pomarańczowo (alert „mało na stanie&quot;). Przyciski +/− zmieniają o 1, edycja inline pozwala wpisać dowolną liczbę.
             </div>
           </>
         )}

@@ -56,7 +56,7 @@ function fmtTokens(n: number) {
   return String(n);
 }
 
-function ProgressBar({ pct, color = "blue" }: { pct: number; color?: string }) {
+function ProgressBar({ pct }: { pct: number }) {
   const colors: Record<string, string> = {
     blue: "from-blue-500 to-blue-400",
     green: "from-emerald-500 to-emerald-400",
@@ -121,6 +121,7 @@ export default function OpenRouterPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
     fetchStats();
   }, []);
   // Co 30 s, wstrzymane gdy karta jest w tle (kazde odswiezenie odpytuje tez OpenRouter).

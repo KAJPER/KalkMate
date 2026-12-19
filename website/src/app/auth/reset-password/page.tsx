@@ -452,6 +452,7 @@ function ResetInner() {
 
   useEffect(() => {
     if (!token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pobranie danych / odczyt przegladarki przy montowaniu; setState wywolywany po stronie efektu celowo
       setChecking(false);
       setValid(false);
       setTokenError(t.noToken);

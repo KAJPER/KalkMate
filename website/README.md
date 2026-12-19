@@ -117,4 +117,4 @@ npm run build
 
 Po wdrożeniu zmian w API urządzeń sprawdź, czy kalkulator wciąż łączy się z serwerem: wejdź w Ustawienia → Status konta albo rozwiąż zadanie testowe.
 
-Starsze pliki `SETUP.md`, `READY_TO_DEPLOY.md`, `FINAL_STATUS.md` i `INSTALLATION_COMPLETE.md` opisują pierwszą wersję projektu (Gemini bezpośrednio, Resend) i są nieaktualne. To README jest aktualne.
+Starsze dokumenty (`SETUP.md`, `READY_TO_DEPLOY.md`, `FINAL_STATUS.md`, `INSTALLATION_COMPLETE.md`, `DEPLOYMENT_SUMMARY.md`) opisują pierwszą wersję projektu (Gemini bezpośrednio, Resend), są nieaktualne i przeniesione do `docs/archive/`. To README jest aktualne. Skrypty developerskie (`test-emails.ts`, `generate_2fa.js`) leżą w `scripts/`.
