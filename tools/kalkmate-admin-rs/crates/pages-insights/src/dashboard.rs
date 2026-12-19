@@ -371,6 +371,7 @@ fn order_badge(ui: &mut Ui, o: &RecentOrder) {
         ("succeeded", "shipped") => ("Wysłane", Tone::Info),
         ("succeeded", "fulfilled") => ("Zrealizowane", Tone::Success),
         ("succeeded", "in_progress") => ("W realizacji", Tone::Accent),
+        ("succeeded", "packing") => ("Pakujemy", Tone::Warning),
         ("succeeded", "cancelled") | ("canceled", _) => ("Anulowane", Tone::Danger),
         ("succeeded", _) => ("Do wysyłki", Tone::Warning),
         ("refunded", _) => ("Zwrócone", Tone::Neutral),

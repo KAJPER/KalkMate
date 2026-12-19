@@ -184,9 +184,10 @@ impl Order {
 
 // --- statusy -----------------------------------------------------------------------------
 
-pub const FULFILLMENT: [(&str, &str); 5] = [
+pub const FULFILLMENT: [(&str, &str); 6] = [
     ("unfulfilled", "Niezrealizowane"),
     ("in_progress", "W realizacji"),
+    ("packing", "Pakujemy"),
     ("shipped", "Wysłane"),
     ("fulfilled", "Zrealizowane"),
     ("cancelled", "Anulowane"),
@@ -199,6 +200,8 @@ pub fn fulfillment_label(s: &str) -> String {
 pub fn fulfillment_tone(s: &str) -> Tone {
     match s {
         "in_progress" => Tone::Warning,
+        // Etykieta wygenerowana, czeka na kuriera.
+        "packing" => Tone::Accent,
         "shipped" => Tone::Info,
         "fulfilled" => Tone::Success,
         "cancelled" => Tone::Danger,

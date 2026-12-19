@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Cennik wylacznie po stronie serwera (K1): waluta i wysylka z kraju.
-    const priced = await quoteCheckout({ country: resolvedCountry, couponCode, userId: buyer.couponOwner, quantity: unitsCheck.quantity });
+    const priced = await quoteCheckout({ country: resolvedCountry, couponCode, userId: buyer.couponOwner, quantity: unitsCheck.quantity, email: buyer.email });
     if (!priced.ok) {
       return NextResponse.json({ error: priced.error, reason: priced.reason }, { status: 409 });
     }

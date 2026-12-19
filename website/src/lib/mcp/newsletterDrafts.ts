@@ -11,7 +11,8 @@
 
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
-import { createCampaign, listRecipients, type AudienceFilter, type CampaignContent } from "@/lib/newsletter";
+import { buildMail, createCampaign, listRecipients, type AudienceFilter, type CampaignContent, type NlLang } from "@/lib/newsletter";
+import { parseContent } from "@/lib/newsletterInput";
 import { ensureMcpTables, num, numOrNull } from "./db";
 
 export type DraftStatus = "draft" | "awaiting_approval" | "approved" | "rejected";
@@ -137,6 +138,59 @@ export async function decideDraft(id: string, action: "approve" | "reject"): Pro
     await prisma.$executeRaw`UPDATE "McpNewsletterDraft" SET "status" = 'awaiting_approval', "decidedAt" = NULL WHERE "id" = ${id}`;
     return { ok: false, status: 400, error: (e as Error)?.message || "Nie udało się utworzyć kampanii." };
   }
+}
+
+export interface OwnerDraftEdit {
+  subject?: string;
+  title?: string;
+  preheader?: string;
+  eyebrow?: string;
+  body?: string;
+  ctaText?: string;
+  ctaUrl?: string;
+  /** Usun tlumaczenia (po zmianie tresci PL bylyby nieaktualne) — serwer przetlumaczy przy wysylce. */
+  dropTranslations?: boolean;
+}
+
+/**
+ * Poprawki WLASCICIELA w panelu przed zatwierdzeniem (wersja PL + link).
+ * W odroznieniu od updateDraftContent (MCP) NIE cofa statusu do "draft" —
+ * szkic czekajacy na akceptacje dalej czeka, mozna go od razu zatwierdzic.
+ */
+export async function ownerEditDraft(id: string, edit: OwnerDraftEdit): Promise<
+  { ok: true; draft: NewsletterDraft } | { ok: false; status: number; error: string }
+> {
+  const d = await getDraft(id);
+  if (!d) return { ok: false, status: 404, error: "Nie ma takiego szkicu." };
+  if (d.status === "approved") return { ok: false, status: 409, error: "Szkic już zatwierdzony (wysyłka ruszyła) — nie można go zmienić." };
+  const c = d.content;
+  const pick = (v: string | undefined, old: string | undefined) => (typeof v === "string" ? v : old ?? "");
+  const parsed = parseContent({
+    subject: pick(edit.subject, c.subject), title: pick(edit.title, c.title), preheader: pick(edit.preheader, c.preheader),
+    eyebrow: pick(edit.eyebrow, c.eyebrow), body: pick(edit.body, c.body), ctaText: pick(edit.ctaText, c.ctaText),
+    ctaUrl: pick(edit.ctaUrl, c.ctaUrl), lang: "pl", image: c.image ?? null,
+    translations: edit.dropTranslations ? {} : c.translations ?? {},
+  });
+  if (!parsed.ok) return { ok: false, status: 400, error: parsed.error };
+  if (parsed.content.ctaUrl && !/^https:\/\//.test(parsed.content.ctaUrl)) {
+    return { ok: false, status: 400, error: "Link przycisku musi zaczynać się od https://" };
+  }
+  const now = Date.now();
+  const n = await prisma.$executeRaw`
+    UPDATE "McpNewsletterDraft" SET "subject" = ${parsed.content.subject}, "content" = ${JSON.stringify(parsed.content)}, "updatedAt" = ${now}
+    WHERE "id" = ${id} AND "status" IN ('draft', 'awaiting_approval', 'rejected')`;
+  if (Number(n) !== 1) return { ok: false, status: 409, error: "Szkic właśnie zatwierdzono w innym oknie." };
+  return { ok: true, draft: (await getDraft(id))! };
+}
+
+/** Podglad szkicu dla panelu: HTML jak u odbiorcy (obrazek wstawiony jako data: zamiast cid:). */
+export function draftPreview(d: NewsletterDraft, lang: NlLang): { subject: string; html: string; translated: boolean } {
+  const mail = buildMail(d.content, "odbiorca@example.com", "Jan", lang);
+  let html = mail.html;
+  const img = d.content.image;
+  if (img) html = html.replace(/src="cid:[^"]*"/g, `src="data:${img.contentType};base64,${img.data}"`);
+  const translated = lang === "pl" || !!d.content.translations?.[lang as Exclude<NlLang, "pl">]?.body;
+  return { subject: mail.subject, html, translated };
 }
 
 export function draftSummary(d: NewsletterDraft) {

@@ -58,8 +58,8 @@ const doc: LegalDoc = {
   metaDescription:
     "Regulamin sklepu KalkMate: zamówienia, płatności (Przelewy24, karta), dostawa (InPost w Polsce gratis), prawo odstąpienia i wyjątek dla personalizowanego urządzenia, 24 miesiące gwarancji i czat z asystentem AI.",
   badge: "Zgodny z ustawą o prawach konsumenta",
-  dateLabel: "Obowiązuje od · 2026-12-14",
-  eyebrow: "[ regulamin ] · 15 sekcji",
+  dateLabel: "Obowiązuje od · 2026-12-19",
+  eyebrow: "[ regulamin ] · 16 sekcji",
   h1: "Regulamin",
   h1Accent: "sklepu",
   intro: "Zasady składania zamówień, płatności, dostawy, zwrotów i reklamacji w sklepie internetowym kalkmate.pl.",
@@ -435,17 +435,44 @@ const doc: LegalDoc = {
           <li>
             Jeżeli zamówienie opłacane BLIK-iem lub przelewem nie zostanie opłacone, Sprzedawca może wysłać jedno
             przypomnienie z linkiem do dokończenia płatności. Jeżeli płatność kartą (Stripe) zostanie rozpoczęta
-            i niedokończona, Sprzedawca może wysłać jedno przypomnienie, bez rabatów i treści reklamowych; z takich
-            przypomnień można się wypisać linkiem w wiadomości.
+            i niedokończona, Sprzedawca może wysłać jedno przypomnienie (nie częściej niż raz na 7 dni na ten sam adres).
+            Osobom, które nie wyraziły zgody na otrzymywanie informacji handlowych (pkt 6), przypomnienie jest wysyłane
+            bez rabatów i treści reklamowych. Osobom, które taką zgodę wyraziły, przypomnienie może zawierać osobisty kod
+            rabatowy na zasadach z §14 pkt 2, a jeżeli kod nie zostanie wykorzystany — jedną dodatkową wiadomość
+            o zbliżającym się końcu jego ważności. Z przypomnień można się wypisać linkiem w wiadomości.
           </li>
           <li>
             Po doręczeniu zamówienia Sprzedawca może wysłać jedną prośbę o wystawienie opinii (§12). Z próśb
             o opinię można się wypisać linkiem w wiadomości.
           </li>
           <li>
+            Sprzedawca wysyła także automatyczne wiadomości serwisowe związane z zamówieniem, kontem lub usługą, bez treści
+            reklamowych, w szczególności: informację o przygotowaniu (pakowaniu) i nadaniu przesyłki, wskazówki dotyczące
+            uruchomienia i korzystania z urządzenia po jego doręczeniu, powiadomienie o niskim stanie tokenów AI na koncie,
+            wiadomości o karcie podarunkowej (§14 pkt 4) i o nagrodzie w programie „Poleć znajomemu” oraz wiadomości dla
+            uczestników programu partnerskiego (§9 — np. podsumowania sprzedaży i przypomnienia o saldzie do wypłaty;
+            z podsumowań partner może zrezygnować w panelu).
+          </li>
+          <li>
+            Osoba, która zapisze się formularzem „Powiadom mnie o dostępności”, otrzyma jedną wiadomość, gdy produkt
+            ponownie będzie dostępny. Adres e-mail podany w tym formularzu jest wykorzystywany wyłącznie w tym celu
+            i usuwany po wysłaniu powiadomienia, a najpóźniej po 180 dniach od zapisu. Zapis nie jest zgodą na newsletter.
+          </li>
+          <li>
             Newsletter (informacje o nowościach, promocjach i kuponach KalkMate) jest bezpłatną usługą świadczoną drogą
             elektroniczną, wysyłaną wyłącznie osobom, które wyraziły na to odrębną, dobrowolną zgodę — przy rejestracji,
-            w formularzu zamówienia lub w panelu klienta. Brak zgody nie wpływa na możliwość złożenia zamówienia.
+            w formularzu zamówienia, w panelu klienta lub w formularzu zapisu na stronie (zapis potwierdzany linkiem
+            wysłanym na podany adres). Brak zgody nie wpływa na możliwość złożenia zamówienia. W ramach newslettera
+            Sprzedawca może wysyłać także wiadomości automatyczne o charakterze handlowym, w szczególności serię powitalną
+            (do trzech wiadomości w ciągu około 7 dni od zapisu), kampanie sezonowe (np. przed maturą lub początkiem roku
+            szkolnego), zaproszenie do programu „Poleć znajomemu” (§14 pkt 3) oraz wiadomości z osobistymi kodami
+            rabatowymi (§14 pkt 2).
+          </li>
+          <li>
+            Osoba, która zapisze się do newslettera formularzem z ofertą materiału „30 zadań maturalnych” (plik PDF),
+            otrzymuje dostęp do tego materiału po potwierdzeniu zapisu. Materiał jest bezpłatny, a wyrażenie zgody na
+            newsletter jest dobrowolne — można pobrać go i w każdej chwili wypisać się z newslettera bez utraty dostępu
+            do pobranego pliku. Materiał jest chroniony prawem autorskim i przeznaczony wyłącznie do własnej nauki.
           </li>
           <li>
             Zgodę na newsletter można wycofać w każdej chwili, bez podania przyczyny i bez kosztów — linkiem „wypisz się”
@@ -529,7 +556,55 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-10", eyebrow: "14", short: "Postanowienia końcowe", title: "Postanowienia", accent: "końcowe",
+      id: "sek-promocje", eyebrow: "14", short: "Kody rabatowe, polecenia i karty podarunkowe", title: "Kody rabatowe", accent: "i karty podarunkowe",
+      body: (
+        <OL>
+          <li>
+            <B>Kody rabatowe — zasady ogólne.</B> Kod rabatowy wpisuje się w formularzu zamówienia przed płatnością.
+            Do jednego zamówienia można użyć jednego kodu (kodu rabatowego, kodu partnera, kodu polecającego albo karty
+            podarunkowej). Rabat dotyczy ceny produktów, nie kosztów dostawy. Kodu nie można wymienić na gotówkę ani
+            inne świadczenie; warunki konkretnego kodu (wysokość rabatu, termin ważności, liczba użyć, ewentualne
+            przypisanie do adresu e-mail) są podane w wiadomości lub komunikacie, w którym kod udostępniono. Rabat zostaje
+            naliczony, jeżeli kod jest ważny w chwili rozpoczęcia płatności.
+          </li>
+          <li>
+            <B>Osobiste kody w wiadomościach.</B> Osobiste kody rabatowe (np. w przypomnieniu o niedokończonej płatności
+            — §11 pkt 2, w serii powitalnej newslettera — §11 pkt 6) Sprzedawca wysyła wyłącznie osobom, które wyraziły
+            zgodę na otrzymywanie informacji handlowych drogą elektroniczną. Kod w przypomnieniu o niedokończonej płatności
+            obniża cenę o 5%, jest ważny 4 dni od wysłania (dokładna data i godzina końca ważności są podane
+            w wiadomości), jednorazowy i <B>przypisany do adresu e-mail</B>, na który został wysłany — działa wyłącznie
+            przy zamówieniu składanym na ten adres. Na jeden adres e-mail Sprzedawca wysyła nie więcej niż jeden taki
+            kod w ciągu 30 dni. Otrzymanie kodu nie jest gwarantowane i nie przysługuje roszczenie o jego wydanie.
+          </li>
+          <li>
+            <B>Program „Poleć znajomemu”.</B> Klient, który ma konto w serwisie i opłacone zamówienie, otrzymuje osobisty kod
+            polecający (widoczny w panelu klienta; zaproszenie e-mailem — tylko przy zgodzie na informacje handlowe).
+            Osoba polecona, która wpisze kod lub wejdzie z linku polecającego, otrzymuje rabat 5% na swój pierwszy zakup
+            w sklepie. Polecający otrzymuje nagrodę w postaci 500 000 tokenów AI dopisanych do salda konta, jeżeli
+            zamówienie osoby poleconej zostało opłacone i minęło 14 dni od jego opłacenia, a zamówienie w tym czasie nie
+            zostało anulowane ani zwrócone (w tym w drodze odstąpienia od umowy lub reklamacji). Nagroda nie przysługuje
+            za polecenie samego siebie (zamówienie z konta lub na adres e-mail polecającego) ani gdy osoba polecona kupowała już
+            wcześniej. Tokeny nie podlegają wymianie na gotówkę. Program „Poleć znajomemu” jest odrębny od programu
+            partnerskiego (§9).
+          </li>
+          <li>
+            <B>Karty podarunkowe.</B> Kartę podarunkową można kupić na stronie kalkmate.pl/karta-podarunkowa na wybraną
+            kwotę (od 50 zł do 2000 zł), płatną w złotych. Kupujący wskazuje imię i adres e-mail obdarowanego, opcjonalną
+            dedykację oraz dzień wysyłki (najpóźniej 365 dni od zakupu). Po zaksięgowaniu płatności kupujący otrzymuje
+            potwierdzenie z kodem karty, a obdarowany — wiadomość z kodem w wybranym dniu (około godz. 9:00 czasu
+            polskiego). Karta jest ważna 12 miesięcy od dnia wysyłki do obdarowanego (data podana w wiadomości),
+            jednorazowa i służy do zapłaty za zamówienie w sklepie kalkmate.pl w złotych. Jeżeli wartość karty przekracza
+            cenę zamówienia, nadwyżka przepada (do zapłaty pozostaje symboliczna kwota minimalna operatora płatności, 2 zł).
+            Karty nie można wymienić na gotówkę, a niewykorzystana wartość nie podlega zwrotowi po upływie ważności.
+            Kupujący będący konsumentem może odstąpić od umowy zakupu karty w terminie 14 dni od zakupu, jeżeli karta
+            nie została wykorzystana — Sprzedawca zwraca wtedy zapłaconą kwotę i unieważnia kartę. Kupujący odpowiada za
+            poprawność adresu e-mail obdarowanego.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-10", eyebrow: "15", short: "Postanowienia końcowe", title: "Postanowienia", accent: "końcowe",
       body: (
         <OL>
           <li>W sprawach nieuregulowanych niniejszym regulaminem stosuje się przepisy Kodeksu Cywilnego, ustawy o prawach konsumenta oraz ustawy o świadczeniu usług drogą elektroniczną.</li>
@@ -549,11 +624,12 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-14", eyebrow: "15", short: "Historia zmian", title: "Historia", accent: "zmian",
+      id: "sek-14", eyebrow: "16", short: "Historia zmian", title: "Historia", accent: "zmian",
       body: (
         <>
-          <P>Wersja regulaminu z dnia 14 grudnia 2026 r. Poprzednie zmiany:</P>
+          <P>Wersja regulaminu z dnia 19 grudnia 2026 r. Poprzednie zmiany:</P>
           <OL>
+            <li><B>2026-12-19</B> — §11 wiadomości automatyczne (serwisowe i marketingowe), przypomnienie o niedokończonej płatności z kodem rabatowym dla osób ze zgodą, „Powiadom mnie o dostępności”, materiał „30 zadań maturalnych”; nowy §14 (kody rabatowe, program „Poleć znajomemu”, karty podarunkowe); dotychczasowe §14–15 to teraz §15–16.</li>
             <li><B>2026-12-14</B> — §3 płatności Stripe/Klarna i anulowanie nieopłaconych zamówień; §4 wysyłka zagraniczna i odprawa celna; §7 aktualizacja zasad ochrony danych; nowe §11 (wiadomości e-mail i newsletter), §12 (opinie klientów), §13 (treści informacyjne, blog, zakaz używania na egzaminach); §14 zasady zmian regulaminu i właściwość sądu dla konsumentów.</li>
             <li><B>2026-12-09</B> — §10 wypożyczenie: zwrot w komplecie, cennik opłat za braki i uszkodzenia.</li>
             <li><B>2026-10-28</B> — §9 program partnerski.</li>
@@ -572,7 +648,7 @@ const doc: LegalDoc = {
       zwrotu lub reklamacji — jesteśmy pod ręką pod adresem kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Obowiązuje od · 2026-12-14 · wersja 2026-12-14 (§11 wiadomości e-mail i newsletter, §12 opinie, §13 treści informacyjne; historia zmian w §15)",
+  footerNote: "Obowiązuje od · 2026-12-19 · wersja 2026-12-19 (§11 wiadomości e-mail i newsletter, §14 kody rabatowe, polecenia i karty podarunkowe; historia zmian w §16)",
   otherDocLabel: "→ Polityka prywatności",
   homeLabel: "← Strona główna",
 };

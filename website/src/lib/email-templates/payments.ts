@@ -1,7 +1,7 @@
 // Maile o płatnościach: przypomnienie o niedokończonej płatności (P24)
 // i porzucona płatność Stripe (klienci zagraniczni).
 
-import { C, FONT_BODY, body, ctaButton, escHtml, eyebrowBlock, headline, infoRow, infoTable, lead, shell, strongName } from "./layout";
+import { C, FONT_BODY, FONT_MONO, body, ctaButton, escHtml, eyebrowBlock, headline, infoRow, infoTable, lead, shell, strongName } from "./layout";
 import { type EmailLocale } from "./locale";
 
 // ---------------------------------------------------------------------------
@@ -226,6 +226,260 @@ export function abandonedCheckoutEmail(d: AbandonedCheckoutData, locale: EmailLo
     footerExtraHtml: `
         <div style="font-family:${FONT_BODY};font-size:11.5px;color:${C.paperDim};margin-top:8px;line-height:1.5;">${tx.optOut}
           <a href="${escHtml(d.unsubscribeUrl)}" style="color:${C.paperSub};text-decoration:underline;">${tx.unsub}</a>
+        </div>`,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Porzucona platnosc + osobisty kod −5% (flow "abandoned-checkout-coupon",
+// lib/mailing/flows/abandoned.ts). TYLKO dla osob z aktywna zgoda
+// marketingowa — to mail marketingowy (link wypisu z wiadomosci
+// marketingowych w stopce). Kod: jednorazowy, wazny max 4 dni, tylko dla
+// adresu odbiorcy. lastCall = drugie (ostatnie) przypomnienie przed wygasnieciem.
+// ---------------------------------------------------------------------------
+export interface AbandonedCouponData {
+  customerName: string;
+  shopUrl: string;
+  email: string;            // adres, do ktorego przypiety jest kod
+  code: string;
+  pct: number;
+  expiresAt: string;        // ISO
+  unsubscribeUrl: string;   // wypis z wiadomosci marketingowych (lib/newsletter)
+  lastCall?: boolean;
+}
+
+interface AbandonedCouponTx {
+  subject: (pct: number) => string;
+  lastSubject: (pct: number, until: string) => string;
+  lastEyebrow: string;
+  lastHeadline: string;
+  lastAccent: string;
+  lastLead: (pct: number, until: string) => string;
+  intro: (pct: number) => string;
+  label: (pct: number) => string;
+  note: (until: string, email: string) => string;
+  how: string;
+  why: string;
+  unsub: string;
+}
+
+export const ABANDONED_COUPON_TX: Record<EmailLocale, AbandonedCouponTx> = {
+  pl: {
+    subject: (p) => `Twoje zamówienie czeka — kod −${p}% tylko dla Ciebie`,
+    lastSubject: (p, u) => `Twój kod −${p}% na KalkMate wygasa ${u}`,
+    lastEyebrow: "Kod wkrótce wygaśnie",
+    lastHeadline: "Twój kod wkrótce wygaśnie.",
+    lastAccent: "wkrótce wygaśnie",
+    lastLead: (p, u) => `Przypominamy tylko raz: Twój osobisty kod −${p}% jest ważny do ${u}. Potem po prostu przestanie działać.`,
+    intro: (p) => `Jeśli to ułatwi decyzję — mamy dla Ciebie osobisty kod rabatowy −${p}% na to zamówienie.`,
+    label: (p) => `Twój kod −${p}%`,
+    note: (u, e) => `Ważny do ${u}, jednorazowy, tylko dla adresu ${e}.`,
+    how: "Wpisz kod w polu „Masz kod rabatowy?” w formularzu zamówienia, podając ten sam adres e-mail — dla innego adresu kod nie zadziała.",
+    why: "Dostajesz tę wiadomość, bo wyraziłeś(-aś) zgodę na otrzymywanie informacji handlowych od KalkMate. Zgodę możesz wycofać w każdej chwili.",
+    unsub: "Wypisz się z wiadomości marketingowych",
+  },
+  en: {
+    subject: (p) => `Your order is waiting — a ${p}% code just for you`,
+    lastSubject: (p, u) => `Your ${p}% KalkMate code expires ${u}`,
+    lastEyebrow: "Code expiring soon",
+    lastHeadline: "Your code expires soon.",
+    lastAccent: "expires soon",
+    lastLead: (p, u) => `Just one reminder: your personal ${p}% code is valid until ${u}. After that it simply stops working.`,
+    intro: (p) => `If it helps you decide — here is a personal ${p}% discount code for this order.`,
+    label: (p) => `Your ${p}% code`,
+    note: (u, e) => `Valid until ${u}, single use, only for ${e}.`,
+    how: "Enter the code in the “Have a discount code?” field of the order form using this same email address — it won't work with any other address.",
+    why: "You're receiving this because you agreed to receive marketing messages from KalkMate. You can withdraw your consent at any time.",
+    unsub: "Unsubscribe from marketing emails",
+  },
+  de: {
+    subject: (p) => `Deine Bestellung wartet — ${p} % Code nur für dich`,
+    lastSubject: (p, u) => `Dein ${p} % KalkMate-Code läuft ${u} ab`,
+    lastEyebrow: "Code läuft bald ab",
+    lastHeadline: "Dein Code läuft bald ab.",
+    lastAccent: "läuft bald ab",
+    lastLead: (p, u) => `Nur eine Erinnerung: Dein persönlicher ${p} % Code gilt bis ${u}. Danach funktioniert er einfach nicht mehr.`,
+    intro: (p) => `Falls es dir die Entscheidung erleichtert — hier ist ein persönlicher Rabattcode über ${p} % für diese Bestellung.`,
+    label: (p) => `Dein ${p} % Code`,
+    note: (u, e) => `Gültig bis ${u}, einmalig, nur für ${e}.`,
+    how: "Gib den Code im Feld „Hast du einen Gutscheincode?“ des Bestellformulars mit genau dieser E-Mail-Adresse ein — mit einer anderen Adresse funktioniert er nicht.",
+    why: "Du erhältst diese Nachricht, weil du dem Empfang von Werbe-E-Mails von KalkMate zugestimmt hast. Du kannst die Einwilligung jederzeit widerrufen.",
+    unsub: "Von Marketing-E-Mails abmelden",
+  },
+  cs: {
+    subject: (p) => `Tvoje objednávka čeká — kód −${p} % jen pro tebe`,
+    lastSubject: (p, u) => `Tvůj kód −${p} % na KalkMate vyprší ${u}`,
+    lastEyebrow: "Kód brzy vyprší",
+    lastHeadline: "Tvůj kód brzy vyprší.",
+    lastAccent: "brzy vyprší",
+    lastLead: (p, u) => `Připomínáme jen jednou: tvůj osobní kód −${p} % platí do ${u}. Pak přestane fungovat.`,
+    intro: (p) => `Pokud ti to usnadní rozhodnutí — máme pro tebe osobní slevový kód −${p} % na tuto objednávku.`,
+    label: (p) => `Tvůj kód −${p} %`,
+    note: (u, e) => `Platí do ${u}, jednorázový, jen pro adresu ${e}.`,
+    how: "Zadej kód v objednávkovém formuláři se stejnou e-mailovou adresou — s jinou adresou nebude fungovat.",
+    why: "Tuto zprávu dostáváš, protože jsi souhlasil(a) se zasíláním obchodních sdělení od KalkMate. Souhlas můžeš kdykoli odvolat.",
+    unsub: "Odhlásit se z marketingových e-mailů",
+  },
+  sk: {
+    subject: (p) => `Tvoja objednávka čaká — kód −${p} % len pre teba`,
+    lastSubject: (p, u) => `Tvoj kód −${p} % na KalkMate vyprší ${u}`,
+    lastEyebrow: "Kód čoskoro vyprší",
+    lastHeadline: "Tvoj kód čoskoro vyprší.",
+    lastAccent: "čoskoro vyprší",
+    lastLead: (p, u) => `Pripomíname len raz: tvoj osobný kód −${p} % platí do ${u}. Potom prestane fungovať.`,
+    intro: (p) => `Ak ti to uľahčí rozhodnutie — máme pre teba osobný zľavový kód −${p} % na túto objednávku.`,
+    label: (p) => `Tvoj kód −${p} %`,
+    note: (u, e) => `Platí do ${u}, jednorazový, len pre adresu ${e}.`,
+    how: "Zadaj kód v objednávkovom formulári s rovnakou e-mailovou adresou — s inou adresou nebude fungovať.",
+    why: "Túto správu dostávaš, pretože si súhlasil(a) so zasielaním obchodných oznámení od KalkMate. Súhlas môžeš kedykoľvek odvolať.",
+    unsub: "Odhlásiť sa z marketingových e-mailov",
+  },
+  lt: {
+    subject: (p) => `Tavo užsakymas laukia — −${p} % kodas tik tau`,
+    lastSubject: (p, u) => `Tavo −${p} % KalkMate kodas baigia galioti ${u}`,
+    lastEyebrow: "Kodas netrukus nebegalios",
+    lastHeadline: "Tavo kodas netrukus nebegalios.",
+    lastAccent: "netrukus nebegalios",
+    lastLead: (p, u) => `Primename tik kartą: tavo asmeninis −${p} % kodas galioja iki ${u}. Po to jis nebeveiks.`,
+    intro: (p) => `Jei tai padės apsispręsti — turime tau asmeninį −${p} % nuolaidos kodą šiam užsakymui.`,
+    label: (p) => `Tavo −${p} % kodas`,
+    note: (u, e) => `Galioja iki ${u}, vienkartinis, tik adresui ${e}.`,
+    how: "Įvesk kodą užsakymo formoje naudodamas(-a) tą patį el. pašto adresą — su kitu adresu jis neveiks.",
+    why: "Gauni šį laišką, nes sutikai gauti KalkMate rinkodaros pranešimus. Sutikimą gali bet kada atšaukti.",
+    unsub: "Atsisakyti rinkodaros laiškų",
+  },
+  be: {
+    subject: (p) => `Тваё замова чакае — код −${p}% толькі для цябе`,
+    lastSubject: (p, u) => `Твой код −${p}% на KalkMate сканчаецца ${u}`,
+    lastEyebrow: "Код хутка скончыцца",
+    lastHeadline: "Твой код хутка скончыцца.",
+    lastAccent: "хутка скончыцца",
+    lastLead: (p, u) => `Нагадваем толькі адзін раз: твой асабісты код −${p}% дзейнічае да ${u}. Потым ён перастане працаваць.`,
+    intro: (p) => `Калі гэта дапаможа вырашыць — у нас ёсць для цябе асабісты код зніжкі −${p}% на гэтую замову.`,
+    label: (p) => `Твой код −${p}%`,
+    note: (u, e) => `Дзейнічае да ${u}, аднаразовы, толькі для адраса ${e}.`,
+    how: "Увядзі код у форме замовы з тым жа адрасам электроннай пошты — з іншым адрасам ён не спрацуе.",
+    why: "Ты атрымліваеш гэты ліст, бо даў(-ла) згоду на рэкламныя паведамленні ад KalkMate. Згоду можна адклікаць у любы момант.",
+    unsub: "Адпісацца ад рэкламных лістоў",
+  },
+  es: {
+    subject: (p) => `Tu pedido te espera: un código del ${p}% solo para ti`,
+    lastSubject: (p, u) => `Tu código del ${p}% de KalkMate caduca el ${u}`,
+    lastEyebrow: "El código caduca pronto",
+    lastHeadline: "Tu código caduca pronto.",
+    lastAccent: "caduca pronto",
+    lastLead: (p, u) => `Solo te lo recordamos una vez: tu código personal del ${p}% es válido hasta el ${u}. Después dejará de funcionar.`,
+    intro: (p) => `Por si te ayuda a decidir: aquí tienes un código de descuento personal del ${p}% para este pedido.`,
+    label: (p) => `Tu código del ${p}%`,
+    note: (u, e) => `Válido hasta el ${u}, de un solo uso, solo para ${e}.`,
+    how: "Introduce el código en el formulario de pedido con esta misma dirección de correo; con otra dirección no funcionará.",
+    why: "Recibes este mensaje porque aceptaste recibir comunicaciones comerciales de KalkMate. Puedes retirar tu consentimiento en cualquier momento.",
+    unsub: "Darte de baja de los correos de marketing",
+  },
+  pt: {
+    subject: (p) => `A tua encomenda está à espera — código de ${p}% só para ti`,
+    lastSubject: (p, u) => `O teu código de ${p}% KalkMate expira a ${u}`,
+    lastEyebrow: "O código expira em breve",
+    lastHeadline: "O teu código expira em breve.",
+    lastAccent: "expira em breve",
+    lastLead: (p, u) => `Lembramos só uma vez: o teu código pessoal de ${p}% é válido até ${u}. Depois disso deixa de funcionar.`,
+    intro: (p) => `Se ajudar a decidir — temos um código de desconto pessoal de ${p}% para esta encomenda.`,
+    label: (p) => `O teu código de ${p}%`,
+    note: (u, e) => `Válido até ${u}, de utilização única, apenas para ${e}.`,
+    how: "Introduz o código no formulário de encomenda com este mesmo endereço de e-mail — com outro endereço não funciona.",
+    why: "Recebes esta mensagem porque aceitaste receber comunicações de marketing da KalkMate. Podes retirar o consentimento a qualquer momento.",
+    unsub: "Cancelar subscrição de e-mails de marketing",
+  },
+  fr: {
+    subject: (p) => `Ta commande t’attend — un code de ${p} % rien que pour toi`,
+    lastSubject: (p, u) => `Ton code KalkMate de ${p} % expire le ${u}`,
+    lastEyebrow: "Le code expire bientôt",
+    lastHeadline: "Ton code expire bientôt.",
+    lastAccent: "expire bientôt",
+    lastLead: (p, u) => `Un seul rappel : ton code personnel de ${p} % est valable jusqu’au ${u}. Ensuite, il ne fonctionnera plus.`,
+    intro: (p) => `Si cela peut t’aider à te décider, voici un code de réduction personnel de ${p} % pour cette commande.`,
+    label: (p) => `Ton code de ${p} %`,
+    note: (u, e) => `Valable jusqu’au ${u}, à usage unique, uniquement pour ${e}.`,
+    how: "Saisis le code dans le formulaire de commande avec cette même adresse e-mail — il ne fonctionnera pas avec une autre adresse.",
+    why: "Tu reçois ce message parce que tu as accepté de recevoir des communications commerciales de KalkMate. Tu peux retirer ton consentement à tout moment.",
+    unsub: "Se désinscrire des e-mails marketing",
+  },
+  it: {
+    subject: (p) => `Il tuo ordine ti aspetta — un codice del ${p}% solo per te`,
+    lastSubject: (p, u) => `Il tuo codice KalkMate del ${p}% scade il ${u}`,
+    lastEyebrow: "Il codice scade presto",
+    lastHeadline: "Il tuo codice scade presto.",
+    lastAccent: "scade presto",
+    lastLead: (p, u) => `Te lo ricordiamo una sola volta: il tuo codice personale del ${p}% è valido fino al ${u}. Dopo smetterà di funzionare.`,
+    intro: (p) => `Se ti aiuta a decidere, ecco un codice sconto personale del ${p}% per questo ordine.`,
+    label: (p) => `Il tuo codice del ${p}%`,
+    note: (u, e) => `Valido fino al ${u}, monouso, solo per ${e}.`,
+    how: "Inserisci il codice nel modulo d’ordine con questo stesso indirizzo email: con un altro indirizzo non funziona.",
+    why: "Ricevi questo messaggio perché hai acconsentito a ricevere comunicazioni commerciali da KalkMate. Puoi revocare il consenso in qualsiasi momento.",
+    unsub: "Annulla l’iscrizione alle email di marketing",
+  },
+};
+
+const DATE_LOCALE: Record<EmailLocale, string> = {
+  pl: "pl-PL", en: "en-GB", de: "de-DE", cs: "cs-CZ", sk: "sk-SK", lt: "lt-LT",
+  be: "be-BY", es: "es-ES", pt: "pt-PT", fr: "fr-FR", it: "it-IT",
+};
+
+/** Data waznosci kodu (czas warszawski, z dopiskiem strefy), np. "23.12.2026, 14:05 CET". */
+export function couponValidUntil(expiresAt: string, locale: EmailLocale): string {
+  const d = new Date(expiresAt);
+  if (isNaN(d.getTime())) return expiresAt;
+  try {
+    return new Intl.DateTimeFormat(DATE_LOCALE[locale] ?? "en-GB", {
+      timeZone: "Europe/Warsaw", day: "numeric", month: "long", year: "numeric",
+      hour: "2-digit", minute: "2-digit", timeZoneName: "short",
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  }
+}
+
+export function abandonedCouponSubject(locale: EmailLocale, pct: number, expiresAt: string, lastCall = false): string {
+  const tx = ABANDONED_COUPON_TX[locale] ?? ABANDONED_COUPON_TX.en;
+  return lastCall ? tx.lastSubject(pct, couponValidUntil(expiresAt, locale)) : tx.subject(pct);
+}
+
+function abandonedCodeBox(label: string, code: string, note: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0;">
+    <tr><td align="center" style="border:1px dashed ${C.signal};padding:18px 12px;border-radius:4px;">
+      <div style="font-family:${FONT_MONO};font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:${C.paperDim};margin-bottom:8px;">${escHtml(label)}</div>
+      <div style="font-family:${FONT_MONO};font-size:26px;font-weight:800;letter-spacing:0.12em;color:${C.signal};">${escHtml(code)}</div>
+      <div style="font-family:${FONT_BODY};font-size:12.5px;color:${C.paperSub};margin-top:8px;">${escHtml(note)}</div>
+    </td></tr>
+  </table>`;
+}
+
+export function abandonedCouponEmail(d: AbandonedCouponData, locale: EmailLocale = "en"): string {
+  const loc: EmailLocale = ABANDONED_COUPON_TX[locale] ? locale : "en";
+  const base = ABANDONED_TX[loc] ?? ABANDONED_TX.en;
+  const tx = ABANDONED_COUPON_TX[loc];
+  const until = couponValidUntil(d.expiresAt, loc);
+  const first = (d.customerName || "").trim().split(/\s+/)[0] || "";
+  const hi = base.hi(first ? strongName(first) : "");
+  const top = d.lastCall
+    ? `${eyebrowBlock(tx.lastEyebrow)}
+    ${headline(tx.lastHeadline, tx.lastAccent)}
+    ${lead(`${hi} ${escHtml(tx.lastLead(d.pct, until))}`)}`
+    : `${eyebrowBlock(base.eyebrow)}
+    ${headline(base.headline, base.accent)}
+    ${lead(`${hi} ${base.lead}`)}
+    ${body(escHtml(tx.intro(d.pct)))}`;
+  const inner = `
+    ${top}
+    ${abandonedCodeBox(tx.label(d.pct), d.code, tx.note(until, d.email))}
+    ${ctaButton(base.cta, escHtml(d.shopUrl))}
+    ${body(escHtml(tx.how))}
+    ${body(base.help)}
+  `;
+  return shell(inner, loc, {
+    footerExtraHtml: `
+        <div style="font-family:${FONT_BODY};font-size:11.5px;color:${C.paperDim};margin-top:8px;line-height:1.5;">${escHtml(tx.why)}<br>
+          <a href="${escHtml(d.unsubscribeUrl)}" style="color:${C.paperSub};text-decoration:underline;">${escHtml(tx.unsub)}</a>
         </div>`,
   });
 }

@@ -10,8 +10,10 @@ import {
   setFlowEnabled,
 } from "@/lib/mailing";
 import { isEmailLocale } from "@/lib/email-templates/locale";
+import { flowRevenue } from "@/lib/mcp/mailingRevenue";
 
-// GET  /api/admin/mailing — lista flow (wlaczony?, kategoria, statystyki wysylek, kody)
+// GET  /api/admin/mailing — lista flow (wlaczony?, kategoria, statystyki wysylek, kody,
+//                         revenue: zamowienia z utm_campaign = flowId, 30/90 dni, grosze per waluta)
 // POST /api/admin/mailing {action:"toggle", flowId, enabled}
 //                         {action:"preview", flowId, locale}  -> {subject, html}
 //                         {action:"test", flowId, locale, to} -> wysyla podglad na adres
@@ -19,8 +21,9 @@ import { isEmailLocale } from "@/lib/email-templates/locale";
 
 export async function GET(req: NextRequest) {
   const authErr = await requireOwnerAuth(req); if (authErr) return authErr;
-  const [stats, coupons] = await Promise.all([flowStats(), personalCouponStats()]);
-  const flows = await Promise.all(listFlows().map(async (f) => ({
+  const defs = listFlows();
+  const [stats, coupons, revenue] = await Promise.all([flowStats(), personalCouponStats(), flowRevenue(defs.map((f) => f.id))]);
+  const flows = await Promise.all(defs.map(async (f) => ({
     id: f.id,
     name: f.name,
     description: f.description,
@@ -29,6 +32,7 @@ export async function GET(req: NextRequest) {
     enabled: await isFlowEnabled(f.id),
     stats: stats[f.id] ?? { flowId: f.id, sent7d: 0, sent30d: 0, sentTotal: 0, failed30d: 0, lastSentAt: null },
     coupons: coupons[f.id] ?? null,
+    revenue: revenue[f.id] ?? null,
   })));
   return NextResponse.json({ flows });
 }

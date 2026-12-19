@@ -9,7 +9,7 @@ use kalkmate_pages_blog::BlogPage;
 use kalkmate_pages_catalog::{CouponsPage, DevicesPage, InventoryPage, LicensesPage};
 use kalkmate_pages_flasher::FlasherPage;
 use kalkmate_pages_insights::{AiPage, AnalyticsPage, DashboardPage, UsersPage};
-use kalkmate_pages_mail::{MailboxPage, NewsletterPage};
+use kalkmate_pages_mail::{MailboxPage, MailingPage, NewsletterPage};
 use kalkmate_pages_order_detail::OrderDetailPage;
 use kalkmate_pages_orders::OrdersPage;
 use kalkmate_pages_shop::ShopPage;
@@ -40,6 +40,7 @@ fn nav_groups() -> Vec<(&'static str, Vec<NavItem>)> {
             item(Route::Analytics, icons::CHART_LINE_UP, "Analityka"),
             item(Route::Blog, icons::NEWSPAPER, "Blog"),
             item(Route::Newsletter, icons::MEGAPHONE, "Newsletter"),
+            item(Route::Mailing, icons::PAPER_PLANE_TILT, "Mailing"),
             item(Route::Reviews, icons::STAR, "Opinie"),
         ]),
         ("Klienci", vec![
@@ -84,6 +85,7 @@ pub struct App {
     coupons: CouponsPage,
     mailbox: MailboxPage,
     newsletter: NewsletterPage,
+    mailing: MailingPage,
     ai: AiPage,
     devices: DevicesPage,
     captures: CapturesPage,
@@ -146,6 +148,7 @@ impl App {
             coupons: Default::default(),
             mailbox: Default::default(),
             newsletter: Default::default(),
+            mailing: Default::default(),
             ai: Default::default(),
             devices: Default::default(),
             captures: Default::default(),
@@ -184,6 +187,7 @@ impl App {
             Route::Coupons => &mut self.coupons,
             Route::Mailbox => &mut self.mailbox,
             Route::Newsletter => &mut self.newsletter,
+            Route::Mailing => &mut self.mailing,
             Route::Ai => &mut self.ai,
             Route::Devices => &mut self.devices,
             Route::Captures => &mut self.captures,
@@ -460,6 +464,7 @@ impl eframe::App for App {
                 Route::Coupons => &mut self.coupons,
                 Route::Mailbox => &mut self.mailbox,
                 Route::Newsletter => &mut self.newsletter,
+            Route::Mailing => &mut self.mailing,
                 Route::Ai => &mut self.ai,
                 Route::Devices => &mut self.devices,
                 Route::Captures => &mut self.captures,
@@ -551,6 +556,7 @@ fn route_from_str(s: &str) -> Option<Route> {
         "coupons" => Route::Coupons,
         "mailbox" => Route::Mailbox,
         "newsletter" => Route::Newsletter,
+        "mailing" => Route::Mailing,
         "ai" => Route::Ai,
         "devices" => Route::Devices,
         "captures" => Route::Captures,

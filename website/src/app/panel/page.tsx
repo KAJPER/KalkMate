@@ -28,6 +28,12 @@ const AffiliateTab = dynamic(() => import("./_components/AffiliateTab"), {
   loading: () => <div className="h-4 w-24 bg-[#F2EDE3]/10 animate-pulse" />,
 });
 
+// Zakladka "Polec znajomemu" (lib/affiliates.ts, sekcja referral) — dopiero po wejsciu.
+const ReferralTab = dynamic(() => import("./_components/ReferralTab"), {
+  ssr: false,
+  loading: () => <div className="h-4 w-24 bg-[#F2EDE3]/10 animate-pulse" />,
+});
+
 type UrlState = { tab: TabId | null; notice: ReturnNotice | null; hasParams: boolean };
 
 // ?tab=<id> oraz powrót z płatności (?tokens=success…) → właściwa zakładka
@@ -159,6 +165,11 @@ export default function PanelPage() {
           {activeTab === "affiliate" && (
             <div key="affiliate" className="km-panel-fade">
               <AffiliateTab lang={lang} />
+            </div>
+          )}
+          {activeTab === "referral" && (
+            <div key="referral" className="km-panel-fade">
+              <ReferralTab lang={lang} />
             </div>
           )}
           {activeTab === "settings" && <SettingsTab key="settings" email={email} />}

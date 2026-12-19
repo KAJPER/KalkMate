@@ -9,6 +9,7 @@ import { bannerTools } from "./banners";
 import { newsletterTools } from "./newsletter";
 import { blogTools } from "./blog";
 import { partnerTools } from "./partners";
+import { mailingTools } from "./mailing";
 
 export const MCP_TOOLS: McpTool[] = [
   ...statsTools,
@@ -17,6 +18,7 @@ export const MCP_TOOLS: McpTool[] = [
   ...newsletterTools,
   ...blogTools,
   ...partnerTools,
+  ...mailingTools,
 ];
 
 const BY_NAME = new Map(MCP_TOOLS.map((t) => [t.name, t]));

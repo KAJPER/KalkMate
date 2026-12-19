@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { sendMail } from "@/lib/mailer";
 import {
   statusInProgressEmail,
+  statusPackingEmail,
   statusLabelCreatedEmail,
   statusShippedEmail,
   statusFulfilledEmail,
@@ -13,6 +14,10 @@ import { cancelOpenFiscalJobsForOrder } from "@/lib/fiscal";
 import { carrierEmailFields } from "@/lib/carriers";
 import { reverseAffiliateCommission, restoreAffiliateCommission } from "@/lib/affiliates";
 
+// Kolejnosc: unfulfilled -> in_progress ("W realizacji") -> packing ("Pakujemy",
+// ustawiane automatycznie po wygenerowaniu etykiety — ensureLabelEmail /
+// markOrderPacking) -> shipped -> fulfilled (+ cancelled).
+//
 // Jedno miejsce, w ktorym zmienia sie fulfillmentStatus zamowienia i wysyla
 // maila do klienta. Uzywane przez:
 //   - PATCH /api/admin/orders/[id]   (reczna zmiana w panelu)
@@ -22,6 +27,7 @@ import { reverseAffiliateCommission, restoreAffiliateCommission } from "@/lib/af
 export type FulfillmentStatus =
   | "unfulfilled"
   | "in_progress"
+  | "packing"
   | "shipped"
   | "fulfilled"
   | "cancelled";
@@ -30,6 +36,7 @@ export type FulfillmentStatus =
 export const FULFILLMENT_STATUSES: readonly FulfillmentStatus[] = [
   "unfulfilled",
   "in_progress",
+  "packing",
   "shipped",
   "fulfilled",
   "cancelled",
@@ -45,8 +52,9 @@ export function isFulfillmentStatus(v: unknown): v is FulfillmentStatus {
 const RANK: Record<FulfillmentStatus, number> = {
   unfulfilled: 0,
   in_progress: 1,
-  shipped: 2,
-  fulfilled: 3,
+  packing: 2,
+  shipped: 3,
+  fulfilled: 4,
   cancelled: 99,
 };
 
@@ -178,6 +186,9 @@ export async function applyFulfillmentStatus(
     if (newStatus === "in_progress") {
       html = statusInProgressEmail(emailData, locale);
       subject = EMAIL_SUBJECTS.orderInProgress[locale];
+    } else if (newStatus === "packing") {
+      html = statusPackingEmail(emailData, locale);
+      subject = EMAIL_SUBJECTS.orderPacking[locale];
     } else if (newStatus === "shipped") {
       html = statusShippedEmail(emailData, locale);
       subject = EMAIL_SUBJECTS.orderShipped[locale];
@@ -214,23 +225,19 @@ export async function applyFulfillmentStatus(
 // zajmowany atomowo PRZED wysylka (cron i przycisk naraz nie wysla dwoch),
 // zdejmowany, gdy wysylka sie nie uda (nastepne sprawdzenie ponowi). Nowy
 // numer przesylki = nowy znacznik = nowy mail.
-// Tylko dla "unfulfilled"/"in_progress": po odbiorze przez kuriera klient ma
-// numer w mailu "W drodze". unfulfilled -> in_progress BEZ zwyklego maila
-// "w realizacji" (bylby drugim mailem w tej samej chwili).
+// Tylko dla "unfulfilled"/"in_progress"/"packing": po odbiorze przez kuriera
+// klient ma numer w mailu "W drodze". unfulfilled/in_progress -> packing BEZ
+// osobnego maila "Pakujemy" (ten mail z numerem jest mailem etapu "packing" —
+// dwa maile w tej samej chwili bylyby spamem).
 export async function ensureLabelEmail(orderId: string): Promise<boolean> {
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) return false;
   const status = order.fulfillmentStatus || "unfulfilled";
   const trackingNumber = (order.trackingNumber || "").trim();
-  if (status !== "unfulfilled" && status !== "in_progress") return false;
+  if (!isLabelEmailStatus(status)) return false;
   if (!trackingNumber) return false;
 
-  if (status === "unfulfilled") {
-    await prisma.order.updateMany({
-      where: { id: orderId, fulfillmentStatus: order.fulfillmentStatus },
-      data: { fulfillmentStatus: "in_progress" },
-    });
-  }
+  if (status !== "packing") await markOrderPacking(orderId);
   if (!order.customerEmail) return false;
 
   const marker = `[mail „Pakujemy i wysyłamy”: ${trackingNumber}]`;
@@ -261,4 +268,24 @@ export async function ensureLabelEmail(orderId: string): Promise<boolean> {
       WHERE id = ${orderId}`.catch((e) => console.error(`[fulfillment] label email marker rollback failed ${orderId}:`, e));
   }
   return r.ok;
+}
+
+// Statusy, w ktorych zamowienie z etykieta jeszcze czeka na kuriera
+// (mail "Pakujemy i wysylamy" ma sens, etykieta przesuwa na "packing").
+export function isLabelEmailStatus(status: string | null | undefined): boolean {
+  const s = status || "unfulfilled";
+  return s === "unfulfilled" || s === "in_progress" || s === "packing";
+}
+
+// Etykieta przewozowa wygenerowana (nadanie Base Courier/InPost, "Powiaz
+// zlecenie", pobranie PDF etykiety) -> status "packing", o ile zamowienie jest
+// jeszcze w unfulfilled/in_progress. Bez maila — mail etapu wysyla
+// ensureLabelEmail (z numerem przesylki). Atomowo wzgledem statusu (cron
+// sledzenia mogl juz przesunac na shipped). Zwraca true, gdy zmieniono.
+export async function markOrderPacking(orderId: string): Promise<boolean> {
+  const r = await prisma.order.updateMany({
+    where: { id: orderId, fulfillmentStatus: { in: ["unfulfilled", "in_progress"] } },
+    data: { fulfillmentStatus: "packing" },
+  });
+  return r.count > 0;
 }

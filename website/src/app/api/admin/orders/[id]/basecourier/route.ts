@@ -21,7 +21,7 @@ import {
 } from "@/lib/basecourier";
 import { saveShippingCarrier } from "@/lib/carriers";
 import { syncOrderTracking, appendOrderNoteOnce } from "@/lib/inpostTracking";
-import { ensureLabelEmail } from "@/lib/orderFulfillment";
+import { ensureLabelEmail, markOrderPacking } from "@/lib/orderFulfillment";
 import { receiverFromOrder, applyReceiverEdits, orderPatchFromReceiver, savedForClient } from "@/lib/basecourierReceiver";
 import { customsGoodsValue } from "@/lib/customsInvoice";
 import { readOrderUnits } from "@/lib/orderPersonalization";
@@ -218,6 +218,9 @@ async function runCreate(
   // zeby juz on mial wlasciwego kuriera i link sledzenia.
   await saveShippingCarrier(id, carrier).catch((e) => console.error("[basecourier] carrier save failed", id, e));
   // Mail do klienta "Pakujemy i wysylamy" z numerem — blad maila nie psuje nadania.
+  // Etykieta wygenerowana -> "Pakujemy" takze bez numeru przesylki (wtedy
+  // ensureLabelEmail nic nie robi); z numerem i tak ustawilby to ensureLabelEmail.
+  await markOrderPacking(id).catch((e) => console.error(`[basecourier] ${logTag} packing status failed`, id, e));
   let emailSent = false;
   try { emailSent = await ensureLabelEmail(id); } catch (e) { console.error(`[basecourier] ${logTag} label email failed`, id, e); }
   return { ok: true, created, emailSent };

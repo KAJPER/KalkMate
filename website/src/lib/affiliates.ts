@@ -1,4 +1,4 @@
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
 
 // ============================================================================
@@ -138,6 +138,9 @@ export async function affiliateCodeTaken(code: string): Promise<boolean> {
   await ensureAffiliateTables();
   const a = await prisma.$queryRaw<{ n: bigint | number }[]>`SELECT COUNT(*) AS n FROM "AffiliateCode" WHERE "code" = ${norm}`;
   if (Number(a[0]?.n ?? 0) > 0) return true;
+  await ensureReferralTables();
+  const r = await prisma.$queryRaw<{ n: bigint | number }[]>`SELECT COUNT(*) AS n FROM "ReferralCode" WHERE "code" = ${norm}`;
+  if (Number(r[0]?.n ?? 0) > 0) return true;
   const c = await prisma
     .$queryRaw<{ n: bigint | number }[]>`SELECT COUNT(*) AS n FROM "Coupon" WHERE "code" = ${norm}`
     .catch(() => [{ n: 0 }]);
@@ -169,7 +172,8 @@ export async function affiliateDiscountFor(code: string, buyerKey: string | null
   { ok: true; code: string; pct: number } | { ok: false; self: boolean } | null
 > {
   const aff = await getAffiliateByCode(code);
-  if (!aff || !aff.active) return null;
+  if (!aff) return referralDiscountFor(code, buyerKey);
+  if (!aff.active) return null;
   if (buyerKey) {
     if (buyerKey === aff.userId) return { ok: false, self: true };
     if (buyerKey.startsWith("guest:")) {
@@ -182,8 +186,18 @@ export async function affiliateDiscountFor(code: string, buyerKey: string | null
 
 // Webhook Stripe (expectedPaidAmount): czy kod z metadata to kod partnera —
 // bez sprawdzania active (mogl zostac wylaczony po utworzeniu platnosci).
+// Kod polecajacy ("Polec znajomemu") tez sie liczy — tez bez rezerwacji.
 export async function isAffiliateCode(code: string): Promise<boolean> {
-  return !!(await getAffiliateByCode(code));
+  return (await affiliateCodePct(code)) !== null;
+}
+
+// Rabat kupujacego (%) dla kodu partnera / polecajacego — do odtworzenia
+// oczekiwanej kwoty w webhooku (checkoutPricing.expectedPaidAmount). null =
+// to nie jest kod programu.
+export async function affiliateCodePct(code: string): Promise<number | null> {
+  if (await getAffiliateByCode(code)) return BUYER_DISCOUNT_PCT;
+  if (await getReferralByCode(code)) return REFERRAL_DISCOUNT_PCT;
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +226,11 @@ export async function accrueAffiliateCommission(p: {
   buyerEmail?: string | null;
 }): Promise<{ amountCents: number; pct: number } | null> {
   const aff = await getAffiliateByCode(p.code);
-  if (!aff) return null;
+  if (!aff) {
+    // Nie partner — moze kod polecajacy klienta (nagroda w tokenach po 14 dniach).
+    await accrueReferralReward(p);
+    return null;
+  }
   // Samopolecenie (np. gosc na adres partnera) — bez prowizji.
   if (p.buyerUserId && p.buyerUserId === aff.userId) return null;
   if (p.buyerEmail) {
@@ -239,7 +257,8 @@ export async function reverseAffiliateCommission(orderId: string, note: string):
   const n = await prisma.$executeRaw`
     UPDATE "AffiliateCommission" SET "status" = 'reversed', "reversedAt" = ${Date.now()}, "note" = ${note}
     WHERE "orderId" = ${orderId} AND "status" = 'earned'`;
-  return Number(n) > 0;
+  const r = await reverseReferralReward(orderId, note);
+  return Number(n) > 0 || r;
 }
 
 // Admin cofnal anulowanie zamowienia — prowizja wraca.
@@ -248,7 +267,8 @@ export async function restoreAffiliateCommission(orderId: string): Promise<boole
   const n = await prisma.$executeRaw`
     UPDATE "AffiliateCommission" SET "status" = 'earned', "reversedAt" = NULL, "note" = NULL
     WHERE "orderId" = ${orderId} AND "status" = 'reversed'`;
-  return Number(n) > 0;
+  const r = await restoreReferralReward(orderId);
+  return Number(n) > 0 || r;
 }
 
 // ---------------------------------------------------------------------------
@@ -443,4 +463,293 @@ export async function setPayoutStatus(id: string, status: "paid" | "rejected", n
 export async function detachAffiliateUser(userId: string): Promise<void> {
   await ensureAffiliateTables();
   await prisma.$executeRaw`DELETE FROM "AffiliateCode" WHERE "userId" = ${userId}`;
+  await ensureReferralTables();
+  await prisma.$executeRaw`DELETE FROM "ReferralCode" WHERE "userId" = ${userId}`;
+}
+
+// ============================================================================
+// "Polec znajomemu" (od 2026-12) — program polecen dla KAZDEGO kupujacego
+// ============================================================================
+// Osobno od partnerow (prowizja pieniezna): kazdy klient z kontem i oplaconym
+// zamowieniem dostaje automatycznie kod POLECxxxxx (A-Z0-9, pasuje do ?ref=).
+// Znajomy wpisuje go w polu "Kod rabatowy" (albo przychodzi z linku
+// https://kalkmate.pl/?ref=KOD — ten sam mechanizm co partnerzy) i dostaje
+// REFERRAL_DISCOUNT_PCT rabatu na PIERWSZY zakup (nie wlasny e-mail/konto
+// polecajacego, nie ktos, kto juz cos kupil).
+// Po oplaceniu zamowienia znajomego (accrueAffiliateCommission — wspolne
+// wywolanie z webhookow) zapisujemy ReferralReward "pending" z terminem
+// REFERRAL_HOLD_DAYS (14 dni = prawo odstapienia). Po terminie cron (flow
+// "referral-reward", lib/mailing/flows/referral.ts) przyznaje polecajacemu
+// REFERRAL_REWARD_TOKENS tokenow AI (User.tokenBalance) — atomowo, raz.
+// Anulowanie / zwrot / spor przed terminem = nagroda cofnieta
+// (reverseAffiliateCommission). Po przyznaniu tokenow juz nie odbieramy.
+// Statusy ReferralReward: pending | granted | reversed | rejected (np.
+// samopolecenie, znajomy nie kupowal pierwszy raz, konto polecajacego usuniete).
+
+export const REFERRAL_DISCOUNT_PCT = 5;
+export const REFERRAL_HOLD_DAYS = 14;
+export const REFERRAL_REWARD_TOKENS = 500_000;
+export const REFERRAL_CODE_PREFIX = "POLEC";
+// Bez 0/O/1/I/L — kod bywa dyktowany albo przepisywany z telefonu.
+const REFERRAL_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+let _refReady = false;
+export async function ensureReferralTables(): Promise<void> {
+  if (_refReady) return;
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "ReferralCode" (
+      "code"      TEXT PRIMARY KEY,
+      "userId"    TEXT NOT NULL UNIQUE,
+      "createdAt" BIGINT NOT NULL
+    )`);
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "ReferralReward" (
+      "id"          TEXT PRIMARY KEY,
+      "orderId"     TEXT NOT NULL UNIQUE,
+      "orderNumber" TEXT,
+      "code"        TEXT NOT NULL,
+      "referrerId"  TEXT NOT NULL,
+      "buyerUserId" TEXT,
+      "buyerEmail"  TEXT,
+      "tokens"      INTEGER NOT NULL,
+      "status"      TEXT NOT NULL,
+      "rewardAt"    BIGINT NOT NULL,
+      "createdAt"   BIGINT NOT NULL,
+      "grantedAt"   BIGINT,
+      "reversedAt"  BIGINT,
+      "note"        TEXT
+    )`);
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "ReferralReward_referrer" ON "ReferralReward" ("referrerId")`);
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "ReferralReward_due" ON "ReferralReward" ("status", "rewardAt")`);
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "ReferralReward_buyer" ON "ReferralReward" ("buyerEmail")`);
+  _refReady = true;
+}
+
+export interface ReferralCodeRow { code: string; userId: string; createdAt: number }
+
+export async function getReferralByCode(code: string): Promise<ReferralCodeRow | null> {
+  const norm = normalizeAffiliateCode(code);
+  if (!norm) return null;
+  await ensureReferralTables();
+  const rows = await prisma.$queryRaw<ReferralCodeRow[]>`
+    SELECT "code", "userId", "createdAt" FROM "ReferralCode" WHERE "code" = ${norm} LIMIT 1`;
+  return rows[0] ? { ...rows[0], createdAt: Number(rows[0].createdAt) } : null;
+}
+
+export async function getReferralCodeForUser(userId: string): Promise<string | null> {
+  await ensureReferralTables();
+  const rows = await prisma.$queryRaw<{ code: string }[]>`
+    SELECT "code" FROM "ReferralCode" WHERE "userId" = ${userId} LIMIT 1`;
+  return rows[0]?.code ?? null;
+}
+
+// Oplacone (i nie anulowane) zamowienia konta albo adresu e-mail. except =
+// pomin to zamowienie (wolanie z webhooka — ono jest juz "paid").
+export async function countPaidOrders(p: { userId?: string | null; email?: string | null; exceptOrderId?: string | null }): Promise<number> {
+  const email = p.email ? p.email.trim().toLowerCase() : null;
+  if (!p.userId && !email) return 0;
+  const rows = await prisma.$queryRaw<{ n: bigint | number }[]>`
+    SELECT COUNT(*) AS n FROM "Order"
+    WHERE "status" = 'paid' AND COALESCE("fulfillmentStatus", '') <> 'cancelled'
+      AND "id" <> ${p.exceptOrderId ?? ""}
+      AND ((${p.userId ?? null} IS NOT NULL AND "userId" = ${p.userId ?? null})
+        OR (${email} IS NOT NULL AND LOWER("customerEmail") = ${email}))`;
+  return Number(rows[0]?.n ?? 0);
+}
+
+function randomReferralCode(): string {
+  const bytes = randomBytes(5);
+  let s = REFERRAL_CODE_PREFIX;
+  for (const b of bytes) s += REFERRAL_ALPHABET[b % REFERRAL_ALPHABET.length];
+  return s;
+}
+
+// Kod polecajacy klienta — tworzony przy pierwszym uzyciu (panel, mail
+// referral-invite), tylko dla kont z oplaconym zamowieniem. null = jeszcze nie.
+export async function ensureReferralCode(userId: string): Promise<string | null> {
+  const existing = await getReferralCodeForUser(userId);
+  if (existing) return existing;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!user) return null;
+  if ((await countPaidOrders({ userId, email: user.email })) === 0) return null;
+  for (let i = 0; i < 8; i++) {
+    const code = randomReferralCode();
+    if (await affiliateCodeTaken(code)) continue;
+    const n = await prisma.$executeRaw`
+      INSERT OR IGNORE INTO "ReferralCode" ("code", "userId", "createdAt") VALUES (${code}, ${userId}, ${Date.now()})`;
+    if (Number(n) === 1) return code;
+    // UNIQUE na userId — rownolegle utworzenie (np. panel + cron naraz).
+    const again = await getReferralCodeForUser(userId);
+    if (again) return again;
+  }
+  return null;
+}
+
+// Czy kupujacy juz skorzystal z polecenia (nagroda w toku albo przyznana).
+async function referralUsedBy(userId: string | null, email: string | null, exceptOrderId?: string): Promise<boolean> {
+  if (!userId && !email) return false;
+  await ensureReferralTables();
+  const rows = await prisma.$queryRaw<{ n: bigint | number }[]>`
+    SELECT COUNT(*) AS n FROM "ReferralReward"
+    WHERE "status" IN ('pending', 'granted') AND "orderId" <> ${exceptOrderId ?? ""}
+      AND ((${userId} IS NOT NULL AND "buyerUserId" = ${userId}) OR (${email} IS NOT NULL AND "buyerEmail" = ${email}))`;
+  return Number(rows[0]?.n ?? 0) > 0;
+}
+
+async function ownerEmail(userId: string): Promise<string | null> {
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  return u?.email ? u.email.toLowerCase() : null;
+}
+
+// Rabat z kodu polecajacego (wolane z affiliateDiscountFor). buyerKey jak
+// wyzej: userId albo "guest:email". Odmowa: wlasny kod (self) albo kupujacy,
+// ktory juz kupowal / juz korzystal z polecenia (kod "nieprawidlowy").
+async function referralDiscountFor(code: string, buyerKey: string | null | undefined): Promise<
+  { ok: true; code: string; pct: number } | { ok: false; self: boolean } | null
+> {
+  const ref = await getReferralByCode(code);
+  if (!ref) return null;
+  if (buyerKey) {
+    const isGuest = buyerKey.startsWith("guest:");
+    const buyerUserId = isGuest ? null : buyerKey;
+    let buyerEmail = isGuest ? buyerKey.slice(6).trim().toLowerCase() : null;
+    if (buyerUserId === ref.userId) return { ok: false, self: true };
+    const owner = await ownerEmail(ref.userId);
+    if (buyerUserId) {
+      buyerEmail = (await ownerEmail(buyerUserId)) ?? null;
+    }
+    if (owner && buyerEmail && owner === buyerEmail) return { ok: false, self: true };
+    if ((await countPaidOrders({ userId: buyerUserId, email: buyerEmail })) > 0) return { ok: false, self: false };
+    if (await referralUsedBy(buyerUserId, buyerEmail)) return { ok: false, self: false };
+  }
+  return { ok: true, code: ref.code, pct: REFERRAL_DISCOUNT_PCT };
+}
+
+// Po oplaceniu zamowienia z kodem polecajacym (z accrueAffiliateCommission).
+// Idempotentne (orderId UNIQUE). Zamowienie niespelniajace zasad zapisujemy
+// jako "rejected" (widac w panelu admina / bazie, nagrody brak).
+export async function accrueReferralReward(p: {
+  orderId: string;
+  orderNumber?: string | null;
+  code: string;
+  buyerUserId?: string | null;
+  buyerEmail?: string | null;
+}): Promise<"pending" | "rejected" | "duplicate" | null> {
+  const ref = await getReferralByCode(p.code);
+  if (!ref) return null;
+  const email = p.buyerEmail ? p.buyerEmail.trim().toLowerCase() : null;
+  const buyerUserId = p.buyerUserId ?? null;
+  let note: string | null = null;
+  const owner = await ownerEmail(ref.userId);
+  if (!owner) note = "Konto polecajacego nie istnieje";
+  else if (buyerUserId === ref.userId || (email && email === owner)) note = "Samopolecenie";
+  else if ((await countPaidOrders({ userId: buyerUserId, email, exceptOrderId: p.orderId })) > 0) note = "Nie pierwszy zakup kupujacego";
+  else if (await referralUsedBy(buyerUserId, email, p.orderId)) note = "Kupujacy juz skorzystal z polecenia";
+  const now = Date.now();
+  const status = note ? "rejected" : "pending";
+  const n = await prisma.$executeRaw`
+    INSERT OR IGNORE INTO "ReferralReward"
+      ("id", "orderId", "orderNumber", "code", "referrerId", "buyerUserId", "buyerEmail", "tokens", "status", "rewardAt", "createdAt", "note")
+    VALUES (${randomUUID()}, ${p.orderId}, ${p.orderNumber ?? null}, ${ref.code}, ${ref.userId}, ${buyerUserId}, ${email},
+            ${REFERRAL_REWARD_TOKENS}, ${status}, ${now + REFERRAL_HOLD_DAYS * 86_400_000}, ${now}, ${note})`;
+  return Number(n) === 1 ? status : "duplicate";
+}
+
+export async function reverseReferralReward(orderId: string, note: string): Promise<boolean> {
+  await ensureReferralTables();
+  const n = await prisma.$executeRaw`
+    UPDATE "ReferralReward" SET "status" = 'reversed', "reversedAt" = ${Date.now()}, "note" = ${note}
+    WHERE "orderId" = ${orderId} AND "status" = 'pending'`;
+  return Number(n) > 0;
+}
+
+export async function restoreReferralReward(orderId: string): Promise<boolean> {
+  await ensureReferralTables();
+  const n = await prisma.$executeRaw`
+    UPDATE "ReferralReward" SET "status" = 'pending', "reversedAt" = NULL, "note" = NULL
+    WHERE "orderId" = ${orderId} AND "status" = 'reversed'`;
+  return Number(n) > 0;
+}
+
+export interface GrantedReferral {
+  rewardId: string;
+  referrerId: string;
+  email: string;
+  tokens: number;
+  orderNumber: string | null;
+}
+
+// Przyznanie nagrod po REFERRAL_HOLD_DAYS (cron; panel dla wlasnego konta).
+// Status pending -> granted i doladowanie salda w jednej transakcji z
+// warunkiem na status — rownolegly przebieg nie przyzna drugi raz.
+// Przed przyznaniem sprawdzamy, czy zamowienie nadal jest oplacone i nie
+// anulowane (gdyby cofniecie przez webhook sie nie udalo).
+export async function grantDueReferralRewards(opts: { now?: number; referrerId?: string; limit?: number } = {}): Promise<GrantedReferral[]> {
+  await ensureReferralTables();
+  const now = opts.now ?? Date.now();
+  const limit = opts.limit ?? 200;
+  const due = opts.referrerId
+    ? await prisma.$queryRaw<{ id: string; orderId: string; referrerId: string; tokens: number | bigint; orderNumber: string | null }[]>`
+        SELECT "id", "orderId", "referrerId", "tokens", "orderNumber" FROM "ReferralReward"
+        WHERE "status" = 'pending' AND "rewardAt" <= ${now} AND "referrerId" = ${opts.referrerId} LIMIT ${limit}`
+    : await prisma.$queryRaw<{ id: string; orderId: string; referrerId: string; tokens: number | bigint; orderNumber: string | null }[]>`
+        SELECT "id", "orderId", "referrerId", "tokens", "orderNumber" FROM "ReferralReward"
+        WHERE "status" = 'pending' AND "rewardAt" <= ${now} ORDER BY "rewardAt" LIMIT ${limit}`;
+  const out: GrantedReferral[] = [];
+  for (const r of due) {
+    const order = await prisma.order.findUnique({ where: { id: r.orderId }, select: { status: true, fulfillmentStatus: true } });
+    if (!order || order.status !== "paid" || order.fulfillmentStatus === "cancelled") {
+      await prisma.$executeRaw`
+        UPDATE "ReferralReward" SET "status" = 'reversed', "reversedAt" = ${now}, "note" = 'Zamowienie nieoplacone/anulowane'
+        WHERE "id" = ${r.id} AND "status" = 'pending'`;
+      continue;
+    }
+    const tokens = Number(r.tokens);
+    const res = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.$executeRaw`
+        UPDATE "ReferralReward" SET "status" = 'granted', "grantedAt" = ${now} WHERE "id" = ${r.id} AND "status" = 'pending'`;
+      if (Number(claimed) !== 1) return "skip" as const;
+      const credited = await tx.$executeRaw`
+        UPDATE "User" SET "tokenBalance" = COALESCE("tokenBalance", 0) + ${tokens} WHERE "id" = ${r.referrerId}`;
+      if (Number(credited) !== 1) {
+        await tx.$executeRaw`
+          UPDATE "ReferralReward" SET "status" = 'rejected', "grantedAt" = NULL, "note" = 'Konto polecajacego usuniete' WHERE "id" = ${r.id}`;
+        return "skip" as const;
+      }
+      return "ok" as const;
+    });
+    if (res !== "ok") continue;
+    const email = await ownerEmail(r.referrerId);
+    if (email) out.push({ rewardId: r.id, referrerId: r.referrerId, email, tokens, orderNumber: r.orderNumber });
+  }
+  return out;
+}
+
+export interface ReferralStats {
+  code: string | null;
+  friends: number;        // oplacone zamowienia z kodem (pending + granted)
+  pending: number;        // czekaja na uplyw 14 dni
+  granted: number;
+  tokensEarned: number;
+  tokensPending: number;
+  nextRewardAt: number | null;
+}
+
+export async function referralStats(userId: string): Promise<ReferralStats> {
+  await ensureReferralTables();
+  const code = await getReferralCodeForUser(userId);
+  const rows = await prisma.$queryRaw<{ status: string; n: bigint | number; tokens: bigint | number | null; next: bigint | number | null }[]>`
+    SELECT "status", COUNT(*) AS n, SUM("tokens") AS tokens, MIN("rewardAt") AS next
+    FROM "ReferralReward" WHERE "referrerId" = ${userId} AND "status" IN ('pending', 'granted') GROUP BY "status"`;
+  const pending = rows.find((r) => r.status === "pending");
+  const granted = rows.find((r) => r.status === "granted");
+  return {
+    code,
+    friends: Number(pending?.n ?? 0) + Number(granted?.n ?? 0),
+    pending: Number(pending?.n ?? 0),
+    granted: Number(granted?.n ?? 0),
+    tokensEarned: Number(granted?.tokens ?? 0),
+    tokensPending: Number(pending?.tokens ?? 0),
+    nextRewardAt: pending?.next != null ? Number(pending.next) : null,
+  };
 }

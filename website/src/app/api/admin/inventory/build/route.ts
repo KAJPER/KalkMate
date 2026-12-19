@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminAuth } from "@/lib/admin-auth";
 import { adminActor } from "@/lib/inventoryActor";
 import { BuildShortageError, buildUnits } from "@/lib/inventory";
+import { backInStockTransition, triggerBackInStock } from "@/lib/mailing/flows/backInStock";
 
 // POST /api/admin/inventory/build — "Zlozono N"
 // Body: { quantity: number }  (1..10000)
@@ -18,6 +19,8 @@ export async function POST(req: NextRequest) {
     }
     const actor = await adminActor(req);
     const r = await buildUnits(qty, actor);
+    // Gotowe kalkulatory wrocily z 0 na > 0 -> powiadomienia "Powiadom mnie" w tle.
+    if (backInStockTransition(r.stock - r.built, r.stock)) triggerBackInStock();
     return NextResponse.json({ ok: true, ...r });
   } catch (e) {
     if (e instanceof BuildShortageError) {

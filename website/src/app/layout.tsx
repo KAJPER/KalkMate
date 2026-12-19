@@ -11,6 +11,7 @@ import { isLocale, defaultLocale } from "@/lib/i18n";
 import { HtmlLangFromPath } from "@/components/HtmlLang";
 import { ShopPriceProvider } from "@/components/ShopPriceContext";
 import SiteBanners from "@/components/SiteBanners";
+import ExitIntentSignup from "@/components/ExitIntentSignup";
 import { getPublicShopPrice, withCurrentPrice } from "@/lib/shopPrice";
 
 // Fonty: display "swap" + adjustFontFallback (domyslnie true w next/font/google
@@ -177,6 +178,8 @@ export default async function RootLayout({
             <CartProvider>
               {children}
               <ClientCartDrawer />
+              {/* Popup exit-intent (zapis do newslettera, tylko desktop) — lib/mailing/flows/welcome.ts */}
+              <ExitIntentSignup />
             </CartProvider>
           </ShopPriceProvider>
         </SessionProvider>

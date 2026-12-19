@@ -15,7 +15,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Jak KalkMate chroni Twoje dane: co zbieramy i po co, jak długo przechowujemy, statystyki bez cookies, Microsoft Clarity, newsletter, czat z AI oraz Twoje prawa wynikające z RODO.",
   badge: "RODO · zgodne z UE 2016/679",
-  dateLabel: "Aktualizacja · 2026-12-14",
+  dateLabel: "Aktualizacja · 2026-12-19",
   eyebrow: "[ prywatność ] · 14 sekcji",
   h1: "Polityka",
   h1Accent: "prywatności",
@@ -263,9 +263,23 @@ const doc: LegalDoc = {
             z danego wydania. Nie śledzimy otwarć wiadomości.
           </P>
           <P>
+            Do newslettera można też zapisać się formularzem na stronie (np. z ofertą bezpłatnego materiału PDF
+            „30 zadań maturalnych”). Taki zapis potwierdzasz linkiem wysłanym na podany adres (do potwierdzenia
+            przechowujemy adres, język, źródło zapisu i adres IP — do potwierdzenia, a bez potwierdzenia około 7 dni); zgodę zapisujemy dopiero po
+            potwierdzeniu. Materiał otrzymujesz po potwierdzeniu, a wypisanie się nie odbiera dostępu do pobranego pliku.
+          </P>
+          <P>
+            W ramach zgody marketingowej wysyłamy także wiadomości automatyczne: serię powitalną (do trzech wiadomości
+            w ciągu około 7 dni od zapisu), kampanie sezonowe (np. przed maturą, przed początkiem roku szkolnego),
+            zaproszenie do programu „Poleć znajomemu” oraz wiadomości z osobistymi kodami rabatowymi. Osobisty kod
+            jest zapisywany w naszej bazie razem z adresem e-mail, do którego jest przypisany (kod działa tylko przy
+            zamówieniu na ten adres), datą ważności i informacją, z jakiej wiadomości pochodzi. Linki w tych
+            wiadomościach zawierają oznaczenie rodzaju wiadomości (<Mono>utm_source=email&amp;utm_medium=flow</Mono>),
+            dzięki któremu widzimy łączną liczbę wejść i zamówień z danej wiadomości.
+          </P>
+          <P>
             Zgodę możesz wycofać w każdej chwili — linkiem „wypisz się” w każdej wiadomości lub w panelu klienta.
-            Bez zgody wysyłamy wyłącznie wiadomości serwisowe dotyczące produktu, który posiadasz (np. ważna
-            informacja o aktualizacji), bez treści reklamowych.
+            Bez zgody wysyłamy wyłącznie wiadomości serwisowe (pkt 3.17), bez treści reklamowych.
           </P>
 
           <SubH>3.12. Przypomnienia o niedokończonej płatności</SubH>
@@ -278,7 +292,11 @@ const doc: LegalDoc = {
             <li>
               <B>Płatność kartą (Stripe)</B> — gdy rozpoczniesz płatność i jej nie dokończysz, zapisujemy adres e-mail,
               imię, język, kraj, kwotę i skład koszyka i wysyłamy <B>jedno</B> przypomnienie (2–48 godzin później, najwyżej
-              jedno na 7 dni), bez rabatów i treści reklamowych. W wiadomości jest link „wypisz się”; wypisanie
+              jedno na 7 dni). Jeżeli nie masz aktywnej zgody marketingowej (pkt 3.11), przypomnienie nie zawiera rabatów
+              ani treści reklamowych (podstawa: prawnie uzasadniony interes). Jeżeli masz aktywną zgodę, przypomnienie
+              może zawierać osobisty kod −5% — ważny 4 dni, jednorazowy, przypisany do Twojego adresu e-mail (najwyżej
+              jeden taki kod na 30 dni) — a gdy kod pozostanie niewykorzystany, jedną wiadomość o zbliżającym się końcu
+              jego ważności (podstawa: zgoda). W wiadomości jest link „wypisz się”; wypisanie
               zapamiętujemy (sam adres e-mail), żeby więcej nie przypominać. Wpisy o porzuconych płatnościach usuwamy po 30 dniach.
             </li>
           </UL>
@@ -319,6 +337,50 @@ const doc: LegalDoc = {
             i e-mail odbiorcy. Przy wysyłce poza Unię Europejską przewoźnik i organy celne kraju odbiorcy otrzymują
             dodatkowo dokumenty celne (opis i wartość towaru, dane odbiorcy) — jest to niezbędne do wykonania umowy.
           </P>
+
+          <SubH>3.17. Wiadomości automatyczne i dziennik wysyłek</SubH>
+          <P>
+            Część wiadomości wysyłamy automatycznie, gdy zajdzie określone zdarzenie. <B>Wiadomości serwisowe</B> (bez
+            treści reklamowych, w ramach wykonania umowy lub naszego prawnie uzasadnionego interesu w obsłudze klienta):
+            informacja o przygotowaniu (pakowaniu) i nadaniu przesyłki, wskazówki dotyczące uruchomienia i korzystania
+            z kalkulatora po dostawie, powiadomienie o niskim stanie tokenów AI na koncie (najwyżej raz na 30 dni),
+            wiadomości o karcie podarunkowej i nagrodzie z programu „Poleć znajomemu” oraz wiadomości dla partnerów
+            programu partnerskiego (podsumowania sprzedaży, przypomnienie o saldzie do wypłaty — podsumowania można
+            wyłączyć w panelu). <B>Wiadomości marketingowe</B> (seria powitalna, kampanie sezonowe, zaproszenie do
+            programu „Poleć znajomemu”, osobiste kody rabatowe) wysyłamy wyłącznie przy aktywnej zgodzie (pkt 3.11).
+          </P>
+          <P>
+            Każdą wysyłkę zapisujemy w dzienniku: adres e-mail, rodzaj wiadomości, identyfikator zdarzenia (np. numer
+            zamówienia), język, status i datę. Dziennik służy temu, żeby ta sama wiadomość nie poszła dwa razy, do
+            wykazania, że wiadomość marketingową wysłaliśmy przy ważnej zgodzie, oraz do statystyk liczby wysyłek.
+            Nie śledzimy otwarć wiadomości (bez pikseli śledzących).
+          </P>
+
+          <SubH>3.18. Powiadomienie o dostępności</SubH>
+          <P>
+            Jeżeli zapiszesz się formularzem „Powiadom mnie o dostępności”, zapisujemy adres e-mail, produkt, język
+            i datę zapisu, wyłącznie po to, żeby wysłać jedną wiadomość, gdy produkt wróci do sprzedaży (podstawa: art. 6
+            ust. 1 lit. b) RODO — usługa na Twoje żądanie). Zapis nie jest zgodą na newsletter. Adres usuwamy po wysłaniu
+            powiadomienia, a najpóźniej po 180 dniach od zapisu; wcześniej — na Twoje żądanie.
+          </P>
+
+          <SubH>3.19. Karty podarunkowe</SubH>
+          <P>
+            Przy zakupie karty podarunkowej przetwarzamy imię i adres e-mail kupującego, imię i adres e-mail obdarowanego,
+            dedykację, wartość karty, wybraną datę wysyłki, dane płatności i kod karty. Adres obdarowanego wykorzystujemy
+            wyłącznie do wysłania mu karty w wybranym dniu (i ewentualnych wiadomości serwisowych o tej karcie) — nie
+            dopisujemy go do newslettera. Podając dane obdarowanego, kupujący powinien go o tym poinformować; obdarowany
+            może w każdej chwili skorzystać ze swoich praw (sekcja 8).
+          </P>
+
+          <SubH>3.20. Program „Poleć znajomemu”</SubH>
+          <P>
+            Klient z kontem i opłaconym zamówieniem otrzymuje osobisty kod polecający. Gdy ktoś złoży zamówienie z tym
+            kodem, zapisujemy powiązanie: kod, numer zamówienia, konto lub adres e-mail osoby poleconej, liczbę tokenów
+            i status nagrody (oczekuje / przyznana / cofnięta). Sprawdzamy, czy osoba polecona kupuje po raz pierwszy
+            i czy nie jest to polecenie samego siebie. Polecający widzi w panelu tylko liczbę poleceń i nagród — bez
+            danych osób poleconych. Podstawa: art. 6 ust. 1 lit. b) RODO (warunki programu, regulamin §14).
+          </P>
         </>
       ),
     },
@@ -350,7 +412,14 @@ const doc: LegalDoc = {
               ["Newsletter i informacje handlowe e-mailem", "Art. 6 ust. 1 lit. a) RODO (zgoda) w zw. z art. 398 Prawa komunikacji elektronicznej"],
               ["Przechowywanie dowodu zgody marketingowej i listy wypisanych adresów", "Art. 6 ust. 1 lit. c) i f) RODO (rozliczalność)"],
               ["Przypomnienie o nieopłaconym zamówieniu (Przelewy24)", "Art. 6 ust. 1 lit. b) RODO"],
-              ["Jedno przypomnienie o niedokończonej płatności kartą (Stripe)", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes; możliwość wypisania)"],
+              ["Jedno przypomnienie o niedokończonej płatności kartą (Stripe) bez rabatu", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes; możliwość wypisania)"],
+              ["Przypomnienie o niedokończonej płatności z osobistym kodem rabatowym, seria powitalna, kampanie sezonowe, zaproszenie „Poleć znajomemu”", "Art. 6 ust. 1 lit. a) RODO (zgoda) w zw. z art. 398 Prawa komunikacji elektronicznej"],
+              ["Osobisty kod rabatowy przypisany do adresu e-mail (sprawdzenie przy zamówieniu)", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Automatyczne wiadomości serwisowe (nadanie przesyłki, wskazówki po zakupie, niski stan tokenów, wiadomości dla partnerów)", "Art. 6 ust. 1 lit. b) i f) RODO"],
+              ["Dziennik wysyłek wiadomości automatycznych (ochrona przed duplikatami, rozliczalność zgód)", "Art. 6 ust. 1 lit. c) i f) RODO"],
+              ["Powiadomienie o dostępności produktu", "Art. 6 ust. 1 lit. b) RODO (usługa na żądanie)"],
+              ["Karta podarunkowa (kupujący i obdarowany)", "Art. 6 ust. 1 lit. b) RODO; dane obdarowanego — art. 6 ust. 1 lit. f) RODO (doręczenie karty)"],
+              ["Program „Poleć znajomemu” (kod, rabat, nagroda w tokenach)", "Art. 6 ust. 1 lit. b) RODO"],
               ["Prośba o opinię po dostawie", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
               ["Publikacja opinii z podpisem", "Art. 6 ust. 1 lit. a) RODO (zgoda)"],
               ["Statystyka odwiedzin bez cookies (skrót IP, podstrona, źródło wejścia)", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
@@ -392,6 +461,12 @@ const doc: LegalDoc = {
             <li><B>Microsoft Clarity</B> (tylko za zgodą)<B>:</B> zgodnie z zasadami Microsoft — nagrania sesji co do zasady do 30 dni, dane zbiorcze do 13 miesięcy.</li>
             <li><B>Newsletter:</B> do wycofania zgody. Dowód udzielenia i wycofania zgody przechowujemy przez okres przedawnienia roszczeń (do 6 lat) lub do usunięcia konta; adres wypisany z newslettera lub przypomnień pozostaje na liście wypisanych, żeby nie wysyłać do niego ponownie.</li>
             <li><B>Niedokończone płatności kartą:</B> 30 dni.</li>
+            <li><B>Dziennik wysyłek wiadomości automatycznych:</B> 24 miesiące od wysyłki, potem usuwany automatycznie.</li>
+            <li><B>Osobiste kody rabatowe przypisane do adresu e-mail:</B> adres usuwamy z kodu automatycznie 24 miesiące po upływie jego ważności; kod użyty w zamówieniu pozostaje w danych zamówienia.</li>
+            <li><B>Zapisy „Powiadom mnie o dostępności”:</B> do wysłania powiadomienia, najdłużej 180 dni.</li>
+            <li><B>Niepotwierdzone zapisy do newslettera:</B> do wygaśnięcia linku potwierdzającego (7 dni), potem usuwane automatycznie (najpóźniej w ciągu kolejnej doby).</li>
+            <li><B>Karty podarunkowe:</B> jak dane transakcyjne — 5 lat od końca roku kalendarzowego, w którym kartę opłacono.</li>
+            <li><B>Program „Poleć znajomemu”:</B> przez czas prowadzenia konta polecającego; dane nagród (tokenów) — jak dane związane z tokenami AI.</li>
             <li><B>Opinie:</B> opublikowana opinia — do czasu jej usunięcia na Twoje żądanie (lub przez nas); pozostałe dane prośby o opinię — razem z danymi zamówienia.</li>
             <li><B>Wynik weryfikacji tożsamości</B> (imię i nazwisko z dokumentu, wynik)<B>:</B> razem z danymi wypożyczenia; zdjęć dokumentu i twarzy nie przechowujemy, a Didit usuwa je niezwłocznie po weryfikacji.</li>
             <li><B>Wypożyczenia</B> (dane najemcy, rozliczenie kaucji)<B>:</B> przez czas najmu, a następnie do upływu terminu przedawnienia roszczeń (co do zasady 6 lat, a w zakresie dokumentów księgowych — 5 lat od końca roku podatkowego).</li>
@@ -493,8 +568,8 @@ const doc: LegalDoc = {
           <P>
             Macie Państwo prawo wnieść sprzeciw wobec przetwarzania danych w celach marketingowych
             lub na podstawie prawnie uzasadnionego interesu (np. statystyka odwiedzin, ustalenie źródła zamówienia,
-            przypomnienie o płatności, prośba o opinię). Z przypomnień o płatności i próśb o opinię wypiszesz się
-            linkiem w wiadomości.
+            przypomnienie o płatności, prośba o opinię, wiadomości serwisowe wysyłane automatycznie). Z przypomnień
+            o płatności i próśb o opinię wypiszesz się linkiem w wiadomości.
           </P>
 
           <SubH>8.7. Cofnięcie zgody — art. 7 ust. 3 RODO</SubH>
@@ -687,6 +762,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Historia zmian</SubH>
           <UL>
+            <li><B>2026-12-19</B> — wiadomości automatyczne (serwisowe i marketingowe) i dziennik wysyłek (pkt 3.17), przypomnienie o niedokończonej płatności z kodem −5% dla osób ze zgodą (pkt 3.12), zapis do newslettera formularzem i materiał „30 zadań maturalnych” (pkt 3.11), powiadomienie o dostępności (pkt 3.18), karty podarunkowe (pkt 3.19), program „Poleć znajomemu” (pkt 3.20); nowe okresy przechowywania (sekcja 5).</li>
             <li><B>2026-12-14</B> — statystyka odwiedzin bez cookies, anonimowa analityka zakupów, źródło zamówienia, newsletter i zgoda marketingowa, przypomnienia o płatności, prośby o opinię, Opinie konsumenckie Google, Anthropic (Claude), przewoźnicy i odprawa celna, zdalna pomoc, lista cookies i pamięci przeglądarki; poprawione dane dostawców (poczta e-mail, baza danych).</li>
             <li><B>2026-12-02</B> — zdjęcia zadań z kalkulatora.</li>
           </UL>
@@ -719,7 +795,7 @@ const doc: LegalDoc = {
       do ochrony Państwa prywatności i bezpieczeństwa danych osobowych.
     </>
   ),
-  footerNote: "Ostatnia aktualizacja · 2026-12-14 (statystyki, newsletter, przypomnienia, opinie, cookies)",
+  footerNote: "Ostatnia aktualizacja · 2026-12-19 (wiadomości automatyczne, kody rabatowe, karty podarunkowe, polecenia, powiadomienia o dostępności)",
   otherDocLabel: "→ Regulamin",
   homeLabel: "← Strona główna",
 };

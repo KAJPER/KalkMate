@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Wie KalkMate Ihre Daten schützt: was wir erheben und wozu, wie lange wir sie speichern, Statistik ohne Cookies, Microsoft Clarity, Newsletter, der KI-Chat sowie Ihre Rechte nach der DSGVO.",
   badge: "DSGVO · konform mit EU 2016/679",
-  dateLabel: "Aktualisierung · 2026-12-14",
+  dateLabel: "Aktualisierung · 2026-12-19",
   eyebrow: "[ datenschutz ] · 14 Abschnitte",
   h1: "Datenschutz-",
   h1Accent: "erklärung",
@@ -232,9 +232,24 @@ const doc: LegalDoc = {
             Besuche aus einer Ausgabe sehen. Das Öffnen von E-Mails verfolgen wir nicht.
           </P>
           <P>
+            Sie können sich auch über ein Formular auf der Website für den Newsletter anmelden (z. B. mit dem Angebot des kostenlosen
+            PDF „30 Matura-Aufgaben“). Eine solche Anmeldung bestätigen Sie über einen Link an die angegebene Adresse (bis zur
+            Bestätigung speichern wir Adresse, Sprache, Anmeldequelle und IP-Adresse — ohne Bestätigung etwa 7 Tage); die
+            Einwilligung wird erst nach der Bestätigung gespeichert. Das Material erhalten Sie nach der Bestätigung; eine Abmeldung
+            nimmt Ihnen die heruntergeladene Datei nicht weg.
+          </P>
+          <P>
+            Im Rahmen der Werbeeinwilligung senden wir auch automatische Nachrichten: eine Willkommensserie (bis zu drei Nachrichten
+            innerhalb von etwa 7 Tagen nach der Anmeldung), saisonale Kampagnen (z. B. vor der Matura oder zum Schuljahresbeginn),
+            eine Einladung zu „Freunde werben“ und Nachrichten mit persönlichen Rabattcodes. Ein persönlicher Code wird in unserer
+            Datenbank zusammen mit der E-Mail-Adresse gespeichert, an die er gebunden ist (er funktioniert nur bei einer Bestellung
+            mit dieser Adresse), sowie mit Ablaufdatum und der Nachricht, aus der er stammt. Links in diesen Nachrichten enthalten
+            eine Kennung des Nachrichtentyps (<Mono>utm_source=email&amp;utm_medium=flow</Mono>), damit wir die Gesamtzahl der Besuche
+            und Bestellungen aus einer Nachricht sehen.
+          </P>
+          <P>
             Sie können die Einwilligung jederzeit widerrufen — über den Link „Abmelden“ in jeder Nachricht oder im Kundenbereich.
-            Ohne Einwilligung senden wir nur Servicemitteilungen zu einem Produkt, das Sie besitzen (z. B. ein wichtiger Hinweis
-            zu einem Update), ohne Werbeinhalte.
+            Ohne Einwilligung senden wir nur Servicenachrichten (Punkt 3.15), ohne Werbeinhalte.
           </P>
 
           <SubH>3.10. Zahlungserinnerungen</SubH>
@@ -247,7 +262,10 @@ const doc: LegalDoc = {
             <li>
               <B>Kartenzahlungen (Stripe)</B> — wenn Sie eine Zahlung beginnen und nicht abschließen, speichern wir E-Mail-Adresse,
               Name, Sprache, Land, Betrag und Warenkorbübersicht und senden <B>eine</B> Erinnerung (2–48 Stunden später, höchstens
-              eine pro 7 Tage), ohne Rabatte oder Werbung. Die Nachricht enthält einen Link „Abmelden“; die Abmeldung speichern wir
+              eine pro 7 Tage). Ohne aktive Werbeeinwilligung (Punkt 3.9) enthält die Erinnerung keine Rabatte oder Werbung
+              (Grundlage: berechtigtes Interesse). Mit Einwilligung kann sie einen persönlichen 5-%-Code enthalten — 4 Tage gültig,
+              einmalig, an Ihre E-Mail-Adresse gebunden (höchstens ein solcher Code in 30 Tagen) — und, falls der Code ungenutzt
+              bleibt, eine Nachricht kurz vor seinem Ablauf (Grundlage: Einwilligung). Die Nachricht enthält einen Link „Abmelden“; die Abmeldung speichern wir
               (nur die E-Mail-Adresse), damit wir Sie nie wieder erinnern. Einträge zu abgebrochenen Zahlungen löschen wir nach 30 Tagen.
             </li>
           </UL>
@@ -289,6 +307,50 @@ const doc: LegalDoc = {
             Zollbehörden des Ziellandes zusätzlich Zolldokumente (Beschreibung und Wert der Ware, Empfängerdaten) — dies ist zur
             Vertragserfüllung erforderlich.
           </P>
+
+          <SubH>3.15. Automatische Nachrichten und Versandprotokoll</SubH>
+          <P>
+            Manche Nachrichten senden wir automatisch, wenn ein bestimmtes Ereignis eintritt. <B>Servicenachrichten</B> (ohne
+            Werbung, zur Vertragserfüllung oder auf Grundlage unseres berechtigten Interesses an der Kundenbetreuung): Hinweis, dass
+            das Paket vorbereitet (verpackt) und versandt wurde, Tipps zur Einrichtung und Nutzung des Rechners nach der Zustellung,
+            Hinweis auf ein niedriges KI-Token-Guthaben im Konto (höchstens einmal in 30 Tagen), Nachrichten zu einer Geschenkkarte
+            und zu einer Prämie aus „Freunde werben“ sowie Nachrichten für Partner des Partnerprogramms (Verkaufsübersichten,
+            Erinnerung an ein auszahlbares Guthaben — Übersichten lassen sich im Kundenbereich abschalten).{" "}
+            <B>Werbenachrichten</B> (Willkommensserie, saisonale Kampagnen, Einladung zu „Freunde werben“, persönliche
+            Rabattcodes) senden wir nur mit aktiver Einwilligung (Punkt 3.9).
+          </P>
+          <P>
+            Jeder Versand wird protokolliert: E-Mail-Adresse, Nachrichtentyp, Ereigniskennung (z. B. Bestellnummer), Sprache, Status
+            und Datum. Das Protokoll verhindert doppelte Nachrichten, dient dem Nachweis, dass eine Werbenachricht mit gültiger
+            Einwilligung gesendet wurde, und der Zählung der Versände. Das Öffnen von E-Mails verfolgen wir nicht (keine
+            Tracking-Pixel).
+          </P>
+
+          <SubH>3.16. Benachrichtigung bei Verfügbarkeit</SubH>
+          <P>
+            Wenn Sie sich über das Formular „Benachrichtigen, wenn verfügbar“ eintragen, speichern wir E-Mail-Adresse, Produkt,
+            Sprache und Datum nur, um eine Nachricht zu senden, sobald das Produkt wieder erhältlich ist (Grundlage: Art. 6 Abs. 1
+            lit. b DSGVO — Leistung auf Ihren Wunsch). Der Eintrag ist keine Einwilligung in den Newsletter. Die Adresse löschen wir
+            nach dem Versand der Benachrichtigung, spätestens 180 Tage nach dem Eintrag; auf Wunsch früher.
+          </P>
+
+          <SubH>3.17. Geschenkkarten</SubH>
+          <P>
+            Beim Kauf einer Geschenkkarte verarbeiten wir Name und E-Mail-Adresse des Käufers, Name und E-Mail-Adresse des
+            Beschenkten, die Widmung, den Kartenwert, das gewählte Versanddatum, Zahlungsdaten und den Kartencode. Die Adresse des
+            Beschenkten nutzen wir nur, um ihm die Karte am gewählten Tag zu senden (und ggf. Servicenachrichten zu dieser Karte) —
+            sie wird nicht in den Newsletter aufgenommen. Der Käufer sollte den Beschenkten über die Angabe seiner Daten informieren;
+            der Beschenkte kann seine Rechte jederzeit ausüben (Abschnitt 8).
+          </P>
+
+          <SubH>3.18. „Freunde werben“</SubH>
+          <P>
+            Kunden mit Konto und bezahlter Bestellung erhalten einen persönlichen Empfehlungscode. Bestellt jemand mit diesem Code,
+            speichern wir die Verknüpfung: Code, Bestellnummer, Konto oder E-Mail-Adresse der geworbenen Person, Anzahl der Tokens
+            und Status der Prämie (ausstehend / gewährt / zurückgenommen). Wir prüfen, ob die geworbene Person zum ersten Mal kauft
+            und ob keine Selbstempfehlung vorliegt. Im Kundenbereich sieht der Werbende nur die Zahl der Empfehlungen und Prämien —
+            ohne Daten der geworbenen Personen. Grundlage: Art. 6 Abs. 1 lit. b DSGVO (Programmbedingungen, AGB §13).
+          </P>
           <P>
             Die Vermietung von Rechnern und die Identitätsprüfung für die Miete ohne Kaution werden nur in Polen angeboten und
             sind in der <A href="/polityka-prywatnosci#sek-3">polnischen Fassung</A> dieser Erklärung beschrieben.
@@ -322,7 +384,14 @@ const doc: LegalDoc = {
               ["Newsletter und Werbeinformationen per E-Mail", "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) i. V. m. Art. 398 des polnischen Gesetzes über elektronische Kommunikation"],
               ["Aufbewahrung des Nachweises der Werbeeinwilligung und der Liste abgemeldeter Adressen", "Art. 6 Abs. 1 lit. c und f DSGVO (Rechenschaftspflicht)"],
               ["Erinnerung an eine unbezahlte Bestellung (Przelewy24)", "Art. 6 Abs. 1 lit. b DSGVO"],
-              ["Eine Erinnerung an eine nicht abgeschlossene Kartenzahlung (Stripe)", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse; Abmeldung möglich)"],
+              ["Eine Erinnerung an eine nicht abgeschlossene Kartenzahlung (Stripe) ohne Rabatt", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse; Abmeldung möglich)"],
+              ["Zahlungserinnerung mit persönlichem Rabattcode, Willkommensserie, saisonale Kampagnen, Einladung zu „Freunde werben“", "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) i. V. m. Art. 398 des polnischen Gesetzes über elektronische Kommunikation"],
+              ["An eine E-Mail-Adresse gebundener persönlicher Rabattcode (Prüfung bei der Bestellung)", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Automatische Servicenachrichten (Versand, Tipps nach dem Kauf, niedriges Token-Guthaben, Partnernachrichten)", "Art. 6 Abs. 1 lit. b und f DSGVO"],
+              ["Protokoll automatischer Nachrichten (Schutz vor Duplikaten, Nachweis der Einwilligungen)", "Art. 6 Abs. 1 lit. c und f DSGVO"],
+              ["Benachrichtigung bei Verfügbarkeit", "Art. 6 Abs. 1 lit. b DSGVO (Leistung auf Wunsch)"],
+              ["Geschenkkarte (Käufer und Beschenkter)", "Art. 6 Abs. 1 lit. b DSGVO; Daten des Beschenkten — Art. 6 Abs. 1 lit. f DSGVO (Zustellung der Karte)"],
+              ["„Freunde werben“ (Code, Rabatt, Token-Prämie)", "Art. 6 Abs. 1 lit. b DSGVO"],
               ["Bewertungsanfrage nach der Zustellung", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
               ["Veröffentlichung einer Bewertung mit Signatur", "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)"],
               ["Besuchsstatistik ohne Cookies (IP-Hash, Seite, Besuchsquelle)", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
@@ -364,6 +433,12 @@ const doc: LegalDoc = {
             <li><B>Microsoft Clarity</B> (nur mit Einwilligung)<B>:</B> gemäß den Regeln von Microsoft — Sitzungsaufzeichnungen in der Regel bis zu 30 Tage, aggregierte Daten bis zu 13 Monate.</li>
             <li><B>Newsletter:</B> bis zum Widerruf der Einwilligung. Den Nachweis der Einwilligung und ihres Widerrufs bewahren wir für die Verjährungsfrist von Ansprüchen (bis zu 6 Jahre) oder bis zur Löschung des Kontos auf; eine vom Newsletter oder von Erinnerungen abgemeldete Adresse bleibt auf der Abmeldeliste, damit wir sie nie wieder anschreiben.</li>
             <li><B>Nicht abgeschlossene Kartenzahlungen:</B> 30 Tage.</li>
+            <li><B>Protokoll automatischer Nachrichten:</B> 24 Monate ab Versand, danach automatisch gelöscht.</li>
+            <li><B>An eine E-Mail-Adresse gebundene persönliche Rabattcodes:</B> die Adresse wird 24 Monate nach Ablauf des Codes automatisch entfernt; ein in einer Bestellung genutzter Code bleibt in den Bestelldaten.</li>
+            <li><B>Einträge „Benachrichtigen, wenn verfügbar“:</B> bis zum Versand der Benachrichtigung, höchstens 180 Tage.</li>
+            <li><B>Unbestätigte Newsletter-Anmeldungen:</B> bis zum Ablauf des Bestätigungslinks (7 Tage), danach automatisch gelöscht (spätestens am Folgetag).</li>
+            <li><B>Geschenkkarten:</B> wie Transaktionsdaten — 5 Jahre ab Ende des Kalenderjahres, in dem die Karte bezahlt wurde.</li>
+            <li><B>„Freunde werben“:</B> solange das Konto des Werbenden besteht; Prämiendaten (Tokens) — wie Daten zu KI-Tokens.</li>
             <li><B>Bewertungen:</B> eine veröffentlichte Bewertung — bis zu ihrer Entfernung auf Ihren Wunsch (oder durch uns); übrige Daten der Bewertungsanfrage — zusammen mit den Bestelldaten.</li>
             <li><B>Gespräche im Website-Chat</B> (E-Mail, Inhalt, Besuchsverlauf)<B>:</B> 12 Monate ab der letzten Nachricht im Gespräch, danach automatische Löschung; früher auf Ihren Wunsch.</li>
             <li><B>E-Mail-Korrespondenz:</B> solange zur Bearbeitung der Angelegenheit erforderlich und danach bis zum Ablauf der Verjährungsfrist möglicher Ansprüche.</li>
@@ -457,7 +532,8 @@ const doc: LegalDoc = {
           <SubH>8.6. Widerspruch — Art. 21 DSGVO</SubH>
           <P>
             Sie haben das Recht, der Verarbeitung zu Werbezwecken oder auf Grundlage berechtigter Interessen zu widersprechen
-            (z. B. Besuchsstatistik, Ermittlung der Bestellherkunft, Zahlungserinnerungen, Bewertungsanfragen). Von
+            (z. B. Besuchsstatistik, Ermittlung der Bestellherkunft, Zahlungserinnerungen, Bewertungsanfragen, automatische
+            Servicenachrichten). Von
             Zahlungserinnerungen und Bewertungsanfragen können Sie sich über den Link in der Nachricht abmelden.
           </P>
 
@@ -644,6 +720,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Änderungshistorie</SubH>
           <UL>
+            <li><B>2026-12-19</B> — automatische Nachrichten (Service und Werbung) und Versandprotokoll (Punkt 3.15), Zahlungserinnerung mit 5-%-Code für Personen mit Einwilligung (Punkt 3.10), Newsletter-Anmeldeformular und Material „30 Matura-Aufgaben“ (Punkt 3.9), Benachrichtigung bei Verfügbarkeit (Punkt 3.16), Geschenkkarten (Punkt 3.17), „Freunde werben“ (Punkt 3.18); neue Speicherfristen (Abschnitt 5).</li>
             <li><B>2026-12-14</B> — Besuchsstatistik ohne Cookies, anonyme Kaufanalyse, Bestellherkunft, Newsletter und Werbeeinwilligung, Zahlungserinnerungen, Bewertungsanfragen, Google Kundenrezensionen, Anthropic (Claude), Versanddienstleister und Zoll, Fernhilfe, Liste der Cookies und des Browserspeichers; korrigierte Angaben zu Anbietern (E-Mail, Datenbank).</li>
             <li><B>2026-12-02</B> — Aufgabenfotos aus dem Rechner.</li>
           </UL>
@@ -673,7 +750,7 @@ const doc: LegalDoc = {
       und die Sicherheit Ihrer personenbezogenen Daten liegen uns besonders am Herzen.
     </>
   ),
-  footerNote: "Letzte Aktualisierung · 2026-12-14 (Statistik, Newsletter, Erinnerungen, Bewertungen, Cookies)",
+  footerNote: "Letzte Aktualisierung · 2026-12-19 (automatische Nachrichten, Rabattcodes, Geschenkkarten, Empfehlungen, Verfügbarkeitsbenachrichtigungen)",
   otherDocLabel: "→ AGB",
   homeLabel: "← Startseite",
 };

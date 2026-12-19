@@ -41,6 +41,7 @@ const zl = (grosze: number, currency: string) =>
 const FULFILLMENT: Record<string, string> = {
   unfulfilled: "nieopracowane",
   in_progress: "w trakcie realizacji",
+  packing: "pakowane (etykieta nadana, czeka na kuriera)",
   shipped: "wysłane",
   fulfilled: "dostarczone/zrealizowane",
   cancelled: "anulowane",

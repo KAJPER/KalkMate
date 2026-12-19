@@ -94,6 +94,20 @@ export const EMAIL_SUBJECTS = {
     fr: "Nous emballons et expédions ta commande – KalkMate",
     it: "Stiamo imballando e spedendo il tuo ordine – KalkMate",
   },
+  // Status "packing" ustawiony recznie w panelu (bez etykiety) — krotki mail.
+  orderPacking: {
+    pl: "Pakujemy Twoje zamówienie – KalkMate",
+    de: "Deine Bestellung wird verpackt – KalkMate",
+    en: "We're packing your order – KalkMate",
+    cs: "Balíme tvou objednávku – KalkMate",
+    sk: "Balíme tvoju objednávku – KalkMate",
+    lt: "Pakuojame tavo užsakymą – KalkMate",
+    be: "Пакуем твой заказ – KalkMate",
+    es: "Estamos preparando tu pedido – KalkMate",
+    pt: "Estamos a embalar a tua encomenda – KalkMate",
+    fr: "Nous emballons ta commande – KalkMate",
+    it: "Stiamo imballando il tuo ordine – KalkMate",
+  },
   orderShipped: {
     pl: "Twoja paczka została wysłana! – KalkMate",
     de: "Dein Paket wurde verschickt! – KalkMate",

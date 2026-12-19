@@ -9,6 +9,7 @@ import { findChargePayment, markRentalChargePaid } from "@/lib/rentalChargesServ
 import { autoEnqueueOrderReceipt } from "@/lib/fiscal";
 import { sendMail } from "@/lib/mailer";
 import { rentalPaidEmail, RENTAL_EMAIL_SUBJECTS } from "@/lib/email-templates";
+import { isGiftCardP24Session, settleGiftCardP24 } from "@/lib/giftCards";
 
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
@@ -46,6 +47,13 @@ export async function POST(request: NextRequest) {
   if (!signValid) {
     console.error("[P24 WEBHOOK] Invalid signature for sessionId:", sessionId);
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  // Karta podarunkowa (lib/giftCards.ts) — sesja km-gift-*: kwota, verify, kod + maile.
+  if (isGiftCardP24Session(String(sessionId))) {
+    const r = await settleGiftCardP24({ sessionId: String(sessionId), p24OrderId: Number(orderId), amount: Number(amount), currency: String(currency) });
+    if (r === "verify_failed") return NextResponse.json({ error: "Verify failed" }, { status: 500 });
+    return NextResponse.json({ received: true });
   }
 
   // Doladowanie tokenow AI (osobna tabela od "Order" — patrz tokenPurchases.ts)

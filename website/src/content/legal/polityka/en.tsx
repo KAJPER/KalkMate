@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "How KalkMate protects your data: what we collect and why, how long we keep it, cookie-free statistics, Microsoft Clarity, the newsletter, the AI chat and your rights under the GDPR.",
   badge: "GDPR · compliant with EU 2016/679",
-  dateLabel: "Updated · 2026-12-14",
+  dateLabel: "Updated · 2026-12-19",
   eyebrow: "[ privacy ] · 14 sections",
   h1: "Privacy",
   h1Accent: "Policy",
@@ -226,9 +226,22 @@ const doc: LegalDoc = {
             (<Mono>utm_source=newsletter</Mono>) so we can see the total number of visits from an issue. We do not track e-mail opens.
           </P>
           <P>
+            You can also sign up for the newsletter via a form on the website (e.g. one offering the free PDF “30 matura exam
+            problems”). You confirm such a sign-up via a link sent to the address given (until confirmation we keep the address,
+            language, sign-up source and IP address — without confirmation about 7 days); consent is recorded only after
+            confirmation. You get the material after confirming, and unsubscribing does not take away the downloaded file.
+          </P>
+          <P>
+            Under marketing consent we also send automated messages: a welcome series (up to three messages within about 7 days
+            of signing up), seasonal campaigns (e.g. before the matura exam or the start of the school year), an invitation to the
+            “Refer a friend” programme and messages with personal discount codes. A personal code is stored in our database
+            together with the e-mail address it is linked to (the code only works for an order placed with that address), its
+            expiry date and the message it came from. Links in these messages carry a tag of the message type
+            (<Mono>utm_source=email&amp;utm_medium=flow</Mono>) so we can see the total number of visits and orders from a message.
+          </P>
+          <P>
             You can withdraw consent at any time — via the “unsubscribe” link in every message or in the customer panel.
-            Without consent we send only service messages about a product you own (e.g. an important update notice), with no
-            advertising content.
+            Without consent we send only service messages (point 3.15), with no advertising content.
           </P>
 
           <SubH>3.10. Payment reminders</SubH>
@@ -239,8 +252,11 @@ const doc: LegalDoc = {
             </li>
             <li>
               <B>Card payments (Stripe)</B> — if you start a payment and do not complete it, we record your e-mail address, name,
-              language, country, amount and basket summary and send <B>one</B> reminder (2–48 hours later, at most one per 7 days),
-              without discounts or advertising. The message contains an “unsubscribe” link; we remember the opt-out (e-mail address
+              language, country, amount and basket summary and send <B>one</B> reminder (2–48 hours later, at most one per 7 days).
+              If you do not have active marketing consent (point 3.9), the reminder contains no discounts or advertising (basis:
+              legitimate interest). If you do, the reminder may contain a personal 5% code — valid for 4 days, single use, linked to
+              your e-mail address (at most one such code per 30 days) — and, if the code remains unused, one message shortly before
+              it expires (basis: consent). The message contains an “unsubscribe” link; we remember the opt-out (e-mail address
               only) so we never remind you again. Records of abandoned payments are deleted after 30 days.
             </li>
           </UL>
@@ -279,6 +295,48 @@ const doc: LegalDoc = {
             receive customs documents (description and value of the goods, recipient data) — this is necessary to perform the
             contract.
           </P>
+
+          <SubH>3.15. Automated messages and the sending log</SubH>
+          <P>
+            Some messages are sent automatically when a specific event occurs. <B>Service messages</B> (no advertising, to perform
+            the contract or based on our legitimate interest in customer care): notice that the parcel is being prepared (packed)
+            and has been shipped, tips on setting up and using the calculator after delivery, a notice when the AI token balance
+            on your account is low (at most once every 30 days), messages about a gift card and a “Refer a friend” reward, and
+            messages for partners in the referral program (sales summaries, reminders about a balance available for payout —
+            summaries can be switched off in the panel). <B>Marketing messages</B> (welcome series, seasonal campaigns, “Refer a
+            friend” invitation, personal discount codes) are sent only with active consent (point 3.9).
+          </P>
+          <P>
+            Every sending is recorded in a log: e-mail address, message type, event identifier (e.g. order number), language,
+            status and date. The log ensures the same message is not sent twice, lets us demonstrate that a marketing message was
+            sent with valid consent, and is used for counting sends. We do not track e-mail opens (no tracking pixels).
+          </P>
+
+          <SubH>3.16. Back-in-stock notification</SubH>
+          <P>
+            If you sign up via the “Notify me when available” form, we store your e-mail address, the product, language and the
+            sign-up date solely to send one message when the product is back on sale (basis: Art. 6(1)(b) GDPR — a service at
+            your request). Signing up is not consent to the newsletter. We delete the address once the notification is sent, and
+            at the latest 180 days after sign-up; earlier on request.
+          </P>
+
+          <SubH>3.17. Gift cards</SubH>
+          <P>
+            When a gift card is bought we process the buyer’s name and e-mail address, the recipient’s name and e-mail address,
+            the personal message, the card value, the chosen sending date, payment data and the card code. The recipient’s
+            address is used only to send them the card on the chosen day (and any service messages about that card) — it is not
+            added to the newsletter. When giving the recipient’s data the buyer should let them know; the recipient may exercise
+            their rights at any time (section 8).
+          </P>
+
+          <SubH>3.18. “Refer a friend” programme</SubH>
+          <P>
+            A customer with an account and a paid order receives a personal referral code. When someone orders with that code we
+            record the link: code, order number, the referred person’s account or e-mail address, the number of tokens and the
+            reward status (pending / granted / reversed). We check whether the referred person is buying for the first time and
+            that it is not a self-referral. In the panel the referrer sees only the number of referrals and rewards — without the
+            referred persons’ data. Basis: Art. 6(1)(b) GDPR (programme terms, Terms §13).
+          </P>
           <P>
             Calculator rental and identity verification for rental without a deposit are offered only in Poland and are
             described in the <A href="/polityka-prywatnosci#sek-3">Polish version</A> of this policy.
@@ -312,7 +370,14 @@ const doc: LegalDoc = {
               ["Newsletter and commercial information by e-mail", "Art. 6(1)(a) GDPR (consent) with Art. 398 of the Polish Electronic Communications Law"],
               ["Keeping proof of marketing consent and the list of unsubscribed addresses", "Art. 6(1)(c) and (f) GDPR (accountability)"],
               ["Reminder about an unpaid order (Przelewy24)", "Art. 6(1)(b) GDPR"],
-              ["One reminder about an unfinished card payment (Stripe)", "Art. 6(1)(f) GDPR (legitimate interest; opt-out available)"],
+              ["One reminder about an unfinished card payment (Stripe) without a discount", "Art. 6(1)(f) GDPR (legitimate interest; opt-out available)"],
+              ["Unfinished-payment reminder with a personal discount code, welcome series, seasonal campaigns, “Refer a friend” invitation", "Art. 6(1)(a) GDPR (consent) with Art. 398 of the Polish Electronic Communications Law"],
+              ["Personal discount code linked to an e-mail address (check at checkout)", "Art. 6(1)(b) GDPR"],
+              ["Automated service messages (shipping, tips after purchase, low token balance, partner messages)", "Art. 6(1)(b) and (f) GDPR"],
+              ["Log of automated messages (duplicate protection, accountability for consents)", "Art. 6(1)(c) and (f) GDPR"],
+              ["Back-in-stock notification", "Art. 6(1)(b) GDPR (service at your request)"],
+              ["Gift card (buyer and recipient)", "Art. 6(1)(b) GDPR; recipient’s data — Art. 6(1)(f) GDPR (delivering the card)"],
+              ["“Refer a friend” programme (code, discount, token reward)", "Art. 6(1)(b) GDPR"],
               ["Review request after delivery", "Art. 6(1)(f) GDPR (legitimate interest)"],
               ["Publishing a review with a signature", "Art. 6(1)(a) GDPR (consent)"],
               ["Cookie-free visit statistics (IP hash, page, traffic source)", "Art. 6(1)(f) GDPR (legitimate interest)"],
@@ -353,6 +418,12 @@ const doc: LegalDoc = {
             <li><B>Microsoft Clarity</B> (only with consent)<B>:</B> according to Microsoft’s rules — session recordings generally up to 30 days, aggregated data up to 13 months.</li>
             <li><B>Newsletter:</B> until consent is withdrawn. Proof of consent and of its withdrawal is kept for the limitation period for claims (up to 6 years) or until the account is deleted; an address unsubscribed from the newsletter or reminders stays on the opt-out list so we never write to it again.</li>
             <li><B>Unfinished card payments:</B> 30 days.</li>
+            <li><B>Log of automated messages:</B> 24 months from sending, then deleted automatically.</li>
+            <li><B>Personal discount codes linked to an e-mail address:</B> the address is removed from the code automatically 24 months after it expires; a code used in an order stays in the order data.</li>
+            <li><B>“Notify me when available” sign-ups:</B> until the notification is sent, at most 180 days.</li>
+            <li><B>Unconfirmed newsletter sign-ups:</B> until the confirmation link expires (7 days), then deleted automatically (within the following day at the latest).</li>
+            <li><B>Gift cards:</B> like transaction data — 5 years from the end of the calendar year in which the card was paid.</li>
+            <li><B>“Refer a friend” programme:</B> for as long as the referrer’s account exists; reward (token) data — like data related to AI tokens.</li>
             <li><B>Reviews:</B> a published review — until it is removed at your request (or by us); other review request data — together with the order data.</li>
             <li><B>Website chat conversations</B> (e-mail, content, visit path)<B>:</B> 12 months from the last message in the conversation, then deleted automatically; earlier at your request.</li>
             <li><B>E-mail correspondence:</B> as long as needed to handle the matter and then until the limitation period for possible claims expires.</li>
@@ -445,7 +516,7 @@ const doc: LegalDoc = {
           <SubH>8.6. Objection — Art. 21 GDPR</SubH>
           <P>
             You have the right to object to processing for marketing purposes or based on legitimate interest (e.g. visit
-            statistics, determining the order source, payment reminders, review requests). You can opt out of payment
+            statistics, determining the order source, payment reminders, review requests, automated service messages). You can opt out of payment
             reminders and review requests via the link in the message.
           </P>
 
@@ -628,6 +699,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Change history</SubH>
           <UL>
+            <li><B>2026-12-19</B> — automated messages (service and marketing) and the sending log (point 3.15), unfinished-payment reminder with a 5% code for people who have consented (point 3.10), newsletter sign-up form and the “30 matura exam problems” material (point 3.9), back-in-stock notification (point 3.16), gift cards (point 3.17), “Refer a friend” programme (point 3.18); new retention periods (section 5).</li>
             <li><B>2026-12-14</B> — cookie-free visit statistics, anonymous purchase analytics, order source, newsletter and marketing consent, payment reminders, review requests, Google Customer Reviews, Anthropic (Claude), carriers and customs, remote help, list of cookies and browser storage; corrected provider details (e-mail, database).</li>
             <li><B>2026-12-02</B> — task photos from the calculator.</li>
           </UL>
@@ -657,7 +729,7 @@ const doc: LegalDoc = {
       the security of your personal data.
     </>
   ),
-  footerNote: "Last updated · 2026-12-14 (statistics, newsletter, reminders, reviews, cookies)",
+  footerNote: "Last updated · 2026-12-19 (automated messages, discount codes, gift cards, referrals, back-in-stock notifications)",
   otherDocLabel: "→ Terms of Service",
   homeLabel: "← Home page",
 };

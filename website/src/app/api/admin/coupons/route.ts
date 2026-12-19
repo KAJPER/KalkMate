@@ -11,12 +11,14 @@ import { getAffiliateByCode } from "@/lib/affiliates";
 import { randomUUID } from "crypto";
 
 // GET /api/admin/coupons — lista kuponow
+// email/source (addytywnie): kody osobiste z flow mailingowych (lib/mailing/coupon.ts)
+// — email = kod dziala tylko dla tego adresu, source = flowId. Reczne kupony: null.
 export async function GET(req: NextRequest) {
   const authErr = await requireAdminAuth(req); if (authErr) return authErr;
   try {
-    await ensureCouponTable();
+    await ensureCouponTable(); // dodaje tez kolumny email/source
     const rows = await prisma.$queryRaw<CouponRow[]>`
-      SELECT id, code, type, value, active, maxUses, usedCount, expiresAt, createdAt
+      SELECT id, code, type, value, active, maxUses, usedCount, expiresAt, createdAt, email, source
       FROM Coupon ORDER BY createdAt DESC
     `;
     const stats = await getCouponStats().catch((e) => { console.error("[admin/coupons stats]", e); return {}; });

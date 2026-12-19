@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAdminAuth } from "@/lib/admin-auth";
 import { adminActor } from "@/lib/inventoryActor";
 import { adjustCount, ensureInventorySchema, logMovement } from "@/lib/inventory";
+import { backInStockTransition, triggerBackInStock } from "@/lib/mailing/flows/backInStock";
 
 const STOCK_ID = "kalkmate-v1-stock";
 const STOCK_NAME = "KalkMate v3.0 — stan magazynowy (strona główna)";
@@ -43,6 +44,8 @@ export async function POST(req: NextRequest) {
         await logMovement(tx, { itemId: STOCK_ID, itemName: STOCK_NAME, delta: stock, countAfter: stock, reason: "edit", actor });
       });
     }
+    // Powrot z 0 na > 0 -> powiadomienia "Powiadom mnie" w tle (nie blokuje odpowiedzi).
+    if (backInStockTransition(done ? done.count - done.applied : 0, stock)) triggerBackInStock();
 
     return NextResponse.json({ ok: true, stock });
   } catch (e) {

@@ -3,6 +3,7 @@ import { requireAdminAuth } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
 import { bcGetWaybillPdf } from "@/lib/basecourier";
 import { cropToLabel } from "@/lib/labelPdf";
+import { markOrderPacking } from "@/lib/orderFulfillment";
 
 // GET /api/admin/orders/[id]/basecourier/label — etykieta PDF z Base Courier
 // dla przesylki nadanej przez POST .../basecourier. Proxy przez serwer, zeby
@@ -25,6 +26,10 @@ export async function GET(
 
   try {
     const { pdf, link, raw } = await bcGetWaybillPdf(order.furgonetkaPackageId);
+    if (pdf || link) {
+      // Etykieta wygenerowana/pobrana -> "Pakujemy" (tylko z unfulfilled/in_progress).
+      await markOrderPacking(id).catch((e) => console.error("[basecourier] label: packing status failed", id, e));
+    }
     if (pdf) {
       let out: Buffer = pdf;
       if (request.nextUrl.searchParams.get("raw") !== "1") {

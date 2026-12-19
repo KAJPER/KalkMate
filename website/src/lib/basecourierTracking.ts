@@ -176,7 +176,7 @@ export async function syncAllPendingBaseCourierOrders(limit = 200): Promise<BcSy
     where: {
       furgonetkaStatus: "basecourier",
       furgonetkaPackageId: { not: null },
-      fulfillmentStatus: { in: ["unfulfilled", "in_progress", "shipped"] },
+      fulfillmentStatus: { in: ["unfulfilled", "in_progress", "packing", "shipped"] },
     },
     orderBy: { createdAt: "desc" },
     take: limit,

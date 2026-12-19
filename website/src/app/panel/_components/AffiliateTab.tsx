@@ -15,6 +15,7 @@ import { CodeShareCard } from "./affiliate/CodeShareCard";
 import { CommissionsHistory } from "./affiliate/CommissionsHistory";
 import { CreateCodeCard } from "./affiliate/CreateCodeCard";
 import { HowItWorksCard, PitchCard } from "./affiliate/IntroCards";
+import { MailPrefsCard } from "./affiliate/MailPrefsCard";
 import { PayoutsHistory } from "./affiliate/PayoutsHistory";
 import { RedeemCard } from "./affiliate/RedeemCard";
 import { RulesCard } from "./affiliate/RulesCard";
@@ -71,6 +72,7 @@ export default function AffiliateTab({ lang }: { lang: Locale }) {
       <CommissionsHistory data={data} t={t} fmt={fmt} />
       <PayoutsHistory data={data} t={t} fmt={fmt} />
       <CollapsibleTierCard data={data} t={t} fmt={fmt} />
+      <MailPrefsCard lang={lang} />
       <RulesCard t={t} lang={lang} holdDays={cfg.holdDays} />
     </div>
   );

@@ -6,8 +6,10 @@ import { prisma } from "@/lib/db";
 // handlery HTTP) — zeby test mogl porownac liczniki z count().
 export const ORDER_VIEWS: Record<string, Prisma.OrderWhereInput> = {
   all: {},
-  to_ship: { status: "paid", fulfillmentStatus: { in: ["unfulfilled", "in_progress"] } },
+  to_ship: { status: "paid", fulfillmentStatus: { in: ["unfulfilled", "in_progress", "packing"] } },
   unpaid: { status: "pending", fulfillmentStatus: { not: "cancelled" } },
+  // Etykieta wygenerowana, czeka na kuriera (podzbior to_ship dla oplaconych).
+  packing: { fulfillmentStatus: "packing" },
   shipped: { fulfillmentStatus: "shipped" },
 };
 
@@ -17,8 +19,9 @@ export const ORDER_VIEWS: Record<string, Prisma.OrderWhereInput> = {
 // tests/perf-aggregation.test.ts (porownanie z count() dla kazdej zakladki).
 const VIEW_MATCH: Record<string, (status: string, fs: string) => boolean> = {
   all: () => true,
-  to_ship: (st, fs) => st === "paid" && (fs === "unfulfilled" || fs === "in_progress"),
+  to_ship: (st, fs) => st === "paid" && (fs === "unfulfilled" || fs === "in_progress" || fs === "packing"),
   unpaid: (st, fs) => st === "pending" && fs !== "cancelled",
+  packing: (_st, fs) => fs === "packing",
   shipped: (_st, fs) => fs === "shipped",
 };
 

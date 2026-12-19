@@ -174,7 +174,11 @@ export default function OrdersTab() {
                     <div className="bg-[#141414]  p-4">
                       <p className="text-xs text-[#F2EDE3]/40 mb-1">{t.shipmentStatus}</p>
                       <p className="text-sm font-medium text-[#F2EDE3]">
-                        {order.fulfillmentStatus === "fulfilled" ? t.shipped : t.awaitingShipment}
+                        {order.fulfillmentStatus === "fulfilled" || order.fulfillmentStatus === "shipped"
+                          ? t.shipped
+                          : order.fulfillmentStatus === "packing"
+                            ? t.packingShipment
+                            : t.awaitingShipment}
                       </p>
                     </div>
                   )}

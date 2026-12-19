@@ -154,6 +154,8 @@ struct BuildDlg {
 
 pub struct InventoryPage {
     data: Remote<Data>,
+    /// Ilu klientów czeka na „Powiadom mnie” (GET /api/admin/stock-notify).
+    notify: Remote<i64>,
     moves: Remote<Vec<Movement>>,
     act: Action<Value>,
     act_msg: String,
@@ -171,6 +173,7 @@ impl Default for InventoryPage {
     fn default() -> Self {
         Self {
             data: Remote::default(),
+            notify: Remote::default(),
             moves: Remote::default(),
             act: Action::default(),
             act_msg: String::new(),
@@ -189,6 +192,7 @@ impl Default for InventoryPage {
 impl InventoryPage {
     fn reload(&mut self) {
         self.data.invalidate();
+        self.notify.invalidate();
         self.moves.invalidate();
     }
 }
@@ -203,6 +207,12 @@ impl Page for InventoryPage {
             let api = cx.api.clone();
             self.data.request(ui.ctx(), move || api.get::<Value>("/api/admin/inventory").map(parse));
         }
+        if self.notify.needs_load() {
+            let api = cx.api.clone();
+            self.notify.request(ui.ctx(), move || {
+                api.get::<Value>("/api/admin/stock-notify").map(|v| i64_of(&v, "total"))
+            });
+        }
         if self.moves.needs_load() {
             let api = cx.api.clone();
             self.moves.request(ui.ctx(), move || {
@@ -213,6 +223,7 @@ impl Page for InventoryPage {
             cx.toasts.error(format!("Nie udało się pobrać magazynu: {e}"));
         }
         let _ = self.moves.poll_error();
+        let _ = self.notify.poll_error();
 
         if let Some(res) = self.save.poll() {
             match res {
@@ -390,6 +401,7 @@ impl InventoryPage {
     ) {
         let p = pal(ui);
         let b = bom::buildable(&d.lines());
+        let waiting = self.notify.data().copied().unwrap_or(0);
         ui::card(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
@@ -422,6 +434,12 @@ impl InventoryPage {
                             }
                         }
                         ui.label(theme::small("widoczne w sklepie jako „dostępne”").color(p.text_faint));
+                        if waiting > 0 {
+                            ui.label(
+                                theme::small(format!("Czeka na powiadomienie: {}", fmt::int(waiting)))
+                                    .color(p.warning),
+                            );
+                        }
                     });
                 });
             });

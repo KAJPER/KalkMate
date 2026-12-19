@@ -6,8 +6,8 @@ const doc: LegalDoc = {
   metaDescription:
     "AGB des KalkMate-Shops: Bestellungen, Zahlungen (Przelewy24, Karte), Versand (InPost in Polen kostenlos), Widerrufsrecht und Ausnahme für das personalisierte Gerät, 24 Monate Garantie und Chat mit einem KI-Assistenten.",
   badge: "Konform mit dem polnischen Verbraucherrechtegesetz",
-  dateLabel: "Gültig ab · 2026-12-14",
-  eyebrow: "[ agb ] · 14 Abschnitte",
+  dateLabel: "Gültig ab · 2026-12-19",
+  eyebrow: "[ agb ] · 15 Abschnitte",
   h1: "Allgemeine",
   h1Accent: "Geschäfts­bedingungen",
   intro: "Regeln für Bestellungen, Zahlungen, Lieferung, Rücksendungen und Reklamationen im Onlineshop kalkmate.pl.",
@@ -299,7 +299,10 @@ const doc: LegalDoc = {
           <li>
             Bleibt eine mit BLIK oder Überweisung zu bezahlende Bestellung unbezahlt, kann der Verkäufer eine Erinnerung mit
             einem Link zum Abschließen der Zahlung senden. Wird eine Kartenzahlung (Stripe) begonnen, aber nicht abgeschlossen,
-            kann der Verkäufer eine Erinnerung senden, ohne Rabatte oder Werbeinhalte; von solchen Erinnerungen kann man sich
+            kann der Verkäufer eine Erinnerung senden (höchstens einmal in 7 Tagen an dieselbe Adresse). Personen ohne
+            Einwilligung in den Empfang von Werbung (Nr. 6) erhalten die Erinnerung ohne Rabatte oder Werbeinhalte. Bei Personen mit
+            einer solchen Einwilligung kann die Erinnerung einen persönlichen Rabattcode nach §13 Nr. 2 enthalten; wird der Code
+            nicht genutzt, kann kurz vor seinem Ablauf eine weitere Nachricht folgen. Von solchen Erinnerungen kann man sich
             über den Link in der Nachricht abmelden.
           </li>
           <li>
@@ -307,9 +310,33 @@ const doc: LegalDoc = {
             Bewertungsanfragen kann man sich über den Link in der Nachricht abmelden.
           </li>
           <li>
+            Der Verkäufer sendet außerdem automatische Servicenachrichten zu einer Bestellung, einem Konto oder einem Dienst, ohne
+            Werbeinhalte, insbesondere: Hinweis, dass das Paket vorbereitet (verpackt) und versandt wurde, Tipps zur Einrichtung und
+            Nutzung des Geräts nach der Zustellung, Hinweis auf ein niedriges KI-Token-Guthaben im Konto, Nachrichten zu einer
+            Geschenkkarte (§13 Nr. 4) und zu einer Prämie aus „Freunde werben“ sowie Nachrichten für Teilnehmer des
+            Partnerprogramms (§9 — z. B. Verkaufsübersichten und Erinnerungen an ein auszahlbares Guthaben; Übersichten können im
+            Kundenbereich abgeschaltet werden).
+          </li>
+          <li>
+            Wer sich über das Formular „Benachrichtigen, wenn verfügbar“ einträgt, erhält eine Nachricht, sobald das Produkt wieder
+            verfügbar ist. Die dort angegebene E-Mail-Adresse wird nur zu diesem Zweck verwendet und nach dem Versand der
+            Benachrichtigung, spätestens 180 Tage nach dem Eintrag, gelöscht. Der Eintrag ist keine Einwilligung in den Newsletter.
+          </li>
+          <li>
             Der Newsletter (Neuigkeiten, Aktionen und Gutscheine von KalkMate) ist ein kostenloser elektronischer Dienst, der
             nur an Personen gesendet wird, die gesondert und freiwillig eingewilligt haben — bei der Registrierung, im
-            Bestellformular oder im Kundenbereich. Eine fehlende Einwilligung hat keinen Einfluss auf die Möglichkeit zu bestellen.
+            Bestellformular, im Kundenbereich oder über ein Anmeldeformular auf der Website (bestätigt über einen Link an die
+            angegebene Adresse). Eine fehlende Einwilligung hat keinen Einfluss auf die Möglichkeit zu bestellen. Im Rahmen des
+            Newsletters kann der Verkäufer auch automatische Werbenachrichten senden, insbesondere eine Willkommensserie (bis zu drei
+            Nachrichten innerhalb von etwa 7 Tagen nach der Anmeldung), saisonale Kampagnen (z. B. vor dem Abitur/der Matura oder zum
+            Schuljahresbeginn), eine Einladung zu „Freunde werben“ (§13 Nr. 3) und Nachrichten mit persönlichen Rabattcodes
+            (§13 Nr. 2).
+          </li>
+          <li>
+            Wer sich über ein Formular mit dem Angebot des Materials „30 Matura-Aufgaben“ (PDF) für den Newsletter anmeldet, erhält
+            nach Bestätigung der Anmeldung Zugang zu diesem Material. Das Material ist kostenlos und die Einwilligung in den
+            Newsletter freiwillig — man kann es herunterladen und sich jederzeit abmelden, ohne den Zugang zur heruntergeladenen Datei
+            zu verlieren. Das Material ist urheberrechtlich geschützt und nur für das eigene Lernen bestimmt.
           </li>
           <li>
             Die Einwilligung in den Newsletter kann jederzeit ohne Angabe von Gründen und kostenlos widerrufen werden — über den
@@ -392,7 +419,54 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-10", eyebrow: "13", short: "Schlussbestimmungen", title: "Abschließende", accent: "Bestimmungen",
+      id: "sek-promocje", eyebrow: "13", short: "Rabattcodes, Empfehlungen und Geschenkkarten", title: "Rabattcodes", accent: "und Geschenkkarten",
+      body: (
+        <OL>
+          <li>
+            <B>Rabattcodes — allgemeine Regeln.</B> Ein Rabattcode wird vor der Zahlung im Bestellformular eingegeben. Pro
+            Bestellung kann ein Code verwendet werden (Rabattcode, Partnercode, Empfehlungscode oder Geschenkkarte). Der Rabatt gilt
+            für den Preis der Produkte, nicht für die Versandkosten. Codes können nicht in Bargeld oder andere Leistungen umgetauscht
+            werden; die Bedingungen eines Codes (Rabatthöhe, Gültigkeit, Anzahl der Nutzungen, ggf. Bindung an eine E-Mail-Adresse)
+            stehen in der Nachricht oder dem Hinweis, mit dem der Code bereitgestellt wurde. Der Rabatt wird gewährt, wenn der Code
+            bei Beginn der Zahlung gültig ist.
+          </li>
+          <li>
+            <B>Persönliche Codes in Nachrichten.</B> Persönliche Rabattcodes (z. B. in einer Erinnerung an eine nicht abgeschlossene
+            Zahlung — §10 Nr. 2, oder in der Willkommensserie des Newsletters — §10 Nr. 6) sendet der Verkäufer nur an Personen, die
+            in den Empfang von Werbung auf elektronischem Weg eingewilligt haben. Der Code in einer Zahlungserinnerung senkt den
+            Preis um 5 %, ist 4 Tage ab Versand gültig (genaues Ablaufdatum und Uhrzeit stehen in der Nachricht), einmalig nutzbar
+            und <B>an die E-Mail-Adresse gebunden</B>, an die er gesendet wurde — er funktioniert nur bei einer Bestellung mit
+            dieser Adresse. An dieselbe E-Mail-Adresse sendet der Verkäufer höchstens einen solchen Code innerhalb von 30 Tagen. Ein
+            Anspruch auf Erhalt eines Codes besteht nicht.
+          </li>
+          <li>
+            <B>„Freunde werben“.</B> Kunden mit Konto und bezahlter Bestellung erhalten einen persönlichen Empfehlungscode (im
+            Kundenbereich; eine Einladung per E-Mail nur mit Einwilligung in Werbung). Die geworbene Person, die den Code eingibt
+            oder über den Empfehlungslink kommt, erhält 5 % Rabatt auf ihren ersten Einkauf im Shop. Der Werbende erhält als Prämie
+            500.000 KI-Tokens, die seinem Kontoguthaben gutgeschrieben werden, sobald die Bestellung der geworbenen Person bezahlt
+            ist, seit der Zahlung 14 Tage vergangen sind und die Bestellung in dieser Zeit nicht storniert oder zurückgegeben wurde
+            (auch nicht durch Widerruf oder Reklamation). Keine Prämie gibt es für die Selbstempfehlung (Bestellung aus dem Konto
+            oder mit der E-Mail-Adresse des Werbenden) oder wenn die geworbene Person bereits früher gekauft hat. Tokens können nicht
+            in Bargeld umgetauscht werden. „Freunde werben“ ist vom Partnerprogramm (§9) getrennt.
+          </li>
+          <li>
+            <B>Geschenkkarten.</B> Eine Geschenkkarte kann unter kalkmate.pl/karta-podarunkowa über einen gewählten Betrag (50 PLN
+            bis 2.000 PLN) gekauft und in Złoty bezahlt werden. Der Käufer gibt Name und E-Mail-Adresse des Beschenkten, eine
+            optionale Widmung und das Versanddatum an (spätestens 365 Tage nach dem Kauf). Nach Zahlungseingang erhält der Käufer
+            eine Bestätigung mit dem Kartencode, der Beschenkte am gewählten Tag (gegen 9:00 Uhr polnischer Zeit) eine Nachricht mit
+            dem Code. Die Karte ist 12 Monate ab dem Versand an den Beschenkten gültig (Datum in der Nachricht), einmalig nutzbar
+            und dient der Bezahlung einer Bestellung im Shop kalkmate.pl in PLN. Übersteigt der Kartenwert den Bestellpreis, verfällt
+            der Überschuss (zu zahlen bleibt der Mindestbetrag des Zahlungsdienstleisters von 2 PLN). Die Karte kann nicht in
+            Bargeld umgetauscht werden; ein nach Ablauf ungenutzter Wert wird nicht erstattet. Ein Käufer, der Verbraucher ist, kann
+            vom Kauf der Karte innerhalb von 14 Tagen nach dem Kauf zurücktreten, sofern die Karte nicht genutzt wurde — der
+            Verkäufer erstattet dann den gezahlten Betrag und sperrt die Karte. Der Käufer ist für die Richtigkeit der
+            E-Mail-Adresse des Beschenkten verantwortlich.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-10", eyebrow: "14", short: "Schlussbestimmungen", title: "Abschließende", accent: "Bestimmungen",
       body: (
         <OL>
           <li>In Angelegenheiten, die in diesen AGB nicht geregelt sind, gelten die Vorschriften des polnischen Zivilgesetzbuchs, des Verbraucherrechtegesetzes sowie des Gesetzes über die Erbringung elektronischer Dienstleistungen.</li>
@@ -413,11 +487,12 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-14", eyebrow: "14", short: "Änderungshistorie", title: "Änderungs-", accent: "historie",
+      id: "sek-14", eyebrow: "15", short: "Änderungshistorie", title: "Änderungs-", accent: "historie",
       body: (
         <>
-          <P>Fassung der AGB vom 14. Dezember 2026. Frühere Änderungen:</P>
+          <P>Fassung der AGB vom 19. Dezember 2026. Frühere Änderungen:</P>
           <OL>
+            <li><B>2026-12-19</B> — §10 automatische Nachrichten (Service und Werbung), Zahlungserinnerung mit Rabattcode für Personen mit Einwilligung, „Benachrichtigen, wenn verfügbar“, Material „30 Matura-Aufgaben“; neuer §13 (Rabattcodes, „Freunde werben“, Geschenkkarten); bisherige §13–14 sind jetzt §14–15.</li>
             <li><B>2026-12-14</B> — §3 Zahlungen über Stripe/Klarna und Stornierung unbezahlter Bestellungen; §4 Auslandsversand und Zoll; §7 aktualisierte Datenschutzregeln; neue §10 (E-Mails und Newsletter), §11 (Kundenbewertungen), §12 (informative Inhalte, Blog, Verbot der Nutzung bei Prüfungen); §13 Regeln für Änderungen und Gerichtsstand für Verbraucher.</li>
             <li><B>2026-10-28</B> — §9 Partnerprogramm.</li>
             <li><B>2026-01-01</B> — erste Fassung der AGB.</li>
@@ -433,7 +508,7 @@ const doc: LegalDoc = {
       einer Rücksendung oder einer Reklamation sind wir unter kontakt@kalkmate.pl für Sie da.
     </>
   ),
-  footerNote: "Gültig ab · 2026-12-14 · Fassung 2026-12-14 (§10 E-Mails und Newsletter, §11 Bewertungen, §12 informative Inhalte; Änderungshistorie in §14)",
+  footerNote: "Gültig ab · 2026-12-19 · Fassung 2026-12-19 (§10 E-Mails und Newsletter, §13 Rabattcodes, Empfehlungen und Geschenkkarten; Änderungshistorie in §15)",
   otherDocLabel: "→ Datenschutzerklärung",
   homeLabel: "← Startseite",
 };

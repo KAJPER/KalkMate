@@ -4,6 +4,7 @@ import { requireAdminAuth } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
 import { bcGetWaybillPdf } from "@/lib/basecourier";
 import { cropToLabel } from "@/lib/labelPdf";
+import { markOrderPacking } from "@/lib/orderFulfillment";
 
 // Dawniej: sekwencyjnie do 100 zamowien x 25 s timeoutu Base Courier = request
 // trwajacy dziesiatki minut. Teraz najwyzej 4 pobrania naraz i calkowity
@@ -50,6 +51,8 @@ export async function POST(request: NextRequest) {
         let label: Buffer = pdf;
         try { label = await cropToLabel(pdf); } catch { /* zostaje oryginal */ }
         results[i] = { label };
+        // Etykieta wydrukowana -> "Pakujemy" (tylko z unfulfilled/in_progress).
+        await markOrderPacking(o.id).catch((e) => console.error("[orders/labels] packing status failed", o.orderNumber, e));
       } catch (e) {
         console.error("[orders/labels]", o.orderNumber, e);
         results[i] = { skip: `${o.orderNumber} (błąd: ${(e as Error).message.slice(0, 60)})` };

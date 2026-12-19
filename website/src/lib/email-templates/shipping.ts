@@ -1,4 +1,4 @@
-// Maile statusów realizacji zamówienia: w realizacji, etykieta nadana, wysłane,
+// Maile statusów realizacji zamówienia: w realizacji, pakujemy, etykieta nadana, wysłane,
 // zrealizowane, anulowane (+ wspólne helpery przewoźnika / linku śledzenia).
 
 import { C, FONT_MONO, body, ctaButton, escHtml, eyebrowBlock, headline, infoRow, infoTable, lead, shell, statusBadge, strongItem, strongName } from "./layout";
@@ -204,7 +204,7 @@ export function statusLabelCreatedEmail(data: FulfillmentData, locale: EmailLoca
     ${lead(leads[locale])}
 
     ${infoTable([
-      infoRow(t(locale, "rowStatus"), statusBadge(t(locale, "badgeInProgress"))),
+      infoRow(t(locale, "rowStatus"), statusBadge(t(locale, "badgePacking"))),
       tracking
         ? infoRow(t(locale, "rowTracking"), `<strong style="color:${C.ink};font-family:${FONT_MONO};font-size:13px;background:${C.signal};padding:2px 6px;border-radius:2px;">${escHtml(tracking)}</strong>`)
         : "",
@@ -216,6 +216,66 @@ export function statusLabelCreatedEmail(data: FulfillmentData, locale: EmailLoca
     ${ship.url
       ? ctaButton(t(locale, "btnTrack"), escHtml(ship.url))
       : ctaButton(t(locale, "btnPanel"), "https://kalkmate.pl/panel")}
+  `;
+  return shell(inner, locale);
+}
+
+// Status "packing" (Pakujemy) ustawiony recznie w panelu — krotki mail bez
+// numeru przesylki. Przy etykiecie nadanej w panelu idzie zamiast tego
+// statusLabelCreatedEmail (ten sam etap, ale z numerem) — patrz ensureLabelEmail().
+export function statusPackingEmail(data: FulfillmentData, locale: EmailLocale = "pl"): string {
+  const headlines: Record<EmailLocale, [string, string]> = {
+    pl: ["Pakujemy Twoje zamówienie.", "Pakujemy"],
+    de: ["Deine Bestellung wird verpackt.", "verpackt"],
+    en: ["We're packing your order.", "packing"],
+    cs: ["Balíme tvou objednávku.", "Balíme"],
+    sk: ["Balíme tvoju objednávku.", "Balíme"],
+    lt: ["Pakuojame tavo užsakymą.", "Pakuojame"],
+    be: ["Пакуем твой заказ.", "Пакуем"],
+    es: ["Estamos preparando tu pedido.", "preparando"],
+    pt: ["Estamos a embalar a tua encomenda.", "embalar"],
+    fr: ["Nous emballons ta commande.", "emballons"],
+    it: ["Stiamo imballando il tuo ordine.", "imballando"],
+  };
+  const leads: Record<EmailLocale, string> = {
+    pl: `Cześć ${strongName(data.customerName)}, Twoje zamówienie ${strongItem(data.product)} jest właśnie pakowane.`,
+    de: `Hallo ${strongName(data.customerName)}, deine Bestellung ${strongItem(data.product)} wird gerade verpackt.`,
+    en: `Hi ${strongName(data.customerName)}, your order ${strongItem(data.product)} is being packed right now.`,
+    cs: `Ahoj ${strongName(data.customerName)}, tvou objednávku ${strongItem(data.product)} právě balíme.`,
+    sk: `Ahoj ${strongName(data.customerName)}, tvoju objednávku ${strongItem(data.product)} práve balíme.`,
+    lt: `Labas, ${strongName(data.customerName)}, tavo užsakymą ${strongItem(data.product)} kaip tik pakuojame.`,
+    be: `Прывітанне, ${strongName(data.customerName)}! Твой заказ ${strongItem(data.product)} якраз пакуецца.`,
+    es: `Hola, ${strongName(data.customerName)}: estamos empaquetando tu pedido ${strongItem(data.product)}.`,
+    pt: `Olá ${strongName(data.customerName)}, estamos a embalar a tua encomenda ${strongItem(data.product)}.`,
+    fr: `Bonjour ${strongName(data.customerName)}, nous emballons ta commande ${strongItem(data.product)}.`,
+    it: `Ciao ${strongName(data.customerName)}, stiamo imballando il tuo ordine ${strongItem(data.product)}.`,
+  };
+  const bodies: Record<EmailLocale, string> = {
+    pl: "Gdy paczka zostanie nadana, wyślemy Ci numer przesyłki.",
+    de: "Sobald das Paket verschickt ist, senden wir dir die Sendungsnummer.",
+    en: "We'll send you the tracking number as soon as the package is shipped.",
+    cs: "Jakmile balík odešleme, pošleme ti číslo zásilky.",
+    sk: "Hneď ako balík odošleme, pošleme ti číslo zásielky.",
+    lt: "Kai siuntinys bus išsiųstas, atsiųsime siuntos numerį.",
+    be: "Калі пасылка будзе адпраўлена, мы дашлём нумар адпраўлення.",
+    es: "Te enviaremos el número de seguimiento en cuanto salga el paquete.",
+    pt: "Enviamos-te o número de seguimento assim que a encomenda seguir.",
+    fr: "Nous t’enverrons le numéro de suivi dès l’expédition du colis.",
+    it: "Ti invieremo il numero di tracking appena il pacco sarà spedito.",
+  };
+  const [hl, hlAccent] = headlines[locale];
+  const inner = `
+    ${eyebrowBlock(`${t(locale, "rowStatus")} · ${t(locale, "badgePacking")}`)}
+    ${headline(hl, hlAccent)}
+    ${lead(leads[locale])}
+
+    ${infoTable([
+      infoRow(t(locale, "rowStatus"), statusBadge(t(locale, "badgePacking"))),
+      ...destinationRows(data, locale, false),
+    ].join(""))}
+
+    ${body(bodies[locale])}
+    ${ctaButton(t(locale, "btnPanel"), "https://kalkmate.pl/panel")}
   `;
   return shell(inner, locale);
 }

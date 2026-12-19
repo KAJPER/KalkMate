@@ -70,6 +70,7 @@ function orderUnits(o: { quantity?: number; personalizations?: { code: string; n
 const FULFILLMENT_PL: Record<string, string> = {
   unfulfilled: "Niezrealizowane",
   in_progress: "W realizacji",
+  packing: "Pakujemy",
   shipped: "Wysłane",
   fulfilled: "Zrealizowane",
   cancelled: "Anulowane",
@@ -1392,6 +1393,7 @@ export default function OrderDetailPage({
                 >
                   <option value="unfulfilled">Niezrealizowane</option>
                   <option value="in_progress">W realizacji</option>
+                  <option value="packing">Pakujemy</option>
                   <option value="shipped">Wysłane</option>
                   <option value="fulfilled">Zrealizowane</option>
                   <option value="cancelled">Anulowane</option>

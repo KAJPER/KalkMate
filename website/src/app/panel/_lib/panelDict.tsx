@@ -22,6 +22,7 @@ export type PanelDict = {
   tabsNotes: string;
   tabsTests: string;
   tabsAffiliate: string;
+  tabsReferral: string;
   tabsSettings: string;
   // alerts / messages
   alertPaymentStart: string;
@@ -83,6 +84,7 @@ export type PanelDict = {
   shipmentStatus: string;
   shipped: string;
   awaitingShipment: string;
+  packingShipment: string;
   trackingNumber: string;
   // chat
   chatHistories: string;
@@ -270,6 +272,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Notatki",
     tabsTests: "Sprawdziany",
     tabsAffiliate: "Program partnerski",
+    tabsReferral: "Poleć znajomemu",
     tabsSettings: "Ustawienia konta",
     alertPaymentStart: "Nie udało się rozpocząć płatności",
     alertNetwork: "Błąd sieci",
@@ -329,6 +332,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Status wysyłki",
     shipped: "📦 Wysłane",
     awaitingShipment: "⏰ Oczekuje",
+    packingShipment: "🎁 Pakujemy",
     trackingNumber: "Numer przesyłki",
     chatHistories: "Historie",
     newConversation: "Nowa konwersacja",
@@ -506,6 +510,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Notes",
     tabsTests: "Tests",
     tabsAffiliate: "Referral program",
+    tabsReferral: "Refer a friend",
     tabsSettings: "Account settings",
     alertPaymentStart: "Could not start the payment",
     alertNetwork: "Network error",
@@ -565,6 +570,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Shipping status",
     shipped: "📦 Shipped",
     awaitingShipment: "⏰ Pending",
+    packingShipment: "🎁 Packing",
     trackingNumber: "Tracking number",
     chatHistories: "History",
     newConversation: "New conversation",
@@ -742,6 +748,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Notizen",
     tabsTests: "Klassenarbeiten",
     tabsAffiliate: "Partnerprogramm",
+    tabsReferral: "Freunde werben",
     tabsSettings: "Kontoeinstellungen",
     alertPaymentStart: "Zahlung konnte nicht gestartet werden",
     alertNetwork: "Netzwerkfehler",
@@ -801,6 +808,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Versandstatus",
     shipped: "📦 Versandt",
     awaitingShipment: "⏰ Ausstehend",
+    packingShipment: "🎁 Wird verpackt",
     trackingNumber: "Sendungsnummer",
     chatHistories: "Verlauf",
     newConversation: "Neue Unterhaltung",
@@ -978,6 +986,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Poznámky",
     tabsTests: "Písemky",
     tabsAffiliate: "Partnerský program",
+    tabsReferral: "Doporuč kamarádovi",
     tabsSettings: "Nastavení účtu",
     alertPaymentStart: "Platbu se nepodařilo zahájit",
     alertNetwork: "Chyba sítě",
@@ -1037,6 +1046,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Stav zásilky",
     shipped: "📦 Odesláno",
     awaitingShipment: "⏰ Čeká",
+    packingShipment: "🎁 Balíme",
     trackingNumber: "Číslo zásilky",
     chatHistories: "Historie",
     newConversation: "Nová konverzace",
@@ -1214,6 +1224,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Poznámky",
     tabsTests: "Písomky",
     tabsAffiliate: "Partnerský program",
+    tabsReferral: "Odporuč kamarátovi",
     tabsSettings: "Nastavenia účtu",
     alertPaymentStart: "Platbu sa nepodarilo spustiť",
     alertNetwork: "Chyba siete",
@@ -1273,6 +1284,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Stav zásielky",
     shipped: "📦 Odoslané",
     awaitingShipment: "⏰ Čaká",
+    packingShipment: "🎁 Balíme",
     trackingNumber: "Číslo zásielky",
     chatHistories: "História",
     newConversation: "Nová konverzácia",
@@ -1450,6 +1462,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Užrašai",
     tabsTests: "Kontroliniai",
     tabsAffiliate: "Partnerių programa",
+    tabsReferral: "Rekomenduok draugui",
     tabsSettings: "Paskyros nustatymai",
     alertPaymentStart: "Nepavyko pradėti mokėjimo",
     alertNetwork: "Tinklo klaida",
@@ -1509,6 +1522,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Siuntos būsena",
     shipped: "📦 Išsiųsta",
     awaitingShipment: "⏰ Laukiama",
+    packingShipment: "🎁 Pakuojame",
     trackingNumber: "Siuntos numeris",
     chatHistories: "Istorija",
     newConversation: "Naujas pokalbis",
@@ -1690,6 +1704,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Нататкі",
     tabsTests: "Кантрольныя",
     tabsAffiliate: "Партнёрская праграма",
+    tabsReferral: "Парэкамендуй сябру",
     tabsSettings: "Налады акаўнта",
     alertPaymentStart: "Не ўдалося пачаць аплату",
     alertNetwork: "Памылка сеткі",
@@ -1749,6 +1764,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Статус дастаўкі",
     shipped: "📦 Адпраўлена",
     awaitingShipment: "⏰ Чакае",
+    packingShipment: "🎁 Пакуем",
     trackingNumber: "Нумар адпраўлення",
     chatHistories: "Гісторыя",
     newConversation: "Новая размова",
@@ -1930,6 +1946,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Notas",
     tabsTests: "Exámenes",
     tabsAffiliate: "Programa de socios",
+    tabsReferral: "Recomienda a un amigo",
     tabsSettings: "Ajustes de la cuenta",
     alertPaymentStart: "No se ha podido iniciar el pago",
     alertNetwork: "Error de red",
@@ -1989,6 +2006,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Estado del envío",
     shipped: "📦 Enviado",
     awaitingShipment: "⏰ Pendiente",
+    packingShipment: "🎁 Empaquetando",
     trackingNumber: "Número de seguimiento",
     chatHistories: "Historial",
     newConversation: "Nueva conversación",
@@ -2166,6 +2184,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Notas",
     tabsTests: "Testes",
     tabsAffiliate: "Programa de parceiros",
+    tabsReferral: "Recomende a um amigo",
     tabsSettings: "Definições da conta",
     alertPaymentStart: "Não foi possível iniciar o pagamento",
     alertNetwork: "Erro de rede",
@@ -2225,6 +2244,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Estado do envio",
     shipped: "📦 Enviada",
     awaitingShipment: "⏰ Pendente",
+    packingShipment: "🎁 A embalar",
     trackingNumber: "Número de seguimento",
     chatHistories: "Histórico",
     newConversation: "Nova conversa",
@@ -2402,6 +2422,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Notes",
     tabsTests: "Contrôles",
     tabsAffiliate: "Parrainage",
+    tabsReferral: "Recommander à un ami",
     tabsSettings: "Paramètres du compte",
     alertPaymentStart: "Impossible de lancer le paiement",
     alertNetwork: "Erreur réseau",
@@ -2461,6 +2482,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Statut de la livraison",
     shipped: "📦 Expédiée",
     awaitingShipment: "⏰ En attente",
+    packingShipment: "🎁 Emballage en cours",
     trackingNumber: "Numéro de suivi",
     chatHistories: "Historique",
     newConversation: "Nouvelle conversation",
@@ -2638,6 +2660,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     tabsNotes: "Note",
     tabsTests: "Verifiche",
     tabsAffiliate: "Programma partner",
+    tabsReferral: "Consiglia a un amico",
     tabsSettings: "Impostazioni account",
     alertPaymentStart: "Impossibile avviare il pagamento",
     alertNetwork: "Errore di rete",
@@ -2697,6 +2720,7 @@ export const PANEL_DICT: Record<Locale, PanelDict> = {
     shipmentStatus: "Stato della spedizione",
     shipped: "📦 Spedito",
     awaitingShipment: "⏰ In attesa",
+    packingShipment: "🎁 Imballaggio in corso",
     trackingNumber: "Numero di tracciamento",
     chatHistories: "Cronologia",
     newConversation: "Nuova conversazione",

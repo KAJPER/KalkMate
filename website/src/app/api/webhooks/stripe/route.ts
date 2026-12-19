@@ -20,6 +20,7 @@ import {
 import { randomUUID } from "crypto";
 import { setOrderUnitCents } from "@/lib/shopPrice";
 import { markCheckoutCompleted } from "@/lib/abandonedCheckouts";
+import { markGiftCardPaid } from "@/lib/giftCards";
 
 // Idempotencja na poziomie zdarzenia: tabela poza Prisma schema, tworzona
 // leniwie. Event oznaczamy jako przetworzony DOPIERO po udanej obsludze —
@@ -170,6 +171,12 @@ async function createPaidOrder(
 async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
   const meta = pi.metadata || {};
   console.log("[WEBHOOK] handlePaymentIntentSucceeded called", { paymentIntentId: pi.id }); // bez metadata — dane osobowe
+
+  // Karta podarunkowa (lib/giftCards.ts, /api/giftcard/create) — nie zamowienie.
+  if (meta.kind === "giftcard") {
+    await markGiftCardPaid({ giftCardId: meta.gift_card_id, paymentRef: pi.id, amountCents: pi.amount, currency: pi.currency });
+    return;
+  }
 
   if (!meta.customer_email) {
     // Np. PaymentIntent faktury subskrypcji / Checkout Session — nie nasze zamowienie.

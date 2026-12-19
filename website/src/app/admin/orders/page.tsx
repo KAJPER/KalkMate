@@ -48,6 +48,7 @@ function unitsOf(o: { personalizations?: { code: string; name: string }[]; perso
 
 const FULFILLMENT_LABEL: Record<string, string> = {
   in_progress: "W realizacji",
+  packing: "Pakujemy",
   shipped: "Wysłane",
   fulfilled: "Zrealizowane",
 };
@@ -65,10 +66,11 @@ const isShipmentUncertain = (o: Order) =>
 // nadawac i oplacac kolejne paczki, mimo ze Base Courier ma problem).
 class StopBulk extends Error {}
 
-type View = "to_ship" | "unpaid" | "shipped" | "all";
+type View = "to_ship" | "unpaid" | "packing" | "shipped" | "all";
 const VIEWS: { id: View; label: string }[] = [
   { id: "to_ship", label: "Do wysłania" },
   { id: "unpaid", label: "Nieopłacone" },
+  { id: "packing", label: "Pakujemy" },
   { id: "shipped", label: "W drodze" },
   { id: "all", label: "Wszystkie" },
 ];
@@ -293,6 +295,8 @@ export default function OrdersPage() {
       // a w przegladarce bywa blokowane jako popup.
       downloadBlob(await res.blob(), `etykiety-${fmtIsoLocal(Date.now(), false)}.pdf`);
       setReport({ title: "Etykiety (pobrano 1 PDF)", ok: selectedOrders.filter((o) => !skipped.some((s) => s.startsWith(o.order_number))).map((o) => o.order_number), errors: skipped });
+      // Pobrana etykieta przestawia zamowienia na "Pakujemy" (serwer) — odswiez liste.
+      fetchOrders();
     } catch (e) {
       setReport({ title: "Etykiety", ok: [], errors: [`Błąd sieci: ${(e as Error).message}`] });
     } finally {

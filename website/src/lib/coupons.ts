@@ -10,7 +10,11 @@ import { affiliateDiscountFor } from "@/lib/affiliates";
 // value: jak wyzej
 // maxUses: NULL = bez limitu; inaczej max liczba uzyc
 // usedCount: zliczane po OPLACENIU (webhook), nie przy probie
-// expiresAt: ISO string (np. "2026-12-31") lub NULL
+// expiresAt: ISO string (np. "2026-12-31") lub NULL; kody osobiste z flow
+//            maja pelny timestamp ISO (lib/mailing/coupon.ts)
+// email:     NULL = kod dla kazdego; ustawiony = dziala tylko dla zamowienia
+//            na ten adres (znormalizowany: trim + lower) — kody osobiste z flow
+// source:    skad kod (flowId, np. "abandoned-checkout-coupon") — statystyki
 
 export interface CouponRow {
   id: string;
@@ -22,6 +26,8 @@ export interface CouponRow {
   usedCount: number;
   expiresAt: string | null;
   createdAt: string;
+  email?: string | null;
+  source?: string | null;
 }
 
 let _tableReady = false;
@@ -41,6 +47,12 @@ export async function ensureCouponTable(): Promise<void> {
       createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `);
+  // Kolumny kodow osobistych (te same co ensureCouponEmailColumns w
+  // lib/mailing/coupon.ts — idempotentnie, kto pierwszy ten doda).
+  const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("Coupon")`);
+  const names = new Set(cols.map((c) => c.name));
+  if (!names.has("email")) await prisma.$executeRawUnsafe(`ALTER TABLE "Coupon" ADD COLUMN "email" TEXT`).catch(() => {});
+  if (!names.has("source")) await prisma.$executeRawUnsafe(`ALTER TABLE "Coupon" ADD COLUMN "source" TEXT`).catch(() => {});
   _tableReady = true;
 }
 
@@ -54,7 +66,7 @@ export async function getCoupon(code: string): Promise<CouponRow | null> {
   const norm = normalizeCode(code);
   if (!norm) return null;
   const rows = await prisma.$queryRaw<CouponRow[]>`
-    SELECT id, code, type, value, active, maxUses, usedCount, expiresAt, createdAt
+    SELECT id, code, type, value, active, maxUses, usedCount, expiresAt, createdAt, email, source
     FROM Coupon WHERE code = ${norm} LIMIT 1
   `;
   return rows[0] || null;
@@ -65,7 +77,8 @@ export async function getCoupon(code: string): Promise<CouponRow | null> {
 //   used_up   = limit uzyc wyczerpany (wliczajac aktywne rezerwacje)
 //   currency  = kupon kwotowy (PLN) przy zamowieniu w EUR
 //   no_effect = kupon nie obniza ceny
-export type CouponReasonCode = "invalid" | "used_up" | "currency" | "no_effect";
+//   email     = kod przypiety do adresu e-mail: brak e-maila kupujacego albo inny adres
+export type CouponReasonCode = "invalid" | "used_up" | "currency" | "no_effect" | "email";
 
 export interface DiscountResult {
   ok: boolean;
@@ -83,6 +96,13 @@ const MIN_CHARGE_CENTS = 200; // ~2 zł / 2 EUR
 
 export const COUPON_INVALID_MSG = "Nieprawidlowy lub nieaktywny kod kuponu.";
 export const COUPON_USED_UP_MSG = "Kupon zostal juz wykorzystany.";
+export const COUPON_EMAIL_NEEDED_MSG = "Ten kod jest przypisany do adresu e-mail — wpisz go najpierw.";
+export const COUPON_EMAIL_MISMATCH_MSG = "Ten kod jest przypisany do innego adresu e-mail.";
+
+// Ten sam zapis co createPersonalCoupon (lib/mailing/coupon.ts): trim + lower.
+export function normalizeCouponEmail(email: string | null | undefined): string {
+  return String(email || "").trim().toLowerCase();
+}
 
 // Sama matematyka rabatu (bez sprawdzania active/expiresAt/maxUses) — uzywana
 // tez przez webhook do przeliczenia oczekiwanej kwoty juz OPLACONEJ platnosci
@@ -111,11 +131,14 @@ export function discountForCoupon(
 // productCents = cena produktu w groszach (PLN) lub centach (EUR).
 // reservedCount = aktywne (niewygasle, nieskonsumowane) rezerwacje INNYCH
 // klientow — wliczane do limitu maxUses (patrz CouponReservation nizej).
+// buyerEmail = e-mail zamowienia; wymagany (i musi sie zgadzac) tylko dla
+// kodow przypietych do adresu (Coupon.email).
 export function computeDiscount(
   coupon: CouponRow | null,
   productCents: number,
   currency: string,
   reservedCount = 0,
+  buyerEmail?: string | null,
 ): DiscountResult {
   const noDiscount: DiscountResult = { ok: false, discountCents: 0, finalCents: productCents };
   const invalid: DiscountResult = { ...noDiscount, reason: COUPON_INVALID_MSG, reasonCode: "invalid" };
@@ -127,6 +150,12 @@ export function computeDiscount(
     // Porownanie po dacie (expiresAt traktujemy jako koniec dnia).
     const exp = new Date(coupon.expiresAt + (coupon.expiresAt.length <= 10 ? "T23:59:59" : ""));
     if (!isNaN(exp.getTime()) && Date.now() > exp.getTime()) return invalid;
+  }
+  const lockedTo = normalizeCouponEmail(coupon.email);
+  if (lockedTo) {
+    const buyer = normalizeCouponEmail(buyerEmail);
+    if (!buyer) return { ...noDiscount, reason: COUPON_EMAIL_NEEDED_MSG, reasonCode: "email" };
+    if (buyer !== lockedTo) return { ...noDiscount, reason: COUPON_EMAIL_MISMATCH_MSG, reasonCode: "email" };
   }
   if (coupon.maxUses != null && Number(coupon.usedCount) + reservedCount >= coupon.maxUses) {
     return { ...noDiscount, reason: COUPON_USED_UP_MSG, reasonCode: "used_up" };
@@ -194,11 +223,14 @@ export async function countActiveReservations(code: string, excludeUserId?: stri
 }
 
 // Walidacja kuponu do zamowienia — z uwzglednieniem rezerwacji innych klientow.
+// email = e-mail kupujacego (konto albo formularz goscia) — dla kodow
+// przypietych do adresu; brak = kod przypiety zwraca reasonCode "email".
 export async function checkCouponForCheckout(
   code: string,
   productCents: number,
   currency: string,
   userId?: string | null,
+  email?: string | null,
 ): Promise<DiscountResult> {
   const coupon = await getCoupon(code);
   if (!coupon) {
@@ -217,7 +249,7 @@ export async function checkCouponForCheckout(
     }
   }
   const reserved = coupon && coupon.maxUses != null ? await countActiveReservations(coupon.code, userId) : 0;
-  return computeDiscount(coupon, productCents, currency, reserved);
+  return computeDiscount(coupon, productCents, currency, reserved, email);
 }
 
 // Atomowa rezerwacja. Zwraca id rezerwacji albo null (limit wyczerpany /

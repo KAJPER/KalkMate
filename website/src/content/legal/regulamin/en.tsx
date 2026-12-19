@@ -6,8 +6,8 @@ const doc: LegalDoc = {
   metaDescription:
     "KalkMate shop Terms of Service: orders, payments (Przelewy24, card), delivery (free InPost in Poland), right of withdrawal and the exception for the personalised device, 24-month warranty and chat with an AI assistant.",
   badge: "Compliant with the Polish Consumer Rights Act",
-  dateLabel: "Effective from · 2026-12-14",
-  eyebrow: "[ terms ] · 14 sections",
+  dateLabel: "Effective from · 2026-12-19",
+  eyebrow: "[ terms ] · 15 sections",
   h1: "Terms of",
   h1Accent: "Service",
   intro: "Rules for placing orders, payments, delivery, returns and complaints in the kalkmate.pl online shop.",
@@ -294,17 +294,42 @@ const doc: LegalDoc = {
           </li>
           <li>
             If an order paid by BLIK or bank transfer remains unpaid, the Seller may send one reminder with a link to complete
-            the payment. If a card payment (Stripe) is started but not completed, the Seller may send one reminder, without
-            discounts or advertising; you can opt out of such reminders via the link in the message.
+            the payment. If a card payment (Stripe) is started but not completed, the Seller may send one reminder (no more than
+            once every 7 days to the same address). People who have not consented to receiving commercial information (point 6)
+            receive the reminder without discounts or advertising. People who have given such consent may receive a reminder
+            containing a personal discount code under §13(2) and — if the code is not used — one additional message shortly
+            before it expires. You can opt out of such reminders via the link in the message.
           </li>
           <li>
             After an order is delivered, the Seller may send one request to leave a review (§11). You can opt out of review
             requests via the link in the message.
           </li>
           <li>
+            The Seller also sends automated service messages related to an order, account or service, without advertising, in
+            particular: notice that the parcel is being prepared (packed) and has been shipped, tips on setting up and using the
+            device after delivery, a notice when the AI token balance on the account is low, messages about a gift card
+            (§13(4)) and about a “Refer a friend” reward, and messages for participants of the referral program (§9 — e.g. sales
+            summaries and reminders about a balance available for payout; partners can switch summaries off in the panel).
+          </li>
+          <li>
+            A person who signs up via the “Notify me when available” form will receive one message when the product is available
+            again. The e-mail address given in that form is used for this purpose only and is deleted after the notification is
+            sent, and at the latest 180 days after signing up. Signing up is not consent to the newsletter.
+          </li>
+          <li>
             The newsletter (KalkMate news, promotions and coupons) is a free electronic service sent only to people who gave
-            separate, voluntary consent — when registering, in the order form or in the customer panel. Not giving consent does
-            not affect the ability to place an order.
+            separate, voluntary consent — when registering, in the order form, in the customer panel or in a sign-up form on the
+            website (confirmed via a link sent to the address given). Not giving consent does not affect the ability to place an
+            order. As part of the newsletter, the Seller may also send automated commercial messages, in particular a welcome
+            series (up to three messages within about 7 days of signing up), seasonal campaigns (e.g. before the matura exam or the
+            start of the school year), an invitation to the “Refer a friend” programme (§13(3)) and messages with personal discount
+            codes (§13(2)).
+          </li>
+          <li>
+            A person who signs up for the newsletter via a form offering the “30 matura exam problems” material (PDF) gets access
+            to it after confirming the sign-up. The material is free and consent to the newsletter is voluntary — you can download
+            it and unsubscribe at any time without losing access to the downloaded file. The material is protected by copyright
+            and intended solely for personal study.
           </li>
           <li>
             Consent to the newsletter can be withdrawn at any time, without giving reasons and free of charge — via the
@@ -385,7 +410,52 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-10", eyebrow: "13", short: "Final provisions", title: "Final", accent: "provisions",
+      id: "sek-promocje", eyebrow: "13", short: "Discount codes, referrals and gift cards", title: "Discount codes", accent: "and gift cards",
+      body: (
+        <OL>
+          <li>
+            <B>Discount codes — general rules.</B> A discount code is entered in the order form before payment. One code may be
+            used per order (a discount code, partner code, referral code or gift card). The discount applies to the price of the
+            products, not to shipping costs. Codes cannot be exchanged for cash or any other benefit; the terms of a particular
+            code (discount, validity, number of uses, any link to an e-mail address) are stated in the message or notice in which
+            the code was provided. The discount is applied if the code is valid when the payment is started.
+          </li>
+          <li>
+            <B>Personal codes in messages.</B> Personal discount codes (e.g. in a reminder about an unfinished payment — §10(2),
+            or in the newsletter welcome series — §10(6)) are sent only to people who have consented to receiving commercial
+            information by electronic means. The code in an unfinished-payment reminder reduces the price by 5%, is valid for
+            4 days from sending (the exact date and time of expiry are stated in the message), can be used once and is{" "}
+            <B>linked to the e-mail address</B> it was sent to — it only works for an order placed with that address. The Seller
+            sends no more than one such code to the same e-mail address within 30 days. Receiving a code is not guaranteed and
+            there is no claim to be issued one.
+          </li>
+          <li>
+            <B>“Refer a friend” programme.</B> A customer with an account and a paid order receives a personal referral code
+            (shown in the customer panel; an invitation by e-mail is sent only with consent to commercial information). The
+            referred person who enters the code or uses the referral link gets 5% off their first purchase in the shop. The
+            referrer receives a reward of 500,000 AI tokens credited to their account balance once the referred person’s order
+            has been paid, 14 days have passed since payment and the order has not been cancelled or returned in that time
+            (including by withdrawal from the contract or a complaint). There is no reward for referring oneself (an order from
+            the referrer’s account or e-mail address) or if the referred person has bought before. Tokens cannot be exchanged for
+            cash. The “Refer a friend” programme is separate from the referral (partner) program in §9.
+          </li>
+          <li>
+            <B>Gift cards.</B> A gift card can be bought at kalkmate.pl/karta-podarunkowa for a chosen amount (from PLN 50 to
+            PLN 2,000), paid in Polish złoty. The buyer gives the recipient’s name and e-mail address, an optional message and the
+            sending date (no later than 365 days after purchase). Once payment is received, the buyer gets a confirmation with the
+            card code, and the recipient gets a message with the code on the chosen day (at around 9:00 Polish time). The card is
+            valid for 12 months from the day it is sent to the recipient (the date is stated in the message), can be used once and
+            serves as payment for an order in the kalkmate.pl shop paid in PLN. If the card value exceeds the order price, the
+            surplus is forfeited (the payment operator’s minimum amount of PLN 2 remains to be paid). The card cannot be exchanged
+            for cash and any unused value is not refunded after expiry. A buyer who is a consumer may withdraw from the gift card
+            purchase within 14 days of purchase if the card has not been used — the Seller then refunds the amount paid and
+            cancels the card. The buyer is responsible for the correctness of the recipient’s e-mail address.
+          </li>
+        </OL>
+      ),
+    },
+    {
+      id: "sek-10", eyebrow: "14", short: "Final provisions", title: "Final", accent: "provisions",
       body: (
         <OL>
           <li>In matters not regulated by these Terms of Service, the provisions of the Polish Civil Code, the Consumer Rights Act and the Act on Providing Services by Electronic Means apply.</li>
@@ -405,11 +475,12 @@ const doc: LegalDoc = {
       ),
     },
     {
-      id: "sek-14", eyebrow: "14", short: "Change history", title: "Change", accent: "history",
+      id: "sek-14", eyebrow: "15", short: "Change history", title: "Change", accent: "history",
       body: (
         <>
-          <P>Version of the Terms of Service of 14 December 2026. Previous changes:</P>
+          <P>Version of the Terms of Service of 19 December 2026. Previous changes:</P>
           <OL>
+            <li><B>2026-12-19</B> — §10 automated messages (service and marketing), unfinished-payment reminder with a discount code for people who have consented, “Notify me when available”, the “30 matura exam problems” material; new §13 (discount codes, “Refer a friend” programme, gift cards); former §13–14 are now §14–15.</li>
             <li><B>2026-12-14</B> — §3 Stripe/Klarna payments and cancellation of unpaid orders; §4 international shipping and customs; §7 updated data protection rules; new §10 (e-mails and newsletter), §11 (customer reviews), §12 (informational content, blog, ban on use in exams); §13 rules for amendments and court jurisdiction for consumers.</li>
             <li><B>2026-10-28</B> — §9 referral program.</li>
             <li><B>2026-01-01</B> — first version of the Terms of Service.</li>
@@ -425,7 +496,7 @@ const doc: LegalDoc = {
       a return or a complaint — we are at hand at kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Effective from · 2026-12-14 · version 2026-12-14 (§10 e-mails and newsletter, §11 reviews, §12 informational content; change history in §14)",
+  footerNote: "Effective from · 2026-12-19 · version 2026-12-19 (§10 e-mails and newsletter, §13 discount codes, referrals and gift cards; change history in §15)",
   otherDocLabel: "→ Privacy Policy",
   homeLabel: "← Home page",
 };

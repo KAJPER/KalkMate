@@ -83,6 +83,7 @@ impl Order {
 pub struct Counts {
     pub to_ship: Option<i64>,
     pub unpaid: Option<i64>,
+    pub packing: Option<i64>,
     pub shipped: Option<i64>,
     pub all: Option<i64>,
 }
@@ -92,6 +93,7 @@ impl Counts {
         match v {
             View::ToShip => self.to_ship,
             View::Unpaid => self.unpaid,
+            View::Packing => self.packing,
             View::Shipped => self.shipped,
             View::All => self.all,
         }
@@ -115,17 +117,19 @@ pub struct ListResponse {
 pub enum View {
     ToShip,
     Unpaid,
+    Packing,
     Shipped,
     All,
 }
 
 impl View {
-    pub const ALL: [View; 4] = [View::ToShip, View::Unpaid, View::Shipped, View::All];
+    pub const ALL: [View; 5] = [View::ToShip, View::Unpaid, View::Packing, View::Shipped, View::All];
 
     pub fn key(self) -> &'static str {
         match self {
             View::ToShip => "to_ship",
             View::Unpaid => "unpaid",
+            View::Packing => "packing",
             View::Shipped => "shipped",
             View::All => "all",
         }
@@ -135,6 +139,7 @@ impl View {
         match self {
             View::ToShip => "Do wysłania",
             View::Unpaid => "Nieopłacone",
+            View::Packing => "Pakujemy",
             View::Shipped => "W drodze",
             View::All => "Wszystkie",
         }
@@ -160,6 +165,8 @@ pub fn fulfillment_badge(status: &str) -> (String, Tone) {
     let (t, tone) = match status {
         "unfulfilled" => ("Niezrealizowane", Tone::Neutral),
         "in_progress" => ("W realizacji", Tone::Info),
+        // Etykieta wygenerowana, czeka na kuriera — bursztynowy (Warning).
+        "packing" => ("Pakujemy", Tone::Warning),
         "shipped" => ("Wysłane", Tone::Success),
         "fulfilled" => ("Zrealizowane", Tone::Success),
         "cancelled" => ("Anulowane", Tone::Danger),

@@ -66,6 +66,8 @@ pub enum Route {
     FwUpdate,
     /// Moderatorzy panelu (tylko właściciel).
     Moderators,
+    /// Automatyczne maile (flow), szkice newslettera z MCP, połączenia MCP.
+    Mailing,
     Settings,
 }
 

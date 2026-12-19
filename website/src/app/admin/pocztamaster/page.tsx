@@ -73,6 +73,7 @@ const PAYMENT: Record<string, string> = { pending: "czeka na płatność", paid:
 const FULFILL: Record<string, string> = {
   unfulfilled: "nieopracowane",
   in_progress: "w realizacji",
+  packing: "pakujemy",
   shipped: "wysłane",
   fulfilled: "dostarczone",
   cancelled: "anulowane",

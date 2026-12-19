@@ -92,7 +92,8 @@ export default function BuyNow({ defaultCountry, lang = "pl" }: { defaultCountry
   const [urlAction, setUrlAction] = useState<UrlAction | null>(null);
 
   const stockLeft = useStock();
-  const coupon = useCoupon(lang, t);
+  // E-mail zamowienia (konto albo formularz) — dla kodow przypietych do adresu.
+  const coupon = useCoupon(lang, t, session?.user?.email || formData.email);
 
   // Derived pricing based on country (serwer liczy autorytatywnie — K1)
   const isPoland = formData.country === "PL";

@@ -31,7 +31,7 @@ export { EMAIL_LOCALES, detectLocale, formatMoney, localeFromCountry } from "./e
 export type { EmailLocale } from "./email-templates/locale";
 export { escHtml } from "./email-templates/layout";
 export { purchaseConfirmationEmail } from "./email-templates/orders";
-export { statusCancelledEmail, statusFulfilledEmail, statusInProgressEmail, statusLabelCreatedEmail, statusShippedEmail } from "./email-templates/shipping";
+export { statusCancelledEmail, statusFulfilledEmail, statusInProgressEmail, statusLabelCreatedEmail, statusPackingEmail, statusShippedEmail } from "./email-templates/shipping";
 export { PAYMENT_REMINDER_SUBJECT, abandonedCheckoutEmail, abandonedCheckoutSubject, paymentReminderEmail } from "./email-templates/payments";
 export type { AbandonedCheckoutData, PaymentReminderData } from "./email-templates/payments";
 export { accountExistsEmail, emailChangeConfirmEmail, emailChangeNoticeEmail, passwordResetEmail, verificationEmail } from "./email-templates/auth";

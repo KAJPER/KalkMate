@@ -429,6 +429,16 @@ export default function Footer({ lang = "pl" }: { lang?: Locale }) {
               <li><a href="#hardware" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.hardware}</a></li>
               <li><a href="#galeria" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.gallery}</a></li>
               <li><a href="#kup-teraz" data-cta="footer_buy" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.order}</a></li>
+              {lang === "pl" && (
+                <>
+                  <li><a href="/dla-rodzicow" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">Dla rodziców</a></li>
+                  <li><a href="/dla-szkol" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">Dla szkół</a></li>
+                  <li><a href="/materialy" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">Darmowe zadania (PDF)</a></li>
+                </>
+              )}
+              {lang === "pl" && (
+                <li><Link href="/karta-podarunkowa" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">Karta podarunkowa</Link></li>
+              )}
             </ul>
           </div>
 

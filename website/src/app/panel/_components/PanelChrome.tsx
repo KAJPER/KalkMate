@@ -89,7 +89,8 @@ export function PanelTabBar({
     { id: "notes", n: "05", label: t.tabsNotes },
     { id: "tests", n: "06", label: t.tabsTests },
     { id: "affiliate", n: "07", label: t.tabsAffiliate },
-    { id: "settings", n: "08", label: t.tabsSettings },
+    { id: "referral", n: "08", label: t.tabsReferral },
+    { id: "settings", n: "09", label: t.tabsSettings },
   ];
   return (
     <div className="mb-6 md:mb-10 border-y border-[rgba(242,237,227,0.10)]">

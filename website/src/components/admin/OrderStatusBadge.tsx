@@ -38,6 +38,7 @@ const paymentLabels: Record<string, string> = {
 const fulfillmentColors: Record<string, string> = {
   unfulfilled: "bg-[#3F4147] text-[#E0E0E0]/60",
   in_progress: "bg-amber-500/10 text-amber-400",
+  packing: "bg-violet-500/10 text-violet-400",
   shipped: "bg-blue-500/10 text-blue-400",
   fulfilled: "bg-green-500/10 text-green-400",
   cancelled: "bg-red-500/10 text-red-400",
@@ -46,6 +47,7 @@ const fulfillmentColors: Record<string, string> = {
 const fulfillmentLabels: Record<string, string> = {
   unfulfilled: "Niezrealizowane",
   in_progress: "W realizacji",
+  packing: "Pakujemy",
   shipped: "Wysłane",
   fulfilled: "Zrealizowane",
   cancelled: "Anulowane",

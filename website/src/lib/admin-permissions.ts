@@ -65,6 +65,8 @@ const API_RULES: ApiRule[] = [
   { prefix: "/api/admin/gemini-stats", sections: ["dashboard", "ai"] },
   { prefix: "/api/admin/visits", sections: ["analytics"], read: ["dashboard"] },
   { prefix: "/api/admin/stock", sections: ["inventory"], read: ["dashboard"] },
+  // Liczba oczekujacych na "Powiadom mnie, gdy bedzie dostepny" (bez adresow).
+  { prefix: "/api/admin/stock-notify", sections: ["inventory"], read: ["dashboard"] },
   { prefix: "/api/admin/analytics", sections: ["analytics"], read: ["dashboard"] },
   { prefix: "/api/admin/funnel", sections: ["analytics"], read: ["dashboard"] },
   { prefix: "/api/admin/clarity", sections: ["analytics"], read: ["dashboard"] },
@@ -77,6 +79,7 @@ const API_RULES: ApiRule[] = [
 
   { prefix: "/api/admin/licenses", sections: ["licenses"] },
   { prefix: "/api/admin/coupons", sections: ["coupons"] },
+  { prefix: "/api/admin/gift-cards", sections: ["coupons"] },
   { prefix: "/api/admin/affiliates", sections: ["affiliates"] },
   { prefix: "/api/admin/reviews", sections: ["reviews"] },
   { prefix: "/api/admin/mailbox", sections: ["mailbox"] },

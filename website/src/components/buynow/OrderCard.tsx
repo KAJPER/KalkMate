@@ -8,7 +8,8 @@ import type { BuyNowCopy } from "@/lib/content/buyNowCopy";
 import { RENTAL_FROM_PLN } from "@/lib/content/rentalPlans";
 import { countryName } from "@/lib/countries";
 import { trackFunnel, trackFunnelOnce } from "@/lib/funnelClient";
-import { priceLabelEur, priceLabelPln, type ShopCurrency } from "@/lib/content/shop";
+import { PRODUCT_ID, priceLabelEur, priceLabelPln, type ShopCurrency } from "@/lib/content/shop";
+import StockNotifyForm from "@/components/buynow/StockNotifyForm";
 
 const KlarnaMessaging = dynamic(() => import("@/components/KlarnaMessaging"), { ssr: false });
 
@@ -199,6 +200,9 @@ export default function OrderCard({
                   {t.productionNote1}<span className="text-[#F2EDE3]">{t.productionNoteHand}</span>{t.productionNote2}<span className="text-[#F2EDE3]">{t.productionNoteWeeks}</span>.
                 </p>
               </div>
+
+              {/* Brak gotowych egzemplarzy -> "Powiadom mnie" obok zamowienia (przedsprzedaz zostaje). */}
+              {stockLeft === 0 && <StockNotifyForm lang={lang} productKey={PRODUCT_ID} />}
 
               <button
                 onClick={() => { trackFunnel("cta_click", { lang, country, detail: "buy_order" }); onOrder(); }}

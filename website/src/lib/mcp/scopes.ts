@@ -9,6 +9,8 @@ export const MCP_SCOPES = {
   "banners:write": "Tworzenie i edycja banerów na stronie (aktywacja tylko z potwierdzeniem)",
   "blog:write": "Tworzenie szkiców wpisów na blogu (bez publikacji)",
   "partners:read": "Odczyt programu partnerskiego (kody, sprzedaż, saldo; e-maile maskowane)",
+  "mailing:read": "Odczyt automatycznych maili: lista flow, statystyki wysyłek, podgląd treści, przychód z maili",
+  "mailing:write": "Włączanie i wyłączanie automatycznych maili (bez wysyłki do klientów z poziomu AI)",
 } as const;
 
 export type McpScope = keyof typeof MCP_SCOPES;

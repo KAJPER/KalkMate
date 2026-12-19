@@ -259,7 +259,7 @@ export async function syncAllPendingOrders(limit = 200): Promise<SyncResult[]> {
   const orders = await prisma.order.findMany({
     where: {
       trackingNumber: { not: null },
-      fulfillmentStatus: { in: ["unfulfilled", "in_progress", "shipped"] },
+      fulfillmentStatus: { in: ["unfulfilled", "in_progress", "packing", "shipped"] },
     },
     orderBy: { createdAt: "desc" },
     take: limit,

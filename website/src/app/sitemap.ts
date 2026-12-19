@@ -27,6 +27,7 @@ const LAST_MODIFIED = {
   polityka: "2026-12-02",    // src/content/legal/polityka
   wypozyczenie: "2026-11-18",
   reklamacja: "2026-10-17",
+  kartaPodarunkowa: "2026-12-19",
 } as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -84,11 +85,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     },
     {
+      url: `${siteUrl}/karta-podarunkowa`,
+      lastModified: LAST_MODIFIED.kartaPodarunkowa,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
       url: `${siteUrl}/reklamacja`,
       lastModified: LAST_MODIFIED.reklamacja,
       changeFrequency: "yearly",
       priority: 0.2,
     },
+    // Landingi kampanii (dla rodzicow, B2B, lead magnet PDF).
+    { url: `${siteUrl}/dla-rodzicow`, lastModified: "2026-12-19", changeFrequency: "monthly", priority: 0.6 },
+    { url: `${siteUrl}/dla-szkol`, lastModified: "2026-12-19", changeFrequency: "monthly", priority: 0.5 },
+    { url: `${siteUrl}/materialy`, lastModified: "2026-12-19", changeFrequency: "monthly", priority: 0.6 },
   ];
 
   // Blog: lista + kazdy opublikowany wpis (lastModified = updatedAt wpisu —

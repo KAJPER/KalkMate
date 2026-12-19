@@ -6,6 +6,7 @@ import {
   STOCK_ID, adjustCount, ensureInventorySchema, listItems, logMovement, normPerUnit,
   summarize, type InventoryKind,
 } from "@/lib/inventory";
+import { backInStockTransition, triggerBackInStock } from "@/lib/mailing/flows/backInStock";
 
 // Inventory NIE jest w Prisma schemie (kolumny tylko w sqlite) — wszystko raw SQL.
 // Tabela: id TEXT PK, name TEXT, count INT, notes TEXT, updatedAt DATETIME
@@ -171,6 +172,8 @@ export async function PATCH(req: NextRequest) {
       res = await adjustCount(id, { delta: 0 }, "edit", actor, patch); // sama nazwa/notatka
     }
     if (!res) return NextResponse.json({ ok: false, error: "Nie znaleziono" }, { status: 404 });
+    // Wiersz sklepu wrocil z 0 na > 0 -> powiadomienia "Powiadom mnie" w tle.
+    if (id === STOCK_ID && backInStockTransition(res.count - res.applied, res.count)) triggerBackInStock();
     return NextResponse.json({ ok: true, id, count: res.count });
   } catch (e) {
     console.error("[admin/inventory PATCH]", e);

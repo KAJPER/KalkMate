@@ -17,7 +17,7 @@ import { randomInt } from "crypto";
 import { prisma } from "@/lib/db";
 import { sendMail, CONTACT_EMAIL } from "@/lib/mailer";
 import { checkCouponForCheckout, discountForCoupon, getCoupon, type CouponReasonCode } from "@/lib/coupons";
-import { BUYER_DISCOUNT_PCT, isAffiliateCode } from "@/lib/affiliates";
+import { affiliateCodePct } from "@/lib/affiliates";
 import { allowedFrozenUnitCents, getProductCents, parseUnitCents, DEFAULT_PRODUCT_CENTS } from "@/lib/shopPrice";
 
 export const EU_COUNTRIES = new Set([
@@ -103,6 +103,8 @@ export async function quoteCheckout(input: {
   couponCode?: unknown;
   userId?: string | null;
   quantity?: number; // zwalidowana wczesniej (parseOrderQuantity); brak = 1
+  // E-mail zamowienia — kody osobiste (Coupon.email) dzialaja tylko dla niego.
+  email?: string | null;
 }): Promise<QuoteResult> {
   const country = normalizeCountry(input.country);
   const currency = currencyForCountry(country);
@@ -119,7 +121,7 @@ export async function quoteCheckout(input: {
   const rawCode = input.couponCode == null ? "" : String(input.couponCode).trim();
   if (rawCode) {
     // Kupon od CALEGO subtotalu (procentowy od calosci, kwotowy raz na zamowienie).
-    const disc = await checkCouponForCheckout(rawCode, subtotalCents, currency, input.userId);
+    const disc = await checkCouponForCheckout(rawCode, subtotalCents, currency, input.userId, input.email);
     if (!disc.ok || !disc.coupon) {
       return { ok: false, reason: disc.reasonCode || "invalid", error: disc.reason || "Nieprawidlowy kupon." };
     }
@@ -182,12 +184,14 @@ export async function expectedPaidAmount(
   if (couponCode && couponCode.trim()) {
     const coupon = await getCoupon(couponCode);
     // Kod partnera: staly rabat BUYER_DISCOUNT_PCT (bez sprawdzania active —
-    // mogl zostac wylaczony miedzy utworzeniem platnosci a webhookiem).
-    const affiliate = !coupon && (await isAffiliateCode(couponCode));
+    // mogl zostac wylaczony miedzy utworzeniem platnosci a webhookiem);
+    // kod polecajacy klienta: REFERRAL_DISCOUNT_PCT (affiliateCodePct).
+    const affPct = coupon ? null : await affiliateCodePct(couponCode);
+    const affiliate = affPct !== null;
     const d = coupon
       ? discountForCoupon(coupon, subtotalCents, currency)
-      : affiliate
-        ? discountForCoupon({ type: "percent", value: BUYER_DISCOUNT_PCT }, subtotalCents, currency)
+      : affPct !== null
+        ? discountForCoupon({ type: "percent", value: affPct }, subtotalCents, currency)
         : null;
     if (d === null) couponMissing = !coupon && !affiliate;
     else discountCents = d;

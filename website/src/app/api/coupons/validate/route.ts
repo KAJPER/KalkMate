@@ -7,7 +7,10 @@ import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { getProductCents, currencyForCountry, parseOrderQuantity, type CheckoutCurrency } from "@/lib/checkoutPricing";
 
 // POST /api/coupons/validate — podglad rabatu w sklepie (nie pobiera platnosci).
-// Body: { code: string, country?: string, currency?: 'pln'|'eur', quantity?: 1..5 }
+// Body: { code: string, country?: string, currency?: 'pln'|'eur', quantity?: 1..5, email?: string }
+// email — e-mail z formularza (gosc); zalogowany ze zweryfikowanym mailem =
+// e-mail konta (jak lib/checkoutBuyer.ts). Potrzebny dla kodow osobistych
+// przypietych do adresu (reason "email", gdy brak albo inny adres).
 // Cena produktu z lib/checkoutPricing.ts (spojna z create-payment-intent i
 // p24/create-transaction). Waluta: z kraju gdy podany (K1), inaczej z
 // `currency` (stary front) — tylko pln/eur.
@@ -41,11 +44,16 @@ export async function POST(req: NextRequest) {
     // Wlasne rezerwacje zalogowanego klienta (poprzednia proba platnosci) nie
     // licza sie do limitu — i tak zwolnimy je przy nowej platnosci.
     let userId: string | null = null;
+    let buyerEmail = typeof body?.email === "string" ? body.email.trim().slice(0, 254) : "";
     try {
       const session = await getServerSession(authOptions);
       if (session?.user?.email) {
-        const u = await prisma.user.findUnique({ where: { email: session.user.email }, select: { id: true } });
+        const u = await prisma.user.findUnique({
+          where: { email: session.user.email },
+          select: { id: true, email: true, emailVerified: true },
+        });
         userId = u?.id ?? null;
+        if (u?.email && u.emailVerified) buyerEmail = u.email;
       }
     } catch {
       userId = null;
@@ -61,7 +69,7 @@ export async function POST(req: NextRequest) {
     // Aktualna cena z panelu (lib/shopPrice.ts) — ta sama co w quoteCheckout.
     const unitCents = (await getProductCents())[currency];
     const subtotalCents = unitCents * quantity;
-    const res = await checkCouponForCheckout(code, subtotalCents, currency, userId);
+    const res = await checkCouponForCheckout(code, subtotalCents, currency, userId, buyerEmail || null);
 
     if (!res.ok) {
       return NextResponse.json({ ok: false, error: res.reason || "Nieprawidlowy kupon.", reason: res.reasonCode || "invalid" });

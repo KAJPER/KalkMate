@@ -22,7 +22,8 @@ const PACKING_LIMIT: usize = 200;
 const ROW_H: f32 = 48.0;
 
 /// Cele zmiany statusu realizacji (jak w WWW).
-const STATUS_TARGETS: [(&str, &str); 3] = [("in_progress", "W realizacji"), ("shipped", "Wysłane"), ("fulfilled", "Zrealizowane")];
+const STATUS_TARGETS: [(&str, &str); 4] =
+    [("in_progress", "W realizacji"), ("packing", "Pakujemy"), ("shipped", "Wysłane"), ("fulfilled", "Zrealizowane")];
 
 // --- zadanie zbiorcze (sekwencyjnie, z postępem) --------------------------------------------
 
@@ -107,7 +108,7 @@ impl Default for OrdersPage {
             query: String::new(),
             search_edit: None,
             selected: Default::default(),
-            status_target: 1,
+            status_target: 2, // "Wysłane"
             confirm: ui::Confirm::default(),
             pending: None,
             job: None,

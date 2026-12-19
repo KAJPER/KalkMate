@@ -14,7 +14,7 @@ export const DATE_LOCALE: Record<Locale, string> = {
   it: "it-IT",
 };
 
-export const TAB_IDS = ["orders", "chat", "ai", "calculator", "notes", "tests", "affiliate", "settings"] as const;
+export const TAB_IDS = ["orders", "chat", "ai", "calculator", "notes", "tests", "affiliate", "referral", "settings"] as const;
 // Zakładki korzystające z danych kalkulatora (jedno wspólne pobranie).
 export const CALC_TABS = ["calculator", "notes", "tests"] as const;
 

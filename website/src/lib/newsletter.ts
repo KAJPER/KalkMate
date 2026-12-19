@@ -162,7 +162,8 @@ export async function addUnsubscribe(email: string): Promise<void> {
 export const CONSENT_TEXT =
   "v1: Chcę dostawać e-mailem informacje o nowościach, promocjach i kuponach KalkMate (newsletter). Zgodę mogę wycofać w każdej chwili.";
 
-export type ConsentSource = "register" | "order" | "panel";
+// "signup" = publiczny zapis (exit-intent / lead magnet / stopka) po double opt-in — lib/mailing/flows/welcome.ts
+export type ConsentSource = "register" | "order" | "panel" | "signup";
 
 // Wyrazenie zgody. Zdejmuje tez adres z listy wypisanych — to swiezy,
 // wyrazny opt-in tej osoby.
