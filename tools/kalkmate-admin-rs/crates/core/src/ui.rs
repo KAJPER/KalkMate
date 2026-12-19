@@ -121,9 +121,12 @@ pub fn stat(ui: &mut Ui, label: &str, value: &str, hint: &str, tone: Tone) -> Re
     .response
 }
 
-/// Siatka równych kolumn (np. kafelki statystyk). `n` kolumn, zawija przy wąskim oknie.
+/// Siatka równych kolumn (np. kafelki statystyk).
+/// Zawsze dokładnie `n` kolumn — wywołujący indeksują `c[0..n]` na sztywno.
+/// (Do 2026-12-18 przy oknie < 720 pt zwracało 2 kolumny i strony z 3–4 kafelkami
+/// wywracały się „index out of bounds" — np. pulpit od razu po starcie na laptopie
+/// z powiększeniem 125–150 % w Windows.)
 pub fn columns(ui: &mut Ui, n: usize, add: impl FnOnce(&mut [Ui])) {
-    let n = if ui.available_width() < 720.0 { n.min(2) } else { n };
     ui.columns(n.max(1), add);
 }
 
