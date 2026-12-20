@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 kalkmate-core.workspace = true
+kalkmate-pages-orders = { path = "../pages-orders" }
 egui_extras.workspace = true
 base64.workspace = true
 image.workspace = true

@@ -13,6 +13,8 @@ use kalkmate_core::serde_json::{json, Value};
 use kalkmate_core::theme::{self, pal, Palette};
 use kalkmate_core::{desktop, enc, fmt, icons, ui, Action, ApiError, Ctx, Page, Remote, Route, Tone};
 
+use kalkmate_pages_orders::model::{fulfillment_badge, payment_badge, ListResponse as OrdersResp, Order};
+
 use crate::editor::{Editor, Mode};
 use crate::util::{check_ok, file_ext, html_to_text, open_html, wrap_email_html};
 
@@ -26,6 +28,27 @@ const FOLDERS: [(&str, &str); 6] = [
 ];
 const LIST_WIDTH: f32 = 400.0;
 const MAIL_ROW: f32 = 56.0;
+
+const OUR_ADDRESS: &str = "kontakt@kalkmate.pl";
+const ORDERS_LIMIT: usize = 10;
+
+#[derive(Debug, Clone, Default)]
+struct CustomerOrders {
+    /// Czym szukano (e-mail albo imię i nazwisko) — do podpisu sekcji.
+    query: String,
+    by_name: bool,
+    orders: Vec<Order>,
+    has_more: bool,
+}
+
+/// Klient tej wiadomości: nadawca, a w „Wysłanych” (nadawcą jesteśmy my) — pierwszy odbiorca.
+fn customer_of(msg: &MessageFull) -> Option<&Addr> {
+    let ours = |a: &&Addr| a.address.eq_ignore_ascii_case(OUR_ADDRESS);
+    match msg.from.as_ref() {
+        Some(a) if !ours(&a) && !a.address.is_empty() => Some(a),
+        _ => msg.to.iter().find(|a| !ours(a) && !a.address.is_empty()),
+    }
+}
 
 // --- dane z API -------------------------------------------------------------------------------
 
@@ -190,6 +213,8 @@ pub struct MailboxPage {
     view: View,
     message: Remote<Arc<MessageView>>,
     thread: Remote<Vec<ThreadMsg>>,
+    /// Zamówienia klienta (po e-mailu nadawcy; gdy brak — po imieniu i nazwisku).
+    orders: Remote<CustomerOrders>,
     translated: Option<String>,
     show_translation: bool,
     translate: Action<String>,
@@ -260,6 +285,7 @@ impl MailboxPage {
         self.view = View::None;
         self.message = Remote::default();
         self.thread = Remote::default();
+        self.orders = Remote::default();
         self.translated = None;
         self.show_translation = false;
         self.reply = None;
@@ -319,6 +345,29 @@ impl MailboxPage {
             self.thread.request(ctx, move || {
                 let r: ThreadResp = api.get(&format!("/api/admin/mailbox/{uid}/thread?folder={}", enc(folder)))?;
                 Ok(r.messages)
+            });
+        }
+
+        if self.message.data().is_some() && self.orders.needs_load()
+            && let Some(cust) = self.message.data().and_then(|mv| customer_of(&mv.msg)).cloned()
+        {
+            let api = cx.api.clone();
+            self.orders.request(ctx, move || {
+                let get = |q: &str| -> Result<OrdersResp, ApiError> {
+                    api.get(&format!("/api/admin/orders?view=all&limit={ORDERS_LIMIT}&q={}", enc(q)))
+                };
+                let email = cust.address.trim().to_lowercase();
+                let r = get(&email)?;
+                if !r.orders.is_empty() {
+                    return Ok(CustomerOrders { query: email, by_name: false, orders: r.orders, has_more: r.has_more });
+                }
+                // inny adres przy zamówieniu niż w mailu — spróbuj po imieniu i nazwisku (min. 2 słowa)
+                let name = cust.name.as_deref().unwrap_or_default().trim().to_string();
+                if name.split_whitespace().count() >= 2 {
+                    let r = get(&name)?;
+                    return Ok(CustomerOrders { query: name, by_name: true, orders: r.orders, has_more: r.has_more });
+                }
+                Ok(CustomerOrders { query: email, ..Default::default() })
             });
         }
 
@@ -545,6 +594,7 @@ impl MailboxPage {
                     }
                 });
             }
+            self.orders_ui(ui, cx, p);
             ui::divider(ui);
 
             // treść
@@ -582,6 +632,45 @@ impl MailboxPage {
             }
             self.thread.invalidate(); // nowa odpowiedź jest już w „Wysłane”
         }
+    }
+
+    /// Sekcja „Zamówienia klienta” nad treścią maila; klik w numer otwiera szczegóły zamówienia.
+    fn orders_ui(&mut self, ui: &mut egui::Ui, cx: &mut Ctx, p: &'static Palette) {
+        if let Some(e) = self.orders.error().map(str::to_string) {
+            ui::faint(ui, format!("Nie udało się wyszukać zamówień: {e}"));
+            return;
+        }
+        let Some(co) = self.orders.data().cloned() else {
+            if self.orders.is_loading() {
+                ui::spinner_row(ui, "Szukam zamówień klienta…");
+            }
+            return;
+        };
+        if co.orders.is_empty() {
+            ui::faint(ui, format!("Brak zamówień dla {}", co.query));
+            return;
+        }
+        egui::Frame::new().fill(p.surface_alt).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(10)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let more = if co.has_more { "+" } else { "" };
+            let how = if co.by_name { format!("po nazwisku „{}” — sprawdź, czy to ta osoba", co.query) } else { co.query.clone() };
+            ui.label(theme::label(format!("Zamówienia klienta ({}{more}) · {how}", co.orders.len())).color(if co.by_name { p.warning } else { p.text_muted }));
+            egui::Grid::new("mail_customer_orders").num_columns(5).spacing([14.0, 6.0]).show(ui, |ui| {
+                for o in &co.orders {
+                    let num = if o.order_number.is_empty() { &o.id } else { &o.order_number };
+                    if ui.link(RichText::new(num).family(theme::medium())).on_hover_text("Otwórz zamówienie").clicked() {
+                        cx.navigate(Route::OrderDetail(o.id.clone()));
+                    }
+                    ui.label(RichText::new(fmt::datetime(&Value::from(o.created))).color(p.text_muted));
+                    ui.label(RichText::new(fmt::money(o.amount, &o.currency)).color(p.text));
+                    let (t, tone) = payment_badge(&o.status);
+                    ui::badge(ui, &t, tone);
+                    let (t, tone) = fulfillment_badge(&o.fulfillment_status);
+                    ui::badge(ui, &t, tone);
+                    ui.end_row();
+                }
+            });
+        });
     }
 
     fn thread_ui(&mut self, ui: &mut egui::Ui, p: &'static Palette) {
