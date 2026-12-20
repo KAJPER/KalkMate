@@ -29,6 +29,14 @@ fn de_i64<'de, D: Deserializer<'de>>(d: D) -> Result<i64, D::Error> {
     })
 }
 
+fn de_opt_i64<'de, D: Deserializer<'de>>(d: D) -> Result<Option<i64>, D::Error> {
+    Ok(match Value::deserialize(d)? {
+        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f.round() as i64)),
+        Value::String(s) => s.trim().parse::<f64>().ok().map(|f| f.round() as i64),
+        _ => None,
+    })
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(crate = "kalkmate_core::serde")]
 pub struct Order {
@@ -68,6 +76,29 @@ pub struct Order {
     pub personalized_name: Option<String>,
     #[serde(default)]
     pub has_shipment: bool,
+    /// Nadanie Base Courier w toku / niepewne — nie nadawać ponownie z listy.
+    #[serde(default)]
+    pub shipment_uncertain: bool,
+    /// Unix (s) opłacenia; `None` dla starych zamówień bez `paidAt` (i nieopłaconych).
+    #[serde(default, deserialize_with = "de_opt_i64")]
+    pub paid_at: Option<i64>,
+    #[serde(default, deserialize_with = "de_str")]
+    pub admin_notes: String,
+    /// Liczba sztuk (0 = brak pola w starszym API → traktuj jak 1).
+    #[serde(default, deserialize_with = "de_i64")]
+    pub quantity: i64,
+    #[serde(default)]
+    pub personalizations: Vec<Unit>,
+}
+
+/// Personalizacja jednej sztuki (kod AI + imię na etykietę).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde")]
+pub struct Unit {
+    #[serde(default, deserialize_with = "de_str")]
+    pub code: String,
+    #[serde(default, deserialize_with = "de_str")]
+    pub name: String,
 }
 
 impl Order {

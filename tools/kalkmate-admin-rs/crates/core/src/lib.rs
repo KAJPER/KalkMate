@@ -29,6 +29,8 @@ pub enum Route {
     Orders,
     /// Zamówienia od razu w widoku „Do wysłania” (np. z kafelka na dashboardzie).
     OrdersToShip,
+    /// Realizacja: kolejka opłaconych, niewysłanych zamówień od najstarszego.
+    Fulfillment,
     /// Szczegóły zamówienia (id z bazy).
     OrderDetail(String),
     Licenses,

@@ -11,7 +11,7 @@ use kalkmate_pages_flasher::FlasherPage;
 use kalkmate_pages_insights::{AiPage, AnalyticsPage, DashboardPage, UsersPage};
 use kalkmate_pages_mail::{MailboxPage, MailingPage, NewsletterPage};
 use kalkmate_pages_order_detail::OrderDetailPage;
-use kalkmate_pages_orders::OrdersPage;
+use kalkmate_pages_orders::{FulfillmentPage, OrdersPage};
 use kalkmate_pages_shop::ShopPage;
 use kalkmate_pages_extra::{RentalsPage, AffiliatesPage, ReviewsPage, SupportPage, AssistantPage, MailMasterPage, FwUpdatePage, ModeratorsPage};
 use kalkmate_pages_tools::{BackupsPage, CapturesPage, LabelsPage, RemotePage};
@@ -31,6 +31,7 @@ fn nav_groups() -> Vec<(&'static str, Vec<NavItem>)> {
         ("Sprzedaż", vec![
             item(Route::Dashboard, icons::SQUARES_FOUR, "Dashboard"),
             item(Route::Orders, icons::SHOPPING_CART, "Zamówienia"),
+            item(Route::Fulfillment, icons::LIST_CHECKS, "Realizacja"),
             item(Route::Rentals, icons::CALENDAR_CHECK, "Wypożyczenia"),
             item(Route::Coupons, icons::TICKET, "Kupony"),
             item(Route::Affiliates, icons::HANDSHAKE, "Program partnerski"),
@@ -80,6 +81,9 @@ pub struct App {
 
     dashboard: DashboardPage,
     orders: OrdersPage,
+    fulfillment: FulfillmentPage,
+    /// Szczegóły zamówienia otwarte z kolejki realizacji (powrót i podświetlenie menu → Realizacja).
+    detail_from_queue: bool,
     order_detail: OrderDetailPage,
     licenses: LicensesPage,
     coupons: CouponsPage,
@@ -143,6 +147,8 @@ impl App {
             printers: Vec::new(),
             dashboard: Default::default(),
             orders: Default::default(),
+            fulfillment: Default::default(),
+            detail_from_queue: false,
             order_detail: Default::default(),
             licenses: Default::default(),
             coupons: Default::default(),
@@ -182,6 +188,7 @@ impl App {
         Some(match route {
             Route::Dashboard => &mut self.dashboard,
             Route::Orders | Route::OrdersToShip => &mut self.orders,
+            Route::Fulfillment => &mut self.fulfillment,
             Route::OrderDetail(_) => &mut self.order_detail,
             Route::Licenses => &mut self.licenses,
             Route::Coupons => &mut self.coupons,
@@ -213,6 +220,12 @@ impl App {
     }
 
     fn go(&mut self, route: Route) {
+        // Szczegóły otwarte z kolejki realizacji pamiętają, skąd przyszły.
+        match (&self.route, &route) {
+            (Route::Fulfillment, Route::OrderDetail(_)) => self.detail_from_queue = true,
+            (Route::OrderDetail(_), Route::OrderDetail(_)) => {}
+            _ => self.detail_from_queue = false,
+        }
         if route != self.route {
             let old = self.route.clone();
             if let Some(page) = self.page_mut(&old) {
@@ -223,6 +236,16 @@ impl App {
             page.on_enter(&route);
         }
         self.route = route;
+    }
+
+    /// Czy pozycja menu jest podświetlona dla bieżącego ekranu.
+    fn nav_active(&self, item: &Route) -> bool {
+        match (&self.route, item) {
+            (Route::OrderDetail(_), Route::Fulfillment) => self.detail_from_queue,
+            (Route::OrderDetail(_), Route::Orders) => !self.detail_from_queue,
+            (Route::OrdersToShip, Route::Orders) => true,
+            (a, b) => a == b,
+        }
     }
 
     // --- logowanie ---------------------------------------------------------------------
@@ -324,8 +347,7 @@ impl App {
                     for (group, items) in groups {
                         ui.add_space(group_gap);
                         // Grupy da się zwinąć (kliknięcie nagłówka); grupa z aktywnym ekranem zawsze otwarta.
-                        let has_active = items.iter().any(|it| it.route == self.route
-                            || (matches!(self.route, Route::OrderDetail(_) | Route::OrdersToShip) && it.route == Route::Orders));
+                        let has_active = items.iter().any(|it| self.nav_active(&it.route));
                         let collapsed = self.collapsed.contains(group) && !has_active;
                         let header = ui.horizontal(|ui| {
                             ui.add_space(10.0);
@@ -346,10 +368,7 @@ impl App {
                             continue;
                         }
                         for it in items {
-                            let active = match (&self.route, &it.route) {
-                                (Route::OrderDetail(_) | Route::OrdersToShip, Route::Orders) => true,
-                                (a, b) => a == b,
-                            };
+                            let active = self.nav_active(&it.route);
                             if nav_button_h(ui, it.icon, it.label, active, row_h).clicked() {
                                 self.pending_nav = Some(it.route.clone());
                             }
@@ -447,6 +466,8 @@ impl eframe::App for App {
         }
 
         self.sidebar(ui);
+        // Nawigacja z menu/skrótów — odłożona, żeby odróżnić ją od nawigacji ze strony.
+        let menu_nav = self.pending_nav.take();
         let p = pal(ui);
         egui::CentralPanel::default().frame(egui::Frame::new().fill(p.bg)).show(ui, |ui| {
             if self.route == Route::Settings {
@@ -459,6 +480,7 @@ impl eframe::App for App {
             let page: &mut dyn Page = match &route {
                 Route::Dashboard => &mut self.dashboard,
                 Route::Orders | Route::OrdersToShip => &mut self.orders,
+            Route::Fulfillment => &mut self.fulfillment,
                 Route::OrderDetail(_) => &mut self.order_detail,
                 Route::Licenses => &mut self.licenses,
                 Route::Coupons => &mut self.coupons,
@@ -496,6 +518,14 @@ impl eframe::App for App {
             };
             ui.push_id(scroll_key, |ui| page.ui(ui, &mut cx));
         });
+
+        // „← Zamówienia" w szczegółach otwartych z kolejki realizacji wraca do kolejki.
+        if self.detail_from_queue && matches!(self.route, Route::OrderDetail(_)) && self.pending_nav == Some(Route::Orders) {
+            self.pending_nav = Some(Route::Fulfillment);
+        }
+        if menu_nav.is_some() {
+            self.pending_nav = menu_nav;
+        }
 
         // Programowanie trwa także na innych ekranach — wynik jako powiadomienie.
         if self.route != Route::Flasher {
@@ -552,6 +582,7 @@ fn route_from_str(s: &str) -> Option<Route> {
     Some(match s {
         "dashboard" => Route::Dashboard,
         "orders" => Route::Orders,
+        "fulfillment" => Route::Fulfillment,
         "licenses" => Route::Licenses,
         "coupons" => Route::Coupons,
         "mailbox" => Route::Mailbox,

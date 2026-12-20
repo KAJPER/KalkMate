@@ -4,6 +4,9 @@
 
 mod export;
 pub mod model;
+mod queue;
+
+pub use queue::FulfillmentPage;
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};

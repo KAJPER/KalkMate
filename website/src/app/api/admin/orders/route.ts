@@ -41,6 +41,21 @@ async function searchWhere(q: string): Promise<Prisma.OrderWhereInput> {
   };
 }
 
+// Sortowanie "od najstarszego" z COALESCE(paidAt, createdAt) — Prisma orderBy
+// nie umie COALESCE, a nulls:"first/last" dawaloby zla kolejnosc starych
+// zamowien bez paidAt. Najpierw lekkie (id + 2 daty) dla calego widoku, sort
+// w JS, potem pelne wiersze tylko dla strony. Kolejka "do wyslania" jest mala.
+async function findOldestFirst(where: Prisma.OrderWhereInput, skip: number, take: number) {
+  const keys = await prisma.order.findMany({ where, select: { id: true, paidAt: true, createdAt: true } });
+  const t = (k: { paidAt: Date | null; createdAt: Date }) => (k.paidAt ?? k.createdAt).getTime();
+  keys.sort((a, b) => t(a) - t(b) || a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
+  const ids = keys.slice(skip, skip + take).map((k) => k.id);
+  if (!ids.length) return [];
+  const full = await prisma.order.findMany({ where: { id: { in: ids } } });
+  const pos = new Map(ids.map((id, i) => [id, i]));
+  return full.sort((a, b) => (pos.get(a.id) ?? 0) - (pos.get(b.id) ?? 0));
+}
+
 export async function GET(request: NextRequest) {
   const authErr = await requireAdminAuth(request); if (authErr) return authErr;
   const searchParams = request.nextUrl.searchParams;
@@ -50,16 +65,21 @@ export async function GET(request: NextRequest) {
   const search = await searchWhere(searchParams.get("q") || "");
   // ?ids=a,b,c — konkretne zamowienia (lista kompletacji z zaznaczonych).
   const idsParam = (searchParams.get("ids") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 200);
+  // ?sort=oldest — kolejka realizacji (aplikacja admina, zakladka "Realizacja"):
+  // od NAJDAWNIEJ oplaconego (paidAt rosnaco, brak paidAt -> createdAt).
+  const oldest = searchParams.get("sort") === "oldest";
 
   try {
     const where: Prisma.OrderWhereInput = idsParam.length ? { id: { in: idsParam } } : { AND: [VIEWS[view], search] };
     const counts = await orderViewCounts(search);
-    const rows = await prisma.order.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip: offset,
-      take: limit + 1,
-    });
+    const rows = oldest
+      ? await findOldestFirst(where, offset, limit + 1)
+      : await prisma.order.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          skip: offset,
+          take: limit + 1,
+        });
 
     const has_more = rows.length > limit;
     const page = rows.slice(0, limit);
@@ -107,6 +127,8 @@ export async function GET(request: NextRequest) {
       currency: o.currency,
       status: PAYMENT_STATUS[o.status] || o.status,
       created: Math.floor(o.createdAt.getTime() / 1000),
+      paid_at: o.paidAt ? Math.floor(o.paidAt.getTime() / 1000) : null,
+      admin_notes: o.adminNotes || "",
       customer_name: o.customerName || "",
       customer_email: o.customerEmail || "",
       customer_phone: o.customerPhone || "",
