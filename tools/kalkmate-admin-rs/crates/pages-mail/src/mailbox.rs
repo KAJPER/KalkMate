@@ -446,12 +446,25 @@ impl MailboxPage {
         let mut cancel_reply = false;
         egui::ScrollArea::vertical().id_salt(("mail_msg", uid)).auto_shrink([false, false]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 10.0;
-            ui.label(theme::h2(if mv.subject.is_empty() { "(bez tematu)" } else { &mv.subject }).color(p.text));
+            ui.add(egui::Label::new(theme::h2(if mv.subject.is_empty() { "(bez tematu)" } else { &mv.subject }).color(p.text)).wrap().selectable(true));
+            // wiersz adresu: tekst do zaznaczenia + przycisk kopiujący same adresy e-mail
+            let addr_row = |ui: &mut egui::Ui, key: &str, shown: String, emails: String, toasts: &mut _| {
+                ui.label(RichText::new(key).color(p.text_muted));
+                ui.horizontal(|ui| {
+                    ui.add(egui::Label::new(RichText::new(shown).color(p.text)).selectable(true));
+                    if !emails.is_empty() && ui::icon_button(ui, icons::COPY, "Kopiuj adres e-mail").clicked() {
+                        ui.ctx().copy_text(emails.clone());
+                        crate::util::copied_toast(toasts, &emails);
+                    }
+                });
+                ui.end_row();
+            };
             ui::kv_grid(ui, "mail_hdr", |ui| {
-                ui::kv(ui, "Od", RichText::new(full_opt(&msg.from)));
-                ui::kv(ui, "Do", RichText::new(join_addrs(&msg.to)));
+                let from_addr = msg.from.as_ref().map(|a| a.address.clone()).unwrap_or_default();
+                addr_row(ui, "Od", full_opt(&msg.from), from_addr, &mut cx.toasts);
+                addr_row(ui, "Do", join_addrs(&msg.to), msg.to.iter().map(|a| a.address.as_str()).collect::<Vec<_>>().join(", "), &mut cx.toasts);
                 if !msg.cc.is_empty() {
-                    ui::kv(ui, "DW", RichText::new(join_addrs(&msg.cc)));
+                    addr_row(ui, "DW", join_addrs(&msg.cc), msg.cc.iter().map(|a| a.address.as_str()).collect::<Vec<_>>().join(", "), &mut cx.toasts);
                 }
                 let date = msg.date.as_ref().map(|d| fmt::datetime(&Value::String(d.clone()))).unwrap_or_default();
                 ui::kv(ui, "Data", RichText::new(date));
@@ -489,6 +502,11 @@ impl MailboxPage {
                             Ok(v["translated"].as_str().unwrap_or_default().to_string())
                         });
                     }
+                }
+                let body_now = if self.show_translation { self.translated.clone().unwrap_or_else(|| mv.body.clone()) } else { mv.body.clone() };
+                if !body_now.trim().is_empty() && ui::button(ui, icons::COPY, "Kopiuj treść").on_hover_text("Kopiuje treść maila do schowka").clicked() {
+                    ui.ctx().copy_text(body_now);
+                    cx.toasts.success("Skopiowano treść maila");
                 }
                 if let Some(html) = msg.html.as_deref().filter(|h| !h.trim().is_empty())
                     && ui.add_enabled_ui(!self.browser.is_running(), |ui| ui::button(ui, icons::ARROW_SQUARE_OUT, "Otwórz w przeglądarce")).inner.clicked()
@@ -535,11 +553,11 @@ impl MailboxPage {
                 ui.set_width(ui.available_width());
                 if showing_tr {
                     ui.label(theme::label("Tłumaczenie (AI)").color(p.accent));
-                    ui.label(RichText::new(self.translated.as_deref().unwrap_or_default()).color(p.text));
+                    ui.add(egui::Label::new(RichText::new(self.translated.as_deref().unwrap_or_default()).color(p.text)).wrap().selectable(true));
                 } else if mv.body.trim().is_empty() {
                     ui::faint(ui, "(pusta wiadomość)");
                 } else {
-                    ui.label(RichText::new(&mv.body).color(p.text));
+                    ui.add(egui::Label::new(RichText::new(&mv.body).color(p.text)).wrap().selectable(true));
                 }
             });
 
@@ -600,7 +618,7 @@ impl MailboxPage {
                     });
                     ui.add_space(4.0);
                     let text = if t.text.trim().is_empty() { "(brak treści)" } else { t.text.trim() };
-                    ui.label(RichText::new(text).color(p.text));
+                    ui.add(egui::Label::new(RichText::new(text).color(p.text)).wrap().selectable(true));
                 });
         }
     }
