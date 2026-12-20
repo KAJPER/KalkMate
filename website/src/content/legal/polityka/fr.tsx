@@ -124,10 +124,10 @@ const doc: LegalDoc = {
             affichage de la page d’accueil, consultation de la section d’achat, profondeur de défilement (25/50/75/100 %),
             sections vues, clics sur des boutons identifiés, questions de la FAQ ouvertes, ouverture et envoi du formulaire de
             commande, modification de la quantité ou du pays, résultat de la vérification d’un code de réduction (sans le code
-            lui-même), type d’erreur du formulaire, fermeture de la fenêtre de commande et début du paiement. Avec chaque
+            lui-même), type d’erreur du formulaire, fermeture de la fenêtre de commande, début du paiement et résultat du retour depuis la passerelle de paiement (payé / en attente / erreur). Avec chaque
             événement, nous enregistrons uniquement : la langue de la page, le type d’appareil (téléphone/ordinateur), le pays
             de livraison choisi dans le formulaire, le prestataire de paiement, le temps approximatif écoulé depuis le
-            chargement de la page, le canal de trafic et le nom de la campagne (<Mono>utm_campaign</Mono>).
+            chargement de la page, le canal de trafic, le nom de la campagne et son support (<Mono>utm_campaign</Mono>, <Mono>utm_medium</Mono>).
           </P>
           <P>
             Nous n’enregistrons ni adresse IP, ni user-agent, ni aucun identifiant de personne, d’appareil ou de session, ni

@@ -118,10 +118,10 @@ const doc: LegalDoc = {
             Norėdami suprasti, kuriame etape klientai nutraukia pirkimą, skaičiuojame anoniminius įvykius: nukreipimo puslapio
             peržiūrą, pirkimo skilties peržiūrą, slinkimo gylį (25/50/75/100%), peržiūrėtas skiltis, pažymėtų mygtukų
             paspaudimus, atidarytus DUK klausimus, užsakymo formos atidarymą ir pateikimą, kiekio ar šalies pakeitimą, nuolaidos
-            kodo patikros rezultatą (be paties kodo), formos klaidos tipą, užsakymo lango uždarymą ir mokėjimo pradžią. Su
+            kodo patikros rezultatą (be paties kodo), formos klaidos tipą, užsakymo lango uždarymą, mokėjimo pradžią ir grįžimo iš mokėjimo sistemos rezultatą (apmokėta / laukiama / klaida). Su
             kiekvienu įvykiu saugome tik: puslapio kalbą, įrenginio tipą (telefonas / kompiuteris), formoje pasirinktą pristatymo
-            šalį, mokėjimų operatorių, apytikslį laiką nuo puslapio įkėlimo, srauto kanalą ir kampanijos pavadinimą
-            (<Mono>utm_campaign</Mono>).
+            šalį, mokėjimų operatorių, apytikslį laiką nuo puslapio įkėlimo, srauto kanalą, kampanijos pavadinimą
+            ir jos priemonę (<Mono>utm_campaign</Mono>, <Mono>utm_medium</Mono>).
           </P>
           <P>
             Nesaugome IP adresų, user agent, jokio asmens, įrenginio ar sesijos identifikatoriaus, formos duomenų ar slapukų —

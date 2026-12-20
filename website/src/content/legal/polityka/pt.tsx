@@ -119,10 +119,10 @@ const doc: LegalDoc = {
             de destino, visualização da secção de compra, profundidade de deslocamento (25/50/75/100%), secções vistas, cliques
             em botões assinalados, perguntas frequentes abertas, abertura e envio do formulário de encomenda, alteração da
             quantidade ou do país, resultado da verificação de um código de desconto (sem o código propriamente dito), tipo de
-            erro do formulário, fecho da janela de encomenda e início de um pagamento. Com cada evento conservamos apenas: a
+            erro do formulário, fecho da janela de encomenda, início de um pagamento e resultado do regresso do gateway de pagamento (pago / pendente / erro). Com cada evento conservamos apenas: a
             língua da página, o tipo de dispositivo (telemóvel/computador), o país de entrega selecionado no formulário, o
-            prestador de pagamento, o tempo aproximado desde o carregamento da página, o canal de tráfego e o nome da campanha
-            (<Mono>utm_campaign</Mono>).
+            prestador de pagamento, o tempo aproximado desde o carregamento da página, o canal de tráfego, o nome da campanha
+            e o respetivo meio (<Mono>utm_campaign</Mono>, <Mono>utm_medium</Mono>).
           </P>
           <P>
             Não conservamos endereços IP, user agents, qualquer identificador de uma pessoa, dispositivo ou sessão, dados de

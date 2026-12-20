@@ -121,10 +121,10 @@ const doc: LegalDoc = {
             principale, visualizzazione della sezione di acquisto, profondità di scorrimento (25/50/75/100%), sezioni
             visualizzate, clic su pulsanti contrassegnati, domande delle FAQ aperte, apertura e invio del modulo d’ordine,
             modifica della quantità o del paese, esito della verifica di un codice sconto (senza il codice stesso), tipo di
-            errore del modulo, chiusura della finestra d’ordine e avvio del pagamento. Con ogni evento registriamo solo: la
+            errore del modulo, chiusura della finestra d’ordine, avvio del pagamento ed esito del ritorno dal gateway di pagamento (pagato / in attesa / errore). Con ogni evento registriamo solo: la
             lingua della pagina, il tipo di dispositivo (telefono/computer), il paese di consegna scelto nel modulo, il
-            fornitore del pagamento, il tempo approssimativo trascorso dal caricamento della pagina, il canale di traffico e il
-            nome della campagna (<Mono>utm_campaign</Mono>).
+            fornitore del pagamento, il tempo approssimativo trascorso dal caricamento della pagina, il canale di traffico, il
+            nome della campagna e il suo mezzo (<Mono>utm_campaign</Mono>, <Mono>utm_medium</Mono>).
           </P>
           <P>
             Non registriamo indirizzi IP, user agent, alcun identificativo di persona, dispositivo o sessione, dati dei moduli

@@ -120,9 +120,9 @@ const doc: LegalDoc = {
             Startseite, Anzeige des Kaufbereichs, Scrolltiefe (25/50/75/100 %), angesehene Abschnitte, Klicks auf markierte
             Schaltflächen, geöffnete FAQ-Fragen, Öffnen und Absenden des Bestellformulars, Änderung von Menge oder Land, das
             Ergebnis der Prüfung eines Rabattcodes (ohne den Code selbst), die Art eines Formularfehlers, das Schließen des
-            Bestellfensters und den Beginn einer Zahlung. Zu jedem Ereignis speichern wir nur: Sprache der Seite, Gerätetyp
+            Bestellfensters, den Beginn einer Zahlung und das Ergebnis der Rückkehr vom Zahlungsportal (bezahlt / ausstehend / Fehler). Zu jedem Ereignis speichern wir nur: Sprache der Seite, Gerätetyp
             (Telefon/Computer), das im Formular gewählte Lieferland, den Zahlungsanbieter, die ungefähre Zeit seit dem Laden
-            der Seite, den Besuchskanal und den Kampagnennamen (<Mono>utm_campaign</Mono>).
+            der Seite, den Besuchskanal, den Kampagnennamen und das Kampagnenmedium (<Mono>utm_campaign</Mono>, <Mono>utm_medium</Mono>).
           </P>
           <P>
             Wir speichern keine IP-Adressen, keinen User-Agent, keine Kennung einer Person, eines Geräts oder einer Sitzung,

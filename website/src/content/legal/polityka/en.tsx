@@ -119,10 +119,10 @@ const doc: LegalDoc = {
             To understand at which step customers abandon a purchase, we count anonymous events: landing page view,
             viewing the purchase section, scroll depth (25/50/75/100%), sections viewed, clicks on marked buttons, FAQ
             questions opened, opening and submitting the order form, changing quantity or country, the result of a discount
-            code check (without the code itself), the type of form error, closing the order window and starting a payment.
+            code check (without the code itself), the type of form error, closing the order window, starting a payment and the result of returning from the payment gateway (paid / pending / error).
             With each event we store only: page language, device type (phone/computer), the delivery country selected in
-            the form, the payment provider, the approximate time since the page loaded, the traffic channel and the campaign
-            name (<Mono>utm_campaign</Mono>).
+            the form, the payment provider, the approximate time since the page loaded, the traffic channel, the campaign
+            name and its medium (<Mono>utm_campaign</Mono>, <Mono>utm_medium</Mono>).
           </P>
           <P>
             We do not store IP addresses, user agents, any identifier of a person, device or session, form data or

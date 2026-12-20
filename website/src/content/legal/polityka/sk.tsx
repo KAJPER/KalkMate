@@ -120,9 +120,9 @@ const doc: LegalDoc = {
             stránky, zobrazenie sekcie nákupu, hĺbku posunutia (25/50/75/100 %), zobrazené sekcie, kliknutia na označené
             tlačidlá, otvorené otázky FAQ, otvorenie a odoslanie objednávkového formulára, zmenu počtu kusov alebo krajiny,
             výsledok overenia zľavového kódu (bez samotného kódu), typ chyby vo formulári, zatvorenie okna objednávky
-            a začatie platby. Pri každej udalosti ukladáme iba: jazyk stránky, typ zariadenia (telefón/počítač), krajinu
+            začatie platby a výsledok návratu z platobnej brány (zaplatené / čaká / chyba). Pri každej udalosti ukladáme iba: jazyk stránky, typ zariadenia (telefón/počítač), krajinu
             doručenia zvolenú vo formulári, poskytovateľa platby, približný čas od načítania stránky, kanál návštevy
-            a názov kampane (<Mono>utm_campaign</Mono>).
+            názov kampane a jej médium (<Mono>utm_campaign</Mono>, <Mono>utm_medium</Mono>).
           </P>
           <P>
             Neukladáme IP adresy, user agent, žiadny identifikátor osoby, zariadenia ani relácie, údaje z formulárov ani
