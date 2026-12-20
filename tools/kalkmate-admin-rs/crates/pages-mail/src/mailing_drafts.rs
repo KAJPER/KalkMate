@@ -463,7 +463,7 @@ impl DraftsTab {
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         egui::ScrollArea::vertical().id_salt("mcp_draft_text").max_height(460.0).auto_shrink([false, true]).show(ui, |ui| {
-                            ui.add(egui::Label::new(RichText::new(&pv.text).color(p.text)).wrap());
+                            ui.add(egui::Label::new(RichText::new(&pv.text).color(p.text)).wrap().selectable(true));
                         });
                     });
             }

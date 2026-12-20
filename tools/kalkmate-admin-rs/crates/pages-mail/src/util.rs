@@ -152,11 +152,50 @@ pub fn html_to_text(html: &str) -> String {
         }
         s
     };
-    let res = std::panic::catch_unwind(|| html2text::from_read(no_style.as_bytes(), 110));
+    // Maile mają układ z tabel: raw_mode czyta komórki po kolei, bez ramek z `─│┼`
+    // (czcionka admina ich nie ma -> kwadraty). Bez dekoracji: zamiast `*pogrubienia*` zwykły tekst.
+    let res = std::panic::catch_unwind(|| {
+        html2text::config::plain_no_decorate()
+            .raw_mode(true)
+            .link_footnotes(true)
+            .string_from_read(no_style.as_bytes(), 110)
+    });
     match res {
-        Ok(Ok(t)) if !t.trim().is_empty() => t.trim().to_string(),
+        Ok(Ok(t)) if !t.trim().is_empty() => clean_text(&t),
         _ => strip_tags(&no_style),
     }
+}
+
+/// Wycina znaki, których czcionka nie ma albo które są niewidoczne (wypełniacze preheadera
+/// `&zwnj;`/`&#847;`, ramki, bloki), i zwija puste linie.
+fn clean_text(t: &str) -> String {
+    let filtered: String = t
+        .chars()
+        .filter(|&c| {
+            !matches!(c,
+                '\u{00AD}' | '\u{034F}' | '\u{200B}'..='\u{200F}' | '\u{2060}'..='\u{2064}' | '\u{FEFF}'
+                | '\u{2500}'..='\u{259F}')
+        })
+        .map(|c| if c == '\u{00A0}' { ' ' } else { c })
+        .collect();
+    let mut out: Vec<&str> = Vec::new();
+    for line in filtered.lines().map(str::trim_end) {
+        if line.trim().is_empty() && out.last().is_none_or(|l| l.trim().is_empty()) {
+            continue;
+        }
+        out.push(line);
+    }
+    while out.last().is_some_and(|l| l.trim().is_empty()) {
+        out.pop();
+    }
+    out.join("\n")
+}
+
+/// Komunikat po skopiowaniu (skrócony, żeby długie listy adresów nie rozpychały toasta).
+pub fn copied_toast(toasts: &mut kalkmate_core::toast::Toasts, what: &str) {
+    let short: String = what.chars().take(60).collect();
+    let dots = if what.chars().count() > 60 { "…" } else { "" };
+    toasts.success(format!("Skopiowano: {short}{dots}"));
 }
 
 /// Dokument HTML do otwarcia w przeglądarce. Niezaufana treść od nadawcy: CSP blokuje skrypty,
@@ -213,6 +252,19 @@ fn strip_meta_http_equiv(html: &str) -> String {
 #[cfg(test)]
 mod safety_tests {
     use super::*;
+
+    #[test]
+    fn layout_tables_have_no_borders_or_tofu() {
+        let html = "<html><body><span>&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</span><table border=\"0\"><tr><td>Kalk<b>Mate</b></td><td>/MAIL &middot; v3.0</td></tr></table>\
+<table><tr><td><p>Twój najem kończy się 25 grudnia.</p><a href=\"https://kalkmate.pl/x\">Kup</a></td></tr></table></body></html>";
+        let t = html_to_text(html);
+        assert!(t.contains("KalkMate"), "{t}");
+        assert!(t.contains("Twój najem kończy się 25 grudnia."), "{t}");
+        assert!(t.contains("https://kalkmate.pl/x"), "{t}");
+        assert!(!t.contains('*'), "{t}");
+        assert!(!t.chars().any(|c| ('\u{2500}'..='\u{259F}').contains(&c) || c == '\u{034F}' || c == '\u{200C}'), "{t:?}");
+        println!("{t}");
+    }
 
     #[test]
     fn meta_refresh_usuniety() {

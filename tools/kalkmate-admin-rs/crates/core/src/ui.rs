@@ -146,7 +146,8 @@ pub fn faint(ui: &mut Ui, text: impl Into<String>) -> Response {
 pub fn kv(ui: &mut Ui, key: &str, value: impl Into<RichText>) {
     let p = pal(ui);
     ui.label(RichText::new(key).color(p.text_muted));
-    ui.label(value.into().color(p.text));
+    // wartości (e-maile, numery zamówień, adresy…) można zaznaczyć i skopiować
+    ui.add(egui::Label::new(value.into().color(p.text)).selectable(true));
     ui.end_row();
 }
 
