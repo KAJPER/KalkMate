@@ -2407,6 +2407,7 @@ dependencies = [
  "html2text",
  "image",
  "kalkmate-core",
+ "kalkmate-pages-orders",
  "regex",
  "serde",
  "serde_json",

@@ -3,7 +3,7 @@
 //! POST /api/admin/orders/{id}/basecourier, PATCH /api/admin/orders/{id}.
 
 mod export;
-mod model;
+pub mod model;
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
