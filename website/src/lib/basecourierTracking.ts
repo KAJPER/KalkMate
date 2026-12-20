@@ -33,10 +33,31 @@ function mapBaseCourierStatus(ev: BcTrackingEvent): FulfillmentStatus | "return"
   // Zamowiony/umowiony podjazd = kurier jeszcze NIE odebral paczki.
   if (/PICKUP_(ORDER|SCHEDUL|REQUEST|BOOK)/.test(code)) return null;
   if (/TRANSIT|PICKUP|PICKED_UP|COLLECT|DISPATCH|COURIER|SORT|SENT/.test(code)) return "shipped";
+  // Kod nieznany (np. UPS przez Base Courier: paczka nadana w UPS Access Point
+  // — 2026-12-19 zamowienie stalo na "Pakujemy", choc paczka byla juz w punkcie)
+  // — probujemy po OPISIE zdarzenia. Tylko sygnal "nadana/w drodze" (nigdy
+  // dostarczenie ani zwrot po samym opisie — to zbyt ryzykowne).
+  if (code === "STATUS_CREATE") return null;
+  if (descSaysShipped(ev.statusDesc)) return "shipped";
   // "STATUS_CREATE" i inne nieznane — etykieta istnieje, nic pewnego sie nie
   // zmienilo, nie ruszamy statusu.
   return null;
 }
+
+// Opis zdarzenia (PL/EN/DE) mowiacy, ze paczka jest juz u przewoznika.
+// Najpierw wykluczenia: "etykieta utworzona, UPS jeszcze nie odebral paczki",
+// "zamow kuriera" itp. — to wciaz paczka u nas.
+const NOT_YET_RE = /(nie\s+odebra|jeszcze\s+nie|not\s+yet|label\s+created|utworzy\w*\s+etykiet|etykiet\w*\s+utworzon|shipper\s+created|zam[oó]wi\w*\s+kurier|pickup\s+(scheduled|requested)|noch\s+nicht)/i;
+const SHIPPED_DESC_RE = /(access\s*point|punkt\w*\s+(odbioru|nadania|pickup)|nadan\w*\s+w\s+punkcie|przyj[eę]t\w*\s+(przez|do|w)|odebra\w*\s+(od\s+nadawcy|przez\s+kuriera)|w\s+drodze|w\s+transporcie|w\s+sortowni|sortowan|in\s+transit|on\s+the\s+way|drop(ped)?[\s-]*off|picked\s+up|received\s+by|departed|arrived\s+at|abgegeben|unterwegs|abgeholt)/i;
+
+export function descSaysShipped(desc: string | null | undefined): boolean {
+  if (!desc) return false;
+  if (NOT_YET_RE.test(desc)) return false;
+  return SHIPPED_DESC_RE.test(desc);
+}
+
+/** Do testow. */
+export const _mapBaseCourierStatus = mapBaseCourierStatus;
 
 // Najnowsze zdarzenie z listy Tracking — API nie gwarantuje kolejnosci,
 // sortujemy po event_time (format "YYYY-MM-DD HH:MM:SS" sortuje sie
