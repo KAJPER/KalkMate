@@ -6,7 +6,7 @@ import { signOut } from "next-auth/react";
 import PanelLangSwitcher from "@/components/PanelLangSwitcher";
 import { type Locale, localePath } from "@/lib/i18n";
 import { fetchJson } from "../_lib/fetchJson";
-import { DATE_LOCALE } from "../_lib/constants";
+import { DATE_LOCALE, tabPath } from "../_lib/constants";
 import type { PanelDict } from "../_lib/panelDict";
 import type { ReturnNotice, TabId } from "../_lib/types";
 
@@ -94,11 +94,19 @@ export function PanelTabBar({
   ];
   return (
     <div className="mb-6 md:mb-10 border-y border-[rgba(242,237,227,0.10)]">
-      <div className="flex overflow-x-auto km-no-scrollbar">
+      <nav className="flex overflow-x-auto km-no-scrollbar">
         {tabs.map((tab, i) => (
-          <button
+          // Prawdziwy link (środkowy klik / nowa karta / kopiuj adres działa);
+          // zwykły klik przełącza zakładkę bez przeładowania (pushState w PanelApp).
+          <a
             key={tab.id}
-            onClick={() => onSelect(tab.id)}
+            href={tabPath(tab.id)}
+            aria-current={activeTab === tab.id ? "page" : undefined}
+            onClick={(e) => {
+              if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              onSelect(tab.id);
+            }}
             className={`relative group flex items-baseline gap-2.5 px-4 md:px-5 py-3 md:py-4 whitespace-nowrap transition-colors ${
               i > 0 ? "border-l border-[rgba(242,237,227,0.10)]" : ""
             } ${
@@ -114,9 +122,9 @@ export function PanelTabBar({
             {activeTab === tab.id && (
               <span className="absolute left-0 right-0 -bottom-px h-px bg-[#D8FF3D]" />
             )}
-          </button>
+          </a>
         ))}
-      </div>
+      </nav>
     </div>
   );
 }

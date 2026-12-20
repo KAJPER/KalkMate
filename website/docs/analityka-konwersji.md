@@ -15,10 +15,11 @@ Każde zdarzenie to jeden wiersz tabeli `FunnelEvent` (SQLite, tworzona surowym 
 | `lang` | kod języka strony: pl, en, de, cs, sk, lt, be, es, pt, fr, it (z adresu strony), albo puste |
 | `country` | kraj dostawy wybrany w formularzu (kod ISO-2 lub `OTHER`), tylko zdarzenia z formularza zamówienia; inaczej puste |
 | `device` | `mobile` albo `desktop` (z user-agenta; sam user-agent NIE jest zapisywany) |
-| `provider` | `stripe` albo `p24`, tylko `payment_start` |
+| `provider` | `stripe` albo `p24`, tylko `payment_start` i `payment_return` |
 | `detail` | krótka etykieta z białej listy (tabela niżej), max 24 znaki, albo puste |
 | `channel` | kanał wejścia tej odsłony: `search`, `paid`, `social`, `email`, `ai`, `referral`, `direct`, albo puste |
 | `campaign` | wartość `utm_campaign` z adresu (małe litery, cyfry, `._-+` i spacja, max 40 znaków), albo puste |
+| `medium` | wartość `utm_medium` (małe litery, cyfry, `._-+`, max 20 znaków), albo puste — odróżnia maile automatyczne (`flow`) od kampanii |
 | `createdAt` | czas zdarzenia, ms od 1970 (bigint) |
 
 ### Lista zdarzeń
@@ -46,6 +47,7 @@ Zdarzenia tylko po stronie serwera:
 | `event` | Kiedy | Pola |
 |---|---|---|
 | `payment_start` | serwer utworzył płatność (`/api/create-payment-intent` lub `/api/p24/create-transaction`) | `provider`, `country`, `lang` (ze ścieżki w nagłówku Referer), `device`, `channel`, `campaign` |
+| `payment_return` | klient wrócił z bramki i strona poznała wynik (raz na odsłonę; `usePaymentReturn.ts` → `/api/funnel`, osobna gałąź wymagająca `provider`) | `provider`, `detail` = `paid` / `pending` / `failed`, `lang`, `device` |
 
 Krok "opłacone" (`paid`) NIE jest zdarzeniem w `FunnelEvent` — liczymy go z tabeli zamówień (`Order`, status `paid`, bez anulowanych), a źródło z istniejącej tabeli `OrderAttribution` (opis w `lib/attribution.ts`; ostatni kontakt, a gdy brak — pierwszy).
 
@@ -178,3 +180,7 @@ Fakty z kodu strony, które warto mieć w głowie: kolejność sekcji landingu t
 - Jedna zmiana na raz, min. 7 dni (lepiej 14, by objąć dni tygodnia), porównanie z poprzednim okresem w `steps[].prevRateFromPrev`. Uważaj na sezonowość maturalną (kwiecień-maj, grudzień-styczeń przed studniówkami) i kampanie reklamowe — porównuj `bySource`, nie sumy.
 - Nie ma grup A/B po stronie klienta (brak identyfikatora = brak stałego przypisania). Test = zmiana "przed/po" albo różne landingi per kanał/kampania.
 - Zmiana nazewnictwa lub dodanie `data-cta`: dopisz wartość do `CTA_IDS` w `lib/funnel.ts` (inaczej zdarzenie jest odrzucane) oraz do tabeli w punkcie 1.
+
+## Płatności i odzyskiwanie (`payments`)
+
+Pole `payments` w `GET /api/admin/conversion` (samo: `/api/admin/conversion/payments?days=`), `lib/paymentRecovery.ts`. Kohorta zamówień P24 i prób Stripe (`AbandonedCheckout`, retencja 30 dni) utworzonych w okresie: starty płatności, opłacone (w tym bez przypomnienia), porzucone, przypomnienia, odzyskane po przypomnieniu (+ kwota), domknięte automatycznie przez cron (zgubiony webhook P24), kody −5% z przypomnień, mediana czasu zamówienie → wpłata (P24), rozkład `payment_return`. Dane per zamówienie tylko z własnych tabel, w odpowiedzi wyłącznie agregaty. Pole `paymentsBySource` w raporcie konwersji: `payment_start` i opłacone wg kampanii (`kind` = `flow` dla `utm_medium=flow`, `campaign`, albo `channel` bez kampanii) z przychodem PLN/EUR.

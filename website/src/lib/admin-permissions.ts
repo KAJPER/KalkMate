@@ -69,6 +69,8 @@ const API_RULES: ApiRule[] = [
   { prefix: "/api/admin/stock-notify", sections: ["inventory"], read: ["dashboard"] },
   { prefix: "/api/admin/analytics", sections: ["analytics"], read: ["dashboard"] },
   { prefix: "/api/admin/funnel", sections: ["analytics"], read: ["dashboard"] },
+  // Konwersja + "Platnosci i odzyskiwanie" (/conversion/payments) — tylko agregaty.
+  { prefix: "/api/admin/conversion", sections: ["analytics"], read: ["dashboard"] },
   { prefix: "/api/admin/clarity", sections: ["analytics"], read: ["dashboard"] },
   // Kopie bazy: moderator widzi tylko liste (status na dashboardzie). Tworzenie i POBIERANIE
   // (pelna baza: dane klientow, sekrety TOTP moderatorow, tokeny urzadzen) — tylko wlasciciel,

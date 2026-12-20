@@ -39,7 +39,7 @@ import { summariesOptedOut } from "../affiliateMailPrefs";
 // rabatow). Czas: dni tygodnia / miesiaca liczone w Europe/Warsaw.
 // ===========================================================================
 
-const PANEL_PATH = "/panel?tab=affiliate";
+const PANEL_PATH = "/panel/partner";
 const DAY = 86_400_000;
 const DEFAULT_LIMIT = 50;
 // "Swieze" zdarzenie — zeby po wlaczeniu flow nie wyslac maili o pierwszej

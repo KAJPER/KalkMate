@@ -11,7 +11,7 @@ import { prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { warsawDay, warsawDayKeyFromNumber, warsawDayNumberSql, warsawDayStartMs } from "@/app/api/admin/_lib/stats";
 import { paidOrdersWithAttribution } from "@/lib/attribution";
-import { lastDaysRange } from "@/lib/funnel";
+import { ensureFunnelTable, lastDaysRange, normCampaign, normMedium } from "@/lib/funnel";
 
 export const CONVERSION_PERIODS = [7, 30, 90] as const;
 
@@ -40,7 +40,10 @@ const dayStr = (ms: number) => warsawDay(ms);
 type Row = Record<string, string | number | bigint | null>;
 const num = (v: unknown) => Number(v ?? 0);
 
-interface PaidOrder { ms: number; createdMs: number; channel: string; campaign: string | null }
+interface PaidOrder {
+  ms: number; createdMs: number; channel: string; campaign: string | null; medium: string | null;
+  amount: number; currency: string;
+}
 
 // Oplacone zamowienia z okresu [fromMs, toMs) (jak w funnelStats: bez anulowanych)
 // + zrodlo z OrderAttribution (last-touch; brak -> "unknown").
@@ -53,13 +56,22 @@ async function paidOrders(fromMs: number, toMs: number): Promise<PaidOrder[]> {
       NOT: { fulfillmentStatus: "cancelled" },
       OR: [{ paidAt: { gte: from, lt: to } }, { paidAt: null, createdAt: { gte: from, lt: to } }],
     },
-    select: { id: true, paidAt: true, createdAt: true },
+    select: { id: true, paidAt: true, createdAt: true, amount: true, currency: true },
   });
-  const attr = new Map<string, { channel: string | null; campaign: string | null }>();
+  const attr = new Map<string, { channel: string | null; campaign: string | null; medium: string | null }>();
   if (orders.length) {
     try {
       for (const a of await paidOrdersWithAttribution(fromMs)) {
-        attr.set(a.id, { channel: a.lastChannel || a.firstChannel, campaign: a.lastCampaign });
+        attr.set(a.id, { channel: a.lastChannel || a.firstChannel, campaign: a.lastCampaign, medium: null });
+      }
+      // utm_medium (flow mailowe vs kampanie) — paidOrdersWithAttribution go nie zwraca.
+      const med = await prisma.$queryRaw<{ orderId: string; m: string | null }[]>`
+        SELECT a."orderId", a."lastMedium" AS m FROM "OrderAttribution" a
+        JOIN "Order" o ON o.id = a."orderId"
+        WHERE o.status = 'paid' AND a."lastMedium" IS NOT NULL`;
+      for (const r of med) {
+        const a = attr.get(r.orderId);
+        if (a) a.medium = r.m ? normMedium(r.m) : null;
       }
     } catch (e) {
       console.error("[conversion] attribution read failed:", e);
@@ -71,7 +83,10 @@ async function paidOrders(fromMs: number, toMs: number): Promise<PaidOrder[]> {
       ms: (o.paidAt ?? o.createdAt).getTime(),
       createdMs: o.createdAt.getTime(),
       channel: a?.channel || "unknown",
-      campaign: a?.campaign || null,
+      campaign: a?.campaign ? normCampaign(a.campaign) : null,
+      medium: a?.medium ?? null,
+      amount: o.amount,
+      currency: (o.currency || "pln").toLowerCase(),
     };
   });
 }
@@ -135,9 +150,60 @@ function ttpBucket(ms: number): string {
 const TTP_ORDER = ["lt5m", "5-30m", "30m-2h", "2-24h", "gt24h"];
 const TIME_ORDER = ["lt10s", "10-30s", "30-60s", "1-3m", "3-10m", "gt10m"];
 
+// --- Start platnosci i oplacone wg zrodla (kanal / kampania / flow mailowy) ---
+// Wiersz = kampania (utm_campaign) albo — bez kampanii — kanal. kind:
+// "flow" = automatyczne maile (utm_medium=flow, lib/mailing), "campaign" =
+// pozostale kampanie UTM, "channel" = wejscia bez kampanii. Przychod w
+// groszach/centach per waluta (bez przeliczania kursow).
+export interface PaymentSourceRow {
+  key: string;
+  kind: "flow" | "campaign" | "channel";
+  channel: string;
+  paymentStart: number;
+  paymentStartP24: number;
+  paymentStartStripe: number;
+  paid: number;
+  revenuePln: number;
+  revenueEur: number;
+  startToPaid: number | null;
+}
+
+export function paymentsBySource(starts: Row[], paid: PaidOrder[], limit = 30): PaymentSourceRow[] {
+  const map = new Map<string, PaymentSourceRow>();
+  const get = (channel: string | null, campaign: string | null, medium: string | null) => {
+    const kind: PaymentSourceRow["kind"] = campaign ? (medium === "flow" ? "flow" : "campaign") : "channel";
+    const key = campaign || channel || "unknown";
+    const id = `${kind}:${key}`;
+    let r = map.get(id);
+    if (!r) {
+      r = { key, kind, channel: channel || "unknown", paymentStart: 0, paymentStartP24: 0, paymentStartStripe: 0, paid: 0, revenuePln: 0, revenueEur: 0, startToPaid: null };
+      map.set(id, r);
+    }
+    return r;
+  };
+  for (const s of starts) {
+    const r = get(s.channel as string | null, s.campaign as string | null, s.medium as string | null);
+    const n = num(s.n);
+    r.paymentStart += n;
+    if (s.provider === "p24") r.paymentStartP24 += n;
+    else if (s.provider === "stripe") r.paymentStartStripe += n;
+  }
+  for (const o of paid) {
+    const r = get(o.channel === "unknown" ? null : o.channel, o.campaign, o.medium);
+    r.paid++;
+    if (o.currency === "eur") r.revenueEur += o.amount;
+    else r.revenuePln += o.amount;
+  }
+  return [...map.values()]
+    .map((r) => ({ ...r, startToPaid: pct(r.paid, r.paymentStart) }))
+    .sort((a, b) => b.paid - a.paid || b.paymentStart - a.paymentStart || a.key.localeCompare(b.key))
+    .slice(0, limit);
+}
+
 export async function conversionReport(daysRaw: number, now: number = Date.now()) {
   const days = (CONVERSION_PERIODS as readonly number[]).includes(daysRaw) ? daysRaw : 30;
   const { fromMs, toMs } = lastDaysRange(days, now);
+  await ensureFunnelTable(); // kolumna "medium" (ALTER) na starej bazie
   // Okres porownawczy: tyle samo dni kalendarzowych bezposrednio przed biezacym.
   const [y, m, d] = warsawDay(fromMs).split("-").map(Number);
   const prevFromMs = warsawDayStartMs(new Date(Date.UTC(y, m - 1, d) - days * 86_400_000).toISOString().slice(0, 10));
@@ -146,7 +212,7 @@ export async function conversionReport(daysRaw: number, now: number = Date.now()
   const range = { fromMs, toMs };
   // Dzien warszawski liczony w SQL (perf 2026-12; wczesniej grupy godzinowe do JS).
   const evDayExpr = Prisma.raw(warsawDayNumberSql(`"createdAt"`, fromMs, toMs));
-  const [evDays, evDevice, evLang, evChannel, evCampaign, evDetail, prevTotals, paidCur, paidPrev] = await Promise.all([
+  const [evDays, evDevice, evLang, evChannel, evCampaign, evDetail, evPayStart, prevTotals, paidCur, paidPrev] = await Promise.all([
     prisma.$queryRaw<Row[]>`
       SELECT "event", ${evDayExpr} AS d, COUNT(*) AS n FROM "FunnelEvent"
       WHERE "createdAt" >= ${fromMs} AND "createdAt" < ${toMs}
@@ -178,6 +244,10 @@ export async function conversionReport(daysRaw: number, now: number = Date.now()
         AND "event" IN ('scroll_depth', 'section_view', 'cta_click', 'faq_open', 'plan_interact', 'coupon_result',
                         'checkout_error', 'checkout_close', 'view_buy', 'form_open', 'form_submit')
       GROUP BY "event", "detail"`,
+    prisma.$queryRaw<Row[]>`
+      SELECT "channel", "campaign", "medium", "provider", COUNT(*) AS n FROM "FunnelEvent"
+      WHERE "createdAt" >= ${fromMs} AND "createdAt" < ${toMs} AND "event" = 'payment_start'
+      GROUP BY "channel", "campaign", "medium", "provider"`,
     stepTotals(prevFromMs, prevToMs),
     paidOrders(fromMs, toMs),
     paidOrders(prevFromMs, prevToMs),
@@ -287,6 +357,7 @@ export async function conversionReport(daysRaw: number, now: number = Date.now()
     byLang: breakdown(byLang, false),
     bySource: breakdown(byChannel, true),
     byCampaign: breakdown(byCampaign, true, 20),
+    paymentsBySource: paymentsBySource(evPayStart, paidCur),
     scrollDepth: scroll,
     sections,
     ctaClicks: cta,

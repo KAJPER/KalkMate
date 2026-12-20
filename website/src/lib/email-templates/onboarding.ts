@@ -22,7 +22,7 @@ export function helpUrl(locale: EmailLocale): string {
   return l === "pl" ? "https://kalkmate.pl/pomoc" : `https://kalkmate.pl/${l}/pomoc`;
 }
 
-export const PANEL_AI_URL = "https://kalkmate.pl/panel?tab=ai";
+export const PANEL_AI_URL = "https://kalkmate.pl/panel/ai";
 export const SHOP_URL = "https://kalkmate.pl/koszyk";
 const CONTACT = "kontakt@kalkmate.pl";
 

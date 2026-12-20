@@ -3,7 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n";
 import type { BuyNowCopy } from "@/lib/content/buyNowCopy";
-import { trackFunnel } from "@/lib/funnelClient";
+import { trackFunnel, trackPaymentReturn } from "@/lib/funnelClient";
 import type { Stage } from "./shared";
 
 // Query string strony jako zewnetrzny "store". useSyncExternalStore po
@@ -73,6 +73,7 @@ export function usePaymentVerification(
     if (ret.kind === "stripe") {
       if (ret.redirectStatus === "failed") {
         trackFunnel("checkout_error", { lang, detail: "payment_failed" });
+        trackPaymentReturn("stripe", "failed", { lang });
         return;
       }
       const piSecret = ret.piSecret;
@@ -85,12 +86,15 @@ export function usePaymentVerification(
           if (cancelled) return;
           const pi = res?.paymentIntent;
           if (pi?.status === "succeeded") {
+            trackPaymentReturn("stripe", "paid", { lang });
             onRef.current.setConfirmedOrderId(pi.id);
             onRef.current.setStage("success");
           } else if (pi && (pi.status === "requires_payment_method" || pi.status === "canceled")) {
+            trackPaymentReturn("stripe", "failed", { lang });
             onRef.current.setStage("form");
             onRef.current.setErrorMessage(t.paymentFailed);
           } else {
+            trackPaymentReturn("stripe", "pending", { lang });
             onRef.current.setStage("pending");
           }
         } catch {
@@ -111,6 +115,7 @@ export function usePaymentVerification(
         if (cancelled) return;
         if (d.status === "paid") {
           clearInterval(poll);
+          trackPaymentReturn("p24", "paid", { lang });
           onRef.current.setConfirmedOrderId(typeof d.orderNumber === "string" && d.orderNumber ? d.orderNumber : p24Session);
           onRef.current.setStage("success");
           return;
@@ -118,7 +123,10 @@ export function usePaymentVerification(
       } catch { /* kolejna proba */ }
       if (attempts >= 12) {
         clearInterval(poll);
-        if (!cancelled) onRef.current.setStage("pending");
+        if (!cancelled) {
+          trackPaymentReturn("p24", "pending", { lang });
+          onRef.current.setStage("pending");
+        }
       }
     }, 2500);
     return () => { cancelled = true; clearInterval(poll); };

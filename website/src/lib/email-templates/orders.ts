@@ -68,7 +68,7 @@ export const REFERRAL_NOTE: Record<EmailLocale, { member: [string, string]; gues
   },
 };
 
-export const REFERRAL_URL_MEMBER = "https://kalkmate.pl/panel?tab=affiliate";
+export const REFERRAL_URL_MEMBER = "https://kalkmate.pl/panel/partner";
 // Gosc: rejestracja z powrotem do zakladki polecen (signin pamieta callbackUrl)
 export const REFERRAL_URL_GUEST = "https://kalkmate.pl/auth/signin?mode=register&callbackUrl=%2Fpanel%3Ftab%3Daffiliate";
 

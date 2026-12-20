@@ -42,8 +42,8 @@ registerFlow({
   id: ABANDONED_REMINDER_FLOW_ID,
   name: "Porzucona płatność — przypomnienie (bez rabatu)",
   description:
-    "Jedno przypomnienie 2–48 h po nieudanej/porzuconej płatności Stripe (klienci zagraniczni), bez treści promocyjnych. " +
-    "Do osób bez zgody marketingowej (osoby ze zgodą dostają wersję z kodem, jeśli jest włączona). Wysyła cron lib/abandonedCheckouts.ts.",
+    "Jedno przypomnienie o niedokończonej płatności, bez treści promocyjnych: Stripe 2–48 h po porzuceniu (lib/abandonedCheckouts.ts), " +
+    "P24 (BLIK/przelew) 2 h–7 dni po złożeniu zamówienia, link tworzy nową transakcję (lib/paymentReminders.ts). Do osób bez zgody marketingowej.",
   category: "transactional",
   defaultEnabled: true,
   preview: (locale: EmailLocale) => ({
@@ -61,7 +61,8 @@ registerFlow({
   name: "Porzucona płatność — kod −5% (zgoda marketingowa)",
   description:
     "Zamiast zwykłego przypomnienia, dla osób z aktywną zgodą marketingową: osobisty kod −5% (jednorazowy, ważny 4 dni, " +
-    "tylko dla tego adresu; max 1 kod na 30 dni) + jedno przypomnienie przed wygaśnięciem kodu. Wysyła cron lib/abandonedCheckouts.ts.",
+    "tylko dla tego adresu; max 1 kod na 30 dni) + jedno przypomnienie przed wygaśnięciem kodu. Stripe: lib/abandonedCheckouts.ts; " +
+    "P24: lib/paymentReminders.ts (link przelicza kwotę zamówienia przed nową transakcją).",
   category: "marketing",
   defaultEnabled: true,
   preview: (locale: EmailLocale) => {
