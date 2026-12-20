@@ -3,13 +3,19 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
 import { registerTransaction, paymentUrl, p24Language } from "@/lib/przelewy24";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
-import { addPaymentSession, verifyResumeToken } from "@/lib/paymentReminders";
+import { addPaymentSession, applyResumeCoupon, verifyResumeCodeToken, verifyResumeToken } from "@/lib/paymentReminders";
 import { readOrderUnits } from "@/lib/orderPersonalization";
 
 // GET /api/p24/resume?o=<orderId>&t=<podpis> — link "Dokończ płatność" z maila
 // przypominajacego (lib/paymentReminders.ts). Rejestruje NOWA transakcje P24
 // na kwote zamowienia i przekierowuje na bramke. Bez logowania — link jest
 // podpisany i pozwala tylko zaplacic za to jedno zamowienie.
+//
+// &c=KOD&ct=<podpis> — wersja przypomnienia z kodem −5% (zgoda marketingowa):
+// przed nowa transakcja naliczamy kod na zamowienie (applyResumeCoupon:
+// walidacja, rezerwacja, OrderCoupon, nowa Order.amount, notatka admina).
+// Kod wygasly/zuzyty albo zly podpis kodu = platnosc jak dotad, bez rabatu.
+// Ponowne klikniecie nie nalicza rabatu drugi raz.
 
 function page(title: string, text: string, status = 200) {
   const html = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -61,6 +67,27 @@ export async function GET(request: NextRequest) {
     return page("Zamówienie anulowane", `Zamówienie ${o.orderNumber} zostało anulowane. Złóż nowe zamówienie na kalkmate.pl.`);
   }
 
+  let amount = Number(o.amount);
+  const code = q.get("c") || "";
+  if (code && verifyResumeCodeToken(o.id, code, q.get("ct") || "")) {
+    try {
+      const r = await applyResumeCoupon(o.id, code);
+      if (r.status !== "applied" && r.status !== "already") console.log(`[p24/resume] kod ${code} dla ${o.orderNumber}: ${r.status}`);
+    } catch (e) {
+      console.error("[p24/resume] coupon apply failed:", e);
+    }
+    // Kwota zawsze z bazy (po ewentualnym rabacie — takze z rownoleglego klikniecia).
+    const fresh = await prisma.$queryRaw<{ amount: number; status: string }[]>`
+      SELECT amount, status FROM "Order" WHERE id = ${o.id} LIMIT 1`;
+    if (fresh[0]?.status === "paid") {
+      return page("Zamówienie opłacone ✓", `Zamówienie ${o.orderNumber} jest już opłacone — nic więcej nie trzeba robić.`);
+    }
+    if (!fresh[0] || fresh[0].status !== "pending") {
+      return page("Zamówienie anulowane", `Zamówienie ${o.orderNumber} zostało anulowane. Złóż nowe zamówienie na kalkmate.pl.`);
+    }
+    amount = Number(fresh[0].amount);
+  }
+
   try {
     const sessionId = `km-${randomUUID()}`;
     const currency = (o.currency || "pln").toUpperCase();
@@ -69,7 +96,7 @@ export async function GET(request: NextRequest) {
     const qty = await readOrderUnits(o.id).then((r) => r.quantity).catch(() => 1);
     const token = await registerTransaction({
       sessionId,
-      amount: Number(o.amount),
+      amount,
       currency,
       description: `KalkMate v3.0 - AI Calculator${qty > 1 ? ` x${qty}` : ""}`,
       email: o.customerEmail,

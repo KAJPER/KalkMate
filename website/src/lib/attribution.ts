@@ -107,7 +107,8 @@ export function classify(search: string, referrer: string): Touch | null {
     const s = utmSource || host || "nieznane";
     let channel: Channel = "referral";
     if (/^(cpc|ppc|paid|paidsocial|paid_social|display|ads?)$/.test(m)) channel = "paid";
-    else if (/^(email|e-mail|newsletter|mail)$/.test(m) || s === "newsletter") channel = "email";
+    // "flow" = automatyczne maile (lib/mailing: utm_source=email&utm_medium=flow).
+    else if (/^(email|e-mail|newsletter|mail|flow)$/.test(m) || s === "newsletter" || s === "email") channel = "email";
     else if (/^(social|social-media|organic_social|video)$/.test(m) || match(s + ".com", SOCIAL)) channel = "social";
     else if (match(s, AI) || match(s + ".com", AI)) channel = "ai";
     else if (/^(organic|seo)$/.test(m)) channel = "search";

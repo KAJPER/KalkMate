@@ -125,9 +125,9 @@ const doc: LegalDoc = {
             główną, wyświetlenie sekcji zakupu, przewinięcie strony (25/50/75/100%), obejrzane sekcje, kliknięcia
             oznaczonych przycisków, rozwinięcia pytań FAQ, otwarcie i wysłanie formularza zamówienia, zmianę ilości lub
             kraju, wynik sprawdzenia kodu rabatowego (bez treści kodu), rodzaj błędu w formularzu, zamknięcie okna
-            zamówienia i rozpoczęcie płatności. Do każdego zdarzenia zapisujemy tylko: język strony, typ urządzenia
+            zamówienia, rozpoczęcie płatności oraz wynik powrotu z bramki płatniczej (opłacone / oczekuje / błąd). Do każdego zdarzenia zapisujemy tylko: język strony, typ urządzenia
             (telefon/komputer), kraj dostawy wybrany w formularzu, operatora płatności, przybliżony czas od załadowania
-            strony, kanał wejścia i nazwę kampanii (<Mono>utm_campaign</Mono>).
+            strony, kanał wejścia, nazwę kampanii i jej medium (<Mono>utm_campaign</Mono>, <Mono>utm_medium</Mono>).
           </P>
           <P>
             Nie zapisujemy adresu IP, user-agenta, żadnego identyfikatora osoby, urządzenia ani sesji, danych

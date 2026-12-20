@@ -446,7 +446,7 @@ export default function Footer({ lang = "pl" }: { lang?: Locale }) {
             <p className="km-mono-eyebrow text-[#D8FF3D] mb-4">{t.account}</p>
             <ul className="space-y-2.5">
               <li><a href="/auth/signin" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.signin}</a></li>
-              <li><a href="/panel" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.panel}</a></li>
+              <li><Link href="/panel" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.panel}</Link></li>
               <li><a href="/claim" className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.activation}</a></li>
               <li><a href={localePath(lang, "/pomoc")} className="text-[14.5px] text-[#F2EDE3]/70 hover:text-[#F2EDE3]">{t.links.help}</a></li>
               {lang === "pl" && (

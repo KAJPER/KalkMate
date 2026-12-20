@@ -483,3 +483,146 @@ export function abandonedCouponEmail(d: AbandonedCouponData, locale: EmailLocale
         </div>`,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Przypomnienie o niedokonczonej platnosci P24 — wersja z kodem −5%
+// (flow abandoned-checkout-coupon, tylko z aktywna zgoda marketingowa).
+// Bez zgody idzie paymentReminderEmail (wyzej) bez zmian. Link w przycisku
+// (/api/p24/resume z podpisanym &c=KOD) nalicza rabat automatycznie.
+// ---------------------------------------------------------------------------
+export interface PaymentReminderCouponData extends PaymentReminderData {
+  amountAfter: string;    // kwota po rabacie (sformatowana)
+  email: string;          // adres, do ktorego przypiety jest kod
+  code: string;
+  pct: number;
+  expiresAt: string;      // ISO
+  unsubscribeUrl: string; // wypis z marketingu (lib/newsletter)
+}
+
+interface PaymentCouponTx {
+  subject: (order: string, pct: number) => string;
+  eyebrow: string;
+  headline: string;
+  accent: string;
+  hi: (name: string) => string;
+  lead: string;
+  intro: (pct: number) => string;
+  rowOrder: string;
+  rowProduct: string;
+  rowAmount: string;
+  rowAfter: (pct: number) => string;
+  rowLocker: string;
+  label: (pct: number) => string;
+  note: (until: string, email: string) => string;
+  cta: (pct: number) => string;
+  how: string;
+  help: (days: number) => string;
+  why: string;
+  unsub: string;
+}
+
+const PAYMENT_COUPON_TX: Partial<Record<EmailLocale, PaymentCouponTx>> & { en: PaymentCouponTx } = {
+  pl: {
+    subject: (n, p) => `Dokończ płatność za zamówienie ${n} — kod −${p}% dla Ciebie`,
+    eyebrow: "Płatność niedokończona",
+    headline: "Twój KalkMate czeka.",
+    accent: "czeka",
+    hi: (n) => (n ? `Cześć ${n}!` : "Cześć!"),
+    lead: "Zamówienie zostało złożone, ale płatność nie została dokończona — np. przerwana transakcja BLIK albo zamknięta strona banku. Dane i personalizacja są zapisane.",
+    intro: (p) => `Jeśli to ułatwi decyzję — mamy dla Ciebie osobisty kod −${p}% na to zamówienie.`,
+    rowOrder: "Zamówienie",
+    rowProduct: "Produkt",
+    rowAmount: "Kwota zamówienia",
+    rowAfter: (p) => `Po rabacie −${p}%`,
+    rowLocker: "Paczkomat",
+    label: (p) => `Twój kod −${p}%`,
+    note: (u, e) => `Ważny do ${u}, jednorazowy, tylko dla adresu ${e}.`,
+    cta: (p) => `Dokończ płatność z rabatem −${p}%`,
+    how: "Przycisk otwiera płatność Przelewy24 dla tego samego zamówienia i nalicza kod automatycznie — nie trzeba niczego wpisywać. Rabat liczymy od ceny produktu (bez wysyłki). Po wygaśnięciu kodu link nadal działa, tylko bez rabatu.",
+    help: (d) => `Jeśli płatność jest już zrobiona, zignoruj tę wiadomość. Jeśli rezygnujesz, nic nie musisz robić: nieopłacone zamówienie anulujemy automatycznie po ${d} dniach. Problem z płatnością? Odpisz na tego maila.`,
+    why: "Dostajesz kod, bo wyraziłeś(-aś) zgodę na otrzymywanie informacji handlowych od KalkMate. Zgodę możesz wycofać w każdej chwili.",
+    unsub: "Wypisz się z wiadomości marketingowych",
+  },
+  en: {
+    subject: (n, p) => `Complete the payment for order ${n} — a ${p}% code for you`,
+    eyebrow: "Payment not completed",
+    headline: "Your KalkMate is waiting.",
+    accent: "waiting",
+    hi: (n) => (n ? `Hi ${n}!` : "Hi!"),
+    lead: "Your order was placed, but the payment wasn't completed — e.g. an interrupted BLIK payment or a closed bank page. Your details and personalisation are saved.",
+    intro: (p) => `If it helps you decide — here is a personal ${p}% discount code for this order.`,
+    rowOrder: "Order",
+    rowProduct: "Product",
+    rowAmount: "Order total",
+    rowAfter: (p) => `After ${p}% off`,
+    rowLocker: "Parcel locker",
+    label: (p) => `Your ${p}% code`,
+    note: (u, e) => `Valid until ${u}, single use, only for ${e}.`,
+    cta: (p) => `Complete payment with ${p}% off`,
+    how: "The button opens a Przelewy24 payment for the same order and applies the code automatically — nothing to type. The discount applies to the product price (not shipping). After the code expires the link still works, just without the discount.",
+    help: (d) => `If you've already paid, please ignore this message. If you've changed your mind, there's nothing to do: unpaid orders are cancelled automatically after ${d} days. Payment trouble? Just reply to this email.`,
+    why: "You're receiving this code because you agreed to receive marketing messages from KalkMate. You can withdraw your consent at any time.",
+    unsub: "Unsubscribe from marketing emails",
+  },
+  de: {
+    subject: (n, p) => `Schließe die Zahlung für Bestellung ${n} ab — ${p} % Code für dich`,
+    eyebrow: "Zahlung nicht abgeschlossen",
+    headline: "Dein KalkMate wartet.",
+    accent: "wartet",
+    hi: (n) => (n ? `Hallo ${n}!` : "Hallo!"),
+    lead: "Deine Bestellung wurde aufgegeben, aber die Zahlung wurde nicht abgeschlossen — z. B. eine abgebrochene BLIK-Zahlung oder eine geschlossene Bankseite. Deine Daten und die Personalisierung sind gespeichert.",
+    intro: (p) => `Falls es dir die Entscheidung erleichtert — hier ist ein persönlicher ${p} % Rabattcode für diese Bestellung.`,
+    rowOrder: "Bestellung",
+    rowProduct: "Produkt",
+    rowAmount: "Bestellsumme",
+    rowAfter: (p) => `Nach ${p} % Rabatt`,
+    rowLocker: "Paketstation",
+    label: (p) => `Dein ${p} % Code`,
+    note: (u, e) => `Gültig bis ${u}, einmalig, nur für ${e}.`,
+    cta: (p) => `Zahlung mit ${p} % Rabatt abschließen`,
+    how: "Der Button öffnet eine Przelewy24-Zahlung für dieselbe Bestellung und löst den Code automatisch ein — du musst nichts eintippen. Der Rabatt gilt für den Produktpreis (ohne Versand). Nach Ablauf des Codes funktioniert der Link weiterhin, nur ohne Rabatt.",
+    help: (d) => `Falls du bereits bezahlt hast, ignoriere diese Nachricht. Wenn du es dir anders überlegt hast, musst du nichts tun: Unbezahlte Bestellungen werden nach ${d} Tagen automatisch storniert. Probleme mit der Zahlung? Antworte einfach auf diese E-Mail.`,
+    why: "Du erhältst diesen Code, weil du dem Empfang von Werbung von KalkMate zugestimmt hast. Du kannst deine Einwilligung jederzeit widerrufen.",
+    unsub: "Von Werbe-E-Mails abmelden",
+  },
+};
+
+function paymentCouponTx(locale: EmailLocale): { loc: EmailLocale; tx: PaymentCouponTx } {
+  const tx = PAYMENT_COUPON_TX[locale];
+  return tx ? { loc: locale, tx } : { loc: "en", tx: PAYMENT_COUPON_TX.en };
+}
+
+export function paymentReminderCouponSubject(locale: EmailLocale, orderNumber: string, pct: number): string {
+  return paymentCouponTx(locale).tx.subject(orderNumber, pct);
+}
+
+export function paymentReminderCouponEmail(d: PaymentReminderCouponData, locale: EmailLocale = "pl"): string {
+  const { loc, tx } = paymentCouponTx(locale);
+  const first = (d.customerName || "").trim().split(/\s+/)[0] || "";
+  const until = couponValidUntil(d.expiresAt, loc);
+  const qty = Number.isInteger(d.quantity) && (d.quantity as number) > 1 ? ` &times;&nbsp;${d.quantity}` : "";
+  const rows =
+    infoRow(escHtml(tx.rowOrder), escHtml(d.orderNumber)) +
+    infoRow(escHtml(tx.rowProduct), `KalkMate v3.0${qty}`) +
+    infoRow(escHtml(tx.rowAmount), escHtml(d.amount)) +
+    infoRow(escHtml(tx.rowAfter(d.pct)), `<strong style="color:${C.signal};">${escHtml(d.amountAfter)}</strong>`) +
+    (d.pickupPoint ? infoRow(escHtml(tx.rowLocker), escHtml(d.pickupPoint)) : "");
+  const inner = `
+    ${eyebrowBlock(tx.eyebrow)}
+    ${headline(tx.headline, tx.accent)}
+    ${lead(`${tx.hi(first ? strongName(first) : "")} ${escHtml(tx.lead)}`)}
+    ${body(escHtml(tx.intro(d.pct)))}
+    ${abandonedCodeBox(tx.label(d.pct), d.code, tx.note(until, d.email))}
+    ${infoTable(rows)}
+    ${ctaButton(escHtml(tx.cta(d.pct)), escHtml(d.resumeUrl))}
+    ${body(escHtml(tx.how))}
+    ${body(escHtml(tx.help(d.cancelAfterDays)))}
+  `;
+  return shell(inner, loc, {
+    footerLabel: loc === "pl" ? "Wiadomość automatyczna" : undefined,
+    footerExtraHtml: `
+        <div style="font-family:${FONT_BODY};font-size:11.5px;color:${C.paperDim};margin-top:8px;line-height:1.5;">${escHtml(tx.why)}<br>
+          <a href="${escHtml(d.unsubscribeUrl)}" style="color:${C.paperSub};text-decoration:underline;">${escHtml(tx.unsub)}</a>
+        </div>`,
+  });
+}

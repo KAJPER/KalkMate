@@ -4,6 +4,7 @@ mod ai;
 mod analytics;
 mod common;
 mod conversion;
+mod conversion_payments;
 mod dashboard;
 mod users;
 pub use ai::AiPage;

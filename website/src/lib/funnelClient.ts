@@ -94,3 +94,23 @@ export function trackFunnelOnce(event: ClientFunnelEvent, ctx: FunnelCtx = {}): 
   sent.add(key);
   trackFunnel(event, ctx);
 }
+
+// Powrot z bramki platnosci (P24/Stripe) z wynikiem znanym na stronie —
+// max raz na odslone i bramke (StrictMode / ponowny render nie dubluje).
+let returnSent = false;
+export function trackPaymentReturn(provider: "p24" | "stripe", result: "paid" | "pending" | "failed", ctx: FunnelCtx = {}): void {
+  if (typeof window === "undefined" || returnSent) return;
+  returnSent = true;
+  try {
+    const s = source();
+    const body = JSON.stringify({
+      event: "payment_return", provider, detail: result, lang: ctx.lang ?? null, country: ctx.country ?? null,
+      device: device(), q: s.q || undefined, rf: s.rf || undefined,
+    });
+    const blob = new Blob([body], { type: "application/json" });
+    if (navigator.sendBeacon?.("/api/funnel", blob)) return;
+    fetch("/api/funnel", { method: "POST", body, keepalive: true, headers: { "Content-Type": "application/json" } }).catch(() => {});
+  } catch {
+    /* ignore */
+  }
+}

@@ -652,7 +652,7 @@ export default function ReviewForm({ token, lang, name, product, initialStatus }
         {view === "thanks" && sentRating >= 4 && (
           <div className="mt-8 border border-[#D8FF3D]/40 bg-[#D8FF3D]/[0.06] p-5">
             <Link
-              href="/panel?tab=affiliate"
+              href="/panel/partner"
               className="inline-flex items-center gap-2 bg-[#D8FF3D] text-[#0B0B0B] px-5 py-3 km-mono-eyebrow hover:bg-[#e4ff70] transition-colors"
             >
               {t.refer} →

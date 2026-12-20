@@ -35,7 +35,7 @@ function fmtTokens(n: number, l: L3): string {
   return n.toLocaleString(l === "pl" ? "pl-PL" : l === "de" ? "de-DE" : "en-GB");
 }
 
-const PANEL_PATH = "/panel?tab=referral";
+const PANEL_PATH = "/panel/polec";
 
 // --- Tresci ----------------------------------------------------------------
 

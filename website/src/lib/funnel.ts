@@ -26,7 +26,10 @@ export const CLIENT_FUNNEL_EVENTS = [
   "coupon_result", "checkout_error", "checkout_close",
 ] as const;
 /** Zdarzenia zapisywane tylko po stronie serwera. */
-export const SERVER_FUNNEL_EVENTS = ["payment_start"] as const;
+// payment_return = klient wrocil z bramki (P24/Stripe) i strona poznala wynik.
+// Wysylany z przegladarki, ale TYLKO osobna sciezka w /api/funnel (wymaga
+// providera i detail z PAYMENT_RETURN_RESULTS) — nie przez isClientFunnelEvent.
+export const SERVER_FUNNEL_EVENTS = ["payment_start", "payment_return"] as const;
 export type FunnelEvent = (typeof CLIENT_FUNNEL_EVENTS)[number] | (typeof SERVER_FUNNEL_EVENTS)[number];
 export type FunnelDevice = "mobile" | "desktop";
 /** Klucze w statystykach: zdarzenia + "paid" (oplacone zamowienia z tabeli Order). */
@@ -78,6 +81,15 @@ export const CHECKOUT_ERRORS = [
   "server", "connection", "coupon_rejected", "payment_failed",
 ] as const;
 export const CHECKOUT_STAGES = ["form", "map", "payment", "processing", "error", "success", "pending"] as const;
+// Wynik powrotu z bramki: paid = API potwierdzilo wplate, pending = brak
+// potwierdzenia w czasie odpytywania (P24 po anulowaniu/bledzie tez tu trafia —
+// bramka nie mowi nam, dlaczego klient wrocil), failed = Stripe zglosil blad/anulowanie.
+export const PAYMENT_RETURN_RESULTS = ["paid", "pending", "failed"] as const;
+export type PaymentReturnResult = (typeof PAYMENT_RETURN_RESULTS)[number];
+export type PaymentProvider = "stripe" | "p24";
+export function normProvider(v: unknown): PaymentProvider | null {
+  return v === "stripe" || v === "p24" ? v : null;
+}
 const PLAN_RE = /^(qty_[1-9]|country_pl|country_intl|coupon_toggle)$/;
 const FAQ_RE = /^([1-9]|[1-3][0-9])$/;
 
@@ -96,6 +108,7 @@ const DETAIL_RULES: Record<string, { required: boolean; test: (d: string) => boo
   checkout_error:  { required: true, test: (d) => (CHECKOUT_ERRORS as readonly string[]).includes(d) },
   checkout_close:  { required: true, test: (d) => (CHECKOUT_STAGES as readonly string[]).includes(d) },
   payment_start:   { required: false, test: () => false },
+  payment_return:  { required: true, test: (d) => (PAYMENT_RETURN_RESULTS as readonly string[]).includes(d) },
 };
 
 /** Zwraca: string (poprawna etykieta), null (brak/odrzucona, ale zdarzenie bez wymogu), undefined (zdarzenie do odrzucenia). */
@@ -110,6 +123,12 @@ const CHANNELS = new Set<string>(["search", "paid", "social", "email", "ai", "re
 export function normChannel(v: unknown): Channel | null {
   return typeof v === "string" && CHANNELS.has(v) ? (v as Channel) : null;
 }
+// utm_medium (np. "flow" = automatyczne maile z lib/mailing, "cpc", "email") —
+// odroznia flow mailowe od kampanii o tej samej nazwie. Max 20 znakow.
+export function normMedium(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  return v.trim().toLowerCase().replace(/[^\p{L}\p{N}._\-+]/gu, "").slice(0, 20) || null;
+}
 // Kampania z utm_campaign: male litery/cyfry/._-+ i spacja, max 40 znakow
 // (jak clean() w attribution.ts) — wolny tekst z URL, wiec w API top-20.
 export function normCampaign(v: unknown): string | null {
@@ -122,16 +141,21 @@ export function normCampaign(v: unknown): string | null {
  * flagi identyfikatorow reklam (bez wartosci), `rf` = sama nazwa hosta
  * referrera. Wynik: kanal + kampania (nic wiecej nie jest zapisywane).
  */
-export function classifySource(q: unknown, rf: unknown): { channel: Channel | null; campaign: string | null } {
+export interface FunnelSource { channel: Channel | null; campaign: string | null; medium: string | null }
+export function classifySource(q: unknown, rf: unknown): FunnelSource {
   const search = typeof q === "string" ? q.slice(0, 300) : "";
   const host = typeof rf === "string" && /^[a-z0-9.\-]{1,100}$/i.test(rf) ? rf : "";
   const t = classify(search, host ? `https://${host}/` : "");
-  return { channel: t ? normChannel(t.channel) : null, campaign: t?.campaign ? normCampaign(t.campaign) : null };
+  return {
+    channel: t ? normChannel(t.channel) : null,
+    campaign: t?.campaign ? normCampaign(t.campaign) : null,
+    medium: t?.medium ? normMedium(t.medium) : null,
+  };
 }
 
 // Zdarzenia serwerowe: zrodlo z formularza klienta (body.funnelSource) albo,
 // awaryjnie, z UTM w adresie strony z naglowka Referer (bez UTM = brak).
-export function funnelSourceFromRequest(bodySource: unknown, h: Headers): { channel: Channel | null; campaign: string | null } {
+export function funnelSourceFromRequest(bodySource: unknown, h: Headers): FunnelSource {
   if (bodySource && typeof bodySource === "object") {
     const b = bodySource as Record<string, unknown>;
     if (typeof b.q === "string" || typeof b.rf === "string") return classifySource(b.q, b.rf);
@@ -143,11 +167,11 @@ export function funnelSourceFromRequest(bodySource: unknown, h: Headers): { chan
       if (/[?&](utm_|gclid=|gbraid=|wbraid=|msclkid=|ttclid=|fbclid=)/.test(u.search)) return classifySource(u.search, "");
     }
   } catch { /* zly Referer */ }
-  return { channel: null, campaign: null };
+  return { channel: null, campaign: null, medium: null };
 }
 
 let _ready = false;
-async function ensureFunnelTable(): Promise<void> {
+export async function ensureFunnelTable(): Promise<void> {
   if (_ready) return;
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS "FunnelEvent" (
@@ -163,7 +187,7 @@ async function ensureFunnelTable(): Promise<void> {
   // przez ALTER (CREATE TABLE IF NOT EXISTS ich nie doda).
   const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("FunnelEvent")`);
   const have = new Set(cols.map((c) => c.name));
-  for (const c of ["detail", "channel", "campaign"]) {
+  for (const c of ["detail", "channel", "campaign", "medium"]) {
     if (!have.has(c)) {
       try { await prisma.$executeRawUnsafe(`ALTER TABLE "FunnelEvent" ADD COLUMN "${c}" TEXT`); } catch { /* wyscig dwoch procesow */ }
     }
@@ -182,6 +206,7 @@ export interface FunnelEventInput {
   detail?: unknown;
   channel?: unknown;
   campaign?: unknown;
+  medium?: unknown;
 }
 
 export async function recordFunnelEvent(e: FunnelEventInput): Promise<void> {
@@ -190,10 +215,11 @@ export async function recordFunnelEvent(e: FunnelEventInput): Promise<void> {
   const device = e.device === "mobile" || e.device === "desktop" ? e.device : null;
   const detail = normDetail(e.event, e.detail);
   if (detail === undefined) return; // zdarzenie wymaga poprawnego "detail"
+  if (e.event === "payment_return" && !normProvider(e.provider)) return; // powrot bez bramki = bez sensu
   await prisma.$executeRaw`
-    INSERT INTO "FunnelEvent" ("id", "event", "lang", "country", "device", "provider", "createdAt", "detail", "channel", "campaign")
-    VALUES (${randomUUID()}, ${e.event}, ${lang}, ${normCountry(e.country)}, ${device}, ${e.provider ?? null}, ${Date.now()},
-            ${detail}, ${normChannel(e.channel)}, ${normCampaign(e.campaign)})`;
+    INSERT INTO "FunnelEvent" ("id", "event", "lang", "country", "device", "provider", "createdAt", "detail", "channel", "campaign", "medium")
+    VALUES (${randomUUID()}, ${e.event}, ${lang}, ${normCountry(e.country)}, ${device}, ${normProvider(e.provider)}, ${Date.now()},
+            ${detail}, ${normChannel(e.channel)}, ${normCampaign(e.campaign)}, ${normMedium(e.medium)})`;
 }
 
 type Counts = Record<FunnelKey, number>;

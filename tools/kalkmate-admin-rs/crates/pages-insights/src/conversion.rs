@@ -12,6 +12,7 @@ use kalkmate_core::theme::{self, pal};
 use kalkmate_core::{fmt, icons, ui};
 
 use crate::common::{self, date_axis, dec, int_y_axis, nearest};
+use crate::conversion_payments::{payments_section, sources_section, PaySource, Payments};
 
 // --- typy odpowiedzi -----------------------------------------------------------------------------
 
@@ -134,6 +135,9 @@ pub struct Conversion {
     time_to_action: TimeToAction,
     time_to_pay: Vec<Rank>,
     daily: Vec<DailyRow>,
+    /// „Płatności i odzyskiwanie” (null, gdy raport się nie policzył).
+    payments: Option<Payments>,
+    payments_by_source: Vec<PaySource>,
 }
 
 // --- stan widoku ------------------------------------------------------------------------------------
@@ -344,6 +348,11 @@ impl ConversionView {
         self.headline(ui, &d.overall, days);
         ui::section(ui, "Lejek zamówienia", |ui| info(ui, "Słupki są proporcjonalne do liczby zdarzeń. „% z kroku” to licznik / licznik poprzedniego kroku. \
 Strzałki porównują z poprzednim okresem o tej samej długości (zielona = lepiej, czerwona = gorzej). Najedź na wiersz, by zobaczyć poprzedni okres."), |ui| funnel(ui, &d.steps));
+
+        if let Some(pm) = &d.payments {
+            payments_section(ui, pm);
+        }
+        sources_section(ui, &d.payments_by_source);
 
         ui::columns(ui, 2, |c| {
             ui::section(&mut c[0], "Gdzie odpadają — błędy w zamówieniu", |ui| info(ui, "Błędy walidacji i płatności w oknie zamówienia. Procent po prawej to udział w błędach; w podpowiedzi także odsetek otwarć okna zamówienia."), |ui| {
