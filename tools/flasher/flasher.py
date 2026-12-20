@@ -5,11 +5,13 @@
 #  Co robi:
 #    1. Wykrywa ESP32-S3 podlaczony przez USB (sprawdza COM porty co 500ms)
 #    2. Czyta MAC chipa - pokazuje jako Device ID
-#    3. Czysci NVS + otadata (DEV/PROD_DEV zawsze, PROD_REL opcjonalnie)
+#    3. Czysci NVS + otadata (zawsze - test kamery / kod AI wymagaja okna
+#       prowizjonowania, ktore otwiera sie tylko na swiezym NVS)
 #    4. Flashuje bootloader + partitions + firmware przez esptool.py
 #    5. OPCJONALNIE wypala Flash Encryption eFuse (NIEODWRACALNE)
 #    6. Resetuje i WERYFIKUJE start firmware'u (log z portu USB), wgrywa
-#       kod AI klienta (KALKPROV) — kazdy blad = FAIL
+#       kod AI klienta (KALKPROV) i robi TEST KAMERY (jedno zdjecie,
+#       fw >= 2.3.9) — kazdy blad = FAIL
 #    7. Loguje wynik do production_log.csv (wersja FW, SHA-256 obrazow,
 #       odcisk klucza FE, wynik startu/prowizjonowania — bez samego kodu)
 #
@@ -29,8 +31,9 @@
 #    PROD_DEV    - firmware + Flash Encryption (Development mode - mozesz
 #                  jeszcze rewrites podczas testow QC)
 #    PROD_REL    - firmware + FE Release (DIS_DOWNLOAD_MANUAL_ENCRYPT).
-#                  TYLKO na chipie po PROD_DEV (klucz spalony + szyfrowanie
-#                  wlaczone) — inaczej FAIL. TYLKO PRZY KONCOWYM PAKOWANIU.
+#                  Swiezy chip: najpierw kroki PROD_DEV (klucz + szyfrowanie)
+#                  w tym samym zadaniu; Release dopiero po poprawnym starcie,
+#                  kodzie AI i tescie kamery. TYLKO PRZY KONCOWYM PAKOWANIU.
 #
 #  Logika flashowania jest w flasher_common.py (wspolna z flasher_cli.py).
 # =====================================================================
@@ -313,7 +316,7 @@ class FlasherApp:
             ("DEV — tylko firmware (prototyp; odmawia na zaszyfrowanym chipie)", "DEV"),
             ("PROD_DEV — firmware + Flash Encryption (Dev mode, mozna jeszcze rewrites)",
              "PROD_DEV"),
-            ("PROD_REL — FE Release (PERMANENTNIE; tylko chip po PROD_DEV + QC!)",
+            ("PROD_REL — FE Release (PERMANENTNIE; swiezy chip albo po PROD_DEV)",
              "PROD_REL"),
         ]
         for text, val in modes:
@@ -323,18 +326,12 @@ class FlasherApp:
                 activebackground=BG, activeforeground="#D8FF3D",
                 font=("Arial", 9)
             ).pack(anchor="w", padx=10, pady=1)
-        self.wipe_rel_var = tk.BooleanVar(value=False)
-        tk.Checkbutton(
-            mode_frame, variable=self.wipe_rel_var,
-            text="PROD_REL: wyczysc tez NVS + otadata (wymagane dla kodu AI; kasuje token, WiFi z QC, ustawienia)",
-            bg=BG, fg=FG, selectcolor="#333", activebackground=BG,
-            activeforeground="#D8FF3D", font=("Arial", 8)
-        ).pack(anchor="w", padx=10, pady=(4, 1))
         tk.Label(
             mode_frame, justify=tk.LEFT, anchor="w", wraplength=760,
             bg=BG, fg="#FA0", font=("Arial", 8),
-            text=("DEV i PROD_DEV ZAWSZE czyszcza NVS + otadata przed zapisem (token urzadzenia, "
-                  "WiFi, kod AI, historia, powiazanie z kontem). Reflash urzadzenia ZWROCONEGO od "
+            text=("Kazdy tryb (takze PROD_REL) ZAWSZE czysci NVS + otadata przed zapisem (token "
+                  "urzadzenia, WiFi, kod AI, historia, powiazanie z kontem) — test kamery i kod AI "
+                  "dzialaja tylko w oknie prowizjonowania na swiezym NVS. Reflash urzadzenia ZWROCONEGO od "
                   "klienta: po flashu kliknij w panelu admina „Reset tokenu” dla tego MAC, "
                   "inaczej serwer odrzuci nowy token urzadzenia.")
         ).pack(fill=tk.X, padx=10, pady=(1, 4))
@@ -826,16 +823,7 @@ class FlasherApp:
             messagebox.showerror("Kod AI", "Kod AI musi miec dokladnie 4 cyfry (albo zostaw pole puste).")
             return
         lang = self._lang_choices.get(self.client_lang_var.get())
-        wipe = mode in ("DEV", "PROD_DEV") or bool(self.wipe_rel_var.get())
-        if mode == "PROD_REL" and (code or lang) and not wipe:
-            if not messagebox.askyesno(
-                    "Kod AI / jezyk w PROD_REL",
-                    "Okno prowizjonowania (kod AI, jezyk) otwiera sie tylko przy pierwszym boocie na "
-                    "swiezym NVS. W PROD_REL NVS nie jest domyslnie czyszczony, wiec kod by sie "
-                    "nie wgral (= FAIL).\n\nWyczyscic NVS + otadata dla tej sztuki? (kasuje token "
-                    "urzadzenia, WiFi z QC, ustawienia)"):
-                return
-            wipe = True
+        wipe = True   # test kamery (i kod AI / jezyk) tylko w oknie prowizjonowania = swiezy NVS
 
         fw = self._refresh_fw_info()
         if fw["missing"]:
@@ -857,8 +845,9 @@ class FlasherApp:
                     "UWAGA — Operacja NIEODWRACALNA",
                     f"PROD_REL: po flashu urzadzenie {mac} "
                     f"BEDZIE NA ZAWSZE zablokowane (eFuses).\n\n"
-                    "Wymagane: chip po PROD_DEV + QC (sprawdze eFuse — inaczej FAIL).\n"
-                    "Release palony dopiero PO poprawnym starcie firmware'u.\n\n"
+                    "Swiezy chip: najpierw klucz FE + szyfrowanie (jak PROD_DEV), w tym samym zadaniu.\n"
+                    "Release palony dopiero PO poprawnym starcie firmware'u, kodzie AI i tescie kamery.\n"
+                    "NVS + otadata czyszczone (token / WiFi z QC).\n\n"
                     "Czy NA PEWNO pakujesz to do wysylki klientowi?"):
                 return
         elif mode == "PROD_DEV":
@@ -902,9 +891,13 @@ class FlasherApp:
                 self.log(f"!!! NIE ZAPISANO wpisu w production_log.csv: {e}", "#F44")
             if r is not None and r.ok:
                 ver = (r.fw or {}).get("version") or "?"
+                cam = r.camera_payload()
                 self.log(f"=== FLASH SUKCES: {job.mac} (v{ver}, start: OK"
                          f"{', kod AI: OK' if job.code else ''}"
-                         f"{', jezyk: ' + job.lang if job.lang else ''}) ===", "#0F0")
+                         f"{', jezyk: ' + job.lang if job.lang else ''}"
+                         f"{', kamera: ' + cam['summary'] if cam.get('summary') else ''}) ===", "#0F0")
+                if cam.get("verdict") == "warn":
+                    self.log(f"[!] {cam['text']}", "#FA0")
                 if r.nvs_erased:
                     self.log("[i] NVS wyczyszczony. Jesli to urzadzenie zwrocone od klienta / bylo juz "
                              f"sparowane: panel admina -> urzadzenie {job.mac} -> „Reset tokenu”.", "#FA0")

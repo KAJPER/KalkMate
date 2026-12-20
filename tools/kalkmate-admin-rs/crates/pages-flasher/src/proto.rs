@@ -152,6 +152,8 @@ pub struct JobStarted {
     pub code: bool,
     pub lang: Option<String>,
     pub wipe: bool,
+    /// Silnik zrobi test kamery (KALKPROV:CAMTEST) w oknie prowizjonowania.
+    pub camera_test: bool,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -169,6 +171,62 @@ pub struct JobDone {
     pub prov: String,
     pub log_file: Option<String>,
     pub label_printed: Option<bool>,
+    /// Wynik testu kamery (`None` = starszy silnik bez testu).
+    pub camera: Option<CameraResult>,
+    /// W tym zadaniu spalono klucz FE / włączono szyfrowanie (PROD_DEV, PROD_REL na świeżym chipie).
+    pub fe_setup: bool,
+    /// W tym zadaniu spalono Release (DIS_DOWNLOAD_MANUAL_ENCRYPT).
+    pub released: bool,
+}
+
+/// Test kamery z `job_done.camera` (flasher_common.FlashResult.camera_payload).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct CameraResult {
+    /// OK | FAIL | TIMEOUT | NO_SUPPORT | NO_RESPONSE | NO_WINDOW | NO_PORT | NO_BOOT | NOT_RUN | SKIPPED
+    pub status: String,
+    /// ok | fail | warn | skip — polityka silnika (FAIL = zadanie nieudane).
+    pub verdict: String,
+    /// Gotowy opis po polsku, np. „Kamera: OK 2048x1536, 305 KB (OV5640)”.
+    pub text: String,
+    /// Krótko, jak w production_log.csv (kolumna camera_test).
+    pub summary: String,
+    pub reason: Option<String>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub bytes: Option<u64>,
+    pub mode: Option<u32>,
+    pub model: Option<String>,
+}
+
+/// Jak pokazać wynik testu kamery: `(ton, tekst)`; `None` = nic do pokazania.
+pub fn camera_display(c: &CameraResult) -> Option<(CamTone, String)> {
+    match c.verdict.as_str() {
+        "ok" => Some((CamTone::Ok, c.text.clone())),
+        "fail" => Some((CamTone::Fail, format!("Kamera: BRAK ZDJĘCIA — {}", c.text))),
+        "warn" => Some((CamTone::Warn, format!("Kamera: {}", c.text))),
+        _ => None,
+    }
+}
+
+/// Kolumna camera_test z production_log.csv -> ton odznaki.
+pub fn camera_log_tone(v: &str) -> Option<CamTone> {
+    if v.is_empty() || v == "SKIPPED" || v == "NOT_RUN" {
+        None
+    } else if v.starts_with("OK") {
+        Some(CamTone::Ok)
+    } else if v.starts_with("FAIL") || v == "TIMEOUT" {
+        Some(CamTone::Fail)
+    } else {
+        Some(CamTone::Warn)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CamTone {
+    Ok,
+    Warn,
+    Fail,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -195,6 +253,9 @@ pub struct LogRow {
     pub boot_check: String,
     pub prov_result: String,
     pub tool: String,
+    /// Wynik testu kamery („OK 2048x1536 312345B tryb0 OV5640”, „FAIL:NOFRAME:4”, „NO_SUPPORT”…);
+    /// pusty w starszych wpisach.
+    pub camera_test: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -294,6 +355,39 @@ mod tests {
         assert!(matches!(parse_line(r#"{"ev":"step","index":3,"total":6,"text":"x"}"#).unwrap(), Event::Step { index: 3, total: 6, .. }));
         assert!(matches!(parse_line(r#"{"ev":"something_new","a":1}"#).unwrap(), Event::Unknown));
         assert!(parse_line("BLAD: brak pyserial").is_err());
+    }
+
+    #[test]
+    fn parses_camera_result() {
+        let line = r#"{"ev":"job_done","ok":true,"error":"","mac":"AA","port":"COM7","mode":"PROD_REL","fw_version":"2.3.9","nvs_erased":true,"camera":{"status":"OK","verdict":"ok","text":"Kamera: OK 2048x1536, 305 KB (OV5640)","summary":"OK 2048x1536 312345B tryb0 OV5640","width":2048,"height":1536,"bytes":312345,"mode":0,"model":"OV5640","raw":"OK:2048x1536:312345:0:OV5640"},"fe_setup":true,"released":true}"#;
+        let Event::JobDone(j) = parse_line(line).unwrap() else { panic!() };
+        let c = j.camera.clone().unwrap();
+        assert_eq!((c.width, c.height, c.bytes), (Some(2048), Some(1536), Some(312345)));
+        assert!(j.fe_setup && j.released);
+        assert_eq!(camera_display(&c), Some((CamTone::Ok, "Kamera: OK 2048x1536, 305 KB (OV5640)".into())));
+
+        let line = r#"{"ev":"job_done","ok":false,"error":"[kamera] x","camera":{"status":"FAIL","verdict":"fail","text":"Kamera nie robi zdjecia (NOSENSOR)","reason":"NOSENSOR","summary":"FAIL:NOSENSOR"}}"#;
+        let Event::JobDone(j) = parse_line(line).unwrap() else { panic!() };
+        let (tone, text) = camera_display(j.camera.as_ref().unwrap()).unwrap();
+        assert_eq!(tone, CamTone::Fail);
+        assert!(text.starts_with("Kamera: BRAK ZDJĘCIA"));
+        assert!(!j.released);
+
+        // starszy silnik: bez pola camera
+        let Event::JobDone(j) = parse_line(r#"{"ev":"job_done","ok":true}"#).unwrap() else { panic!() };
+        assert!(j.camera.is_none());
+        let skip = CameraResult { verdict: "skip".into(), ..Default::default() };
+        assert!(camera_display(&skip).is_none());
+
+        assert_eq!(camera_log_tone("OK 2048x1536 312345B tryb0 OV5640"), Some(CamTone::Ok));
+        assert_eq!(camera_log_tone("FAIL:NOFRAME:4"), Some(CamTone::Fail));
+        assert_eq!(camera_log_tone("TIMEOUT"), Some(CamTone::Fail));
+        assert_eq!(camera_log_tone("NO_SUPPORT"), Some(CamTone::Warn));
+        assert_eq!(camera_log_tone(""), None);
+        assert_eq!(camera_log_tone("SKIPPED"), None);
+        let Event::ProductionLog(l) = parse_line(r#"{"ev":"production_log","rows":[{"mac":"AA","camera_test":"FAIL:NOSENSOR"},{"mac":"BB"}]}"#).unwrap() else { panic!() };
+        assert_eq!(l.rows[0].camera_test, "FAIL:NOSENSOR");
+        assert_eq!(l.rows[1].camera_test, "");
     }
 
     #[test]

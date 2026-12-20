@@ -49,6 +49,7 @@ const RAW_COLUMNS: Record<string, ColumnSpec[]> = {
     ["personalizedName", "TEXT"],
     ["quantity", "INTEGER NOT NULL DEFAULT 1"], // zamowienie wielu sztuk
     ["personalizationJson", "TEXT"],             // [{"code","name"}] per sztuka
+    ["readyToShipAt", "INTEGER"],                // unix s — „Zrobione — zostało wysłać" (lib/orderReadyToShip.ts)
   ],
   Visit: [
     ["host", "TEXT"],

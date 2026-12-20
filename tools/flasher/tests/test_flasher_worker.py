@@ -330,7 +330,9 @@ class FlashPlanTests(WorkerTestBase):
         self.assertTrue(r["wipe"])
         r = self.cmd("preflight", mode="PROD_REL")
         self.assertEqual(r["confirms"], [])
-        self.assertFalse(r["wipe"])
+        self.assertTrue(r["wipe"])     # zawsze: test kamery wymaga okna prowizjonowania
+        r = self.cmd("preflight", mode="PROD_REL", wipe_rel=False)
+        self.assertTrue(r["wipe"])
 
     def test_prod_dev_pin_key_tofu(self):
         self.connect_device()
@@ -393,6 +395,12 @@ class FlashPlanTests(WorkerTestBase):
         done = self.last("job_done")
         self.assertTrue(done["ok"])
         self.assertEqual(done["fw_version"], "2.2.13")
+        self.assertEqual(done["camera"]["status"], "OK")
+        self.assertEqual(done["camera"]["verdict"], "ok")
+        self.assertEqual(done["camera"]["summary"], "OK 2048x1536 312345B tryb0 OV5640")
+        self.assertIn("Kamera: OK 2048x1536, 305 KB", done["camera"]["text"])
+        self.assertFalse(done["released"])
+        self.assertTrue(self.last("job_started")["camera_test"])
         self.assertTrue(done["label_printed"])
         self.assertEqual(self.nl.printed, [("COM29", MAC, "2.2.13")])
         self.assertFalse(self.w.busy)
@@ -401,6 +409,7 @@ class FlashPlanTests(WorkerTestBase):
         self.assertEqual(self.last("status")["tone"], "ok")
         rows = self.last("production_log")["rows"]
         self.assertEqual((rows[0]["mac"], rows[0]["result"], rows[0]["tool"]), (MAC, "OK", "admin"))
+        self.assertEqual(rows[0]["camera_test"], "OK 2048x1536 312345B tryb0 OV5640")
         # sflashowane -> kolejny flash dopiero po odlaczeniu / odswiezeniu
         self.assertFalse(self.cmd("preflight", mode="DEV")["ok"])
         self.assertFalse([line for line in self.lines if "9087" in line], "kod AI nie moze trafic do zdarzen")
@@ -420,9 +429,33 @@ class FlashPlanTests(WorkerTestBase):
         done = self.last("job_done")
         self.assertFalse(done["ok"])
         self.assertEqual(done["error"], "[efuse] esptool exit 2")
+        self.assertEqual(done["camera"]["status"], "NOT_RUN")
+        self.assertEqual(done["camera"]["verdict"], "skip")
         self.assertEqual(self.last("device")["state"], "ready")   # mozna ponowic
         self.assertEqual(self.last("status")["tone"], "err")
         self.assertEqual(self.nl.printed, [])
+
+    def test_flash_camera_failure_status(self):
+        self.connect_device()
+        self.make_firmware("2.3.9")
+
+        def fake_run(job):
+            r = fc.FlashResult(job)
+            r.fw = fc.firmware_info(job.cfg, None)
+            r.boot_check = "OK"
+            r.camera = fc.parse_cam_reply("KALKPROV:CAM:ERR:NOSENSOR")
+            r.error = "[kamera] Kamera nie robi zdjecia (NOSENSOR) - NIE WYSYLAJ"
+            return r
+
+        with mock.patch.object(fc, "run_flash_job", side_effect=fake_run), \
+                mock.patch.object(threading, "Thread", _InlineThread):
+            self.assertTrue(self.cmd("flash", mode="DEV", confirmed={})["ok"])
+        done = self.last("job_done")
+        self.assertFalse(done["ok"])
+        self.assertEqual(done["camera"]["verdict"], "fail")
+        self.assertEqual(done["camera"]["reason"], "NOSENSOR")
+        self.assertEqual(self.last("status")["text"], "KAMERA NIE ROBI ZDJECIA — NIE WYSYLAJ")
+        self.assertEqual(self.last("production_log")["rows"][0]["camera_test"], "FAIL:NOSENSOR")
 
     def test_busy_blocks_mutating(self):
         self.w.busy = True
@@ -538,6 +571,7 @@ def _ok_result(job):
     r.fw = fc.firmware_info(job.cfg, None)
     r.nvs_erased = job.wipe_nvs
     r.boot_check = "OK"
+    r.camera = fc.parse_cam_reply("KALKPROV:CAM:OK:2048x1536:312345:0:OV5640")
     return r
 
 

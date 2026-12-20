@@ -54,7 +54,7 @@ impl Mode {
         match self {
             Mode::Dev => "Prototypy i testy. Bez szyfrowania; odmawia na chipie z włączonym Flash Encryption.",
             Mode::ProdDev => "Linia montażowa: szyfrowanie w trybie Development — można jeszcze przeflashować podczas QC.",
-            Mode::ProdRel => "PERMANENTNIE blokuje urządzenie (eFuse). Tylko chip po PROD_DEV + QC, przy pakowaniu do klienta.",
+            Mode::ProdRel => "PERMANENTNIE blokuje urządzenie (eFuse), przy pakowaniu do klienta. Świeży chip: w jednym przebiegu klucz FE + szyfrowanie (jak PROD_DEV), start, kod/język i test kamery — Release dopiero po ich powodzeniu. Chip po PROD_DEV też działa.",
         }
     }
 
@@ -586,12 +586,13 @@ impl FlasherPage {
                     ui.label(RichText::new(text).text_style(egui::TextStyle::Heading).color(if tone == Tone::Neutral { p.text } else { fg }));
                     let sub = match (&self.job, self.busy) {
                         (Some(j), true) => format!(
-                            "{} · {} · {}{}{}",
+                            "{} · {} · {}{}{}{}",
                             j.mode,
                             j.mac,
                             j.port,
                             if j.code { " · kod AI" } else { "" },
-                            j.lang.as_ref().map(|l| format!(" · język {l}")).unwrap_or_default()
+                            j.lang.as_ref().map(|l| format!(" · język {l}")).unwrap_or_default(),
+                            if j.camera_test { " · test kamery" } else { "" }
                         ),
                         _ => match self.device.state.as_str() {
                             "none" | "" => "Podłącz kalkulator przez USB-C — wykrywam automatycznie (VID 303A)".into(),
@@ -643,6 +644,12 @@ impl FlasherPage {
                     }
                 } else {
                     ui::callout(ui, Tone::Danger, &format!("BŁĄD — NIE WYSYŁAJ. {}", r.error));
+                    if r.mode == "PROD_REL" && !r.released {
+                        ui::faint(ui, "Release NIE został spalony — urządzenie można przeflashować (np. po wymianie kamery / taśmy).");
+                    }
+                }
+                if let Some((tone, text)) = r.camera.as_ref().and_then(proto::camera_display) {
+                    ui::callout(ui, cam_tone(tone), &text);
                 }
             }
             let api = self.api.clone();
@@ -722,16 +729,16 @@ impl FlasherPage {
                     }
                 }
                 ui.add_space(6.0);
-                if self.mode == Mode::ProdRel {
-                    ui.checkbox(&mut self.wipe_rel, "Wyczyść też NVS + otadata (wymagane dla kodu AI / języka; kasuje token, WiFi z QC, ustawienia)");
-                } else {
-                    let mut always = true;
-                    ui.add_enabled(false, egui::Checkbox::new(&mut always, "NVS + otadata czyszczone zawsze w DEV i PROD_DEV"));
-                }
+                // Silnik czyści NVS + otadata w KAŻDYM trybie: test kamery (i kod AI / język)
+                // działa tylko w oknie prowizjonowania na świeżym NVS. wipe_rel zostaje w
+                // protokole dla zgodności (silnik go ignoruje).
+                self.wipe_rel = true;
+                let mut always = true;
+                ui.add_enabled(false, egui::Checkbox::new(&mut always, "NVS + otadata czyszczone zawsze + test kamery (jedno zdjęcie)"));
                 ui::callout(
                     ui,
                     Tone::Warning,
-                    "DEV i PROD_DEV ZAWSZE czyszczą NVS + otadata (token urządzenia, WiFi, kod AI, historia, powiązanie z kontem). Reflash urządzenia ZWRÓCONEGO od klienta: po programowaniu kliknij „Reset tokenu” dla tego MAC w Urządzeniach, inaczej serwer odrzuci nowy token.",
+                    "Każdy tryb (także PROD_REL) ZAWSZE czyści NVS + otadata (token urządzenia, WiFi z QC, kod AI, historia, powiązanie z kontem) — test kamery i kod AI działają tylko na świeżym NVS. Kamera bez zdjęcia = FAIL (w PROD_REL przed Release). Reflash urządzenia ZWRÓCONEGO od klienta / zarejestrowanego w QC: po programowaniu kliknij „Reset tokenu” dla tego MAC w Urządzeniach, inaczej serwer odrzuci nowy token.",
                 );
                 ui.add_space(4.0);
                 if let Some(api) = self.api.clone()
@@ -1107,9 +1114,10 @@ impl FlasherPage {
                     .column(egui_extras::Column::exact(100.0))
                     .column(egui_extras::Column::exact(70.0))
                     .column(egui_extras::Column::exact(80.0))
+                    .column(egui_extras::Column::exact(80.0))
                     .column(egui_extras::Column::remainder().at_least(200.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
-                        for t in ["Czas", "Urządzenie", "Tryb", "Wynik", "Wersja", "Szczegóły"] {
+                        for t in ["Czas", "Urządzenie", "Tryb", "Wynik", "Wersja", "Kamera", "Szczegóły"] {
                             h.col(|ui| ui::th(ui, t));
                         }
                     })
@@ -1136,6 +1144,19 @@ impl FlasherPage {
                             });
                             row.col(|ui| {
                                 ui.label(theme::mono(if r.fw_version.is_empty() { "—" } else { &r.fw_version }).color(p.text_muted));
+                            });
+                            row.col(|ui| match proto::camera_log_tone(&r.camera_test) {
+                                Some(t) => {
+                                    let txt = match t {
+                                        proto::CamTone::Ok => "OK",
+                                        proto::CamTone::Fail => "BRAK",
+                                        proto::CamTone::Warn => "brak testu",
+                                    };
+                                    ui::badge(ui, txt, cam_tone(t)).on_hover_text(&r.camera_test);
+                                }
+                                None => {
+                                    ui.label(RichText::new("—").color(p.text_faint));
+                                }
                             });
                             row.col(|ui| {
                                 let detail = if !r.error.is_empty() {
@@ -1371,6 +1392,14 @@ impl Page for FlasherPage {
                 _ => cx.toasts.info(text),
             }
         }
+    }
+}
+
+fn cam_tone(t: proto::CamTone) -> Tone {
+    match t {
+        proto::CamTone::Ok => Tone::Success,
+        proto::CamTone::Warn => Tone::Warning,
+        proto::CamTone::Fail => Tone::Danger,
     }
 }
 

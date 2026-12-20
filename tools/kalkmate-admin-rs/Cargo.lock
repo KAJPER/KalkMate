@@ -2382,8 +2382,10 @@ dependencies = [
 name = "kalkmate-pages-flasher"
 version = "2.0.0"
 dependencies = [
+ "chrono",
  "egui_extras",
  "kalkmate-core",
+ "kalkmate-pages-orders",
  "rfd",
  "serde",
  "serde_json",

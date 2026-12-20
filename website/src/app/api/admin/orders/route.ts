@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { ensureOrderPersonalizationColumns, parseOrderUnitsRow } from "@/lib/orderPersonalization";
 import { ORDER_VIEWS as VIEWS, orderViewCounts } from "@/lib/adminOrderViews";
+import { ensureOrderReadyColumn, parseReadyToShip } from "@/lib/orderReadyToShip";
 
 const PAYMENT_STATUS: Record<string, string> = {
   pending: "requires_payment_method",
@@ -88,6 +89,10 @@ export async function GET(request: NextRequest) {
     // poza Prisma schema, patrz lib/orderPersonalization.ts. Potrzebne tutaj
     // zeby realizujący zamówienie widział co wgrać/wydrukować przed wysyłką.
     await ensureOrderPersonalizationColumns();
+    // Cicha flaga „Zrobione — zostało wysłać" (lib/orderReadyToShip.ts) — czytana
+    // z tego samego SELECT * ponizej.
+    await ensureOrderReadyColumn();
+    const readyMap = new Map<string, number | null>();
     const persMap = new Map<string, {
       code: string | null;
       name: string | null;
@@ -105,6 +110,7 @@ export async function GET(request: NextRequest) {
         ...page.map((o) => o.id)
       );
       for (const r of persRows) {
+        readyMap.set(r.id, parseReadyToShip(r.readyToShipAt));
         let parsed: { quantity: number; units: { code: string; name: string }[] } = { quantity: 1, units: [] };
         try { parsed = parseOrderUnitsRow(r); } catch { /* uszkodzony JSON — zostaje para pol */ }
         persMap.set(r.id, {
@@ -128,6 +134,8 @@ export async function GET(request: NextRequest) {
       status: PAYMENT_STATUS[o.status] || o.status,
       created: Math.floor(o.createdAt.getTime() / 1000),
       paid_at: o.paidAt ? Math.floor(o.paidAt.getTime() / 1000) : null,
+      // unix s albo null — „Zrobione — zostało wysłać" (bez maila, bez zmiany statusu).
+      ready_to_ship_at: readyMap.get(o.id) ?? null,
       admin_notes: o.adminNotes || "",
       customer_name: o.customerName || "",
       customer_email: o.customerEmail || "",

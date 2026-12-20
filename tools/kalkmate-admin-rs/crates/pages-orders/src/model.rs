@@ -37,7 +37,7 @@ fn de_opt_i64<'de, D: Deserializer<'de>>(d: D) -> Result<Option<i64>, D::Error> 
     })
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(crate = "kalkmate_core::serde")]
 pub struct Order {
     #[serde(default, deserialize_with = "de_str")]
@@ -89,10 +89,27 @@ pub struct Order {
     pub quantity: i64,
     #[serde(default)]
     pub personalizations: Vec<Unit>,
+    /// Unix (s) cichego oznaczenia „Zrobione — zostało wysłać” (bez maila, bez zmiany statusu);
+    /// `None` = nieoznaczone albo starszy serwer bez tego pola.
+    #[serde(default, deserialize_with = "de_opt_i64")]
+    pub ready_to_ship_at: Option<i64>,
+}
+
+// Ręczne `Debug`: kody AI (personalizacje) nie mogą wyciec przez `{:?}` do logów.
+impl std::fmt::Debug for Order {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Order")
+            .field("id", &self.id)
+            .field("order_number", &self.order_number)
+            .field("fulfillment_status", &self.fulfillment_status)
+            .field("quantity", &self.quantity)
+            .field("ready_to_ship_at", &self.ready_to_ship_at)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Personalizacja jednej sztuki (kod AI + imię na etykietę).
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(crate = "kalkmate_core::serde")]
 pub struct Unit {
     #[serde(default, deserialize_with = "de_str")]
@@ -101,11 +118,22 @@ pub struct Unit {
     pub name: String,
 }
 
+impl std::fmt::Debug for Unit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Unit").field("code", &"••••").field("name", &self.name).finish()
+    }
+}
+
 impl Order {
     /// Kwalifikuje się do hurtowego nadania InPost (jak w WWW).
     pub fn can_ship_inpost(&self) -> bool {
         let country = if self.customer_country.is_empty() { "PL" } else { self.customer_country.as_str() };
         self.status == "succeeded" && !self.has_shipment && country.eq_ignore_ascii_case("PL") && !self.pickup_point.is_empty()
+    }
+
+    /// Oznaczone „Zrobione — zostało wysłać”.
+    pub fn is_ready(&self) -> bool {
+        self.ready_to_ship_at.is_some()
     }
 }
 
@@ -204,4 +232,31 @@ pub fn fulfillment_badge(status: &str) -> (String, Tone) {
         other => return (if other.is_empty() { "—".into() } else { other.to_string() }, Tone::Neutral),
     };
     (t.into(), tone)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kalkmate_core::serde_json::{self, json};
+
+    #[test]
+    fn ready_flag_defaults_to_none_on_old_server() {
+        let o: Order = serde_json::from_value(json!({"id": "a", "order_number": "KM-1"})).unwrap();
+        assert_eq!(o.ready_to_ship_at, None);
+        assert!(!o.is_ready());
+        let o: Order = serde_json::from_value(json!({"id": "a", "ready_to_ship_at": 1_700_000_000})).unwrap();
+        assert_eq!(o.ready_to_ship_at, Some(1_700_000_000));
+        let o: Order = serde_json::from_value(json!({"id": "a", "ready_to_ship_at": null})).unwrap();
+        assert!(!o.is_ready());
+    }
+
+    #[test]
+    fn debug_masks_codes() {
+        let o: Order = serde_json::from_value(json!({
+            "id": "a", "personalized_code": "9876", "personalizations": [{"code": "9876", "name": "Jan"}]
+        }))
+        .unwrap();
+        assert!(!format!("{o:?}").contains("9876"));
+        assert!(!format!("{:?}", o.personalizations[0]).contains("9876"));
+    }
 }
