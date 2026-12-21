@@ -16,6 +16,7 @@ idf_component_register(
            esp_system esp_hw_support esp_rom esp_timer heap log freertos
            nvs_flash spiffs esp_wifi esp_netif esp_event esp_http_client esp-tls
            app_update esp_partition mbedtls esp_psram
+           bt   # NimBLE (main/ble/, docs/ble-protocol.md)
 )
 
 # Jak w ../platformio.ini (build Arduino): OTA wymaga podpisu ECDSA.

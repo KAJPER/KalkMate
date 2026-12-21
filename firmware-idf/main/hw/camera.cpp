@@ -6,6 +6,7 @@
 // PWDN i RESET sa za ekspanderem MCP — camBegin() MUSI byc po inputBegin().
 #include "hw/camera.h"
 
+#include "ble/ble.h"   // evt state {camera} + lacze BLE w spoczynku (docs/ble-protocol.md 13.2)
 #include "app/settings.h"     // camGetWbMode / camGetBrightness / camGetModelPref
 #include "data/event_log.h"   // logEvent* — bufor zdarzen wysylany do serwera
 #include "hw/input.h"         // _inMcp (MCP23017) dla PWDN/RESET
@@ -631,8 +632,17 @@ static void _camApplyCommonSensor() {
 }
 
 // Inicjalizacja kamery. Zwraca true gdy OK. Wywolac PO inputBegin().
+// Stan BLE sprzed wlaczenia kamery (przywracany w camEnd).
+static uint16_t _camBlePrev = 0;
+static void _camBleOn() {
+    if (bleState() == BLE_ST_CAMERA) return;
+    _camBlePrev = bleState();
+    bleSetState(BLE_ST_CAMERA);
+}
+
 bool camBegin() {
     if (_camReady) return true;
+    _camBleOn();
 
     if (!_inMcpReady) {
         Serial.println("[CAM] MCP not ready - call inputBegin() first");
@@ -715,6 +725,7 @@ bool camBegin() {
 // early-return gdy _camReady=true.
 bool camBeginPreview() {
     if (_camReady) return true;
+    _camBleOn();
 
     if (!_inMcpReady) {
         Serial.println("[CAM] MCP not ready - call inputBegin() first");
@@ -750,6 +761,8 @@ bool camBeginPreview() {
 
 // Zwolnij kamere (deinit + power off).
 void camEnd() {
+    if (_camBlePrev && bleState() == BLE_ST_CAMERA) bleSetState(_camBlePrev);
+    _camBlePrev = 0;
     if (!_camReady) return;
     esp_camera_deinit();
     _camPowerOff();

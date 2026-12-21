@@ -7,3 +7,6 @@
 #include "kalk/display.h"
 
 void showTestsScreen(U8G2 &d);
+
+// Pobranie /tests.json z serwera (Wi-Fi albo tunel BLE). -1 = blad, 0+ = liczba.
+int testsSyncFromServer(const char* licenseCode, const char* apiKey);

@@ -4,6 +4,7 @@
 
 #include "app/i18n_extra.h"     // kalkTrExtra — _powT dla jezykow 4..10
 #include "app/settings.h"       // kalkSettings
+#include "ble/ble.h"            // BLE: rozlaczenie przy uspieniu, brak snu w trakcie transferu (fw 3.0.0)
 #include "hw/battery.h"         // VBAT watchdog w trybie kalkulatora i w uspieniu
 #include "hw/input.h"
 #include "net/wifi_persist.h"   // wifiLoadSaved / wifiFastBegin / wifiStaOnLimited — reconnect po wybudzeniu
@@ -168,8 +169,11 @@ bool powerCheckSleep() {
     uint32_t limit = _PWR_SLEEP_TIMES_MS[idx];
     if (limit < _powerMinTimeout) limit = _powerMinTimeout;
     if (millis() - inputLastActivity() < limit) return false;
+    // Trwajacy transfer BLE (tunel, OTA, blob) — nie usypiaj (docs/ble-protocol.md 13.3).
+    if (bleTransferActive()) return false;
 
     // === Wejscie w tryb czuwania ===
+    bleOnSleep();   // bye {sleep}, rozlaczenie, stos BLE stop (light sleep bez BLE)
     Serial.println("[POWER] sleep: OLED off + boost off");
 
     // WiFi wznawiamy po wybudzeniu tylko jesli bylo wlaczone (STA) teraz.
@@ -248,6 +252,7 @@ bool powerCheckSleep() {
     delay(30);   // MT3608 soft-start — VCC OLED stabilne zanim AFh (display ON)
     _powerU8g2->setPowerSave(0);
     inputActivityReset();
+    bleOnWake();   // RECONNECT wg trybu BLE
 
     // Auto-reconnect WiFi do zapisanej sieci (creds w NVS) — tylko gdy radio
     // bylo wlaczone przed snem i nie jestesmy w kalkulatorze. TxPower

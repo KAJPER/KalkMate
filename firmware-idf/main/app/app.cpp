@@ -31,6 +31,7 @@
 #include "app/i18n_extra.h"
 #include "app/lang.h"
 #include "app/settings.h"
+#include "ble/ble.h"         // BLE: start/stop stosu wg trybu i stanu (fw 3.0.0)
 #include "data/event_log.h"
 #include "data/notes.h"
 #include "data/tests.h"
@@ -297,7 +298,9 @@ void handlePanicIfRequested() {
     if (_panicRequested) {
         Serial.printf("PANIC! -> tryb kalkulatora\n");
         _panicRequested = false;
+        bleEnterCalcMode();   // BLE „Tylko w trybie AI" -> stos stop (panic juz rozlaczyl)
         runCalculator(u8g2);
+        bleEnterAiMode();     // kod AI wpisany — start stosu / RECONNECT
         resetActivity();
         drawMenu();
     }
@@ -754,13 +757,16 @@ void appSetup() {
 
     BOOT_MARK("settings");
     wifiInstallEventLog();   // powody rozlaczen WiFi (wifi_persist.h)
+    bleInit();               // NVS kalkble + hooki tunelu; stos startuje dopiero w trybie AI
     _bootMarksPrint();
 
     // === FAZA 3: pelen kalkulator (przejmuje renderowanie) ===
     // Ratunkowy reset fabryczny — przytrzymaj C/CE 5s w trybie kalkulatora
     // (nie trzeba lapac momentu wlaczania) — patrz factoryResetRun() w
     // data/factory_reset (hold-detection w ui/calculator).
+    bleEnterCalcMode();   // tryb BLE „Zawsze": RECONNECT juz w trybie kalkulatora
     runCalculator(u8g2);
+    bleEnterAiMode();
 
     // === Tryb AI ===
     // Auto-WiFi: laczy sie do zapisanej sieci z 3-sekundowym opoznieniem
@@ -799,6 +805,15 @@ void appLoop() {
         changed = true;
     }
 
+    // BLE: stan „menu" (7.2) i dialogi zlecone przez telefon (14.4).
+    bleSetState(BLE_ST_MENU);
+    if (bleModalPending()) {
+        bleModalRun(u8g2);
+        handlePanicIfRequested();
+        resetActivity();
+        changed = true;
+    }
+
     if (btnPressed(BTN_UP)) {
         resetActivity();
         if (selectedItem > 0) {
@@ -827,10 +842,10 @@ void appLoop() {
         const char* label = mMenuItem(selectedItem);
         Serial.printf("BTN OK - wybrano: %s\n", label);
         switch (selectedItem) {
-            case 0: showSolveScreen(u8g2);  break;
-            case 1: showNotesScreen(u8g2);  break;
-            case 2: showTestsScreen(u8g2);  break;   // Sprawdzian
-            case 3: showSettings(u8g2);     break;   // tez Informacje / O programie
+            case 0: bleSetState(BLE_ST_SOLVE);    showSolveScreen(u8g2);  break;
+            case 1: bleSetState(BLE_ST_BUSY);     showNotesScreen(u8g2);  break;
+            case 2: bleSetState(BLE_ST_BUSY);     showTestsScreen(u8g2);  break;   // Sprawdzian
+            case 3: bleSetState(BLE_ST_SETTINGS); showSettings(u8g2);     break;   // tez Informacje / O programie
             default: showSelected();        break;
         }
         // Jesli panic byl wywolany w trakcie ekranu, przejdz do kalkulatora

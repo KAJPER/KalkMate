@@ -56,7 +56,7 @@ static int _accLastRegCode = 0;
 // zamiast dwoch pelnych handshake'ow (~0.5-1.5 s mniej na slabym lacu).
 bool accountRegister(WiFiClientSecure* sc, HTTPClient* sh) {
     _accLastRegCode = 0;
-    if (WiFi.status() != WL_CONNECTED) return false;
+    if (!kalkNetReady()) return false;   // Wi-Fi albo tunel BLE (fw 3.0.0)
     if (!wifiEnsureDns()) return false;   // realny DNS (3 strategie) zamiast czekac na timeout w HTTPClient
 
     WiFiClientSecure localClient;
@@ -150,7 +150,7 @@ bool accountFetchStatus(AccountStatus& out, WiFiClientSecure* sc, HTTPClient* sh
     out.daysLeft = -1;
     out.error = "";
 
-    if (WiFi.status() != WL_CONNECTED) {
+    if (!kalkNetReady()) {   // Wi-Fi albo tunel BLE (fw 3.0.0)
         out.error = "Brak WiFi";
         return false;
     }

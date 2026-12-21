@@ -239,3 +239,16 @@ Warstwa `kalk_platform` odwzorowuje TĘ wersję.
 * `SPIRAM_MALLOC_RESERVE_INTERNAL=0` — obserwować błędy alokacji DMA (kamera + Wi-Fi + TLS naraz).
 * App_main na CPU1 z TWDT bez idle CPU1 — sprawdzić brak resetów WDT przy długim solve/OTA.
 * Wersja bootloadera na najstarszych egzemplarzach w terenie (rozdz. 4).
+
+## BLE (fw 3.0.0, docs/ble-protocol.md)
+
+* Nowe namespace NVS: `kalkble` (`mode` u8, `netPref` u8, `irk` 16 B — losowy IRK urzadzenia,
+  `n_<id8>` nazwa telefonu, `t_<id8>` ostatnie polaczenie) oraz `nimble_bond` (bondy NimBLE,
+  `CONFIG_BT_NIMBLE_NVS_PERSIST`). Pozostale namespace bez zmian.
+* Reset fabryczny dodatkowo kasuje bondy (`ble_store_clear()` albo `nvs_erase_all("nimble_bond")`
+  przy zatrzymanym stosie) i caly `kalkble`.
+* `sdkconfig.defaults`: sekcja BLE na koncu pliku; `sdkconfig.esp32s3-idf` wygenerowany od nowa —
+  poza opcjami BT/NimBLE doszly tylko flagi koegzystencji Wi-Fi/BLE (`*_SW_COEXIST_ENABLE`).
+* Obraz: 1 644 880 B (25,1 % partycji app, bylo 1 412 039 B / 21,5 %) — dalej < 50 % (limit OTA Wi-Fi).
+* TODO(hw): pomiary z rozdz. 14.1 (heap wewn. przed/po `nimble_port_init`, w relay, w Wi-Fi solve
+  z BLE), wolne wpisy NVS po 3 bondach (`nvs_get_stats`), Filter Accept List (`KALK_BLE_USE_FAL`).

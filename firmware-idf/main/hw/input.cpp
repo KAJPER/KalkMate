@@ -3,6 +3,7 @@
 #include "hw/input.h"
 
 #include "net/remote_session.h"   // remoteHeartbeatTick() — Zdalna pomoc z inputScan()
+#include "ble/ble.h"               // bleUiPump() — krotkie akcje UI zlecone przez telefon (fw 3.0.0)
 
 #include "kalk/core.h"
 #include "kalk/mcp23017.h"
@@ -550,6 +551,7 @@ void inputScan() {
     // z inputBtn()/_setBtn()/_solBtn() w petli praktycznie kazdego UI.
     // remoteHeartbeatTick() throttluje sie sam (nie robi requestu co 30ms).
     if (_remoteSessionActive) remoteHeartbeatTick();
+    bleUiPump();   // tani, gdy nic nie czeka (flagi)
 }
 
 // Skan dla petli auto-sleep (power.h). Pojedynczy surowy skan BEZ debounce

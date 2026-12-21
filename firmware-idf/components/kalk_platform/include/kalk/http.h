@@ -23,6 +23,39 @@
 #include "kalk/core.h"
 #include "kalk/wifi.h"
 
+// ---- Alternatywny transport pod TLS (KalkMate, nie Arduino) ------------------------
+// Tunel TCP przez telefon (BLE, docs/ble-protocol.md rozdz. 3 i 10.1): mbedTLS
+// dostaje BIO na KalkTransport zamiast gniazda lwIP; reszta sciezki HTTP bez zmian.
+// Transport wybiera dostawca zainstalowany przez modul BLE — tylko dla zadan,
+// ktore same o to poprosily (kalkTransportActive() dla biezacego zadania).
+// Wszystkie operacje NIEBLOKUJACE (jak gniazdo O_NONBLOCK): petle w ssl_client
+// pollinguja z delay(2) i wlasnymi limitami czasu.
+class KalkTransport {
+ public:
+  virtual ~KalkTransport() = default;
+  // Polaczenie TCP po stronie telefonu (tun.open). Blokuje <= timeoutMs.
+  virtual bool open(const char* host, uint16_t port, uint32_t timeoutMs) = 0;
+  // > 0 = przyjete bajty; 0 = brak miejsca teraz; < 0 = blad (zerwane / RST).
+  virtual int send(const uint8_t* buf, size_t len) = 0;
+  // > 0 = bajty; 0 = brak danych teraz; -1 = koniec strumienia (FIN); -2 = blad (RST).
+  virtual int recv(uint8_t* buf, size_t len) = 0;
+  // Zamyka (polzamkniecie/RST) i ZWALNIA obiekt — po close() wskaznik niewazny.
+  virtual void close() = 0;
+  // Dodatkowe naglowki HTTP (np. "x-transport: ble\r\n"), dopisywane przez HTTPClient.
+  virtual const char* extraHeaders() const { return nullptr; }
+};
+
+struct KalkTransportHooks {
+  bool (*active)();                                      // czy biezace zadanie uzywa transportu
+  KalkTransport* (*create)(const char* host, uint16_t port);   // nowy transport (nullptr = gniazdo)
+};
+// Instaluje modul BLE (raz przy starcie). nullptr = wylacz.
+void kalkSetTransportHooks(const KalkTransportHooks* hooks);
+// true, gdy biezace zadanie ma przypisany transport alternatywny.
+bool kalkTransportActive();
+// Siec gotowa dla biezacego zadania: Wi-Fi polaczone albo transport alternatywny.
+bool kalkNetReady();
+
 // ---- WiFiClient (NetworkClient) -------------------------------------------------
 class WiFiClient {
  public:
@@ -63,6 +96,8 @@ class WiFiClient {
 
   void setConnectionTimeout(uint32_t ms) { _timeout = (int)ms; }
   int setNoDelay(bool nodelay);
+  // Naglowki transportu alternatywnego (KalkTransport::extraHeaders) albo nullptr.
+  virtual const char* transportHeaders() const { return nullptr; }
 
  protected:
   int _timeout;                      // NetworkClient::_timeout (ms): connect + SO_RCV/SNDTIMEO
@@ -109,6 +144,7 @@ class WiFiClientSecure : public WiFiClient {
   void stop() override;
   uint8_t connected() override;
   int fd() const override;
+  const char* transportHeaders() const override;
 
   // Ostatni blad mbedTLS/gniazda (kod < 0) + tekst mbedtls_strerror.
   int lastError(char* buf, const size_t size);
@@ -117,7 +153,7 @@ class WiFiClientSecure : public WiFiClient {
   void setHandshakeTimeout(unsigned long handshake_timeout_s);
 
  private:
-  int _connectSsl(IPAddress ip, uint16_t port, const char* host);
+  int _connectSsl(IPAddress ip, uint16_t port, const char* host, KalkTransport* tp = nullptr);
   KalkSslCtx* _ssl = nullptr;
   const char* _CA_cert = nullptr;
   bool _use_insecure = false;

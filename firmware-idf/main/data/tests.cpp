@@ -110,7 +110,7 @@ String testsTitleAt(uint16_t idx) {
 // Zwraca: -1 = blad (stare sprawdziany zostaja), 0+ = liczba zapisanych
 int testsSync(const char* licenseCode, const char* apiKey) {
     if (!_testsEnsureFs()) return -1;
-    if (WiFi.status() != WL_CONNECTED) return -1;
+    if (!kalkNetReady()) return -1;   // Wi-Fi albo tunel przez telefon (BLE)
 
     // fw 2.2.0: jak notesSync — DNS, connect 12 s (handshake TLS: domyslne 120 s).
     if (!wifiEnsureDns()) return -1;
@@ -672,6 +672,11 @@ const char* _testsTr(const char* pl, const char* en, const char* de, const char*
 }
 
 }  // namespace
+
+// Eksport dla ble/ble_rpc (tests.sync) — ta sama sciezka co ekran Sprawdzianow.
+int testsSyncFromServer(const char* licenseCode, const char* apiKey) {
+    return testsSync(licenseCode, apiKey);
+}
 
 void showTestsScreen(U8G2 &d) {
     inputWaitRelease();

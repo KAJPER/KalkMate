@@ -33,6 +33,7 @@
 #include "solve/solve_screen.h"   // kalkEnsureWifi, kalkWifiPsNormal (Aktualizacja)
 #include "ui/about_screen.h"
 #include "ui/info_screen.h"
+#include "ui/phone_screen.h"      // Telefon (BLE)
 #include "ui/panic.h"             // _panicRequested
 #include "ui/screen_test.h"
 #include "ui/ui_kit.h"
@@ -100,6 +101,7 @@ static bool kalkPanicKeyAllowed(KalkKey k) {
 #define _SET_CAMMODEL     24
 #define _SET_WIFIKEEP     25
 #define _SET_AIEFFORT     26
+#define _SET_PHONE        27   // Telefon (BLE) — ui/phone_screen (fw 3.0.0)
 
 // Ikony kategorii — z ui_kit.h.
 #define _SET_ICO_DISPLAY UI_ICO_DISPLAY
@@ -115,7 +117,7 @@ static bool kalkPanicKeyAllowed(KalkKey k) {
 static const uint8_t _SET_IT_DISPLAY[]  = {_SET_BRIGHTNESS, _SET_ROTATION, _SET_AUTOSLEEP};
 static const uint8_t _SET_IT_SOLVE[]    = {_SET_SOLVEMODE, _SET_AIEFFORT, _SET_CAMERA, _SET_CAMMODEL};
 static const uint8_t _SET_IT_LANG[]     = {_SET_LANGUAGE};
-static const uint8_t _SET_IT_NET[]      = {_SET_WIFI, _SET_WIFIKEEP, _SET_ACCOUNT, _SET_DEVICEID, _SET_REMOTE};
+static const uint8_t _SET_IT_NET[]      = {_SET_WIFI, _SET_PHONE, _SET_WIFIKEEP, _SET_ACCOUNT, _SET_DEVICEID, _SET_REMOTE};
 static const uint8_t _SET_IT_SECURITY[] = {_SET_AICODE, _SET_PANICKEY};
 static const uint8_t _SET_IT_BATTERY[]  = {_SET_BATTERY};
 static const uint8_t _SET_IT_SYSTEM[]   = {_SET_UPDATE, _SET_OQCLEAR, _SET_FACTORY};
@@ -335,6 +337,7 @@ static const char* _setItemLabel(int id) {
         case _SET_WIFIKEEP:   return T("WiFi w uspieniu", "WiFi in sleep", "WLAN im Ruhemodus", "WiFi v usporeni");
         case _SET_LANGUAGE:   return T("Jezyk", "Language", "Sprache", "Jazyk");
         case _SET_WIFI:       return T("Siec WiFi", "WiFi network", "WLAN-Netz", "Sit WiFi");
+        case _SET_PHONE:      return T("Telefon", "Phone", "Telefon", "Telefon");
         case _SET_ACCOUNT:    return T("Status konta", "Account status", "Kontostatus", "Stav uctu");
         case _SET_DEVICEID:   return T("Device ID + QR", "Device ID + QR", "Geraete-ID + QR", "ID zarizeni + QR");
         case _SET_REMOTE:     return T("Zdalna pomoc", "Remote help", "Fernhilfe", "Vzdalena pomoc");
@@ -1961,6 +1964,7 @@ static void _setOpenItem(U8G2 &display, int id) {
         case _SET_OQCLEAR:    _editOfflineQueue(display); break;
         case _SET_DEVICEID:   showDeviceIdQrScreen(display); break;
         case _SET_WIFI:       showWifiSettings(display); break;
+        case _SET_PHONE:      showPhoneScreen(display); break;
         case _SET_SCREENTEST: showScreenTest(display);  break;
         case _SET_CAMTEST:    _editCamTest(display);    break;
         case _SET_KEYTEST:    _editKeyTest(display);    break;
