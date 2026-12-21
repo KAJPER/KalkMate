@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Obchodné podmienky obchodu KalkMate: objednávky, platby (Przelewy24, karta), doručenie (InPost v Poľsku zadarmo), právo na odstúpenie a výnimka pre personalizované zariadenie, záruka 24 mesiacov a chat s AI asistentom.",
   badge: "V súlade s poľským zákonom o právach spotrebiteľa",
-  dateLabel: "Platné od · 2026-12-19",
+  dateLabel: "Platné od · 2026-12-21",
   eyebrow: "[ obchodné podmienky ] · 15 sekcií",
   h1: "Obchodné",
   h1Accent: "podmienky",
@@ -405,6 +405,28 @@ const doc: LegalDoc = {
             v medziach dovoleného použitia vrátane citovania úryvkov s uvedením zdroja; iné použitie si vyžaduje súhlas
             Predávajúceho.
           </li>
+          <li>
+            <B>Mobilná aplikácia KalkMate</B> (iOS a Android) je bezplatným doplnkom kalkulačky. Pripája sa ku
+            kalkulačke cez Bluetooth po spárovaní kódom z displeja kalkulačky a umožňuje: odosielať úlohy cez internet
+            telefónu, keď kalkulačka nemá Wi-Fi („Internet cez telefón“), meniť nastavenia kalkulačky, prezerať
+            históriu, poznámky a testy, upravovať poznámky a aktualizovať softvér kalkulačky. Na používanie je
+            potrebný telefón s Bluetooth Low Energy, aplikácia stiahnutá z App Store alebo Google Play (platia aj
+            podmienky týchto obchodov) a kalkulačka so softvérom podporujúcim Bluetooth. Kalkulačka plne funguje aj
+            bez aplikácie (cez Wi-Fi); Predávajúci môže funkcie aplikácie rozvíjať a meniť.
+          </li>
+          <li>
+            Pri „Internete cez telefón“ aplikácia odovzdáva iba šifrované údaje medzi kalkulačkou a serverom KalkMate,
+            bez prístupu k ich obsahu (zásady spracúvania údajov — Ochrana osobných údajov, bod 3.19). Funkcie AI
+            fungujú za rovnakých podmienok ako cez Wi-Fi (vrátane odpočítavania AI tokenov z účtu). Údaje sa prenášajú
+            cez internetové pripojenie telefónu — prípadné poplatky operátora za dátové prenosy znáša používateľ podľa
+            svojej tarify (úloha s fotografiou má zvyčajne niekoľko stoviek KB, aktualizácia softvéru niekoľko MB).
+          </li>
+          <li>
+            Aktualizáciu softvéru cez telefón je vždy potrebné potvrdiť na kalkulačke; kalkulačka inštaluje iba
+            softvér podpísaný Predávajúcim a pred inštaláciou kontroluje stav batérie. Ak používateľ v nastaveniach
+            kalkulačky zvolí aktualizačný kanál „beta“, dostáva testovacie verzie, ktoré môžu obsahovať chyby; k
+            stabilnému kanálu sa môže kedykoľvek vrátiť.
+          </li>
         </OL>
       ),
     },
@@ -479,8 +501,9 @@ const doc: LegalDoc = {
       id: "sek-14", eyebrow: "15", short: "História zmien", title: "História", accent: "zmien",
       body: (
         <>
-          <P>Znenie obchodných podmienok z 19. decembra 2026. Predchádzajúce zmeny:</P>
+          <P>Znenie obchodných podmienok z 21. decembra 2026. Predchádzajúce zmeny:</P>
           <OL>
+            <li><B>2026-12-21</B> — §12 mobilná aplikácia KalkMate (Bluetooth, „Internet cez telefón“, aktualizácie cez telefón, kanál beta).</li>
             <li><B>2026-12-19</B> — §10 automatické správy (servisné a marketingové), upomienka nedokončenej platby so zľavovým kódom pre osoby so súhlasom, „Upozorniť ma, keď bude k dispozícii“, materiál „30 maturitných úloh“; nový §13 (zľavové kódy, program „Odporuč kamarátovi“, darčekové karty); doterajšie §13–14 sú teraz §14–15.</li>
             <li><B>2026-12-14</B> — §3 platby Stripe/Klarna a rušenie nezaplatených objednávok; §4 zahraničná preprava a colné konanie; §7 aktualizácia pravidiel ochrany údajov; nové §10 (e-mailové správy a newsletter), §11 (hodnotenia zákazníkov), §12 (informačný obsah, blog, zákaz používania na skúškach); §13 pravidlá zmien obchodných podmienok a príslušnosť súdu pre spotrebiteľov.</li>
             <li><B>2026-10-28</B> — §9 partnerský program.</li>
@@ -497,7 +520,7 @@ const doc: LegalDoc = {
       alebo reklamácii sme vám k dispozícii na adrese kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Platné od · 2026-12-19 · znenie 2026-12-19 (§10 e-mailové správy a newsletter, §13 zľavové kódy, odporúčania a darčekové karty; história zmien v §15)",
+  footerNote: "Platné od · 2026-12-21 · znenie 2026-12-21 (§12 mobilná aplikácia KalkMate; história zmien v §15)",
   otherDocLabel: "→ Ochrana osobných údajov",
   homeLabel: "← Hlavná stránka",
 };

@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Termos e condições da loja KalkMate: encomendas, pagamentos (Przelewy24, cartão), envio (InPost grátis na Polónia), direito de livre resolução e a exceção para o dispositivo personalizado, 24 meses de garantia e chat com assistente de IA.",
   badge: "Em conformidade com a Lei polaca dos direitos do consumidor",
-  dateLabel: "Em vigor desde · 2026-12-19",
+  dateLabel: "Em vigor desde · 2026-12-21",
   eyebrow: "[ termos ] · 15 secções",
   h1: "Termos e condições",
   h1Accent: "da loja",
@@ -414,6 +414,31 @@ const doc: LegalDoc = {
             Podem ser utilizados dentro dos limites da utilização livre permitida, incluindo a citação de excertos com indicação
             da fonte; qualquer outra utilização requer o consentimento do Vendedor.
           </li>
+          <li>
+            <B>A aplicação móvel KalkMate</B> (iOS e Android) é um complemento gratuito da calculadora. Liga-se à
+            calculadora através de Bluetooth após o emparelhamento com o código apresentado no ecrã da calculadora e
+            permite: enviar exercícios através da ligação à internet do telemóvel quando a calculadora não tem Wi-Fi
+            («Internet através do telemóvel»), alterar as definições da calculadora, consultar o histórico, as notas e
+            os testes, editar notas e atualizar o software da calculadora. Para a utilizar é necessário um telemóvel
+            com Bluetooth Low Energy, a aplicação descarregada da App Store ou do Google Play (aplicam-se também as
+            condições dessas lojas) e uma calculadora com software compatível com Bluetooth. A calculadora funciona
+            plenamente sem a aplicação (por Wi-Fi); o Vendedor pode desenvolver e alterar as funções da aplicação.
+          </li>
+          <li>
+            Com «Internet através do telemóvel», a aplicação apenas reencaminha dados cifrados entre a calculadora e o
+            servidor KalkMate, sem acesso ao seu conteúdo (tratamento de dados: Política de privacidade, ponto 3.19).
+            As funções de IA funcionam nas mesmas condições que por Wi-Fi (incluindo o débito de tokens de IA na
+            conta). Os dados são transmitidos através da ligação à internet do telemóvel; eventuais encargos do
+            operador pela transmissão de dados são suportados pelo utilizador de acordo com o seu tarifário (um
+            exercício com fotografia ocupa normalmente algumas centenas de KB e uma atualização de software alguns
+            MB).
+          </li>
+          <li>
+            A atualização de software através do telemóvel tem sempre de ser confirmada na calculadora; a calculadora
+            instala apenas software assinado pelo Vendedor e verifica o nível da bateria antes da instalação. Se o
+            utilizador escolher o canal de atualizações «beta» nas definições da calculadora, recebe versões de teste
+            que podem conter erros; pode voltar ao canal estável a qualquer momento.
+          </li>
         </OL>
       ),
     },
@@ -493,8 +518,9 @@ const doc: LegalDoc = {
       id: "sek-14", eyebrow: "15", short: "Histórico de alterações", title: "Histórico", accent: "de alterações",
       body: (
         <>
-          <P>Versão dos termos e condições de 19 de dezembro de 2026. Alterações anteriores:</P>
+          <P>Versão dos termos e condições de 21 de dezembro de 2026. Alterações anteriores:</P>
           <OL>
+            <li><B>2026-12-21</B> — §12 aplicação móvel KalkMate (Bluetooth, «Internet através do telemóvel», atualizações através do telemóvel, canal beta).</li>
             <li><B>2026-12-19</B> — §10 mensagens automáticas (de serviço e de marketing), lembrete de pagamento não concluído com código de desconto para quem deu consentimento, «Avise-me quando estiver disponível», material «30 problemas da matura»; novo §13 (códigos de desconto, programa «Recomende a um amigo», cartões-oferta); os anteriores §13–14 passam a §14–15.</li>
             <li><B>2026-12-14</B> — §3 pagamentos Stripe/Klarna e cancelamento de encomendas não pagas; §4 envios internacionais e alfândega; §7 atualização das regras de proteção de dados; novos §10 (e-mails e newsletter), §11 (opiniões de clientes) e §12 (conteúdos informativos, blogue, proibição de utilização em exames); §13 regras de alteração e tribunal competente para consumidores.</li>
             <li><B>2026-10-28</B> — §9 programa de parceiros.</li>
@@ -511,7 +537,7 @@ const doc: LegalDoc = {
       devolução ou reclamação, estamos ao seu dispor através de kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Em vigor desde · 2026-12-19 · versão 2026-12-19 (§10 e-mails e newsletter, §13 códigos de desconto, recomendações e cartões-oferta; histórico de alterações no §15)",
+  footerNote: "Em vigor desde · 2026-12-21 · versão 2026-12-21 (§12 aplicação móvel KalkMate; histórico de alterações no §15)",
   otherDocLabel: "→ Política de privacidade",
   homeLabel: "← Página inicial",
 };

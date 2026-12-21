@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Ako KalkMate chráni vaše údaje: čo zbierame a prečo, ako dlho ich uchovávame, štatistiky bez cookies, Microsoft Clarity, newsletter, chat s AI a vaše práva podľa GDPR.",
   badge: "GDPR · v súlade s nariadením EÚ 2016/679",
-  dateLabel: "Aktualizácia · 2026-12-19",
+  dateLabel: "Aktualizácia · 2026-12-21",
   eyebrow: "[ súkromie ] · 14 sekcií",
   h1: "Ochrana",
   h1Accent: "osobných údajov",
@@ -347,6 +347,77 @@ const doc: LegalDoc = {
             Prenájom kalkulačky a overenie totožnosti pri prenájme bez zálohy sa ponúkajú iba v Poľsku a sú opísané
             v <A href="/polityka-prywatnosci#sek-3">poľskej verzii</A> týchto zásad.
           </P>
+          <SubH>3.19. Mobilná aplikácia KalkMate (Bluetooth)</SubH>
+          <P>
+            Mobilná aplikácia KalkMate (iOS a Android) sa pripája k vašej kalkulačke cez Bluetooth Low Energy.
+            Umožňuje odosielať úlohy cez internet telefónu, keď kalkulačka nemá Wi-Fi („Internet cez telefón“), meniť
+            nastavenia kalkulačky, prezerať históriu, poznámky a testy v nej uložené, upravovať poznámky a
+            aktualizovať softvér kalkulačky. Funkcie Bluetooth fungujú bez účtu a prihlásenia; prihlásenie do účtu
+            KalkMate v aplikácii je dobrovoľné (pozri nižšie).
+          </P>
+          <UL>
+            <li>
+              <B>Párovanie.</B> Telefón sa pripojí iba ku kalkulačke, s ktorou bol spárovaný kódom zobrazeným na
+              displeji kalkulačky (režim párovania zapnete v ponuke kalkulačky). Spojenie Bluetooth je šifrované.
+              Kalkulačka si pamätá najviac 3 spárované telefóny; môžete ich v kalkulačke odstrániť a obnovenie
+              výrobných nastavení odstráni všetky.
+            </li>
+            <li>
+              <B>Internet cez telefón — bez prístupu k obsahu.</B> Kalkulačka šifruje spojenie s naším serverom (TLS)
+              na celej trase, od kalkulačky až po server. Aplikácia odovzdáva iba šifrované údaje a iba na servery
+              KalkMate (<Mono>api.kalkmate.pl</Mono>, <Mono>ca.kalkmate.pl</Mono>, <Mono>kalkmate.pl</Mono>) —
+              aplikácia ani telefón nemajú prístup k obsahu úlohy, fotografii, riešeniu ani k prihlasovacím údajom
+              kalkulačky a neukladajú ich. Úlohu spracúvame rovnako ako cez Wi-Fi (bod 3.7).
+            </li>
+            <li>
+              <B>Čo ukladáme na serveri.</B> Pri úlohe odoslanej cez telefón navyše zaznamenáme, že prišla cez
+              aplikáciu, a platformu a verziu aplikácie (napr. <Mono>ios/1.0.0</Mono>) — spolu s identifikátorom
+              kalkulačky. Poslednou IP adresou kalkulačky je vtedy adresa siete, ktorú používa telefón. Slúži to na
+              štatistiky, diagnostiku chýb a ochranu pred zneužitím (limity požiadaviek). Pri aktualizácii softvéru
+              aplikácia sťahuje súbor priamo z nášho servera pomocou lístka platného 24 hodín, vydaného pre vašu
+              kalkulačku — server vtedy vidí IP adresu telefónu a identifikátor kalkulačky z lístka.
+            </li>
+            <li>
+              <B>Čo zostáva v telefóne.</B> Iba údaje potrebné na opätovné pripojenie: párovacie kľúče Bluetooth
+              (spravuje ich systém telefónu), identifikátor a názov kalkulačky a — ak sa tak rozhodnete — AI kód v
+              chránenom úložisku systému (Kľúčenka iOS / Android Keystore), odomykaný biometriou alebo kódom telefónu
+              a vylúčený zo záloh. Históriu, poznámky a testy aplikácia iba zobrazuje, načítava ich z kalkulačky a v
+              telefóne ich neukladá. Súbor aktualizácie sa uchováva dočasne a vymaže sa po inštalácii, najneskôr po 7
+              dňoch. Aplikácia neobsahuje reklamy ani analytické nástroje.
+            </li>
+            <li>
+              <B>Účet KalkMate v aplikácii (iOS, dobrovoľné).</B> V aplikácii sa môžete prihlásiť do rovnakého účtu
+              ako v paneli na kalkmate.pl — e-mailom a heslom alebo cez „Prihlásiť sa cez Apple“ — a tiež si založiť
+              účet, obnoviť heslo (odkaz posielame e-mailom) a <B>vymazať účet priamo v aplikácii</B> (v rovnakom
+              rozsahu ako v paneli, sekcia 8). Po prihlásení aplikácia sťahuje z nášho servera a zobrazuje údaje účtu:
+              profil, objednávky a stav zásielky, priradené kalkulačky, zostatok a históriu AI tokenov, históriu
+              riešení, poznámky a testy, kód „Odporuč kamarátovi“, údaje partnerského programu a nastavenia
+              e-mailových upozornení — rovnako ako webový panel, bez toho, aby ich trvalo ukladala v telefóne. Pri
+              „Prihlásiť sa cez Apple“ dostaneme od Apple identifikátor účtu Apple (prepojený s účtom KalkMate),
+              e-mailovú adresu a — iba pri prvom prihlásení a ak ho zdieľate — meno; ak zvolíte „Skryť môj e-mail“,
+              dostaneme iba preposielaciu adresu Apple (<Mono>…@privaterelay.appleid.com</Mono>), na ktorú posielame
+              správy týkajúce sa účtu. S existujúcim účtom prepojíme Apple iba vtedy, keď Apple e-mailovú adresu
+              potvrdí. Po prihlásení aplikácia uchováva token relácie (náhodný, platný najviac 60 dní, obnovovaný) v
+              Kľúčenke iOS, iba v tomto zariadení a bez kópie v iCloude; na serveri ukladáme iba jeho hash, názov
+              zariadenia a čas posledného použitia. Odhlásenie, zmena alebo obnovenie hesla alebo vymazanie účtu
+              reláciu zneplatní. Pri vymazaní účtu tiež odvoláme prístup „Prihlásiť sa cez Apple“. Aplikácia nepredáva
+              AI tokeny ani iný obsah — zobrazuje iba zostatok.
+            </li>
+            <li>
+              <B>Oprávnenia.</B> Bluetooth (v Androide: „Zariadenia v okolí“; v Androide 11 a staršom systém na
+              vyhľadávanie zariadení Bluetooth vyžaduje aj povolenie na polohu — aplikácia vašu polohu nečíta),
+              prístup na internet, upozornenia (voliteľne — napr. informácia, že kalkulačka odosiela úlohu cez
+              telefón) a beh na pozadí (aby kalkulačka mohla odoslať úlohu, aj keď aplikácia nie je otvorená; v
+              Androide sa vtedy zobrazuje trvalé upozornenie). Oprávnenia môžete kedykoľvek odvolať v nastaveniach
+              telefónu — kalkulačka ďalej funguje cez Wi-Fi.
+            </li>
+          </UL>
+          <P>
+            Aplikáciu si sťahujete z App Store (Apple) alebo Google Play (Google); prevádzkovatelia obchodov
+            spracúvajú údaje súvisiace so stiahnutím a aktualizáciou aplikácie ako samostatní prevádzkovatelia podľa
+            vlastných pravidiel. Právny základ: čl. 6 ods. 1 písm. b) GDPR (služba, o ktorú žiadate), a pokiaľ ide o
+            štatistiky a ochranu pred zneužitím, čl. 6 ods. 1 písm. f) GDPR (oprávnený záujem).
+          </P>
         </>
       ),
     },
@@ -363,6 +434,8 @@ const doc: LegalDoc = {
               ["Správa účtu, prihlásenie (aj cez Google), poznámky a testy", "Čl. 6 ods. 1 písm. b) GDPR"],
               ["Poskytovanie služby AI Chat v paneli", "Čl. 6 ods. 1 písm. b) GDPR"],
               ["Riešenie úloh kalkulačkou KalkMate (odoslanie fotografie alebo textu úlohy modelu AI, história úloh a fotografií v zákazníckom paneli)", "Čl. 6 ods. 1 písm. b) GDPR"],
+              ["Mobilná aplikácia KalkMate: odovzdávanie šifrovaných úloh cez telefón, nastavenia, poznámky a aktualizácie kalkulačky", "Čl. 6 ods. 1 písm. b) GDPR"],
+              ["Spôsob odoslania úlohy (Wi-Fi / telefón, verzia aplikácie) — štatistiky, diagnostika, limity požiadaviek", "Čl. 6 ods. 1 písm. f) GDPR (oprávnený záujem)"],
               ["Uchovávanie a prezeranie fotografií úloh na účely diagnostiky chýb, vybavovania požiadaviek a predchádzania zneužitiu", "Čl. 6 ods. 1 písm. f) GDPR (oprávnený záujem)"],
               ["Vzdialená pomoc na kalkulačke (na vašu žiadosť)", "Čl. 6 ods. 1 písm. b) GDPR"],
               ["Chat s AI asistentom na stránke (konverzácia, e-mail, odpoveď e-mailom)", "Čl. 6 ods. 1 písm. b) GDPR (služba na vašu žiadosť)"],
@@ -418,6 +491,7 @@ const doc: LegalDoc = {
             <li><B>Údaje súvisiace s AI tokenmi</B> (zostatok, nákupy balíkov, aktivované kódy)<B>:</B> počas existencie účtu a 3 roky po jeho vymazaní.</li>
             <li><B>História AI Chat:</B> do vymazania konverzácie alebo účtu používateľom.</li>
             <li><B>Fotografie úloh z kalkulačky:</B> 180 dní od zhotovenia, potom sa automaticky vymazávajú; skôr — pri vymazaní účtu alebo na vašu žiadosť.</li>
+            <li><B>Spôsob odoslania úlohy</B> (Wi-Fi / telefón, verzia aplikácie)<B>:</B> spolu s históriou úloh; posledný spôsob pripojenia kalkulačky — spolu s údajmi kalkulačky.</li>
             <li><B>História úloh a riešení z kalkulačky</B> (zadaný text úlohy, riešenie, dátum)<B>:</B> počas existencie účtu; vymazáva sa spolu s účtom alebo skôr na vašu žiadosť.</li>
             <li><B>Štatistiky návštevnosti</B> (hash IP, prehliadač, stránky, zdroj návštevy)<B>:</B> 180 dní, potom sa automaticky vymazávajú.</li>
             <li><B>Anonymná analytika nákupov:</B> 395 dní (13 mesiacov), potom sa automaticky vymazáva.</li>
@@ -634,6 +708,7 @@ const doc: LegalDoc = {
           </Gap>
           <UL>
             <li>šifrovanie SSL/TLS (HTTPS), aj medzi kalkulačkou a serverom,</li>
+            <li>šifrované spojenie Bluetooth s mobilnou aplikáciou, dostupné iba pre telefóny spárované kódom z displeja kalkulačky; úlohy odosielané cez telefón sú šifrované na celej trase medzi kalkulačkou a serverom (bod 3.19),</li>
             <li>bezpečné ukladanie hesiel (bcrypt so soľou),</li>
             <li>zabezpečenie relácií používateľov (cookies HttpOnly, Secure),</li>
             <li>pseudonymizáciu IP adries v štatistikách (hash s tajným kľúčom),</li>
@@ -707,6 +782,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>História zmien</SubH>
           <UL>
+            <li><B>2026-12-21</B> — mobilná aplikácia KalkMate: Bluetooth, „Internet cez telefón“, aktualizácie cez telefón, oprávnenia, účet KalkMate v aplikácii pre iOS s „Prihlásiť sa cez Apple“ a vymazaním účtu (bod 3.19, sekcie 4, 5 a 10).</li>
             <li><B>2026-12-19</B> — automatické správy (servisné a marketingové) a záznam o odoslaní (bod 3.15), upomienka nedokončenej platby s kódom na 5 % pre osoby so súhlasom (bod 3.10), formulár prihlásenia na odber newslettera a materiál „30 maturitných úloh“ (bod 3.9), upozornenie na dostupnosť (bod 3.16), darčekové karty (bod 3.17), program „Odporuč kamarátovi“ (bod 3.18); nové doby uchovávania (sekcia 5).</li>
             <li><B>2026-12-14</B> — štatistiky návštevnosti bez cookies, anonymná analytika nákupov, zdroj objednávky, newsletter a marketingový súhlas, upomienky platby, žiadosti o hodnotenie, Zákaznícke recenzie Google, Anthropic (Claude), prepravcovia a clo, vzdialená pomoc, zoznam cookies a úložiska prehliadača; opravené údaje poskytovateľov (e-mail, databáza).</li>
             <li><B>2026-12-02</B> — fotografie úloh z kalkulačky.</li>
@@ -737,7 +813,7 @@ const doc: LegalDoc = {
       venujeme osobitnú pozornosť.
     </>
   ),
-  footerNote: "Posledná aktualizácia · 2026-12-19 (automatické správy, zľavové kódy, darčekové karty, odporúčania, upozornenia na dostupnosť)",
+  footerNote: "Posledná aktualizácia · 2026-12-21 (mobilná aplikácia KalkMate a Bluetooth)",
   otherDocLabel: "→ Obchodné podmienky",
   homeLabel: "← Hlavná stránka",
 };

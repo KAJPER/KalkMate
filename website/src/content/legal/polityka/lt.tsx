@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Kaip KalkMate saugo jūsų duomenis: ką renkame ir kodėl, kiek laiko saugome, statistika be slapukų, Microsoft Clarity, naujienlaiškis, pokalbis su DI ir jūsų teisės pagal BDAR.",
   badge: "BDAR · atitinka ES 2016/679",
-  dateLabel: "Atnaujinta · 2026-12-19",
+  dateLabel: "Atnaujinta · 2026-12-21",
   eyebrow: "[ privatumas ] · 14 skyrių",
   h1: "Privatumo",
   h1Accent: "politika",
@@ -345,6 +345,81 @@ const doc: LegalDoc = {
             Skaičiuotuvų nuoma ir tapatybės patikra nuomai be užstato siūlomos tik Lenkijoje ir aprašytos šios politikos{" "}
             <A href="/polityka-prywatnosci#sek-3">lenkiškoje versijoje</A>.
           </P>
+          <SubH>3.19. KalkMate mobilioji programėlė (Bluetooth)</SubH>
+          <P>
+            KalkMate mobilioji programėlė (iOS ir Android) jungiasi prie jūsų skaičiuotuvo per Bluetooth Low Energy.
+            Ji leidžia siųsti užduotis per telefono internetą, kai skaičiuotuvas neturi Wi-Fi („Internetas per
+            telefoną“), keisti skaičiuotuvo nustatymus, peržiūrėti jame išsaugotą istoriją, užrašus ir kontrolinius
+            darbus, redaguoti užrašus ir atnaujinti skaičiuotuvo programinę įrangą. Bluetooth funkcijos veikia be
+            paskyros ir prisijungimo; prisijungimas prie KalkMate paskyros programėlėje yra savanoriškas (žr. toliau).
+          </P>
+          <UL>
+            <li>
+              <B>Susiejimas.</B> Telefonas jungiasi tik prie skaičiuotuvo, su kuriuo buvo susietas skaičiuotuvo ekrane
+              rodomu kodu (susiejimo režimą įjungiate skaičiuotuvo meniu). Bluetooth ryšys yra šifruojamas.
+              Skaičiuotuvas įsimena ne daugiau kaip 3 susietus telefonus; juos galite pašalinti skaičiuotuve, o
+              atkūrus gamyklinius nustatymus pašalinami visi.
+            </li>
+            <li>
+              <B>Internetas per telefoną — be prieigos prie turinio.</B> Skaičiuotuvas šifruoja ryšį su mūsų serveriu
+              (TLS) visame kelyje — nuo skaičiuotuvo iki serverio. Programėlė perduoda tik šifruotus duomenis ir tik į
+              KalkMate serverius (<Mono>api.kalkmate.pl</Mono>, <Mono>ca.kalkmate.pl</Mono>, <Mono>kalkmate.pl</Mono>)
+              — nei programėlė, nei telefonas neturi prieigos prie užduoties turinio, nuotraukos, sprendimo ar
+              skaičiuotuvo prisijungimo duomenų ir jų nesaugo. Užduotį tvarkome taip pat, kaip per Wi-Fi (3.7
+              punktas).
+            </li>
+            <li>
+              <B>Ką įrašome serveryje.</B> Užduočiai, išsiųstai per telefoną, papildomai įrašome, kad ji atėjo per
+              programėlę, taip pat programėlės platformą ir versiją (pvz., <Mono>ios/1.0.0</Mono>) — kartu su
+              skaičiuotuvo identifikatoriumi. Paskutinis skaičiuotuvo IP adresas tada yra tinklo, kuriuo naudojasi
+              telefonas, adresas. Tai naudojama statistikai, klaidų diagnostikai ir apsaugai nuo piktnaudžiavimo
+              (užklausų limitai). Atnaujindama programinę įrangą programėlė atsisiunčia failą tiesiai iš mūsų serverio
+              naudodama 24 valandas galiojantį bilietą, išduotą jūsų skaičiuotuvui, — serveris tada mato telefono IP
+              adresą ir skaičiuotuvo identifikatorių iš bilieto.
+            </li>
+            <li>
+              <B>Kas lieka telefone.</B> Tik duomenys, reikalingi pakartotiniam prisijungimui: Bluetooth susiejimo
+              raktai (juos valdo telefono sistema), skaičiuotuvo identifikatorius ir pavadinimas, o jei taip
+              pasirinksite, — DI kodas apsaugotoje sistemos saugykloje (iOS „Keychain“ / Android Keystore),
+              atrakinamas biometrija arba telefono kodu ir neįtraukiamas į atsargines kopijas. Istoriją, užrašus ir
+              kontrolinius darbus programėlė tik rodo, nuskaitydama juos iš skaičiuotuvo, ir telefone jų nesaugo.
+              Atnaujinimo failas saugomas laikinai ir ištrinamas po įdiegimo, ne vėliau kaip po 7 dienų. Programėlėje
+              nėra reklamų ir analitikos įrankių.
+            </li>
+            <li>
+              <B>KalkMate paskyra programėlėje (iOS, savanoriška).</B> Programėlėje galite prisijungti prie tos pačios
+              paskyros kaip ir skydelyje svetainėje kalkmate.pl — el. paštu ir slaptažodžiu arba per „Prisijungti su
+              Apple“ — taip pat susikurti paskyrą, atkurti slaptažodį (nuorodą siunčiame el. paštu) ir <B>ištrinti
+              paskyrą tiesiai programėlėje</B> (ta pačia apimtimi kaip skydelyje, 8 skyrius). Prisijungus programėlė
+              atsisiunčia iš mūsų serverio ir rodo paskyros duomenis: profilį, užsakymus ir siuntos būseną, priskirtus
+              skaičiuotuvus, DI žetonų likutį ir istoriją, sprendimų istoriją, užrašus ir kontrolinius darbus,
+              „Rekomenduok draugui“ kodą, partnerių programos duomenis ir el. pašto pranešimų nustatymus — taip pat
+              kaip interneto skydelis, nuolat jų telefone nesaugodama. Naudojant „Prisijungti su Apple“ iš Apple
+              gauname Apple paskyros identifikatorių (susietą su KalkMate paskyra), el. pašto adresą ir — tik pirmą
+              kartą prisijungiant ir jei juo pasidalijate — vardą; jei pasirinksite „Slėpti mano el. paštą“, gausime
+              tik Apple persiuntimo adresą (<Mono>…@privaterelay.appleid.com</Mono>), kuriuo siunčiame su paskyra
+              susijusius pranešimus. Su esama paskyra Apple susiejame tik tada, kai Apple patvirtina el. pašto adresą.
+              Prisijungus programėlė saugo sesijos prieigos raktą (atsitiktinį, galiojantį iki 60 dienų, atnaujinamą)
+              iOS „Keychain“, tik šiame įrenginyje ir be kopijos „iCloud“; serveryje saugome tik jo maišos reikšmę,
+              įrenginio pavadinimą ir paskutinio naudojimo laiką. Atsijungus, pakeitus ar atkūrus slaptažodį arba
+              ištrynus paskyrą sesija panaikinama. Ištrindami paskyrą taip pat atšaukiame „Prisijungti su Apple“
+              prieigą. Programėlė neparduoda DI žetonų ar kito turinio — ji tik rodo likutį.
+            </li>
+            <li>
+              <B>Leidimai.</B> Bluetooth (Android: „Netoliese esantys įrenginiai“; Android 11 ir senesnėse versijose
+              sistema Bluetooth įrenginių paieškai reikalauja ir vietovės leidimo — programėlė jūsų vietovės
+              neskaito), prieiga prie interneto, pranešimai (neprivaloma — pvz., kad skaičiuotuvas siunčia užduotį per
+              telefoną) ir veikimas fone (kad skaičiuotuvas galėtų išsiųsti užduotį, kai programėlė neatidaryta;
+              Android tada rodomas nuolatinis pranešimas). Leidimus bet kada galite atšaukti telefono nustatymuose —
+              skaičiuotuvas toliau veikia per Wi-Fi.
+            </li>
+          </UL>
+          <P>
+            Programėlę atsisiunčiate iš App Store (Apple) arba Google Play (Google); parduotuvių operatoriai su
+            programėlės atsisiuntimu ir atnaujinimu susijusius duomenis tvarko kaip atskiri duomenų valdytojai pagal
+            savo taisykles. Teisinis pagrindas: BDAR 6 str. 1 d. b p. (paslauga, kurios prašote), o statistikos ir
+            apsaugos nuo piktnaudžiavimo atžvilgiu — BDAR 6 str. 1 d. f p. (teisėtas interesas).
+          </P>
         </>
       ),
     },
@@ -361,6 +436,8 @@ const doc: LegalDoc = {
               ["Paskyros tvarkymas, prisijungimas (įskaitant per Google), užrašai ir kontroliniai darbai", "BDAR 6 str. 1 d. b p."],
               ["AI Chat paslaugos teikimas skydelyje", "BDAR 6 str. 1 d. b p."],
               ["Užduočių sprendimas KalkMate skaičiuotuvu (užduoties nuotraukos ar teksto perdavimas DI modeliui, užduočių ir nuotraukų istorija kliento skydelyje)", "BDAR 6 str. 1 d. b p."],
+              ["KalkMate mobilioji programėlė: šifruotų užduočių perdavimas per telefoną, skaičiuotuvo nustatymai, užrašai ir atnaujinimai", "BDAR 6 str. 1 d. b p."],
+              ["Užduoties siuntimo būdas (Wi-Fi / telefonas, programėlės versija) — statistika, diagnostika, užklausų limitai", "BDAR 6 str. 1 d. f p. (teisėtas interesas)"],
               ["Užduočių nuotraukų saugojimas ir peržiūra klaidoms diagnozuoti, užklausoms nagrinėti ir piktnaudžiavimui užkirsti", "BDAR 6 str. 1 d. f p. (teisėtas interesas)"],
               ["Nuotolinė pagalba skaičiuotuve (jūsų prašymu)", "BDAR 6 str. 1 d. b p."],
               ["Pokalbis su DI asistentu svetainėje (pokalbis, el. paštas, atsakymas el. laišku)", "BDAR 6 str. 1 d. b p. (paslauga jūsų prašymu)"],
@@ -416,6 +493,7 @@ const doc: LegalDoc = {
             <li><B>Su DI žetonais susiję duomenys</B> (balansas, paketų pirkimai, aktyvuoti kodai)<B>:</B> tol, kol egzistuoja paskyra, ir 3 metus po jos ištrynimo.</li>
             <li><B>AI Chat istorija:</B> kol naudotojas ištrina pokalbį ar paskyrą.</li>
             <li><B>Užduočių nuotraukos iš skaičiuotuvo:</B> 180 dienų nuo nuotraukos padarymo, vėliau ištrinamos automatiškai; anksčiau — ištrynus paskyrą arba jūsų prašymu.</li>
+            <li><B>Užduoties siuntimo būdas</B> (Wi-Fi / telefonas, programėlės versija)<B>:</B> kartu su užduočių istorija; paskutinis skaičiuotuvo prisijungimo būdas — kartu su skaičiuotuvo duomenimis.</li>
             <li><B>Skaičiuotuvo užduočių ir sprendimų istorija</B> (įvestas užduoties tekstas, sprendimas, data)<B>:</B> tol, kol egzistuoja paskyra; ištrinama kartu su paskyra arba anksčiau jūsų prašymu.</li>
             <li><B>Lankomumo statistika</B> (IP maiša, naršyklė, puslapiai, srauto šaltinis)<B>:</B> 180 dienų, vėliau ištrinama automatiškai.</li>
             <li><B>Anoniminė pirkimų analitika:</B> 395 dienas (13 mėnesių), vėliau ištrinama automatiškai.</li>
@@ -630,6 +708,7 @@ const doc: LegalDoc = {
           </Gap>
           <UL>
             <li>SSL/TLS (HTTPS) šifravimą, taip pat tarp skaičiuotuvo ir serverio,</li>
+            <li>šifruotą Bluetooth ryšį su mobiliąja programėle, prieinamą tik telefonams, susietiems skaičiuotuvo ekrane rodomu kodu; per telefoną siunčiamos užduotys šifruojamos visame kelyje tarp skaičiuotuvo ir serverio (3.19 punktas),</li>
             <li>saugų slaptažodžių saugojimą (bcrypt su druska),</li>
             <li>saugias naudotojų sesijas (HttpOnly, Secure slapukai),</li>
             <li>IP adresų pseudonimizavimą statistikoje (maiša su slaptu raktu),</li>
@@ -703,6 +782,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Pakeitimų istorija</SubH>
           <UL>
+            <li><B>2026-12-21</B> — KalkMate mobilioji programėlė: Bluetooth, „Internetas per telefoną“, atnaujinimai per telefoną, leidimai, KalkMate paskyra iOS programėlėje su „Prisijungti su Apple“ ir paskyros ištrynimu (3.19 punktas, 4, 5 ir 10 skyriai).</li>
             <li><B>2026-12-19</B> — automatiniai pranešimai (paslaugų ir rinkodaros) ir siuntimo žurnalas (3.15 punktas), priminimas apie neužbaigtą mokėjimą su 5% kodu sutikimą davusiems asmenims (3.10 punktas), registracijos naujienlaiškiui forma ir medžiaga „30 brandos egzamino uždavinių“ (3.9 punktas), pranešimas apie prieinamumą (3.16 punktas), dovanų kortelės (3.17 punktas), programa „Rekomenduok draugui“ (3.18 punktas); nauji saugojimo laikotarpiai (5 skyrius).</li>
             <li><B>2026-12-14</B> — lankomumo statistika be slapukų, anoniminė pirkimų analitika, užsakymo šaltinis, naujienlaiškis ir sutikimas dėl rinkodaros, priminimai apie mokėjimą, prašymai palikti atsiliepimą, Google Customer Reviews, Anthropic (Claude), vežėjai ir muitai, nuotolinė pagalba, slapukų ir naršyklės atminties sąrašas; patikslinti paslaugų teikėjų duomenys (el. paštas, duomenų bazė).</li>
             <li><B>2026-12-02</B> — užduočių nuotraukos iš skaičiuotuvo.</li>
@@ -733,7 +813,7 @@ const doc: LegalDoc = {
       saugumo apsaugai.
     </>
   ),
-  footerNote: "Paskutinis atnaujinimas · 2026-12-19 (automatiniai pranešimai, nuolaidų kodai, dovanų kortelės, rekomendacijos, pranešimai apie prieinamumą)",
+  footerNote: "Paskutinis atnaujinimas · 2026-12-21 (KalkMate mobilioji programėlė ir Bluetooth)",
   otherDocLabel: "→ Taisyklės",
   homeLabel: "← Pagrindinis puslapis",
 };

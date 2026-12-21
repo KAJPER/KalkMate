@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Como a KalkMate protege os seus dados: o que recolhemos e para quê, durante quanto tempo os conservamos, estatísticas sem cookies, Microsoft Clarity, a newsletter, o chat com IA e os seus direitos ao abrigo do RGPD.",
   badge: "RGPD · em conformidade com o Regulamento (UE) 2016/679",
-  dateLabel: "Atualização · 2026-12-19",
+  dateLabel: "Atualização · 2026-12-21",
   eyebrow: "[ privacidade ] · 14 secções",
   h1: "Política",
   h1Accent: "de privacidade",
@@ -358,6 +358,85 @@ const doc: LegalDoc = {
             O aluguer da calculadora e a verificação de identidade para o aluguer sem caução são oferecidos apenas na Polónia e
             estão descritos na <A href="/polityka-prywatnosci#sek-3">versão polaca</A> desta política.
           </P>
+          <SubH>3.19. Aplicação móvel KalkMate (Bluetooth)</SubH>
+          <P>
+            A aplicação móvel KalkMate (iOS e Android) liga-se à sua calculadora através de Bluetooth Low Energy.
+            Permite que a calculadora envie exercícios através da ligação à internet do telemóvel quando não tem Wi-Fi
+            («Internet através do telemóvel»), bem como alterar as definições da calculadora, consultar o histórico,
+            as notas e os testes nela guardados, editar notas e atualizar o software da calculadora. As funções
+            Bluetooth funcionam sem conta nem início de sessão; iniciar sessão na sua conta KalkMate na aplicação é
+            opcional (ver abaixo).
+          </P>
+          <UL>
+            <li>
+              <B>Emparelhamento.</B> O telemóvel liga-se apenas à calculadora com a qual foi emparelhado através do
+              código apresentado no ecrã da calculadora (o modo de emparelhamento é ativado no menu da calculadora). A
+              ligação Bluetooth é cifrada. A calculadora memoriza no máximo 3 telemóveis emparelhados; pode removê-los
+              na calculadora, e a reposição de fábrica remove-os todos.
+            </li>
+            <li>
+              <B>Internet através do telemóvel, sem acesso ao conteúdo.</B> A calculadora cifra a ligação ao nosso
+              servidor (TLS) em todo o percurso, desde a calculadora até ao servidor. A aplicação reencaminha apenas
+              dados cifrados e apenas para os servidores KalkMate (<Mono>api.kalkmate.pl</Mono>, <Mono>ca.kalkmate.pl</Mono>, <Mono>kalkmate.pl</Mono>);
+              nem a aplicação nem o telemóvel têm acesso ao conteúdo do exercício, à fotografia, à solução ou às
+              credenciais da calculadora, nem os guardam. O exercício é tratado exatamente como por Wi-Fi (ponto 3.7).
+            </li>
+            <li>
+              <B>O que registamos no servidor.</B> Para um exercício enviado através do telemóvel registamos ainda que
+              chegou através da aplicação, bem como a plataforma e a versão da aplicação (p. ex., <Mono>ios/1.0.0</Mono>),
+              juntamente com o identificador da calculadora. O último endereço IP da calculadora é então o endereço da
+              rede utilizada pelo telemóvel. Isto serve para estatísticas, diagnóstico de erros e prevenção de abusos
+              (limites de pedidos). Numa atualização de software, a aplicação descarrega o ficheiro diretamente do
+              nosso servidor com um bilhete válido durante 24 horas emitido para a sua calculadora; o servidor vê
+              então o endereço IP do telemóvel e o identificador da calculadora constante do bilhete.
+            </li>
+            <li>
+              <B>O que fica no telemóvel.</B> Apenas os dados necessários para voltar a ligar: as chaves de
+              emparelhamento Bluetooth (geridas pelo sistema do telemóvel), o identificador e o nome da calculadora e,
+              se assim o escolher, o código de IA no armazenamento protegido do sistema (Porta-chaves do iOS / Android
+              Keystore), desbloqueado por biometria ou pelo código do telemóvel e excluído das cópias de segurança. A
+              aplicação apenas apresenta o histórico, as notas e os testes, lendo-os da calculadora, e não os guarda
+              no telemóvel. O ficheiro de atualização é conservado temporariamente e apagado após a instalação, o mais
+              tardar ao fim de 7 dias. A aplicação não contém anúncios nem ferramentas de análise.
+            </li>
+            <li>
+              <B>Conta KalkMate na aplicação (iOS, opcional).</B> Pode iniciar sessão na aplicação na mesma conta que
+              utiliza em kalkmate.pl (com o seu e-mail e palavra-passe ou com «Iniciar sessão com a Apple»), bem como
+              criar uma conta, repor a palavra-passe (enviamos a ligação por e-mail) e <B>eliminar a conta diretamente
+              na aplicação</B> (com o mesmo âmbito que no painel, secção 8). Após iniciar sessão, a aplicação
+              descarrega do nosso servidor e apresenta os dados da sua conta: perfil, encomendas e estado do envio,
+              calculadoras associadas, saldo e histórico de tokens de IA, histórico de soluções, notas e testes, o seu
+              código «Recomende a um amigo», dados do programa de parceiros e definições das notificações por e-mail,
+              tal como o painel web, sem os guardar de forma permanente no telemóvel. Com «Iniciar sessão com a Apple»
+              recebemos da Apple o identificador da sua conta Apple (associado à sua conta KalkMate), o seu endereço
+              de e-mail e, apenas no primeiro início de sessão e se o partilhar, o seu nome; se escolher «Ocultar o
+              meu e-mail», recebemos apenas o endereço de reencaminhamento da Apple
+              (<Mono>…@privaterelay.appleid.com</Mono>), para o qual enviamos as mensagens relativas à conta.
+              Associamos a Apple a uma conta existente apenas quando a Apple confirma o endereço de e-mail. Após
+              iniciar sessão, a aplicação guarda um token de sessão (aleatório, válido até 60 dias, renovado) no
+              Porta-chaves do iOS, apenas neste dispositivo e sem cópia no iCloud; no servidor guardamos apenas o
+              respetivo hash, o nome do dispositivo e a hora da última utilização. Terminar sessão, alterar ou repor a
+              palavra-passe ou eliminar a conta invalida a sessão. Ao eliminar a conta revogamos também o acesso
+              «Iniciar sessão com a Apple». A aplicação não vende tokens de IA nem qualquer outro conteúdo; apenas
+              mostra o saldo.
+            </li>
+            <li>
+              <B>Permissões.</B> Bluetooth (no Android: «Dispositivos próximos»; no Android 11 e versões anteriores, o
+              sistema exige também a permissão de localização para procurar dispositivos Bluetooth, mas a aplicação
+              não lê a sua localização), acesso à internet, notificações (opcional; p. ex., que a calculadora está a
+              enviar um exercício através do telemóvel) e execução em segundo plano (para que a calculadora possa
+              enviar um exercício mesmo com a aplicação fechada; no Android é então apresentada uma notificação
+              permanente). Pode revogar estas permissões a qualquer momento nas definições do telemóvel; a calculadora
+              continua a funcionar por Wi-Fi.
+            </li>
+          </UL>
+          <P>
+            A aplicação é descarregada da App Store (Apple) ou do Google Play (Google); os operadores das lojas tratam
+            os dados relacionados com a descarga e a atualização da aplicação como responsáveis distintos, segundo as
+            suas próprias regras. Fundamento jurídico: artigo 6.º, n.º 1, alínea b), do RGPD (serviço que solicita) e,
+            quanto às estatísticas e à prevenção de abusos, artigo 6.º, n.º 1, alínea f), do RGPD (interesse
+            legítimo).
+          </P>
         </>
       ),
     },
@@ -374,6 +453,8 @@ const doc: LegalDoc = {
               ["Gestão da conta, início de sessão (incluindo com o Google), notas e testes", "Artigo 6.º, n.º 1, alínea b), do RGPD"],
               ["Prestação do serviço AI Chat no painel", "Artigo 6.º, n.º 1, alínea b), do RGPD"],
               ["Resolução de exercícios com a calculadora KalkMate (envio da fotografia ou do texto do exercício ao modelo de IA, histórico de exercícios e fotografias no painel de cliente)", "Artigo 6.º, n.º 1, alínea b), do RGPD"],
+              ["Aplicação móvel KalkMate: reencaminhamento de exercícios cifrados através do telemóvel, definições, notas e atualizações da calculadora", "Artigo 6.º, n.º 1, alínea b), do RGPD"],
+              ["Forma de envio do exercício (Wi-Fi / telemóvel, versão da aplicação): estatísticas, diagnóstico, limites de pedidos", "Artigo 6.º, n.º 1, alínea f), do RGPD (interesse legítimo)"],
               ["Conservação e consulta das fotografias de exercícios para diagnosticar erros, tratar pedidos e prevenir abusos", "Artigo 6.º, n.º 1, alínea f), do RGPD (interesse legítimo)"],
               ["Ajuda remota na calculadora (a seu pedido)", "Artigo 6.º, n.º 1, alínea b), do RGPD"],
               ["Chat com o assistente de IA no sítio web (conversa, e-mail, resposta por e-mail)", "Artigo 6.º, n.º 1, alínea b), do RGPD (serviço prestado a seu pedido)"],
@@ -430,6 +511,7 @@ const doc: LegalDoc = {
             <li><B>Dados relacionados com os tokens de IA</B> (saldo, compras de pacotes, códigos ativados)<B>:</B> enquanto a conta existir e durante 3 anos após a sua eliminação.</li>
             <li><B>Histórico do AI Chat:</B> até o utilizador eliminar a conversa ou a conta.</li>
             <li><B>Fotografias de exercícios da calculadora:</B> 180 dias a contar da data em que a fotografia foi tirada; depois são apagadas automaticamente; antes, com a eliminação da conta ou a seu pedido.</li>
+            <li><B>Forma de envio do exercício</B> (Wi-Fi / telemóvel, versão da aplicação)<B>:</B> juntamente com o histórico de exercícios; a última forma de ligação da calculadora, juntamente com os dados da calculadora.</li>
             <li><B>Histórico de exercícios e soluções da calculadora</B> (texto introduzido do exercício, solução, data)<B>:</B> enquanto a conta existir; é apagado juntamente com a conta ou antes, a seu pedido.</li>
             <li><B>Estatísticas de visitas</B> (hash do IP, navegador, páginas, origem do tráfego)<B>:</B> 180 dias; depois são apagadas automaticamente.</li>
             <li><B>Análise anónima de compras:</B> 395 dias (13 meses); depois é apagada automaticamente.</li>
@@ -649,6 +731,7 @@ const doc: LegalDoc = {
           </Gap>
           <UL>
             <li>cifragem SSL/TLS (HTTPS), também entre a calculadora e o servidor,</li>
+            <li>ligação Bluetooth cifrada com a aplicação móvel, disponível apenas para telemóveis emparelhados com o código apresentado no ecrã da calculadora; os exercícios enviados através do telemóvel são cifrados em todo o percurso entre a calculadora e o servidor (ponto 3.19),</li>
             <li>armazenamento seguro das palavras-passe (bcrypt com salt),</li>
             <li>proteção das sessões dos utilizadores (cookies HttpOnly e Secure),</li>
             <li>pseudonimização dos endereços IP nas estatísticas (hash com chave secreta),</li>
@@ -723,6 +806,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Histórico de alterações</SubH>
           <UL>
+            <li><B>2026-12-21</B> — aplicação móvel KalkMate: Bluetooth, «Internet através do telemóvel», atualizações através do telemóvel, permissões, conta KalkMate na aplicação iOS com «Iniciar sessão com a Apple» e eliminação da conta (ponto 3.19, secções 4, 5 e 10).</li>
             <li><B>2026-12-19</B> — mensagens automáticas (de serviço e de marketing) e registo de envios (ponto 3.15), lembrete de pagamento não concluído com código de 5% para quem deu consentimento (ponto 3.10), formulário de subscrição da newsletter e material «30 problemas da matura» (ponto 3.9), aviso de disponibilidade (ponto 3.16), cartões-oferta (ponto 3.17), programa «Recomende a um amigo» (ponto 3.18); novos prazos de conservação (secção 5).</li>
             <li><B>2026-12-14</B> — estatísticas de visitas sem cookies, análise anónima de compras, origem da encomenda, newsletter e consentimento de marketing, lembretes de pagamento, pedidos de avaliação, Avaliações de Clientes do Google, Anthropic (Claude), transportadoras e alfândega, ajuda remota, lista de cookies e do armazenamento do navegador; correção dos dados dos fornecedores (e-mail, base de dados).</li>
             <li><B>2026-12-02</B> — fotografias de exercícios da calculadora.</li>
@@ -753,7 +837,7 @@ const doc: LegalDoc = {
       e à segurança dos seus dados pessoais.
     </>
   ),
-  footerNote: "Última atualização · 2026-12-19 (mensagens automáticas, códigos de desconto, cartões-oferta, recomendações, avisos de disponibilidade)",
+  footerNote: "Última atualização · 2026-12-21 (aplicação móvel KalkMate e Bluetooth)",
   otherDocLabel: "→ Termos e condições",
   homeLabel: "← Página inicial",
 };

@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Termini e condizioni del negozio KalkMate: ordini, pagamenti (Przelewy24, carta), spedizione (InPost gratuita in Polonia), diritto di recesso e l’eccezione per il dispositivo personalizzato, 24 mesi di garanzia e chat con l’assistente IA.",
   badge: "Conforme alla legge polacca sui diritti dei consumatori",
-  dateLabel: "In vigore dal · 2026-12-19",
+  dateLabel: "In vigore dal · 2026-12-21",
   eyebrow: "[ termini ] · 15 sezioni",
   h1: "Termini",
   h1Accent: "e condizioni",
@@ -420,6 +420,32 @@ const doc: LegalDoc = {
             utilizzati nei limiti dell’uso consentito dalla legge, compresa la citazione di estratti con indicazione della fonte;
             qualsiasi altro utilizzo richiede il consenso del Venditore.
           </li>
+          <li>
+            <B>L’app mobile KalkMate</B> (iOS e Android) è un complemento gratuito della calcolatrice. Si collega alla
+            calcolatrice tramite Bluetooth dopo l’abbinamento con il codice visualizzato sullo schermo della
+            calcolatrice e consente di: inviare esercizi tramite la connessione internet del telefono quando la
+            calcolatrice non ha il Wi-Fi («Internet tramite telefono»), modificare le impostazioni della calcolatrice,
+            consultare la cronologia, le note e le verifiche, modificare le note e aggiornare il software della
+            calcolatrice. Servono un telefono con Bluetooth Low Energy, l’app scaricata dall’App Store o da Google
+            Play (si applicano anche le condizioni di tali store) e una calcolatrice con software che supporta il
+            Bluetooth. La calcolatrice funziona pienamente anche senza l’app (tramite Wi-Fi); il Venditore può
+            sviluppare e modificare le funzioni dell’app.
+          </li>
+          <li>
+            Con «Internet tramite telefono» l’app si limita a inoltrare dati crittografati tra la calcolatrice e il
+            server KalkMate, senza accesso al loro contenuto (trattamento dei dati — Informativa sulla privacy, punto
+            3.19). Le funzioni IA operano alle stesse condizioni che tramite Wi-Fi (compreso l’addebito dei token IA
+            sull’account). I dati vengono trasmessi tramite la connessione internet del telefono — gli eventuali costi
+            dell’operatore per il traffico dati sono a carico dell’utente secondo la propria tariffa (un esercizio con
+            foto occupa di solito qualche centinaio di KB, un aggiornamento del software alcuni MB).
+          </li>
+          <li>
+            L’aggiornamento del software tramite telefono deve sempre essere confermato sulla calcolatrice; la
+            calcolatrice installa solo software firmato dal Venditore e controlla il livello della batteria prima
+            dell’installazione. Se l’utente sceglie il canale di aggiornamento «beta» nelle impostazioni della
+            calcolatrice, riceve versioni di prova che possono contenere errori; può tornare al canale stabile in
+            qualsiasi momento.
+          </li>
         </OL>
       ),
     },
@@ -498,8 +524,9 @@ const doc: LegalDoc = {
       id: "sek-14", eyebrow: "15", short: "Cronologia delle modifiche", title: "Cronologia", accent: "delle modifiche",
       body: (
         <>
-          <P>Versione dei termini e condizioni del 19 dicembre 2026. Modifiche precedenti:</P>
+          <P>Versione dei termini e condizioni del 21 dicembre 2026. Modifiche precedenti:</P>
           <OL>
+            <li><B>2026-12-21</B> — §12 app mobile KalkMate (Bluetooth, «Internet tramite telefono», aggiornamenti tramite telefono, canale beta).</li>
             <li><B>2026-12-19</B> — §10 messaggi automatici (di servizio e di marketing), promemoria di pagamento non completato con codice sconto per chi ha prestato il consenso, «Avvisami quando disponibile», materiale «30 esercizi della matura»; nuovo §13 (codici sconto, programma «Invita un amico», carte regalo); gli ex §13–14 diventano §14–15.</li>
             <li><B>2026-12-14</B> — §3 pagamenti Stripe/Klarna e annullamento degli ordini non pagati; §4 spedizioni internazionali e dogana; §7 aggiornamento delle regole di protezione dei dati; nuovi §10 (e-mail e newsletter), §11 (recensioni dei clienti), §12 (contenuti informativi, blog, divieto di utilizzo durante gli esami); §13 regole di modifica e foro competente per i consumatori.</li>
             <li><B>2026-10-28</B> — §9 programma partner.</li>
@@ -516,7 +543,7 @@ const doc: LegalDoc = {
       resi o reclami siamo a disposizione all’indirizzo kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "In vigore dal · 2026-12-19 · versione 2026-12-19 (§10 e-mail e newsletter, §13 codici sconto, inviti e carte regalo; cronologia delle modifiche al §15)",
+  footerNote: "In vigore dal · 2026-12-21 · versione 2026-12-21 (§12 app mobile KalkMate; cronologia delle modifiche al §15)",
   otherDocLabel: "→ Informativa sulla privacy",
   homeLabel: "← Home",
 };

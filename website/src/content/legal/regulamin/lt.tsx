@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "KalkMate parduotuvės taisyklės: užsakymai, mokėjimai (Przelewy24, kortelė), pristatymas (InPost Lenkijoje nemokamai), teisė atsisakyti sutarties ir išimtis personalizuotam įrenginiui, 24 mėnesių garantija ir pokalbis su DI asistentu.",
   badge: "Atitinka Lenkijos vartotojų teisių įstatymą",
-  dateLabel: "Galioja nuo · 2026-12-19",
+  dateLabel: "Galioja nuo · 2026-12-21",
   eyebrow: "[ taisyklės ] · 15 skyrių",
   h1: "Parduotuvės",
   h1Accent: "taisyklės",
@@ -405,6 +405,30 @@ const doc: LegalDoc = {
             naudoti leidžiamo naudojimo ribose, įskaitant ištraukų citavimą nurodant šaltinį; kitokiam naudojimui reikia
             Pardavėjo sutikimo.
           </li>
+          <li>
+            <B>KalkMate mobilioji programėlė</B> (iOS ir Android) yra nemokamas skaičiuotuvo priedas. Ji jungiasi prie
+            skaičiuotuvo per Bluetooth, susiejus skaičiuotuvo ekrane rodomu kodu, ir leidžia: siųsti užduotis per
+            telefono internetą, kai skaičiuotuvas neturi Wi-Fi („Internetas per telefoną“), keisti skaičiuotuvo
+            nustatymus, peržiūrėti istoriją, užrašus ir kontrolinius darbus, redaguoti užrašus ir atnaujinti
+            skaičiuotuvo programinę įrangą. Naudotis reikia telefono su Bluetooth Low Energy, programėlės, atsisiųstos
+            iš App Store arba Google Play (taip pat taikomos šių parduotuvių sąlygos), ir skaičiuotuvo su Bluetooth
+            palaikančia programine įranga. Skaičiuotuvas visiškai veikia ir be programėlės (per Wi-Fi); Pardavėjas
+            gali plėtoti ir keisti programėlės funkcijas.
+          </li>
+          <li>
+            Naudojant „Internetą per telefoną“ programėlė tik perduoda šifruotus duomenis tarp skaičiuotuvo ir
+            KalkMate serverio, neturėdama prieigos prie jų turinio (duomenų tvarkymo taisyklės — Privatumo politika,
+            3.19 punktas). DI funkcijos veikia tokiomis pačiomis sąlygomis kaip per Wi-Fi (įskaitant DI žetonų
+            nurašymą iš paskyros). Duomenys perduodami telefono interneto ryšiu — galimus operatoriaus mokesčius už
+            duomenų perdavimą moka naudotojas pagal savo planą (užduotis su nuotrauka paprastai užima kelis šimtus KB,
+            programinės įrangos atnaujinimas — kelis MB).
+          </li>
+          <li>
+            Programinės įrangos atnaujinimą per telefoną visada reikia patvirtinti skaičiuotuve; skaičiuotuvas įdiegia
+            tik Pardavėjo pasirašytą programinę įrangą ir prieš įdiegdamas patikrina baterijos įkrovą. Jei naudotojas
+            skaičiuotuvo nustatymuose pasirenka „beta“ atnaujinimų kanalą, jis gauna bandomąsias versijas, kuriose
+            gali būti klaidų; į stabilųjį kanalą jis gali bet kada grįžti.
+          </li>
         </OL>
       ),
     },
@@ -478,8 +502,9 @@ const doc: LegalDoc = {
       id: "sek-14", eyebrow: "15", short: "Pakeitimų istorija", title: "Pakeitimų", accent: "istorija",
       body: (
         <>
-          <P>2026 m. gruodžio 19 d. taisyklių redakcija. Ankstesni pakeitimai:</P>
+          <P>2026 m. gruodžio 21 d. taisyklių redakcija. Ankstesni pakeitimai:</P>
           <OL>
+            <li><B>2026-12-21</B> — §12 KalkMate mobilioji programėlė (Bluetooth, „Internetas per telefoną“, atnaujinimai per telefoną, beta kanalas).</li>
             <li><B>2026-12-19</B> — §10 automatiniai pranešimai (paslaugų ir rinkodaros), priminimas apie neužbaigtą mokėjimą su nuolaidos kodu sutikimą davusiems asmenims, „Pranešti, kai bus prieinama“, medžiaga „30 brandos egzamino uždavinių“; naujas §13 (nuolaidų kodai, programa „Rekomenduok draugui“, dovanų kortelės); buvę §13–14 dabar yra §14–15.</li>
             <li><B>2026-12-14</B> — §3 Stripe / Klarna mokėjimai ir neapmokėtų užsakymų atšaukimas; §4 siuntos į užsienį ir muitai; §7 atnaujintos duomenų apsaugos taisyklės; nauji §10 (el. laiškai ir naujienlaiškis), §11 (klientų atsiliepimai), §12 (informacinis turinys, tinklaraštis, draudimas naudoti per egzaminus); §13 pakeitimų taisyklės ir teismo jurisdikcija vartotojams.</li>
             <li><B>2026-10-28</B> — §9 partnerių programa.</li>
@@ -496,7 +521,7 @@ const doc: LegalDoc = {
       grąžinimo ar pretenzijos — esame pasiekiami adresu kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Galioja nuo · 2026-12-19 · redakcija 2026-12-19 (§10 el. laiškai ir naujienlaiškis, §13 nuolaidų kodai, rekomendacijos ir dovanų kortelės; pakeitimų istorija §15)",
+  footerNote: "Galioja nuo · 2026-12-21 · redakcija 2026-12-21 (§12 KalkMate mobilioji programėlė; pakeitimų istorija §15)",
   otherDocLabel: "→ Privatumo politika",
   homeLabel: "← Pagrindinis puslapis",
 };
