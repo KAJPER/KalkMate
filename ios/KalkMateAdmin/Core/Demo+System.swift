@@ -237,8 +237,8 @@ enum DemoSystem {
             "defaults": ["targetVersion": "3.0.2", "durationDays": 14, "intervalDays": 2],
             "totalDevices": 412,
             "versions": [
-                ["version": "3.1.0", "count": 6, "paired": 6, "lastSeen": ms(now, 40 * 60)],
-                ["version": "3.0.2", "count": 251, "paired": 232, "lastSeen": ms(now, 90)],
+                ["version": "3.1.0", "count": 2, "paired": 2, "lastSeen": ms(now, 40 * 60)],
+                ["version": "3.0.2", "count": 255, "paired": 236, "lastSeen": ms(now, 90)],
                 ["version": "3.0.1", "count": 64, "paired": 60, "lastSeen": ms(now, 3 * h)],
                 ["version": "2.1.8", "count": 58, "paired": 49, "lastSeen": ms(now, 26 * h)],
                 ["version": "2.0.4", "count": 22, "paired": 17, "lastSeen": ms(now, 19 * d)],
@@ -258,7 +258,7 @@ enum DemoSystem {
                 ["version": "3.0.2", "size": 1_851_776, "hasSig": true, "mtime": ms(now, 30 * d)],
             ],
             "betaDevices": [
-                "count": 6,
+                "count": 3,
                 "devices": [
                     ["deviceId": "3C84279A6F37", "firmwareVersion": "3.1.0", "lastSeen": ms(now, 40 * 60)],
                     ["deviceId": "3C84279B0A11", "firmwareVersion": "3.1.0", "lastSeen": ms(now, 5 * h)],

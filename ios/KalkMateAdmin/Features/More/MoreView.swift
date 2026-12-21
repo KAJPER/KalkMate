@@ -9,6 +9,9 @@ struct MoreView: View {
     @Environment(APIClient.self) private var api
     @State private var store = AdminIdentityStore.shared
     @State private var query = ""
+    @State private var supportLink = SupportDeepLink.shared
+    /// Ostatnio wepchnięta przez deep link sekcja to „Czat klientów” (resetowane przy zmianie stosu).
+    @State private var supportOnTop = false
     /// `NavigationPath` (nie `[AdminSection]`) — sekcje wpychają na stos własne typy
     /// (`NavigationLink(value:)` + `navigationDestination(for:)`).
     @State private var path: NavigationPath = {
@@ -32,7 +35,7 @@ struct MoreView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: Binding(get: { path }, set: { path = $0; supportOnTop = false })) {
             List {
                 if let identity, !identity.owner {
                     Section {
@@ -88,7 +91,22 @@ struct MoreView: View {
             }
             .refreshable { await store.load(api) }
             .task { await store.load(api) }
+            .onAppear { openSupportDeepLink() }
+            .onChange(of: supportLink.pendingChatId) { _, _ in openSupportDeepLink() }
         }
+    }
+
+    /// Powiadomienie `support_message` → sekcja „Czat klientów” (rozmowę otwiera sam
+    /// `SupportChatsView` z `SupportDeepLink.pendingChatId`). Stos zostaje zastąpiony
+    /// samą sekcją, chyba że to już jest jedyny ekran na stosie (wtedy czat obsłuży link sam).
+    private func openSupportDeepLink() {
+        guard supportLink.pendingChatId != nil else { return }
+        if let identity, !AdminSection.support.visible(to: identity) { return }
+        if path.count == 1 && supportOnTop { return }
+        var p = NavigationPath()
+        p.append(AdminSection.support)
+        path = p
+        supportOnTop = true
     }
 
     private func row(_ s: AdminSection) -> some View {
