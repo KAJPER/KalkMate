@@ -17,3 +17,6 @@ idf_component_register(
            nvs_flash spiffs esp_wifi esp_netif esp_event esp_http_client esp-tls
            app_update esp_partition mbedtls esp_psram
 )
+
+# Jak w ../platformio.ini (build Arduino): OTA wymaga podpisu ECDSA.
+target_compile_definitions(${COMPONENT_LIB} PRIVATE KALK_REQUIRE_SIGNED_OTA=1)
