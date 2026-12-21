@@ -1,0 +1,7 @@
+## Zaleznosci z ESP Component Registry (pobierane przez component manager).
+dependencies:
+  idf: ">=5.5.0"
+  # Ta sama wersja, z ktorej budowany jest firmware Arduino (../.pio/libdeps/
+  # esp32s3/esp32-camera = git master 823cf9d, zrodla identyczne z 2.2.0).
+  # Przypieta na sztywno — zmiana sterownika kamery = osobny test na sprzecie.
+  espressif/esp32-camera: "==2.2.0"

@@ -1,1 +1,5 @@
 .pio/
+
+# Obfuskowany API key (XOR-encoded — wciaz secret); szablon: main/app/key_obfuscate.example.h
+main/app/key_obfuscate.h
+managed_components/

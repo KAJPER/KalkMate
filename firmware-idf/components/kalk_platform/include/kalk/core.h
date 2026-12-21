@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstdarg>
 #include <string>
+#include <type_traits>
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -35,8 +36,10 @@ int digitalRead(int pin);
 uint32_t analogReadMilliVolts(int pin);
 
 // ---- pomocnicze (semantyka Arduino) --------------------------------------------
-template <class A, class B> constexpr auto min(A a, B b) -> decltype(a < b ? a : b) { return a < b ? a : b; }
-template <class A, class B> constexpr auto max(A a, B b) -> decltype(a > b ? a : b) { return a > b ? a : b; }
+// Zwracamy WARTOSC (common_type), nie referencje — decltype(a<b?a:b) dla
+// dwoch argumentow tego samego typu dawal referencje do parametru (wisząca).
+template <class A, class B> constexpr std::common_type_t<A, B> min(A a, B b) { return a < b ? a : b; }
+template <class A, class B> constexpr std::common_type_t<A, B> max(A a, B b) { return a > b ? a : b; }
 template <class T, class L, class H> constexpr T constrain(T x, L lo, H hi) { return x < lo ? lo : (x > hi ? hi : x); }
 
 // ---- String (podzbior API Arduino na std::string) -------------------------------
