@@ -39,13 +39,8 @@ final class FrameVectorTests: XCTestCase {
 
     func testA3_Fragmented() throws {
         let w1 = hex("01 01 00 00 02 00 00 00 00 00 14 00 7b 22 63 6d 64 22 3a 22 77 69 66 69 2e 73 63 61 6e 22 2c 22")
-        // UWAGA (rozbieżność w specyfikacji): bajty A.3 w dokumencie kończą się `d3 cc f6 16`
-        // = CRC32 samego ostatniego fragmentu (0x16F6CCD3), a tekst normatywny 6.4 i nagłówek A.3
-        // mówią „CRC z całej wiadomości” = 0x03C827D2 → `d2 27 c8 03`. Implementujemy tekst 6.4;
-        // zgłoszone koordynatorowi do poprawy wektora.
+        // Errata 1: ostatnie 4 B = CRC32 całej wiadomości (0x03C827D2).
         let w2 = hex("01 06 00 00 02 00 14 00 00 00 08 00 6d 61 78 22 3a 32 30 7d d2 27 c8 03")
-        let w2doc = hex("01 06 00 00 02 00 14 00 00 00 08 00 6d 61 78 22 3a 32 30 7d d3 cc f6 16")
-        XCTAssertEqual(try Frame.decode(w2doc).crc, CRC32.checksum(Data(#"max":20}"#.utf8)))
         let msg = Data(#"{"cmd":"wifi.scan","max":20}"#.utf8)
         XCTAssertEqual(CRC32.checksum(msg), 0x03C8_27D2)
         let frames = CtrlFragmenter.frames(type: .req, seq: 2, message: msg, maxPayload: 20)

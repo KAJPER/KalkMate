@@ -29,6 +29,14 @@ final class TunnelService: KMTunnelProvider {
     func openSocket(host: String, port: Int, timeout: TimeInterval) async throws -> KMTunnelSocket {
         if demo { return DemoTunnelSocket(delay: 0.6) }
         guard let nwPort = NWEndpoint.Port(rawValue: UInt16(port)) else { throw KMTunnelOpenError.net("refused") }
+        var host = host
+        #if DEBUG
+        // Errata 9 — tylko build debug: `api.kalkmate.pl` → IP komputera z `kmmock` (testy z symulatorem).
+        // Ustaw: argument uruchomienia `-kmTunnelHostOverride 192.168.1.10` (Xcode → Scheme → Arguments).
+        if host == "api.kalkmate.pl", let ip = UserDefaults.standard.string(forKey: "kmTunnelHostOverride"), !ip.isEmpty {
+            host = ip
+        }
+        #endif
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         tcp.connectionTimeout = Int(max(1, timeout.rounded()))

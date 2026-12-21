@@ -54,6 +54,26 @@ final class StreamTests: XCTestCase {
         _ = transfer(size: 1)
     }
 
+    func testWindowNotMultipleOfBlock() {
+        // Errata 2: okno 6000 przy bloku 4096 — bez końca bloku na granicy okna transfer by stanął.
+        _ = transfer(size: 30_000, window: 6000, block: 4096)
+        var tx = StreamSender(chan: 1, gen: 1, window: 6000, block: 4096)
+        tx.append(Data(count: 30_000))
+        let f = tx.nextFrames(maxPayload: 498, now: 0)
+        XCTAssertEqual(f.reduce(0) { $0 + $1.payload.count }, 6000)
+        XCTAssertTrue(f.last!.flags.contains(.blockEnd))
+    }
+
+    func testFinishedReceiverReAcks() {
+        var rx = StreamReceiver(chan: 1, gen: 1)
+        let f = Frame(type: .data, flags: [.last, .blockEnd, .crc], chan: 1, seq: 1, off: 0, payload: Data([7]), crc: CRC32.checksum(Data([7])))
+        XCTAssertTrue(rx.accept(f, now: 0).finished)
+        let again = rx.accept(f, now: 1)
+        XCTAssertEqual(again.reply?.type, .ack)
+        XCTAssertEqual(again.reply?.off, 1)
+        XCTAssertFalse(again.finished)
+    }
+
     func testDroppedFramesRecoverViaNakAndTimeout() {
         _ = transfer(size: 50_000, drop: { $0 % 17 == 0 })
         _ = transfer(size: 20_000, drop: { $0 == 3 })

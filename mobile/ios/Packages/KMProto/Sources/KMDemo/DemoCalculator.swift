@@ -247,7 +247,9 @@ public final class DemoCalculator {
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     private func handle(_ cmd: String, _ r: JSONValue) async -> JSONValue {
         let open: Set<String> = ["hello", "ping", "auth.unlock", "auth.lock", "status.get", "bye"]
-        if !helloDone && cmd != "hello" { return err("E_PROTO", ["detail": "no_hello"]) }
+        if !helloDone && cmd != "hello" { return err("E_PROTO", ["detail": "hello"]) }
+        // Errata 6: w stanie kamery komendy strumieniowe → E_BUSY.
+        if state == "camera" && ["hist.get", "tests.get", "diag.evlog"].contains(cmd) { return err("E_BUSY", ["state": "camera"]) }
         if !open.contains(cmd) && !unlocked { return err("E_LOCKED") }
         if state == "ota" && ota == nil && !["ota.status", "ping", "status.get"].contains(cmd) { return err("E_BUSY", ["state": "ota"]) }
 
@@ -411,6 +413,13 @@ public final class DemoCalculator {
                 notes[k].t = t
                 notes[k].c = c
                 return ok(["i": .string(id), "mode": "server"])
+            }
+            // Errata 5: notatka lokalna (bez `i`) wskazana przez `idx`.
+            if let k = r["idx"]?.intValue {
+                guard notes.indices.contains(k) else { return err("E_NOT_FOUND") }
+                notes[k].t = t
+                notes[k].c = c
+                return ok(["i": notes[k].i.map { .string($0) } ?? .null, "mode": "local"])
             }
             guard notes.count < 50 else { return err("E_LIMIT", ["max": 50]) }
             let id = "clx" + String(UInt32.random(in: 0...UInt32.max), radix: 36)

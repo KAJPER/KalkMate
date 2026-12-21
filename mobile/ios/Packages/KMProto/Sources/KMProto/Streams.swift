@@ -91,9 +91,12 @@ public struct StreamSender: Sendable {
             sent += UInt32(len)
             let blockFull = Int(sent - blockStart) >= block
             let noMore = sent == total
+            // Errata 2: blok kończy się też, gdy ramka wyczerpuje okno — inaczej odbiorca nie
+            // potwierdzi (ACK tylko na BLOCK_END) i transfer stanie do timeoutu.
+            let windowFull = len == room
             var flags: FrameFlags = []
             var crc: UInt32?
-            if blockFull || noMore {
+            if blockFull || noMore || windowFull {
                 flags = [.blockEnd, .crc]
                 if noMore && finished {
                     flags.insert(.last)
@@ -204,7 +207,12 @@ public struct StreamReceiver: Sendable {
 
     public mutating func accept(_ frame: Frame, now: TimeInterval) -> Result {
         var r = Result()
-        guard frame.type == .data, frame.chan == chan, frame.seq == gen, !finished else { return r }
+        guard frame.type == .data, frame.chan == chan, frame.seq == gen else { return r }
+        if finished {
+            // Retransmisja po zgubionym końcowym ACK — potwierdź ponownie.
+            r.reply = .ack(chan: chan, gen: gen, off: committed, window: window)
+            return r
+        }
         // Sonda przy oknie 0: odpowiedz bieżącym ACK.
         if frame.payload.isEmpty && frame.flags.isEmpty {
             r.reply = .ack(chan: chan, gen: gen, off: committed, window: window)
