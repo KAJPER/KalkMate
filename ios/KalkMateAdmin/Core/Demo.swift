@@ -35,6 +35,11 @@ enum DemoBackend {
             (status, (try? JSONEncoder().encode(v)) ?? Data())
         }
 
+        // Stuby sekcji z zakładki „Więcej” (Core/Demo+<Grupa>.swift) — patrz `DemoStubs`.
+        if let reply = DemoStubs.reply(DemoRequest(method: method, route: route, query: query, body: body, now: now)) {
+            return (reply.status, reply.data)
+        }
+
         switch (method, route) {
         case ("POST", "/api/admin/auth"):
             return json(["success": true])
@@ -81,10 +86,16 @@ enum DemoBackend {
                 return json(["error": ""], 404)
             }
         }
+        // Stuby sekcji z plików `Demo+<Grupa>.swift` (rejestracja: `DemoRegistry.register`).
+        for key in DemoRegistry.handlers.keys.sorted() {
+            if let (status, value) = DemoRegistry.handlers[key]?(method, route, query, body, now) {
+                return json(value, status)
+            }
+        }
         return json([:], 404)
     }
 
-    private static func queryItems(_ path: String) -> [String: String] {
+    static func queryItems(_ path: String) -> [String: String] {
         guard let comps = URLComponents(string: "https://demo" + path) else { return [:] }
         var out: [String: String] = [:]
         for item in comps.queryItems ?? [] { out[item.name] = item.value ?? "" }
@@ -357,4 +368,86 @@ enum DemoBackend {
         objects.removeAll()
         return Data(out.utf8)
     }()
+}
+
+// MARK: - Stuby grup sekcji („Więcej”)
+
+/// Żądanie przekazywane stubom grup (trasa bez `?query`).
+final class DemoRequest: NSObject {
+    let method: String
+    let route: String
+    let query: [String: String]
+    let body: JSON?
+    let now: Date
+
+    init(method: String, route: String, query: [String: String], body: JSON?, now: Date) {
+        self.method = method
+        self.route = route
+        self.query = query
+        self.body = body
+        self.now = now
+    }
+}
+
+/// Odpowiedź stuba: status HTTP + treść (JSON albo binarna, np. JPEG).
+final class DemoReply: NSObject {
+    let status: Int
+    let data: Data
+
+    init(status: Int = 200, data: Data) {
+        self.status = status
+        self.data = data
+    }
+
+    convenience init(_ json: JSON, status: Int = 200) {
+        self.init(status: status, data: (try? JSONEncoder().encode(json)) ?? Data())
+    }
+}
+
+/// Hook stubów demo dla grup sekcji — bez edycji tego pliku przez każdą grupę.
+/// Grupa dodaje w SWOIM pliku `Core/Demo+<Grupa>.swift`:
+///
+/// ```swift
+/// extension DemoStubs {
+///     @objc static func stubSystem(_ r: DemoRequest) -> DemoReply? {
+///         r.route == "/api/admin/devices" ? DemoReply(["devices": []]) : nil
+///     }
+/// }
+/// ```
+///
+/// Każda metoda klasowa o nazwie zaczynającej się od `stub` jest wołana po kolei
+/// (kolejność alfabetyczna); pierwsza zwracająca nie-`nil` wygrywa, `nil` = nie moja trasa.
+final class DemoStubs: NSObject {
+    static func reply(_ request: DemoRequest) -> DemoReply? {
+        guard let meta = object_getClass(DemoStubs.self) else { return nil }
+        var count: UInt32 = 0
+        guard let list = class_copyMethodList(meta, &count) else { return nil }
+        defer { free(list) }
+        typealias Stub = @convention(c) (AnyClass, Selector, DemoRequest) -> DemoReply?
+        let stubs = (0..<Int(count)).map { list[$0] }
+            .filter { NSStringFromSelector(method_getName($0)).hasPrefix("stub") }
+            .sorted { NSStringFromSelector(method_getName($0)) < NSStringFromSelector(method_getName($1)) }
+        for m in stubs {
+            let fn = unsafeBitCast(method_getImplementation(m), to: Stub.self)
+            if let r = fn(DemoStubs.self, method_getName(m), request) {
+                return r
+            }
+        }
+        return nil
+    }
+}
+
+/// Rejestr stubów demo dla sekcji z zakładki „Więcej” — każda grupa (Sales/Marketing/
+/// Customers/System) rejestruje swoją funkcję w pliku `Core/Demo+<Grupa>.swift`, np.
+/// `DemoRegistry.register("marketing", DemoBackend.marketing)` wywołane z `<Grupa>Sections`
+/// (przed pierwszym żądaniem ekranu). Funkcja zwraca `nil`, gdy ścieżka nie jest jej.
+enum DemoRegistry {
+    /// (metoda, ścieżka bez zapytania, parametry zapytania, treść, teraz) → (status, JSON) albo `nil`.
+    typealias Handler = @Sendable (String, String, [String: String], JSON?, Date) -> (Int, JSON)?
+
+    nonisolated(unsafe) static var handlers: [String: Handler] = [:]
+
+    static func register(_ group: String, _ handler: @escaping Handler) {
+        handlers[group] = handler
+    }
 }
