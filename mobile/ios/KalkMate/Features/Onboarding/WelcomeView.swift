@@ -33,6 +33,15 @@ struct WelcomeView: View {
                         Button("Wypróbuj bez kalkulatora") { switchDemo(true) }
                             .buttonStyle(.kmSecondary)
                     }
+                    Button {
+                        if model.account.isSignedIn { model.account.showAccount = true } else { model.account.showSignIn = true }
+                    } label: {
+                        Label(model.account.isSignedIn ? L("Moje konto KalkMate") : L("Zaloguj się do konta KalkMate"),
+                              systemImage: "person.crop.circle")
+                    }
+                    .font(.callout.weight(.semibold))
+                    .tint(.kmLime)
+                    .padding(.top, 4)
                 }
                 .padding(.top, 8)
                 Text("Kalkulator musi mieć oprogramowanie 3.0.0 lub nowsze.")

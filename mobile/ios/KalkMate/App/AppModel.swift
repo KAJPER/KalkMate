@@ -64,6 +64,8 @@ final class AppModel {
 
     let updater = FirmwareUpdater()
     let tunnels = TunnelService()
+    /// Konto KalkMate (logowanie, zamówienia, tokeny…) — niezależne od Bluetooth.
+    let account: AccountStore
     private let netMon = NetworkMonitor()
     private let store = DeviceStore()
     private let driver: LinkDriver
@@ -73,6 +75,7 @@ final class AppModel {
     init(demo: Bool, demoScreen: String?) {
         self.demo = demo
         self.demoScreen = demoScreen
+        account = AccountStore(demo: demo, demoScreen: demoScreen)
         if demo {
             let d = DemoDriver()
             d.fast = demoScreen != nil
@@ -109,6 +112,7 @@ final class AppModel {
 
     func start() {
         if !demo { netMon.start() }
+        Task { await account.restore() }
         if let id = currentID { driver.connect(id) }
         if demo, demoScreen == "parowanie" { beginPairing() }
     }
@@ -348,6 +352,7 @@ extension AppModel: LinkDriverDelegate {
                     devices[i].fw = h.fw
                     if !demo { store.save(devices) }
                 }
+                if account.isSignedIn, account.owns(deviceId: h.dev) != true { Task { await account.loadDevices() } }
                 if connectingFromPairing {
                     pairing = .success(h.name)
                     connectingFromPairing = false

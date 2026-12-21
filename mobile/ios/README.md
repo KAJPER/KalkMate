@@ -15,7 +15,8 @@ wg specyfikacji [`docs/ble-protocol.md`](../../docs/ble-protocol.md) (protokół
 | Sparowane telefony | lista (maks. 3), usuwanie, instrukcja „Zapomnij to urządzenie” | 9.6 |
 | Zeszyt | historia (wzory: prosty render LaTeX → Unicode), notatki (edycja, podgląd wzorów, limity UTF-16), sprawdziany | 12 |
 | Aktualizacja | bilet `fw.ticket` → pobranie w tle (wznawianie Range/If-Range) → SHA-256 → `ota.*` z postępem → wznawianie po zerwaniu → `account.refresh` po restarcie | 11 |
-| Tryb demo | emulowany kalkulator w aplikacji (bez BLE), pełny stos protokołu | — |
+| Konto KalkMate | logowanie e-mail + hasło i **Zaloguj się przez Apple**, rejestracja, reset hasła, wylogowanie, **usunięcie konta**; zamówienia z osią czasu i śledzeniem, kalkulatory na koncie (przypisanie kodem AI / odpięcie), saldo i historia tokenów AI (bez zakupu w aplikacji), historia rozwiązań ze wzorami, notatki i sprawdziany, Poleć znajomemu (ShareLink), program partnerski, powiadomienia e-mail. Token sesji w Keychain (tylko to urządzenie) | [`website/docs/mobile-api.md`](../../website/docs/mobile-api.md) |
+| Tryb demo | emulowany kalkulator w aplikacji (bez BLE), pełny stos protokołu; konto z danymi przykładowymi (bez sieci) | — |
 
 - iOS 17+, Swift 5.9+ (sprawdzanie współbieżności jak w Swift 6), bez zewnętrznych zależności.
 - Projekt Xcode generowany przez [XcodeGen](https://github.com/yonaskolb/XcodeGen) z `project.yml`.
@@ -33,7 +34,9 @@ open KalkMate.xcodeproj
 ```
 
 - **Symulator** nie ma Bluetooth — uruchom w trybie demo: *Product → Scheme → Edit Scheme → Run →
-  Arguments* dodaj `-demo` (opcjonalnie `-demoScreen kalkulator|internet|zeszyt|wpis|notatki|notatka|ustawienia|wifi|bezpieczenstwo|bluetooth|telefony|aktualizacja|odblokuj|powitanie|parowanie`).
+  Arguments* dodaj `-demo` (opcjonalnie `-demoScreen kalkulator|internet|zeszyt|wpis|notatki|notatka|ustawienia|wifi|bezpieczenstwo|bluetooth|telefony|aktualizacja|odblokuj|powitanie|parowanie`,
+  konto: `konto|konto-logowanie|zamowienia|zamowienie|kalkulatory-konta|tokeny|historia-konta|rozwiazanie|notatki-konta|polec|partner|powiadomienia|profil`).
+  Konto na lokalnym serwerze (Debug): argument `-kmApiBase http://192.168.1.10:3000`.
   Tryb demo można też włączyć w aplikacji: ekran powitalny → **Wypróbuj bez kalkulatora**.
 - **iPhone** (prawdziwe BLE): podłącz telefon, wybierz go jako cel, ⌘R. Pierwszy raz: Ustawienia →
   Prywatność → **Tryb dewelopera** oraz zaufanie certyfikatowi dewelopera (Ogólne → VPN i urządzenia).
@@ -66,8 +69,16 @@ wtedy nazwa firmy).
    (`DEVELOPMENT_TEAM: AB12CD34EF`) i uruchom `xcodegen` (albo wybierz zespół w Xcode: target
    **KalkMate → Signing & Capabilities**).
 2. **Bundle ID**: `pl.kalkmate.app` — przy „Automatically manage signing” Xcode założy App ID sam.
-   Nie są potrzebne żadne dodatkowe capabilities (Bluetooth w tle to `UIBackgroundModes` w Info.plist,
-   nie entitlement; pobieranie w tle — zwykła `URLSession`).
+   Jedyna capability: **Sign In with Apple** (`KalkMate/Resources/KalkMate.entitlements`) — przy
+   automatycznym podpisie Xcode włączy ją w App ID sam (ręcznie: Certificates, Identifiers & Profiles →
+   Identifiers → `pl.kalkmate.app` → zaznacz *Sign In with Apple*, „Enable as a primary App ID”).
+   Dla natywnej aplikacji **nie trzeba** Service ID ani domen/return URL (to tylko dla logowania na www).
+   Bluetooth w tle to `UIBackgroundModes` w Info.plist, nie entitlement; pobieranie w tle — zwykła `URLSession`.
+   Zalecane (odwołanie tokenów Apple przy usuwaniu konta — wymóg App Store): Keys → **+** → *Sign in with
+   Apple* (Primary App ID `pl.kalkmate.app`) → pobierz `.p8` i ustaw na serwerze `APPLE_TEAM_ID`,
+   `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (patrz `website/docs/mobile-api.md`). Żeby maile dochodziły do
+   adresów „Ukryj mój e-mail”: Services → *Sign in with Apple for Email Communication* → dodaj domenę
+   nadawcy (kalkmate.pl) i adres(y) nadawcy z SPF/DKIM.
 3. **App Store Connect** → My Apps → **+** → New App: platforma iOS, nazwa „KalkMate”, język główny
    polski, Bundle ID `pl.kalkmate.app`, SKU dowolne (np. `kalkmate-ios`).
 4. **Archiwum**: w Xcode cel *Any iOS Device* → Product → **Archive** → Distribute App → App Store
@@ -97,15 +108,21 @@ wtedy nazwa firmy).
 > **"Wypróbuj bez kalkulatora" / "Try without a calculator"** — it emulates a calculator inside the
 > app (no Bluetooth needed) and shows every feature.
 
-**Demo dla recenzenta**: tryb demo jest dostępny bez logowania (aplikacja w ogóle nie ma kont).
+**Demo dla recenzenta**: tryb demo jest dostępny bez logowania; w trybie demo zakładka **Konto** ma
+konto przykładowe (bez sieci). Konto jest opcjonalne (funkcje Bluetooth działają bez niego), ale dla
+recenzji podaj w App Store Connect → *Sign-In Information* dane testowego konta (e-mail + hasło,
+potwierdzony e-mail). Usunięcie konta (5.1.1(v)): Konto → Profil i logowanie → **Usuń konto**.
+Tokenów AI aplikacja nie sprzedaje (3.1.1) — pokazuje tylko saldo, bez linków do płatności.
 Można też dołączyć film z prawdziwym urządzeniem (App Review → *Attachment*), co przyspiesza
 recenzję aplikacji akcesoriów.
 
 **Prywatność** (zgodnie z polityką prywatności kalkmate.pl, pkt 3.21):
 
-- App Privacy w App Store Connect: **Data Not Collected** — aplikacja nie ma analityki, reklam ani
-  trackerów; nie zbiera danych osobowych. Plik `PrivacyInfo.xcprivacy` deklaruje brak śledzenia oraz
-  powody użycia API `UserDefaults` (CA92.1) i `systemUptime` (35F9.1).
+- App Privacy w App Store Connect: bez analityki, reklam i trackerów. Przy koncie (opcjonalnym):
+  **Contact Info → Email Address**, **Contact Info → Name**, **Identifiers → User ID** — *linked to the
+  user*, *not used for tracking*, cel: *App Functionality*. Plik `PrivacyInfo.xcprivacy` deklaruje to
+  samo, brak śledzenia oraz powody użycia API `UserDefaults` (CA92.1) i `systemUptime` (35F9.1).
+- Token sesji konta — Keychain `AfterFirstUnlockThisDeviceOnly` (bez iCloud), serwer zna tylko skrót.
 - Historia, notatki i sprawdziany są tylko wyświetlane (w pamięci, na czas połączenia) — nic nie
   trafia na dysk telefonu.
 - Kod AI — wyłącznie za zgodą, w Keychain `WhenUnlockedThisDeviceOnly` + `.biometryCurrentSet`

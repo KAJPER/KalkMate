@@ -52,6 +52,9 @@ targets:
         UIBackgroundModes:
           - bluetooth-central
         ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      # Sign in with Apple — capability „Sign In with Apple” w App ID pl.kalkmate.app.
+      path: KalkMate/Resources/KalkMate.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: pl.kalkmate.app

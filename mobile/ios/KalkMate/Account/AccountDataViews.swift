@@ -1,0 +1,477 @@
+import KMProto
+import SwiftUI
+
+// MARK: - Kalkulatory na koncie
+
+/// Kalkulatory przypisane do konta (z serwera) + przypisanie kalkulatora połączonego przez Bluetooth.
+struct AccountDevicesView: View {
+    @Environment(AppModel.self) private var model
+    @State private var data: DevicesResponse?
+    @State private var error: String?
+    @State private var confirmUnassign: AccountDevice?
+    @State private var assigning = false
+
+    var body: some View {
+        List {
+            if let error {
+                Section { ErrorBanner(message: error) { Task { await load() } } }.listRowBackground(Color.clear)
+            }
+            Section {
+                if data == nil && error == nil { LoadingRow() }
+                ForEach(data?.devices ?? []) { d in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(verbatim: "KalkMate-" + String(normalizedDeviceID(d.deviceId).suffix(4))).font(.headline)
+                            Spacer()
+                            if isConnected(d) { Pill(text: L("Połączony"), tone: .ok, symbol: "antenna.radiowaves.left.and.right") }
+                        }
+                        InfoRow(label: L("Device ID"), value: d.deviceId)
+                        if let fw = d.firmwareVersion { InfoRow(label: L("Oprogramowanie"), value: "v\(fw)") }
+                        InfoRow(label: L("Ostatnio online"), value: AccountFormat.date(d.lastSeen, time: true))
+                    }
+                    .padding(.vertical, 4)
+                    .swipeActions {
+                        Button(role: .destructive) { confirmUnassign = d } label: { Label("Odepnij", systemImage: "link.badge.minus") }
+                    }
+                    .contextMenu {
+                        Button(role: .destructive) { confirmUnassign = d } label: { Label("Odepnij od konta", systemImage: "link.badge.minus") }
+                    }
+                }
+                if let d = data, d.devices.isEmpty {
+                    Text("Do konta nie jest przypisany żaden kalkulator.").foregroundStyle(Color.kmMuted)
+                }
+            } footer: {
+                Text("Kalkulator przypisany do konta rozwiązuje zadania z salda tokenów AI tego konta. Przesuń w lewo, aby odpiąć.")
+            }
+            .kmRow()
+
+            if let dev = model.hello?.dev, model.account.owns(deviceId: dev) == false {
+                Section {
+                    Button { assigning = true } label: {
+                        Label(L("Przypisz %@ do konta", model.current?.name ?? dev), systemImage: "link.badge.plus")
+                    }
+                } footer: {
+                    Text("Potrzebny jest kod AI kalkulatora — ten sam, którym wchodzisz w tryb AI.")
+                }
+                .kmRow()
+            }
+            if let lic = data?.license {
+                Section("Licencja") {
+                    InfoRow(label: L("Kod"), value: lic.code)
+                    InfoRow(label: L("Aktywowana"), value: AccountFormat.date(lic.activatedAt), tone: .ok)
+                }
+                .kmRow()
+            }
+        }
+        .kmList()
+        .navigationTitle("Kalkulatory na koncie")
+        .task { await load() }
+        .refreshable { await load() }
+        .confirmationDialog(L("Odpiąć kalkulator od konta?"), isPresented: Binding(get: { confirmUnassign != nil },
+                                                                                   set: { if !$0 { confirmUnassign = nil } }),
+                            titleVisibility: .visible, presenting: confirmUnassign) { d in
+            Button("Odepnij", role: .destructive) { Task { await unassign(d) } }
+            Button("Anuluj", role: .cancel) {}
+        } message: { _ in
+            Text("Kalkulator przestanie korzystać z tokenów AI tego konta. Możesz go przypisać ponownie kodem AI.")
+        }
+        .sheet(isPresented: $assigning, onDismiss: { Task { await load() } }) { AssignDeviceSheet() }
+    }
+
+    private func isConnected(_ d: AccountDevice) -> Bool {
+        guard model.isReady, let dev = model.hello?.dev else { return false }
+        return normalizedDeviceID(dev) == normalizedDeviceID(d.deviceId)
+    }
+
+    private func load() async {
+        do {
+            data = try await model.account.devicesResponse()
+            error = nil
+        } catch {
+            self.error = AccountError.describe(error)
+        }
+    }
+
+    private func unassign(_ d: AccountDevice) async {
+        do {
+            try await model.account.unassignDevice(deviceId: d.deviceId)
+            await load()
+        } catch {
+            self.error = AccountError.describe(error)
+        }
+    }
+}
+
+/// Przypisanie kalkulatora połączonego przez Bluetooth do konta (kod AI jako dowód posiadania — jak na www).
+struct AssignDeviceSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var code = ""
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Image(systemName: "link.circle.fill").font(.system(size: 52)).foregroundStyle(Color.kmLime)
+                        .accessibilityHidden(true)
+                    Text("Przypisz kalkulator do konta").font(.title2.bold())
+                    Text(L("Kalkulator %@ będzie rozwiązywał zadania z salda tokenów konta %@.",
+                           model.current?.name ?? "KalkMate", model.account.user?.email ?? ""))
+                        .foregroundStyle(Color.kmMuted)
+                    SecureField("Kod AI", text: $code)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .font(.title2.monospacedDigit())
+                        .kmField()
+                        .onChange(of: code) { _, v in code = String(v.filter(\.isNumber).prefix(11)) }
+                    if let error { ErrorBanner(message: error) }
+                    Button {
+                        Task { await submit() }
+                    } label: {
+                        if busy { ProgressView().tint(.black) } else { Text("Przypisz") }
+                    }
+                    .buttonStyle(.kmPrimary)
+                    .disabled(code.count < 4 || busy)
+                    Text("Kod fabryczny 1111 nie wystarczy — najpierw ustaw własny kod AI (Ustawienia → Kod AI i klawisz panic).")
+                        .font(.footnote).foregroundStyle(Color.kmMuted)
+                }
+                .padding(20)
+            }
+            .background(Color.kmBackground.ignoresSafeArea())
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Color.kmBackground)
+    }
+
+    private func submit() async {
+        guard let dev = model.hello?.dev ?? model.current?.deviceId else {
+            error = L("Połącz się z kalkulatorem przez Bluetooth.")
+            return
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            try await model.account.assignDevice(deviceId: dev, aiCode: code)
+            // Kalkulator pobierze nowy stan konta.
+            if model.canUse, let r = try? await model.run({ try await $0.call("account.refresh") }),
+               let a = r["account"].flatMap({ try? $0.decode(AccountState.self) }) {
+                model.status?.account = a
+            }
+            dismiss()
+        } catch {
+            self.error = AccountError.describe(error)
+        }
+    }
+}
+
+// MARK: - Tokeny AI
+
+/// Saldo i historia tokenów AI. Bez zakupu w aplikacji (wytyczne App Store 3.1.1) — tylko informacja.
+struct TokensView: View {
+    @Environment(AppModel.self) private var model
+    @State private var info: TokensInfo?
+    @State private var error: String?
+
+    var body: some View {
+        List {
+            if let error {
+                Section { ErrorBanner(message: error) { Task { await load() } } }.listRowBackground(Color.clear)
+            }
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Saldo").font(.caption.weight(.semibold)).foregroundStyle(Color.kmLime).textCase(.uppercase)
+                    Text(verbatim: AccountFormat.tokens(info?.balance ?? model.account.user?.tokenBalance ?? 0))
+                        .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
+                    if let t = info?.estimatedTasks {
+                        Text(L("Szacunkowo wystarczy na zadania maturalne: ok. %@", AccountFormat.tokens(t)))
+                            .font(.subheadline).foregroundStyle(Color.kmMuted)
+                    }
+                    if let i = info, let min = i.minForAi, i.balance < min {
+                        Pill(text: L("Za mało tokenów na kolejne zadanie"), tone: .warn, symbol: "exclamationmark.triangle")
+                    }
+                }
+                .padding(.vertical, 6)
+            } footer: {
+                Text("Każde rozwiązanie zadania przez AI zużywa tokeny z salda konta — wspólnego dla wszystkich Twoich kalkulatorów.")
+            }
+            .kmRow()
+
+            if let i = info {
+                Section {
+                    if i.usage.isEmpty {
+                        Text("Brak rozwiązań w tym okresie.").foregroundStyle(Color.kmMuted)
+                    }
+                    let maxCount = max(1, i.usage.map(\.solves).max() ?? 1)
+                    ForEach(i.usage, id: \.day) { u in
+                        HStack(spacing: 10) {
+                            Text(verbatim: AccountFormat.date(FlexDate(FlexDate.parse(u.day))))
+                                .font(.subheadline).frame(width: 110, alignment: .leading)
+                            GeometryReader { g in
+                                Capsule().fill(Color.kmLime.opacity(0.8))
+                                    .frame(width: max(6, g.size.width * CGFloat(u.solves) / CGFloat(maxCount)), height: 8)
+                                    .frame(maxHeight: .infinity, alignment: .center)
+                            }
+                            .frame(height: 16)
+                            Text(verbatim: "\(u.solves)").font(.subheadline.monospacedDigit()).frame(minWidth: 24, alignment: .trailing)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(L("%@: rozwiązania %d", AccountFormat.date(FlexDate(FlexDate.parse(u.day))), u.solves))
+                    }
+                } header: {
+                    Text(L("Zużycie — ostatnie %d dni", i.usageDays ?? 30))
+                } footer: {
+                    Text(L("Rozwiązania zadań w tym okresie: %d", i.solvesInPeriod ?? 0))
+                }
+                .kmRow()
+
+                Section("Doładowania") {
+                    if i.credits.isEmpty && (i.referralTokens ?? 0) == 0 {
+                        Text("Brak doładowań.").foregroundStyle(Color.kmMuted)
+                    }
+                    ForEach(Array(i.credits.enumerated()), id: \.offset) { _, c in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: creditLabel(c.kind))
+                                Text(verbatim: AccountFormat.date(c.at)).font(.caption).foregroundStyle(Color.kmMuted)
+                            }
+                            Spacer()
+                            Text(verbatim: "+" + AccountFormat.tokens(c.tokens)).font(.body.monospacedDigit()).foregroundStyle(Color.kmOk)
+                        }
+                    }
+                    if let r = i.referralTokens, r > 0 {
+                        HStack {
+                            Text("Nagrody za polecenia")
+                            Spacer()
+                            Text(verbatim: "+" + AccountFormat.tokens(r)).font(.body.monospacedDigit()).foregroundStyle(Color.kmOk)
+                        }
+                    }
+                }
+                .kmRow()
+            } else if error == nil {
+                Section { LoadingRow() }.kmRow()
+            }
+        }
+        .kmList()
+        .navigationTitle("Tokeny AI")
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func creditLabel(_ kind: String) -> String {
+        switch kind {
+        case "license": return L("Kod z pudełka kalkulatora")
+        case "topup": return L("Doładowanie")
+        case "affiliate": return L("Z programu partnerskiego")
+        default: return kind
+        }
+    }
+
+    private func load() async {
+        do {
+            info = try await model.account.tokensInfo()
+            error = nil
+        } catch {
+            self.error = AccountError.describe(error)
+        }
+    }
+}
+
+// MARK: - Historia rozwiązań z konta
+
+struct SolvesView: View {
+    @Environment(AppModel.self) private var model
+    @State private var items: [AccountSolve] = []
+    @State private var next: String?
+    @State private var loading = true
+    @State private var loadingMore = false
+    @State private var error: String?
+
+    var body: some View {
+        List {
+            if let error {
+                Section { ErrorBanner(message: error) { Task { await load() } } }.listRowBackground(Color.clear)
+            }
+            Section {
+                if loading && items.isEmpty { LoadingRow() }
+                ForEach(items) { s in
+                    NavigationLink(value: AccountRoute.solve(s)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(verbatim: s.isPhoto ? L("Zadanie ze zdjęcia") : s.question.mathPreview).lineLimit(2)
+                            HStack(spacing: 6) {
+                                if s.isPhoto { Image(systemName: "camera").accessibilityHidden(true) }
+                                Text(verbatim: AccountFormat.date(s.createdAt, time: true))
+                            }
+                            .font(.caption)
+                            .foregroundStyle(Color.kmMuted)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+                if next != nil {
+                    Button {
+                        Task { await loadMore() }
+                    } label: {
+                        if loadingMore { ProgressView().tint(.kmLime) } else { Text("Wczytaj starsze") }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                if !loading && items.isEmpty && error == nil {
+                    Text("Brak rozwiązań zapisanych na koncie.").foregroundStyle(Color.kmMuted)
+                }
+            } footer: {
+                Text("Rozwiązania z kalkulatorów przypisanych do konta, zapisane na serwerze KalkMate.")
+            }
+            .kmRow()
+        }
+        .kmList()
+        .navigationTitle("Historia rozwiązań")
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        do {
+            let p = try await model.account.solves()
+            items = p.items
+            next = p.nextBefore
+            error = nil
+        } catch {
+            self.error = AccountError.describe(error)
+        }
+        loading = false
+    }
+
+    private func loadMore() async {
+        guard let n = next, !loadingMore else { return }
+        loadingMore = true
+        defer { loadingMore = false }
+        do {
+            let p = try await model.account.solves(before: n)
+            items += p.items.filter { s in !items.contains { $0.id == s.id } }
+            next = p.nextBefore
+        } catch {
+            self.error = AccountError.describe(error)
+        }
+    }
+}
+
+struct SolveDetailView: View {
+    let solve: AccountSolve
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Zadanie").font(.caption.weight(.semibold)).foregroundStyle(Color.kmLime).textCase(.uppercase)
+                    if solve.isPhoto {
+                        Label("Zadanie ze zdjęcia", systemImage: "camera")
+                    } else {
+                        MathText(source: solve.question, font: .headline)
+                    }
+                }
+                .kmCard()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Rozwiązanie").font(.caption.weight(.semibold)).foregroundStyle(Color.kmLime).textCase(.uppercase)
+                    MathText(source: solve.answer)
+                }
+                .kmCard()
+                Text(verbatim: AccountFormat.date(solve.createdAt, time: true))
+                    .font(.footnote).foregroundStyle(Color.kmMuted)
+            }
+            .padding(16)
+        }
+        .background(Color.kmBackground.ignoresSafeArea())
+        .navigationTitle(L("Rozwiązanie"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - Notatki i sprawdziany z konta
+
+struct AccountNotesView: View {
+    @Environment(AppModel.self) private var model
+    enum Segment: Hashable { case notes, tests }
+    @State private var segment: Segment = .notes
+    @State private var notes: [AccountNote]?
+    @State private var tests: [AccountNote]?
+    @State private var error: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Sekcja", selection: $segment) {
+                Text("Notatki").tag(Segment.notes)
+                Text("Sprawdziany").tag(Segment.tests)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            List {
+                if let error {
+                    Section { ErrorBanner(message: error) { Task { await load() } } }.listRowBackground(Color.clear)
+                }
+                Section {
+                    let items = segment == .notes ? notes : tests
+                    if items == nil && error == nil { LoadingRow() }
+                    ForEach(items ?? []) { n in
+                        NavigationLink(value: AccountRoute.note(n)) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: n.title.isEmpty ? L("(bez tytułu)") : n.title).font(.headline).lineLimit(1)
+                                Text(verbatim: n.content.mathPreview).font(.subheadline).foregroundStyle(Color.kmMuted).lineLimit(2)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                    if let items, items.isEmpty {
+                        Text(segment == .notes ? L("Brak notatek na koncie.") : L("Brak sprawdzianów na koncie."))
+                            .foregroundStyle(Color.kmMuted)
+                    }
+                } footer: {
+                    Text("Notatki i sprawdziany z konta synchronizują się z kalkulatorem przypisanym do konta.")
+                }
+                .kmRow()
+            }
+            .kmList()
+        }
+        .background(Color.kmBackground.ignoresSafeArea())
+        .navigationTitle("Notatki i sprawdziany")
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        do {
+            async let n = model.account.notes()
+            async let t = model.account.tests()
+            let (a, b) = try await (n, t)
+            notes = a
+            tests = b
+            error = nil
+        } catch {
+            self.error = AccountError.describe(error)
+        }
+    }
+}
+
+struct AccountNoteDetailView: View {
+    let note: AccountNote
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(verbatim: note.title.isEmpty ? L("(bez tytułu)") : note.title).font(.title2.bold())
+                MathText(source: note.content).kmCard()
+                if note.updatedAt?.date != nil {
+                    Text(L("Zmieniono: %@", AccountFormat.date(note.updatedAt, time: true)))
+                        .font(.footnote).foregroundStyle(Color.kmMuted)
+                }
+            }
+            .padding(16)
+        }
+        .background(Color.kmBackground.ignoresSafeArea())
+        .navigationTitle(L("Notatka"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

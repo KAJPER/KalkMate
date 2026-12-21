@@ -220,6 +220,7 @@ private struct QueueCard: View {
 private struct AccountCard: View {
     @Environment(AppModel.self) private var model
     @State private var refreshing = false
+    @State private var assigning = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -246,8 +247,10 @@ private struct AccountCard: View {
                     .font(.callout)
                     .foregroundStyle(Color.kmMuted)
             }
+            AppAccountLink(assign: { assigning = true })
         }
         .kmCard()
+        .sheet(isPresented: $assigning) { AssignDeviceSheet() }
     }
 
     private func licenseLabel(_ s: String) -> String {
@@ -256,6 +259,36 @@ private struct AccountCard: View {
         case "expired": return L("wygasła")
         case "trial": return L("próbna")
         default: return s
+        }
+    }
+}
+
+/// Konto zalogowane w aplikacji a ten kalkulator: przypisany? zaproponuj logowanie / przypisanie.
+private struct AppAccountLink: View {
+    @Environment(AppModel.self) private var model
+    let assign: () -> Void
+
+    var body: some View {
+        let account = model.account
+        Divider().overlay(Color.kmStroke)
+        if !account.isSignedIn {
+            Text("Zaloguj się w aplikacji, aby widzieć zamówienia, saldo tokenów AI i historię rozwiązań.")
+                .font(.callout)
+                .foregroundStyle(Color.kmMuted)
+            Button("Zaloguj się do konta") { account.showSignIn = true }
+                .buttonStyle(.kmSecondary)
+        } else if let owns = account.owns(deviceId: model.hello?.dev) {
+            if owns {
+                InfoRow(label: L("Konto w aplikacji"), value: L("ten kalkulator jest na Twoim koncie"), tone: .ok)
+            } else {
+                Text(L("Ten kalkulator nie jest przypisany do konta %@.", account.user?.email ?? ""))
+                    .font(.callout)
+                    .foregroundStyle(Color.kmMuted)
+                Button("Przypisz do mojego konta", action: assign)
+                    .buttonStyle(.kmSecondary)
+            }
+        } else {
+            InfoRow(label: L("Konto w aplikacji"), value: account.user?.email ?? "")
         }
     }
 }

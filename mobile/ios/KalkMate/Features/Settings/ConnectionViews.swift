@@ -208,6 +208,8 @@ struct PrivacyView: View {
                 Label("Kod AI zapisujemy tylko na Twoje życzenie, w pęku kluczy iOS, chroniony Face ID / Touch ID, bez kopii w iCloud.", systemImage: "faceid")
                 Label("Pobrany plik oprogramowania jest usuwany po instalacji, najpóźniej po 7 dniach.", systemImage: "trash")
                 Label("Hasła Wi-Fi trafiają tylko do kalkulatora.", systemImage: "wifi")
+                Label("Konto KalkMate jest opcjonalne. Po zalogowaniu token sesji jest w pęku kluczy iOS, tylko na tym urządzeniu — dane konta pobieramy z kalkmate.pl na bieżąco.", systemImage: "person.crop.circle")
+                Label("„Zaloguj się przez Apple” przekazuje nam tylko identyfikator Apple, e-mail (także ukryty) i — za pierwszym razem — imię.", systemImage: "apple.logo")
             }
             .kmRow()
             Section {

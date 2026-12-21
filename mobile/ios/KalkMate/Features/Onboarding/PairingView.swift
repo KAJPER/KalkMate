@@ -138,6 +138,21 @@ struct PairingView: View {
                 .foregroundStyle(Color.kmMuted)
             Button("Gotowe") { model.endPairing() }
                 .buttonStyle(.kmPrimary)
+            if !model.account.isSignedIn {
+                // Konto: zamówienia, saldo tokenów AI i historia z kalkulatora w telefonie.
+                Text("Masz konto KalkMate? Zaloguj się, żeby w aplikacji widzieć saldo tokenów AI, zamówienia i historię rozwiązań.")
+                    .font(.callout)
+                    .foregroundStyle(Color.kmMuted)
+                Button("Zaloguj się do konta") {
+                    model.endPairing()
+                    let account = model.account
+                    Task {
+                        try? await Task.sleep(nanoseconds: 600_000_000) // arkusz parowania musi się zamknąć
+                        account.showSignIn = true
+                    }
+                }
+                .buttonStyle(.kmSecondary)
+            }
         }
     }
 

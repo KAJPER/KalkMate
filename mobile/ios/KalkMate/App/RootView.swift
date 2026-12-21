@@ -16,7 +16,7 @@ enum Route: Hashable {
     case relay
 }
 
-enum MainTab: Hashable { case home, notebook, settings }
+enum MainTab: Hashable { case home, notebook, account, settings }
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -24,6 +24,7 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var account = model.account
         Group {
             if model.devices.isEmpty {
                 WelcomeView(switchDemo: switchDemo)
@@ -38,6 +39,12 @@ struct RootView: View {
         .sheet(isPresented: $model.showUnlock) {
             UnlockView()
         }
+        .sheet(isPresented: $account.showSignIn) {
+            SignInSheet()
+        }
+        .sheet(isPresented: $account.showAccount) {
+            AccountSheet()
+        }
     }
 }
 
@@ -48,6 +55,7 @@ struct MainTabs: View {
     @State private var homePath: [Route] = []
     @State private var notebookPath: [Route] = []
     @State private var settingsPath: [Route] = []
+    @State private var accountPath: [AccountRoute] = []
 
     var body: some View {
         TabView(selection: $tab) {
@@ -62,6 +70,12 @@ struct MainTabs: View {
             }
             .tabItem { Label("Zeszyt", systemImage: "book.closed") }
             .tag(MainTab.notebook)
+
+            NavigationStack(path: $accountPath) {
+                AccountView().accountDestinations()
+            }
+            .tabItem { Label("Konto", systemImage: "person.crop.circle") }
+            .tag(MainTab.account)
 
             NavigationStack(path: $settingsPath) {
                 SettingsView(switchDemo: switchDemo).navigationDestination(for: Route.self, destination: destination)
@@ -103,6 +117,19 @@ struct MainTabs: View {
         case "telefony": tab = .settings; settingsPath = [.bonds]
         case "bluetooth": tab = .settings; settingsPath = [.bluetooth]
         case "odblokuj": model.showUnlock = true
+        // Konto KalkMate (dane przykładowe z DemoAccountTransport).
+        case "konto", "konto-logowanie": tab = .account
+        case "zamowienia": tab = .account; accountPath = [.orders]
+        case "zamowienie": tab = .account; accountPath = [.orders, .order(DemoAccountTransport.orders[0])]
+        case "kalkulatory-konta": tab = .account; accountPath = [.devices]
+        case "tokeny": tab = .account; accountPath = [.tokens]
+        case "historia-konta": tab = .account; accountPath = [.solves]
+        case "rozwiazanie": tab = .account; accountPath = [.solves, .solve(DemoAccountTransport.solves[1])]
+        case "notatki-konta": tab = .account; accountPath = [.notes]
+        case "polec": tab = .account; accountPath = [.referral]
+        case "partner": tab = .account; accountPath = [.affiliate]
+        case "powiadomienia": tab = .account; accountPath = [.notifications]
+        case "profil": tab = .account; accountPath = [.profile]
         default: break
         }
     }
