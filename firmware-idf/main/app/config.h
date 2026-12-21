@@ -35,6 +35,7 @@
 #define KALK_API_KEY    kalkApiKey()
 
 // Moc nadawania BLE (docs/ble-protocol.md 4.2, 18): +3 dBm dla advertisingu
-// i polaczenia, nigdy powyzej +9 dBm (deklaracja CE). Wartosc w dBm —
+// i polaczenia, nigdy powyzej +6 dBm (certyfikat CE modulu: BLE <= 10 dBm EIRP,
+// antena 3,26 dBi; docs/ce-red-ble.md). Wartosc w dBm —
 // ble/ble_core mapuje ja na esp_power_level_t.
 #define KALK_BLE_TX_POWER_DBM 3

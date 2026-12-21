@@ -121,8 +121,9 @@ void bondIdOf(const ble_addr_t& a, char out[9]) {
 
 esp_power_level_t txPowerLevel() {
     // KALK_BLE_TX_POWER_DBM -> najblizszy poziom kontrolera nie wiekszy niz zadany.
-    static_assert(KALK_BLE_TX_POWER_DBM <= 9, "Moc BLE > +9 dBm — niezgodne z deklaracja CE (rozdz. 18)");
-    if (KALK_BLE_TX_POWER_DBM >= 9) return ESP_PWR_LVL_P9;
+    // Limit +6 dBm: z antena modulu (3,26 dBi) daje <= ~9,3 dBm EIRP, ponizej
+    // 10 dBm EIRP z certyfikatu CE modulu dla BLE (docs/ce-red-ble.md).
+    static_assert(KALK_BLE_TX_POWER_DBM <= 6, "Moc BLE > +6 dBm — poza certyfikatem CE modulu (docs/ce-red-ble.md)");
     if (KALK_BLE_TX_POWER_DBM >= 6) return ESP_PWR_LVL_P6;
     if (KALK_BLE_TX_POWER_DBM >= 3) return ESP_PWR_LVL_P3;
     if (KALK_BLE_TX_POWER_DBM >= 0) return ESP_PWR_LVL_N0;
@@ -336,9 +337,16 @@ void onSync() {
     int rc = ble_hs_util_ensure_addr(0);
     if (rc != 0) ESP_LOGE(TAG, "ensure_addr rc=%d", rc);
     ble_gap_write_sugg_def_data_len(251, 2120);
-    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, txPowerLevel());
-    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, txPowerLevel());
-    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_CONN_HDL0, txPowerLevel());
+    {
+        const esp_power_level_t lvl = txPowerLevel();
+        const esp_err_t e1 = esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, lvl);
+        const esp_err_t e2 = esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, lvl);
+        const esp_err_t e3 = esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_CONN_HDL0, lvl);
+        if (e1 != ESP_OK || e2 != ESP_OK || e3 != ESP_OK)
+            ESP_LOGE(TAG, "tx_power_set: %d/%d/%d", (int)e1, (int)e2, (int)e3);
+        ESP_LOGI(TAG, "TX power: cel %d dBm, odczyt lvl default=%d adv=%d", KALK_BLE_TX_POWER_DBM,
+                 (int)esp_ble_tx_power_get(ESP_BLE_PWR_TYPE_DEFAULT), (int)esp_ble_tx_power_get(ESP_BLE_PWR_TYPE_ADV));
+    }
     s_synced = true;
     bleCoreAdvUpdate();
 }
