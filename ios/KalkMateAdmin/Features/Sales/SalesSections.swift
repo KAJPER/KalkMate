@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Sekcje grupy Sales — zakładka „Więcej”. Każdy ekran w osobnym pliku w tym katalogu.
-/// Tryb demo: wszystkie trasy tych ekranów obsługuje `DemoSales` (Core/Demo+Sales.swift).
+/// Tryb demo: trasy tych ekranów obsługuje `DemoSales` (Core/Demo+Sales.swift);
+/// `-demoScreen <rawValue>` (np. `coupons`) otwiera sekcję przez `AdminSection.demoSection`.
 enum SalesSections {
     @ViewBuilder
     static func view(for section: AdminSection) -> some View {
@@ -14,12 +15,5 @@ enum SalesSections {
         case .licenses: LicensesView()
         default: SectionPlaceholder(section: section)
         }
-    }
-
-    /// Sekcja do otwarcia z `-demoScreen <rawValue>` (np. `-demoScreen coupons`) —
-    /// do użycia przez router/MoreView przy zrzutach ekranu w CI.
-    static func demoSection(_ screen: String) -> AdminSection? {
-        guard let s = AdminSection(rawValue: screen), s.group == .sales else { return nil }
-        return s
     }
 }
