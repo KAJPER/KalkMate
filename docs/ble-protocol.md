@@ -1130,7 +1130,7 @@ Wszystkie bajty szesnastkowo, little-endian. Do testów jednostkowych każdego z
 
 ```
 01 01 00 00 02 00 00 00 00 00 14 00 7b 22 63 6d 64 22 3a 22 77 69 66 69 2e 73 63 61 6e 22 2c 22
-01 06 00 00 02 00 14 00 00 00 08 00 6d 61 78 22 3a 32 30 7d d3 cc f6 16
+01 06 00 00 02 00 14 00 00 00 08 00 6d 61 78 22 3a 32 30 7d d2 27 c8 03
 ```
 
 **A.4 Strumień 8 B w jednej ramce (DATA, `chan` = 3, `gen` = 1, koniec strumienia)** — bajty `00…07`, CRC bloku `0x88AA689F`:
@@ -1157,3 +1157,18 @@ Wszystkie bajty szesnastkowo, little-endian. Do testów jednostkowych każdego z
  "caps":["tun","ota","notes.w","hist","tests","wifi","queue","diag"],"maxMsg":32768,
  "block":4096,"rxWindow":16384,"locked":true,"state":"menu","bondId":"a1b2c3d4"}
 ```
+
+
+## Errata (2026-12-21, po implementacji referencyjnej w `tools/ble-sim`)
+
+Wiążące dla wszystkich zespołów (FW, IOS, AND, SIM); w razie sprzeczności z treścią wyżej obowiązuje errata.
+
+1. **Załącznik A.3** — ostatnie 4 B drugiego fragmentu to CRC32 CAŁEJ wiadomości (`0x03C827D2` → `d2 27 c8 03`), nie samego fragmentu. Wektor poprawiony powyżej.
+2. **Okno a granice bloków (6.5)** — nadawca kończy blok (`BLOCK_END|CRC`) także wtedy, gdy ramka wyczerpuje bieżące okno kredytowe (oraz przy „flush” w tunelu). Bez tego okno niebędące wielokrotnością bloku blokuje transfer do timeoutu.
+3. **Początek bloku** = koniec poprzedniego bloku (nie „potwierdzony offset”) — w jednym oknie może być kilka bloków.
+4. **Kody błędów**: komenda przed `hello` → `E_PROTO {detail:"hello"}`; 5. równoczesne żądanie → `E_BUSY {state:"inflight"}`; 5. otwarty strumień → `E_LIMIT {max:4}`.
+5. **`notes.put` dla notatek lokalnych** (bez `i`) — dodatkowe pole `idx` (indeks na liście z `notes.list`) wskazuje edytowaną notatkę.
+6. **Stan `camera`** — komendy strumieniowe/blob zwracają `E_BUSY` (rozdz. 13.2 ma pierwszeństwo przed tabelą 9.7).
+7. **Klucze testowe symulatora**: `tools/ble-sim/testkeys/` (nie `keys/`).
+8. **Serwer (SRV)**: przy pobieraniu przez nginx `ETag` jest nieprzezroczysty (natywny nginx), SHA-256 obrazu w nagłówku `X-Fw-Sha256`; `newer` w odpowiedzi biletu liczy serwer; bilet zawiera jednorazowe `n` (nonce); limit „10 pobrań/bilet/dobę” liczy tylko pobrania od bajtu 0.
+9. **Debug (IOS/AND)**: tylko w buildach debug dopuszczalne mapowanie `api.kalkmate.pl` → IP PC z symulatorem (`kmmock`) do testów tunelu; w release biała lista hostów bez zmian.
