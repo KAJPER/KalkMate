@@ -2,6 +2,12 @@
 do tools/i18n/firmware_strings.json — klucz = tekst EN, wartosci = pl/de/cs
 oraz pliki, w ktorych tekst wystepuje. Uruchamiac z katalogu glownego repo:
     python tools/i18n/extract_firmware_strings.py
+
+Skanuje firmware Arduino (src/*.h, src/main.cpp — w "files" sama nazwa pliku)
+i firmware ESP-IDF (firmware-idf/main/**/*.cpp|h — w "files" sciezka od
+katalogu glownego repo, np. "firmware-idf/main/ui/phone_screen.cpp").
+Teksty tylko z ESP-IDF (Bluetooth, telefon, ...) trafiaja do tabeli ESP-IDF,
+ale nie do src/i18n_extra.h (patrz gen_firmware_i18n.py).
 """
 import glob
 import json
@@ -53,9 +59,12 @@ def array_items(s, name):
 
 def main():
     out, files = {}, {}
-    for f in sorted(glob.glob("src/*.h")) + ["src/main.cpp"]:
+    idf = sorted(glob.glob("firmware-idf/main/**/*.cpp", recursive=True)
+                 + glob.glob("firmware-idf/main/**/*.h", recursive=True))
+    for f in sorted(glob.glob("src/*.h")) + ["src/main.cpp"] + idf:
         s = open(f, encoding="utf-8").read()
-        fname = f.replace("\\", "/").split("/")[-1]
+        f = f.replace("\\", "/")
+        fname = f if f.startswith("firmware-idf/") else f.split("/")[-1]
         for m in HELPERS.finditer(s):
             a = parse_args(s, m.end())
             if len(a) >= 2 and a[1]:

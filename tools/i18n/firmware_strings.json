@@ -5,6 +5,8 @@
   "cs": "O programu",
   "files": [
    "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -13,7 +15,8 @@
   "de": "Autoren",
   "cs": "Autori",
   "files": [
-   "about_screen.h"
+   "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp"
   ]
  },
  "Version": {
@@ -21,7 +24,8 @@
   "de": "Version",
   "cs": "Verze",
   "files": [
-   "about_screen.h"
+   "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp"
   ]
  },
  "AI calculator for students": {
@@ -29,7 +33,8 @@
   "de": "KI-Rechner fuer Schueler",
   "cs": "AI kalkulacka pro maturanty",
   "files": [
-   "about_screen.h"
+   "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp"
   ]
  },
  "Supports: math, physics,": {
@@ -37,7 +42,8 @@
   "de": "Unterstuetzt: Mathe, Physik,",
   "cs": "Podporuje: matematiku, fyziku,",
   "files": [
-   "about_screen.h"
+   "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp"
   ]
  },
  "chemistry and biology": {
@@ -45,7 +51,8 @@
   "de": "Chemie und Biologie",
   "cs": "chemii a biologii",
   "files": [
-   "about_screen.h"
+   "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp"
   ]
  },
  "Project and hardware:": {
@@ -53,7 +60,8 @@
   "de": "Projekt und Hardware:",
   "cs": "Projekt a hardware:",
   "files": [
-   "about_screen.h"
+   "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp"
   ]
  },
  "Software:": {
@@ -61,7 +69,8 @@
   "de": "Software:",
   "cs": "Software:",
   "files": [
-   "about_screen.h"
+   "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp"
   ]
  },
  "Firmware": {
@@ -70,6 +79,8 @@
   "cs": "Firmware",
   "files": [
    "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -79,6 +90,8 @@
   "cs": "Procesor",
   "files": [
    "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -88,6 +101,8 @@
   "cs": "Pamet flash",
   "files": [
    "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -97,6 +112,8 @@
   "cs": "Displej",
   "files": [
    "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -106,6 +123,8 @@
   "cs": "< Zpet",
   "files": [
    "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp",
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -115,6 +134,8 @@
   "cs": "Dalsi >",
   "files": [
    "about_screen.h",
+   "firmware-idf/main/ui/about_screen.cpp",
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -124,6 +145,8 @@
   "cs": "Stav uctu",
   "files": [
    "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -132,7 +155,8 @@
   "de": "Pruefe WLAN...",
   "cs": "Kontroluji WiFi...",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "No saved WiFi.": {
@@ -140,7 +164,8 @@
   "de": "Kein gespeichertes WLAN.",
   "cs": "Zadna ulozena WiFi.",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Settings -> WiFi & account": {
@@ -149,6 +174,9 @@
   "cs": "Nastaveni -> WiFi a ucet",
   "files": [
    "account_screen.h",
+   "firmware-idf/main/data/notes.cpp",
+   "firmware-idf/main/data/tests.cpp",
+   "firmware-idf/main/net/account_screen.cpp",
    "notes.h",
    "tests.h"
   ]
@@ -158,7 +186,8 @@
   "de": "C/CE = beenden",
   "cs": "C/CE = konec",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Connecting to WiFi...": {
@@ -167,6 +196,8 @@
   "cs": "Pripojuji k WiFi...",
   "files": [
    "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp",
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -175,7 +206,8 @@
   "de": "Keine WLAN-Verbindung.",
   "cs": "Zadne pripojeni WiFi.",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Registering device...": {
@@ -183,7 +215,8 @@
   "de": "Registriere Geraet...",
   "cs": "Registruji zarizeni...",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Fetching status...": {
@@ -191,7 +224,8 @@
   "de": "Lade Status...",
   "cs": "Nacitam stav...",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "C/CE = exit   OK = refresh": {
@@ -199,7 +233,8 @@
   "de": "C/CE = beenden   OK = aktualisieren",
   "cs": "C/CE = konec   OK = obnovit",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Fetch error:": {
@@ -207,7 +242,8 @@
   "de": "Ladefehler:",
   "cs": "Chyba nacteni:",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Status:  NOT LINKED": {
@@ -215,7 +251,8 @@
   "de": "Status:  NICHT VERBUNDEN",
   "cs": "Stav:    NEPROPOJENO",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Pair on the website:": {
@@ -223,7 +260,8 @@
   "de": "Koppeln auf der Website:",
   "cs": "Sparujte na webu:",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Enter Device ID + unlock code.": {
@@ -231,7 +269,8 @@
   "de": "Geraete-ID + Freischaltcode eingeben.",
   "cs": "Zadejte ID zarizeni + odemykaci kod.",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Status:  LINKED": {
@@ -239,7 +278,8 @@
   "de": "Status:  VERBUNDEN",
   "cs": "Stav:    PROPOJENO",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Account": {
@@ -247,7 +287,8 @@
   "de": "Konto",
   "cs": "Ucet",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "trial": {
@@ -255,7 +296,8 @@
   "de": "Test",
   "cs": "zkusebni",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "expired": {
@@ -263,7 +305,8 @@
   "de": "abgelaufen",
   "cs": "vyprsela",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "License": {
@@ -271,7 +314,8 @@
   "de": "Lizenz",
   "cs": "Licence",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Days left": {
@@ -279,7 +323,8 @@
   "de": "Resttage",
   "cs": "Zbyva dni",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Model": {
@@ -288,6 +333,8 @@
   "cs": "Model",
   "files": [
    "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -296,7 +343,8 @@
   "de": "Keine Lizenz im Konto",
   "cs": "Na uctu neni licence",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Refreshing...": {
@@ -304,7 +352,8 @@
   "de": "Aktualisiere...",
   "cs": "Obnovuji...",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Registering with server...": {
@@ -312,7 +361,8 @@
   "de": "Registriere beim Server...",
   "cs": "Registruji na serveru...",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Scan QR -> link to account": {
@@ -320,7 +370,8 @@
   "de": "QR scannen -> Konto verknuepfen",
   "cs": "Naskenujte QR -> propojeni",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "in user panel.": {
@@ -328,7 +379,8 @@
   "de": "im Kundenpanel.",
   "cs": "v zakaznickem panelu.",
   "files": [
-   "account_screen.h"
+   "account_screen.h",
+   "firmware-idf/main/net/account_screen.cpp"
   ]
  },
  "Factory reset": {
@@ -337,6 +389,8 @@
   "cs": "Tovarni reset",
   "files": [
    "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -345,7 +399,8 @@
   "de": "Alle Daten loeschen?",
   "cs": "Smazat vsechna data?",
   "files": [
-   "factory_reset.h"
+   "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp"
   ]
  },
  "Deletes: WiFi, AI code, history, queue,": {
@@ -353,7 +408,8 @@
   "de": "Loescht: WLAN, KI-Code, Verlauf, Warteschl.,",
   "cs": "Smaze: WiFi, kod AI, historii, frontu,",
   "files": [
-   "factory_reset.h"
+   "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp"
   ]
  },
  "notes, tests, account link.": {
@@ -361,7 +417,8 @@
   "de": "Notizen, Tests, Kontoverknuepfung.",
   "cs": "poznamky, testy, propojeni s uctem.",
   "files": [
-   "factory_reset.h"
+   "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp"
   ]
  },
  "C/CE cancel": {
@@ -370,6 +427,8 @@
   "cs": "C/CE zrusit",
   "files": [
    "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -378,7 +437,8 @@
   "de": "OK zuruecksetzen",
   "cs": "OK resetovat",
   "files": [
-   "factory_reset.h"
+   "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp"
   ]
  },
  "Erasing data, please wait...": {
@@ -386,7 +446,8 @@
   "de": "Loesche Daten, bitte warten...",
   "cs": "Mazu data, prosim cekejte...",
   "files": [
-   "factory_reset.h"
+   "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp"
   ]
  },
  "Do not turn off the device!": {
@@ -395,6 +456,8 @@
   "cs": "Nevypinejte zarizeni!",
   "files": [
    "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp",
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -403,7 +466,8 @@
   "de": "Werksreset abgeschlossen",
   "cs": "Tovarni reset dokoncen",
   "files": [
-   "factory_reset.h"
+   "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp"
   ]
  },
  "Restarting...": {
@@ -411,7 +475,8 @@
   "de": "Neustart...",
   "cs": "Restartuji...",
   "files": [
-   "factory_reset.h"
+   "factory_reset.h",
+   "firmware-idf/main/data/factory_reset.cpp"
   ]
  },
  "Server status": {
@@ -419,6 +484,7 @@
   "de": "Serverstatus",
   "cs": "Stav serveru",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -427,6 +493,9 @@
   "de": "WLAN-Netz",
   "cs": "Sit WiFi",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
+   "firmware-idf/main/ui/info_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "info_screen.h",
    "settings_screen.h",
    "wifi_settings.h"
@@ -437,6 +506,9 @@
   "de": "IP-Adresse",
   "cs": "IP adresa",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
+   "firmware-idf/main/ui/info_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "info_screen.h",
    "settings_screen.h",
    "wifi_settings.h"
@@ -447,6 +519,9 @@
   "de": "WLAN-Signal",
   "cs": "Signal WiFi",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
+   "firmware-idf/main/ui/info_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "info_screen.h",
    "settings_screen.h",
    "wifi_settings.h"
@@ -457,6 +532,7 @@
   "de": "WiFi: OK (Server: siehe App)",
   "cs": "WiFi: OK (server: viz aplikace)",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -465,6 +541,7 @@
   "de": "WiFi: Nicht verbunden",
   "cs": "WiFi: Nepripojeno",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -473,6 +550,7 @@
   "de": "WiFi verbinden in",
   "cs": "Pripojte se k WiFi v",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -481,6 +559,7 @@
   "de": "den Einstellungen fuer",
   "cs": "Nastaveni pro pouziti",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -489,6 +568,7 @@
   "de": "KI-Funktionen",
   "cs": "funkci AI",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -497,6 +577,7 @@
   "de": "Bedienung",
   "cs": "Jak pouzivat",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -505,6 +586,7 @@
   "de": "1. Aufgabe fotografieren",
   "cs": "1. Vyfotte ulohu",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -513,6 +595,7 @@
   "de": "2. OK druecken zum Senden",
   "cs": "2. Stisknete OK pro odeslani",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -521,6 +604,7 @@
   "de": "3. Auf Antwort warten",
   "cs": "3. Pockejte na odpoved",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -529,6 +613,7 @@
   "de": "4. Loesung lesen",
   "cs": "4. Prectete si reseni",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -537,6 +622,7 @@
   "de": "Tipps",
   "cs": "Tipy",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -545,6 +631,7 @@
   "de": "Aufgabe gut beleuchten",
   "cs": "Dobre osvetleni ulohy",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -553,6 +640,7 @@
   "de": "Ruhig halten, nicht verwackeln",
   "cs": "Drzte rovne, bez rozmazani",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -561,6 +649,7 @@
   "de": "Aufgabe muss lesbar sein",
   "cs": "Uloha musi byt citelna",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -569,6 +658,7 @@
   "de": "Schatten auf Papier vermeiden",
   "cs": "Bez stinu na papire",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -577,6 +667,7 @@
   "de": "Faecher",
   "cs": "Predmety",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -585,6 +676,7 @@
   "de": "Mathematik - alle Themen",
   "cs": "Matematika - vsechna temata",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -593,6 +685,7 @@
   "de": "Physik - Berechnungen",
   "cs": "Fyzika - vypocetni ulohy",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -601,6 +694,7 @@
   "de": "Chemie - Gleichungen",
   "cs": "Chemie - rovnice, vypocty",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -609,6 +703,7 @@
   "de": "Biologie - Beschreibungen",
   "cs": "Biologie - popisne otazky",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -617,6 +712,7 @@
   "de": "Keine Antwort? WiFi pruefen",
   "cs": "Zadna odpoved? Overte WiFi",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -625,6 +721,7 @@
   "de": "Falsche Loesung? Nochmal versuchen",
   "cs": "Spatne reseni? Zkuste znovu",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -633,6 +730,7 @@
   "de": "Kamerafehler? Geraet neu starten",
   "cs": "Chyba kamery? Restartujte",
   "files": [
+   "firmware-idf/main/ui/info_screen.cpp",
    "info_screen.h"
   ]
  },
@@ -641,6 +739,7 @@
   "de": "(ohne Titel)",
   "cs": "(bez nazvu)",
   "files": [
+   "firmware-idf/main/data/kalk_entries.cpp",
    "notes.h"
   ]
  },
@@ -649,6 +748,8 @@
   "de": "Notizen",
   "cs": "Poznamky",
   "files": [
+   "firmware-idf/main/app/app.cpp",
+   "firmware-idf/main/data/notes.cpp",
    "main.cpp",
    "notes.h"
   ]
@@ -658,6 +759,7 @@
   "de": "Keine Notizen. Fuege sie",
   "cs": "Zadne poznamky. Pridejte je",
   "files": [
+   "firmware-idf/main/data/notes.cpp",
    "notes.h"
   ]
  },
@@ -666,6 +768,7 @@
   "de": "im Kundenpanel hinzu und sync.",
   "cs": "v zakaznickem panelu a synch.",
   "files": [
+   "firmware-idf/main/data/notes.cpp",
    "notes.h"
   ]
  },
@@ -674,6 +777,8 @@
   "de": "OK = sync   < = beenden",
   "cs": "OK = sync   < = konec",
   "files": [
+   "firmware-idf/main/data/notes.cpp",
+   "firmware-idf/main/data/tests.cpp",
    "notes.h",
    "tests.h"
   ]
@@ -683,6 +788,8 @@
   "de": "OK = oeffnen  v = sync  < = beenden",
   "cs": "OK = otevrit   v = sync   < = konec",
   "files": [
+   "firmware-idf/main/data/notes.cpp",
+   "firmware-idf/main/data/tests.cpp",
    "notes.h",
    "tests.h"
   ]
@@ -692,6 +799,8 @@
   "de": "Synchronisiere...",
   "cs": "Synchronizace...",
   "files": [
+   "firmware-idf/main/data/notes.cpp",
+   "firmware-idf/main/data/tests.cpp",
    "notes.h",
    "tests.h"
   ]
@@ -701,6 +810,8 @@
   "de": "Verbinde mit Server",
   "cs": "Pripojuji k serveru",
   "files": [
+   "firmware-idf/main/data/notes.cpp",
+   "firmware-idf/main/data/tests.cpp",
    "notes.h",
    "tests.h"
   ]
@@ -710,6 +821,9 @@
   "de": "Kein WLAN",
   "cs": "Bez WiFi",
   "files": [
+   "firmware-idf/main/data/notes.cpp",
+   "firmware-idf/main/data/tests.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "notes.h",
    "settings_screen.h",
    "tests.h"
@@ -720,6 +834,8 @@
   "de": "Sync-Fehler",
   "cs": "Chyba synchronizace",
   "files": [
+   "firmware-idf/main/data/notes.cpp",
+   "firmware-idf/main/data/tests.cpp",
    "notes.h",
    "tests.h"
   ]
@@ -729,6 +845,7 @@
   "de": "Geladen: %d Notizen",
   "cs": "Stazeno: %d poznamek",
   "files": [
+   "firmware-idf/main/data/notes.cpp",
    "notes.h"
   ]
  },
@@ -737,6 +854,8 @@
   "de": "Software-Update",
   "cs": "Aktualizace",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "ota_update.h",
    "settings_screen.h"
   ]
@@ -746,6 +865,7 @@
   "de": "Akku zu schwach fuer Update",
   "cs": "Baterie prilis slaba na update",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -754,6 +874,8 @@
   "de": "USB-C-Ladegeraet anschliessen",
   "cs": "Pripojte nabijecku USB-C",
   "files": [
+   "firmware-idf/main/app/app.cpp",
+   "firmware-idf/main/net/ota_update.cpp",
    "main.cpp",
    "ota_update.h"
   ]
@@ -763,6 +885,7 @@
   "de": "Fehler: kein WLAN",
   "cs": "Chyba: zadna WiFi",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -771,6 +894,7 @@
   "de": "PROD: fehlende Signatur!",
   "cs": "PROD: chybi podpis!",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -779,6 +903,7 @@
   "de": "FEHLER: falsche URL!",
   "cs": "CHYBA: spatna URL!",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -787,6 +912,7 @@
   "de": "Verbinde mit Server...",
   "cs": "Pripojuji k serveru...",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -795,6 +921,7 @@
   "de": "Downloadfehler: %d",
   "cs": "Chyba stahovani: %d",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -803,6 +930,7 @@
   "de": "Fehler: Groesse 0",
   "cs": "Chyba: velikost 0",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -811,6 +939,7 @@
   "de": "Fehler: kein Speicherplatz",
   "cs": "Chyba: malo mista",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -819,6 +948,7 @@
   "de": "Firmware wird geladen...",
   "cs": "Stahuji firmware...",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -827,6 +957,7 @@
   "de": "Fehler: WLAN verloren",
   "cs": "Chyba: ztrata WiFi",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -835,6 +966,7 @@
   "de": "Fehler: 15 s keine Daten",
   "cs": "Chyba: 15 s bez dat",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -843,6 +975,7 @@
   "de": "Fehler: Download zu langsam",
   "cs": "Chyba: pomale stahovani",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -851,6 +984,7 @@
   "de": "Schreibfehler",
   "cs": "Chyba zapisu",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -859,6 +993,7 @@
   "de": "Fehler: unvollstaendiger Download",
   "cs": "Chyba: nekompletni stazeni",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -867,6 +1002,7 @@
   "de": "Schluessel-Parsefehler",
   "cs": "Chyba cteni klice",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -875,6 +1011,7 @@
   "de": "SIGNATUR UNGUELTIG!",
   "cs": "NEPLATNY PODPIS!",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -883,6 +1020,7 @@
   "de": "Signatur OK, speichere...",
   "cs": "Podpis OK, ukladam...",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -891,6 +1029,7 @@
   "de": "Fehler beim Abschluss",
   "cs": "Chyba dokonceni",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -899,6 +1038,7 @@
   "de": "Update unvollstaendig",
   "cs": "Aktualizace nedokoncena",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
    "ota_update.h"
   ]
  },
@@ -907,6 +1047,8 @@
   "de": "Erfolg! Neustart...",
   "cs": "Hotovo! Restartuji...",
   "files": [
+   "firmware-idf/main/net/ota_update.cpp",
+   "firmware-idf/main/ui/phone_screen.cpp",
    "ota_update.h"
   ]
  },
@@ -915,6 +1057,8 @@
   "de": "AKKU SCHWACH",
   "cs": "SLABA BATERIE",
   "files": [
+   "firmware-idf/main/app/app.cpp",
+   "firmware-idf/main/hw/power.cpp",
    "main.cpp",
    "power.h"
   ]
@@ -924,6 +1068,7 @@
   "de": "USB-C-Ladegeraet anschliessen",
   "cs": "Pripojte nabijecku USB-C",
   "files": [
+   "firmware-idf/main/hw/power.cpp",
    "power.h"
   ]
  },
@@ -932,6 +1077,8 @@
   "de": "Fernhilfe",
   "cs": "Vzdalena pomoc",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "remote_session.h",
    "settings_screen.h"
   ]
@@ -941,6 +1088,7 @@
   "de": "Fernhilfe: AKTIV",
   "cs": "Vzdalena pomoc: AKTIVNI",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -949,6 +1097,7 @@
   "de": "Jemand kann sehen und steuern",
   "cs": "Nekdo muze videt a ovladat",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -957,6 +1106,7 @@
   "de": "diesen Rechner aus der Ferne.",
   "cs": "tuto kalkulacku na dalku.",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -965,6 +1115,7 @@
   "de": "OK = beenden  < = zurueck",
   "cs": "OK = ukoncit  < = zpet",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -973,6 +1124,7 @@
   "de": "Kein gespeichertes WLAN",
   "cs": "Zadna ulozena sit WiFi",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -981,6 +1133,7 @@
   "de": "Keine WLAN-Verbindung",
   "cs": "Nepripojeno k WiFi",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -989,6 +1142,7 @@
   "de": "Fernhilfe aktiv",
   "cs": "Vzdalena pomoc aktivni",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -997,6 +1151,7 @@
   "de": "Geraete-ID fuer den Support:",
   "cs": "Sdelte podpore Device ID:",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -1005,6 +1160,7 @@
   "de": "Eckquadrat = Sitzung aktiv",
   "cs": "Ctverecek v rohu = relace bezi",
   "files": [
+   "firmware-idf/main/net/remote_session.cpp",
    "remote_session.h"
   ]
  },
@@ -1013,6 +1169,8 @@
   "de": "Bildschirmtest",
   "cs": "Test displeje",
   "files": [
+   "firmware-idf/main/ui/screen_test.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "screen_test.h",
    "settings_screen.h"
   ]
@@ -1022,6 +1180,7 @@
   "de": "OK/> = weiter   < = Ende",
   "cs": "OK/> = dale   < = konec",
   "files": [
+   "firmware-idf/main/ui/screen_test.cpp",
    "screen_test.h"
   ]
  },
@@ -1030,6 +1189,7 @@
   "de": "Tests abgeschlossen!",
   "cs": "Testy dokonceny!",
   "files": [
+   "firmware-idf/main/ui/screen_test.cpp",
    "screen_test.h"
   ]
  },
@@ -1038,6 +1198,7 @@
   "de": "Display OK",
   "cs": "Displej OK",
   "files": [
+   "firmware-idf/main/ui/screen_test.cpp",
    "screen_test.h"
   ]
  },
@@ -1046,6 +1207,7 @@
   "de": "Aufgaben loesen",
   "cs": "Reseni uloh",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1054,6 +1216,7 @@
   "de": "Sprache",
   "cs": "Jazyk",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1062,6 +1225,7 @@
   "de": "WLAN & Konto",
   "cs": "WiFi a ucet",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1070,6 +1234,7 @@
   "de": "Sicherheit",
   "cs": "Zabezpeceni",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1078,6 +1243,7 @@
   "de": "Akku",
   "cs": "Baterie",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1086,6 +1252,7 @@
   "de": "System",
   "cs": "System",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1094,6 +1261,7 @@
   "de": "Informationen",
   "cs": "Informace",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1102,6 +1270,7 @@
   "de": "Diagnose",
   "cs": "Diagnostika",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1110,6 +1279,7 @@
   "de": "Detailliert",
   "cs": "Podrobny",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1118,6 +1288,7 @@
   "de": "Rechnung",
   "cs": "Jen vypocet",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1126,6 +1297,7 @@
   "de": "Ergebnis",
   "cs": "Vysledek",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1134,6 +1306,7 @@
   "de": "Minimal",
   "cs": "Minimalni",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1142,6 +1315,7 @@
   "de": "Kurz",
   "cs": "Kratke",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1150,6 +1324,7 @@
   "de": "Mittel",
   "cs": "Stredni",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1158,6 +1333,7 @@
   "de": "Lang",
   "cs": "Dlouhe",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1166,6 +1342,8 @@
   "de": "Automatisch",
   "cs": "Automaticke",
   "files": [
+   "firmware-idf/main/ui/phone_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1174,6 +1352,7 @@
   "de": "Trennen",
   "cs": "Odpojit",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1182,6 +1361,7 @@
   "de": "1 Std.",
   "cs": "1 hod.",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1190,6 +1370,8 @@
   "de": "Immer",
   "cs": "Vzdy",
   "files": [
+   "firmware-idf/main/ui/phone_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1198,6 +1380,7 @@
   "de": "kein Netz",
   "cs": "zadna sit",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1206,6 +1389,7 @@
   "de": "laedt",
   "cs": "nabiji",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1214,6 +1398,7 @@
   "de": "Helligkeit",
   "cs": "Jas",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1222,6 +1407,7 @@
   "de": "Bilddrehung",
   "cs": "Otoceni displeje",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1230,6 +1416,7 @@
   "de": "Auto-Ruhe",
   "cs": "Uspani",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1238,6 +1425,7 @@
   "de": "Loesungsmodus",
   "cs": "Rezim reseni",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1246,6 +1434,7 @@
   "de": "KI-Denken",
   "cs": "Premysleni AI",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1254,6 +1443,7 @@
   "de": "Kamerabild",
   "cs": "Obraz kamery",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1262,6 +1452,7 @@
   "de": "Kameramodell",
   "cs": "Model kamery",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1270,6 +1461,7 @@
   "de": "WLAN im Ruhemodus",
   "cs": "WiFi v usporeni",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1278,6 +1470,7 @@
   "de": "Geraete-ID + QR",
   "cs": "ID zarizeni + QR",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1286,6 +1479,7 @@
   "de": "KI-Code",
   "cs": "Kod AI",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1294,6 +1488,8 @@
   "de": "Panik-Taste",
   "cs": "Panik klavesa",
   "files": [
+   "firmware-idf/main/ui/phone_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1302,6 +1498,7 @@
   "de": "Geraeteinfo",
   "cs": "O zarizeni",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1310,6 +1507,7 @@
   "de": "Hilfe & Tipps",
   "cs": "Napoveda a tipy",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1318,6 +1516,9 @@
   "de": "Offline-Warteschlange",
   "cs": "Offline fronta",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
+   "firmware-idf/main/ui/phone_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h",
    "solve_screen.h"
   ]
@@ -1327,6 +1528,7 @@
   "de": "Kameratest",
   "cs": "Test kamery",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1335,6 +1537,7 @@
   "de": "Tastaturtest",
   "cs": "Test klavesnice",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1343,6 +1546,7 @@
   "de": "Tastatur-Scanner",
   "cs": "Skener klavesnice",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1351,6 +1555,7 @@
   "de": "Pin-Treiber-Test",
   "cs": "Pin Driver Test",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1359,6 +1564,8 @@
   "de": "aus",
   "cs": "vypnuto",
   "files": [
+   "firmware-idf/main/ui/phone_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1367,6 +1574,7 @@
   "de": "AKTIV",
   "cs": "AKTIVNI",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1375,6 +1583,8 @@
   "de": "Einstellungen",
   "cs": "Nastaveni",
   "files": [
+   "firmware-idf/main/app/app.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "main.cpp",
    "settings_screen.h"
   ]
@@ -1384,6 +1594,7 @@
   "de": "OK speichern",
   "cs": "OK ulozit",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1392,6 +1603,7 @@
   "de": "C/CE beenden",
   "cs": "C/CE konec",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1400,6 +1612,8 @@
   "de": "< zurueck",
   "cs": "< zpet",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h",
    "wifi_settings.h"
   ]
@@ -1409,6 +1623,7 @@
   "de": "^/v waehlen",
   "cs": "^/v vybrat",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1417,6 +1632,7 @@
   "de": "</> aendern",
   "cs": "</> zmenit",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1425,6 +1641,7 @@
   "de": "Kopfueber",
   "cs": "Obraceny",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1433,6 +1650,7 @@
   "de": "Normal",
   "cs": "Normalne",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1441,6 +1659,8 @@
   "de": "Starte Vorschau...",
   "cs": "Spoustim nahled...",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h",
    "solve_screen.h"
   ]
@@ -1450,6 +1670,8 @@
   "de": "Kamera antwortet nicht",
   "cs": "Kamera neodpovida",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h",
    "solve_screen.h"
   ]
@@ -1459,6 +1681,7 @@
   "de": "Init FEHLGESCHLAGEN",
   "cs": "Init SELHAL",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1467,6 +1690,7 @@
   "de": "Hell",
   "cs": "Jas",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1475,6 +1699,7 @@
   "de": "Nur Ergebnis",
   "cs": "Jen vysledek",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1483,6 +1708,8 @@
   "de": "Aus",
   "cs": "Vypnuto",
   "files": [
+   "firmware-idf/main/ui/phone_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1491,6 +1718,7 @@
   "de": "OK aktivieren",
   "cs": "OK zapnout",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1499,6 +1727,7 @@
   "de": "Aktuell:",
   "cs": "Aktualni:",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1507,6 +1736,7 @@
   "de": "Diese Taste ist nicht erlaubt",
   "cs": "Tato klavesa neni povolena",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1515,6 +1745,7 @@
   "de": "Neue Taste druecken",
   "cs": "Stisknete novou klavesu",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1523,6 +1754,7 @@
   "de": "Kanal: Beta",
   "cs": "Kanal: Beta",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1531,6 +1763,7 @@
   "de": "Kanal: Stabil",
   "cs": "Kanal: Stabilni",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1539,6 +1772,7 @@
   "de": "Beta-Versionen koennen Fehler haben.",
   "cs": "Beta verze mohou obsahovat chyby.",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1547,6 +1781,7 @@
   "de": "Rueckkehr zu Stabil jederzeit moeglich.",
   "cs": "Vzdy se muzete vratit na stabilni.",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1555,6 +1790,7 @@
   "de": "OK pruefen",
   "cs": "OK zkontrolovat",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1563,6 +1799,7 @@
   "de": "< zurueck  ^/v Kanal",
   "cs": "< zpet  ^/v kanal",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1571,6 +1808,7 @@
   "de": "Aktuelle Version: v%s",
   "cs": "Aktualni verze: v%s",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1579,6 +1817,7 @@
   "de": "Zurueck zu Stabil: v%s",
   "cs": "Navrat na stabilni: v%s",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1587,6 +1826,7 @@
   "de": "Verfuegbar: v%s",
   "cs": "Dostupna: v%s",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1595,6 +1835,7 @@
   "de": "C/CE abbrechen  ^/v Kanal",
   "cs": "C/CE zrusit  ^/v kanal",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1603,6 +1844,7 @@
   "de": "OK installieren",
   "cs": "OK instalovat",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1611,6 +1853,7 @@
   "de": "Du hast die neueste Version :)",
   "cs": "Mate nejnovejsi verzi :)",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1619,6 +1862,7 @@
   "de": "Fehler: %.40s",
   "cs": "Chyba: %.40s",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1627,6 +1871,7 @@
   "de": "Server wird geprueft...",
   "cs": "Kontroluji server...",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1635,6 +1880,7 @@
   "de": "Multimeter an diesen MCP-Pin -> 0V",
   "cs": "Multimetr na tento pin MCP -> 0V",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1643,6 +1889,7 @@
   "de": "^/v aendern",
   "cs": "^/v zmenit",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1651,6 +1898,7 @@
   "de": "Kurzschluss: %d",
   "cs": "Zkrat: %d",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1659,6 +1907,7 @@
   "de": "Taste druecken",
   "cs": "Stisknete klavesu",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1667,6 +1916,7 @@
   "de": "Aufgaben in Warteschl.: %u",
   "cs": "Uloh ve fronte: %u",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1675,6 +1925,7 @@
   "de": "Ungesendete Aufgaben gehen verloren.",
   "cs": "Neodeslane ulohy budou ztraceny.",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1683,6 +1934,7 @@
   "de": "OK leeren",
   "cs": "OK vymazat",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1691,6 +1943,7 @@
   "de": "Warteschlange ist leer.",
   "cs": "Fronta je prazdna.",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1699,6 +1952,7 @@
   "de": "Warteschlange geleert",
   "cs": "Fronta vymazana",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1707,6 +1961,8 @@
   "de": "Schaerfe",
   "cs": "Ostrost",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h",
    "solve_screen.h"
   ]
@@ -1716,6 +1972,7 @@
   "de": "Kein Foto",
   "cs": "Zadne foto",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1724,6 +1981,7 @@
   "de": "OK Foto",
   "cs": "OK foto",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1732,6 +1990,8 @@
   "de": "Aufnahme laeuft...",
   "cs": "Fotim...",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h",
    "solve_screen.h"
   ]
@@ -1741,6 +2001,7 @@
   "de": "Kein Sensor",
   "cs": "Chybi senzor",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1749,6 +2010,7 @@
   "de": "Spannung",
   "cs": "Napeti",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1757,6 +2019,7 @@
   "de": "Status",
   "cs": "Stav",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1765,6 +2028,7 @@
   "de": "LADEN",
   "cs": "NABIJENI",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1773,6 +2037,7 @@
   "de": "VOLL",
   "cs": "NABITO",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1781,6 +2046,7 @@
   "de": "NIEDRIG",
   "cs": "NIZKA",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1789,6 +2055,8 @@
   "de": "OK",
   "cs": "OK",
   "files": [
+   "firmware-idf/main/ui/phone_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1797,6 +2065,7 @@
   "de": "USB verbunden",
   "cs": "USB pripojeno",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1805,6 +2074,7 @@
   "de": "ja",
   "cs": "ano",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1813,6 +2083,7 @@
   "de": "nein",
   "cs": "ne",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1821,6 +2092,7 @@
   "de": "Messung",
   "cs": "Mereni",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1829,6 +2101,7 @@
   "de": "Geraete-ID",
   "cs": "ID zarizeni",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1837,6 +2110,7 @@
   "de": "WLAN",
   "cs": "WiFi",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1845,6 +2119,7 @@
   "de": "getrennt",
   "cs": "odpojeno",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1853,6 +2128,7 @@
   "de": "PSRAM (frei)",
   "cs": "PSRAM (volne)",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1861,6 +2137,7 @@
   "de": "RAM (frei)",
   "cs": "RAM (volne)",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1869,6 +2146,7 @@
   "de": "Laufzeit",
   "cs": "Doba behu",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1877,6 +2155,7 @@
   "de": "Auto",
   "cs": "Auto",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1885,6 +2164,7 @@
   "de": "Sonnig",
   "cs": "Slunecno",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1893,6 +2173,7 @@
   "de": "Bewoelkt",
   "cs": "Zatazeno",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1901,6 +2182,7 @@
   "de": "Buero",
   "cs": "Kancelar",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1909,6 +2191,7 @@
   "de": "Zuhause",
   "cs": "Doma",
   "files": [
+   "firmware-idf/main/ui/settings_screen.cpp",
    "settings_screen.h"
   ]
  },
@@ -1917,6 +2200,8 @@
   "de": "Aufgabe loesen",
   "cs": "Resit ulohu",
   "files": [
+   "firmware-idf/main/app/app.cpp",
+   "firmware-idf/main/solve/solve_common.cpp",
    "main.cpp",
    "solve_screen.h"
   ]
@@ -1926,6 +2211,8 @@
   "de": "[1] Kamerafoto",
   "cs": "[1] Foto kamerou",
   "files": [
+   "firmware-idf/main/solve/solve_common.cpp",
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -1934,6 +2221,7 @@
   "de": "! Fehler !",
   "cs": "! Chyba !",
   "files": [
+   "firmware-idf/main/solve/solve_common.cpp",
    "solve_screen.h"
   ]
  },
@@ -1942,6 +2230,8 @@
   "de": "OK = zurueck",
   "cs": "OK = zpet",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
+   "firmware-idf/main/solve/solve_common.cpp",
    "solve_screen.h",
    "wifi_settings.h"
   ]
@@ -1951,6 +2241,7 @@
   "de": "...(gekuerzt)",
   "cs": "...(zkraceno)",
   "files": [
+   "firmware-idf/main/solve/solve_common.cpp",
    "solve_screen.h"
   ]
  },
@@ -1959,6 +2250,7 @@
   "de": "[4] Offline",
   "cs": "[4] Offline",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -1967,6 +2259,7 @@
   "de": "Loesung",
   "cs": "Reseni",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -1975,6 +2268,7 @@
   "de": "Kein Speicher!",
   "cs": "Malo pameti!",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -1983,6 +2277,7 @@
   "de": "KI schreibt...",
   "cs": "AI pise...",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -1991,6 +2286,7 @@
   "de": "Verbinde mit Server...",
   "cs": "Pripojuji k serveru...",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -1999,6 +2295,7 @@
   "de": "Kein WLAN!",
   "cs": "Neni WiFi!",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2007,6 +2304,7 @@
   "de": "WLAN im Menue einstellen.",
   "cs": "Nastavte sit v menu.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2015,6 +2313,7 @@
   "de": "Verbinde: %s",
   "cs": "Pripojuji: %s",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2023,6 +2322,7 @@
   "de": "WLAN Fehler!",
   "cs": "Chyba WiFi!",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2031,6 +2331,7 @@
   "de": "Passwort pruefen.",
   "cs": "Zkontrolujte heslo.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2039,6 +2340,7 @@
   "de": "C/CE = abbrechen (in Warteschlange)",
   "cs": "C/CE = zrusit (uloha do fronty)",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2047,6 +2349,8 @@
   "de": "C/CE = abbrechen",
   "cs": "C/CE = zrusit",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
+   "firmware-idf/main/ui/phone_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2055,6 +2359,7 @@
   "de": "KI loest die Aufgabe",
   "cs": "AI resi ulohu",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2063,6 +2368,7 @@
   "de": "Bitte warten",
   "cs": "Prosim cekejte",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2071,6 +2377,7 @@
   "de": "Verbindungsfehler",
   "cs": "Chyba pripojeni",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2079,6 +2386,7 @@
   "de": "Keine Antwort",
   "cs": "Zadna odpoved",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2087,6 +2395,7 @@
   "de": "Keine Tokens mehr!",
   "cs": "Dosly tokeny!",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2095,6 +2404,7 @@
   "de": "Nachkaufen: kalkmate.pl",
   "cs": "Dokupte na kalkmate.pl",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2103,6 +2413,7 @@
   "de": "Kein Zugriff (Lizenz/Sperre)",
   "cs": "Pristup odepren (licence/zamek)",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2111,6 +2422,7 @@
   "de": "Anfrage zu gross",
   "cs": "Uloha je prilis velka",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2119,6 +2431,7 @@
   "de": "Limit erreicht - spaeter",
   "cs": "Limit dotazu - zkuste pozdeji",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2127,6 +2440,7 @@
   "de": "Server-/KI-Fehler",
   "cs": "Chyba serveru / AI",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2135,6 +2449,7 @@
   "de": "API Fehler:",
   "cs": "Chyba API:",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2143,6 +2458,7 @@
   "de": "In Warteschlange - spaeter erneut",
   "cs": "Uloha ve fronte - odesle se pozdeji",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2151,6 +2467,7 @@
   "de": "Warteschlange voll - NICHT gespeichert",
   "cs": "Fronta plna (3) - uloha NEULOZENA",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2159,6 +2476,7 @@
   "de": "Speicherfehler - NICHT gespeichert",
   "cs": "Chyba zapisu fronty - uloha NEULOZENA",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2167,6 +2485,7 @@
   "de": "Kein WLAN.",
   "cs": "Neni WiFi.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2175,6 +2494,7 @@
   "de": "Foto in Warteschlange.",
   "cs": "Foto ve fronte.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2183,6 +2503,7 @@
   "de": "Aufgabe in Warteschlange.",
   "cs": "Uloha ve fronte.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2191,6 +2512,7 @@
   "de": "Senden nach WLAN-Verbindung.",
   "cs": "Odeslani po pripojeni WiFi.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2199,6 +2521,7 @@
   "de": "Aufgabe: ",
   "cs": "Uloha: ",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2207,6 +2530,7 @@
   "de": "VORSCHAU",
   "cs": "NAHLED",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2215,6 +2539,7 @@
   "de": "OK = Foto",
   "cs": "OK = foto",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2223,6 +2548,7 @@
   "de": "< = raus",
   "cs": "< = konec",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2231,6 +2557,7 @@
   "de": "FOTO",
   "cs": "FOTO",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2239,6 +2566,7 @@
   "de": "Stillhalten!",
   "cs": "Nehybejte!",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2247,6 +2575,7 @@
   "de": "Stillhalten - Foto...",
   "cs": "Nehybejte - fotim...",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2255,6 +2584,7 @@
   "de": "Kein Kamerabild.",
   "cs": "Zadny obraz z kamery.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2263,6 +2593,7 @@
   "de": "Auf Aufgabe richten.",
   "cs": "Namirte na ulohu.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2271,6 +2602,8 @@
   "de": "< = abbrechen",
   "cs": "< = zrusit",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h",
    "wifi_settings.h"
   ]
@@ -2280,6 +2613,7 @@
   "de": "OK = Foto machen",
   "cs": "OK = vyfotit",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2288,6 +2622,7 @@
   "de": "Kamera wird gestartet...",
   "cs": "Zapinam kameru...",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2296,6 +2631,7 @@
   "de": "Kamera-Init!",
   "cs": "Init kamery!",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2304,6 +2640,7 @@
   "de": "Fotofehler!",
   "cs": "Chyba snimku!",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2312,6 +2649,7 @@
   "de": "[2] Text eingeben",
   "cs": "[2] Zadat text",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2320,6 +2658,7 @@
   "de": "[3] Verlauf",
   "cs": "[3] Historie",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2328,6 +2667,7 @@
   "de": "+/- Vorz.  =: weiter  C: loesch/raus",
   "cs": "+/- znam.   =: dale   C: smazat/konec",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2336,6 +2676,7 @@
   "de": "Lin. Gl. ax+b=0:   a =",
   "cs": "Rovnice ax+b=0: a =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2344,6 +2685,7 @@
   "de": "Lin. Gl. ax+b=0:   b =",
   "cs": "Rovnice ax+b=0: b =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2352,6 +2694,7 @@
   "de": "Unendlich viele Loesungen",
   "cs": "Nekonecne mnoho reseni",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2360,6 +2703,7 @@
   "de": "Keine Loesung",
   "cs": "Zadne reseni",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2368,6 +2712,7 @@
   "de": "Quadr. ax^2+bx+c=0:   a =",
   "cs": "Kvadr. ax^2+bx+c=0: a =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2376,6 +2721,7 @@
   "de": "Quadr. ax^2+bx+c=0:   b =",
   "cs": "Kvadr. ax^2+bx+c=0: b =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2384,6 +2730,7 @@
   "de": "Quadr. ax^2+bx+c=0:   c =",
   "cs": "Kvadr. ax^2+bx+c=0: c =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2392,6 +2739,7 @@
   "de": "a=0 -> lineare Gleichung\\n",
   "cs": "a=0 -> linearni rovnice\\n",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2400,6 +2748,7 @@
   "de": "x (doppelt) = ",
   "cs": "x (dvojnasobny) = ",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2408,6 +2757,7 @@
   "de": "Keine reellen Nullstellen\\n",
   "cs": "Zadne realne koreny\\n",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2416,6 +2766,7 @@
   "de": "Gl.1 a1x+b1y=c1:   a1 =",
   "cs": "Rov.1 a1x+b1y=c1: a1 =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2424,6 +2775,7 @@
   "de": "Gl.1 a1x+b1y=c1:   b1 =",
   "cs": "Rov.1 a1x+b1y=c1: b1 =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2432,6 +2784,7 @@
   "de": "Gl.1 a1x+b1y=c1:   c1 =",
   "cs": "Rov.1 a1x+b1y=c1: c1 =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2440,6 +2793,7 @@
   "de": "Gl.2 a2x+b2y=c2:   a2 =",
   "cs": "Rov.2 a2x+b2y=c2: a2 =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2448,6 +2802,7 @@
   "de": "Gl.2 a2x+b2y=c2:   b2 =",
   "cs": "Rov.2 a2x+b2y=c2: b2 =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2456,6 +2811,7 @@
   "de": "Gl.2 a2x+b2y=c2:   c2 =",
   "cs": "Rov.2 a2x+b2y=c2: c2 =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2464,6 +2820,7 @@
   "de": "Widerspruechliches System (keine Loesung)",
   "cs": "Soustava je sporna (bez reseni)",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2472,6 +2829,7 @@
   "de": "X% von Y",
   "cs": "X% z Y",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2480,6 +2838,7 @@
   "de": "Verhaeltnis a:b=c:x",
   "cs": "Pomer a:b=c:x",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2488,6 +2847,7 @@
   "de": "=== Prozente ===",
   "cs": "=== Procenta ===",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2496,6 +2856,7 @@
   "de": "X% von Y:   X (%) =",
   "cs": "X% z Y: X (%) =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2504,6 +2865,7 @@
   "de": "X% von Y:   Y =",
   "cs": "X% z Y: Y =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2512,6 +2874,7 @@
   "de": "% von ",
   "cs": "% z ",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2520,6 +2883,7 @@
   "de": "Grad 2 (ax^2+bx+c)",
   "cs": "Stupen 2 (ax^2+bx+c)",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2528,6 +2892,7 @@
   "de": "Grad 3 (ax^3+bx^2+cx+d)",
   "cs": "Stupen 3 (ax^3+bx^2+cx+d)",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2536,6 +2901,7 @@
   "de": "=== Ableitung ===",
   "cs": "=== Derivace ===",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2544,6 +2910,7 @@
   "de": "Punkt A: x1 =",
   "cs": "Bod A: x1 =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2552,6 +2919,7 @@
   "de": "Punkt B: x2 =",
   "cs": "Bod B: x2 =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2560,6 +2928,7 @@
   "de": "Mittelpunkt S = (",
   "cs": "Stred S = (",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2568,6 +2937,7 @@
   "de": "Kenne beide Katheten",
   "cs": "Znam obe odvesny",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2576,6 +2946,7 @@
   "de": "Kenne Hypotenuse+Kathete",
   "cs": "Znam preponu+odvesnu",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2584,6 +2955,7 @@
   "de": "=== Pythagoras ===",
   "cs": "=== Pythagoras ===",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2592,6 +2964,7 @@
   "de": "Kathete: a =",
   "cs": "Odvesna: a =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2600,6 +2973,7 @@
   "de": "Hypotenuse: c =",
   "cs": "Prepona: c =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2608,6 +2982,7 @@
   "de": "Fehler: c muss laenger als a sein",
   "cs": "Chyba: c musi byt delsi nez a",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2616,6 +2991,7 @@
   "de": "Arithmetisch",
   "cs": "Aritmeticka",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2624,6 +3000,7 @@
   "de": "Geometrisch",
   "cs": "Geometricka",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2632,6 +3009,7 @@
   "de": "=== Folgen ===",
   "cs": "=== Posloupnosti ===",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2640,6 +3018,7 @@
   "de": "Rechteck",
   "cs": "Obdelnik",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2648,6 +3027,7 @@
   "de": "Dreieck (3 Seiten)",
   "cs": "Trojuhelnik (3 strany)",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2656,6 +3036,7 @@
   "de": "Kreis",
   "cs": "Kruh",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2664,6 +3045,7 @@
   "de": "Trapez",
   "cs": "Lichobeznik",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2672,6 +3054,7 @@
   "de": "=== Flaechen ===",
   "cs": "=== Obsahy a obvody ===",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2680,6 +3063,7 @@
   "de": "Rechteck: a =",
   "cs": "Obdelnik: a =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2688,6 +3072,7 @@
   "de": "Flaeche = ",
   "cs": "Obsah = ",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2696,6 +3081,7 @@
   "de": "Umfang = ",
   "cs": "Obvod = ",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2704,6 +3090,7 @@
   "de": "Dreieck: a =",
   "cs": "Trojuhelnik: a =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2712,6 +3099,7 @@
   "de": "Fehler: diese Seiten bilden kein Dreieck",
   "cs": "Chyba: tyto strany netvori trojuhelnik",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2720,6 +3108,7 @@
   "de": "Dreieck",
   "cs": "Trojuhelnik",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2728,6 +3117,7 @@
   "de": "Kreis: r =",
   "cs": "Kruh: r =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2736,6 +3126,7 @@
   "de": "Trapez: a =",
   "cs": "Lichobeznik: a =",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2744,6 +3135,7 @@
   "de": "(Umfang braucht Schenkellaengen)",
   "cs": "(obvod vyzaduje delky ramen)",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2752,6 +3144,7 @@
   "de": "Lineare Gleichung",
   "cs": "Linearni rovnice",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2760,6 +3153,7 @@
   "de": "Quadratische Gleichung",
   "cs": "Kvadraticka rovnice",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2768,6 +3162,7 @@
   "de": "2er-Gleichungssystem",
   "cs": "Soustava 2 rovnic",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2776,6 +3171,7 @@
   "de": "Prozente / Verhaeltnisse",
   "cs": "Procenta / pomery",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2784,6 +3180,7 @@
   "de": "Polynom-Ableitung",
   "cs": "Derivace polynomu",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2792,6 +3189,7 @@
   "de": "Punkte in der Ebene",
   "cs": "Body v rovine",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2800,6 +3198,7 @@
   "de": "Satz des Pythagoras",
   "cs": "Pythagorova veta",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2808,6 +3207,7 @@
   "de": "Folgen (arith./geom.)",
   "cs": "Posloupnosti (arit./geom.)",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2816,6 +3216,7 @@
   "de": "Flaechen und Umfaenge",
   "cs": "Obsahy a obvody utvaru",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2824,6 +3225,7 @@
   "de": "=== Offline ===",
   "cs": "=== Offline ===",
   "files": [
+   "firmware-idf/main/solve/offline_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2832,6 +3234,7 @@
   "de": "Keine gespeicherten Aufgaben",
   "cs": "Zadne ulozene ulohy",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2840,6 +3243,7 @@
   "de": "OK / < = zurueck",
   "cs": "OK / < = zpet",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2848,6 +3252,7 @@
   "de": "^/v OK:zeigen >:bearb+senden <:zurueck",
   "cs": "^/v OK:ukaz  >:upravit+odeslat  <:zpet",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2856,6 +3261,7 @@
   "de": "Dieser Eintrag kann",
   "cs": "Tento zaznam nelze",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2864,6 +3270,7 @@
   "de": "nicht erneut gesendet werden.",
   "cs": "znovu odeslat.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2872,6 +3279,7 @@
   "de": "(Foto / Offline-Ergebnis)",
   "cs": "(foto / offline vysledek)",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2880,6 +3288,7 @@
   "de": "Offline-Warteschl.: %d Aufg.",
   "cs": "Offline fronta: %d uloh",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2888,6 +3297,7 @@
   "de": "C/CE = ueberspringen (10 Min.)",
   "cs": "C/CE = preskocit (na 10 min)",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2896,6 +3306,7 @@
   "de": "Verbinde WLAN...",
   "cs": "Pripojuji WiFi...",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2904,6 +3315,7 @@
   "de": "Sende Aufgabe...",
   "cs": "Odesilam ulohu...",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2912,6 +3324,7 @@
   "de": "Aufgabe aus Warteschlange entfernt",
   "cs": "Uloha odstranena z fronty",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2920,6 +3333,7 @@
   "de": "Nach 3 Fehlversuchen entfernt",
   "cs": "Odstraneno po 3 neuspesich",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2928,6 +3342,7 @@
   "de": "Bleibt in Warteschlange",
   "cs": "Zustava ve fronte - dalsi pokus pozdeji",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2936,6 +3351,7 @@
   "de": "Speicher wird vorbereitet...",
   "cs": "Pripravuji pamet...",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2944,6 +3360,7 @@
   "de": "Einmalig, dauert bis zu 1 Min.",
   "cs": "Jednorazove, muze trvat az 1 min.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2952,6 +3369,7 @@
   "de": "Nicht ausschalten.",
   "cs": "Nevypinejte kalkulacku.",
   "files": [
+   "firmware-idf/main/solve/solve_screen.cpp",
    "solve_screen.h"
   ]
  },
@@ -2960,6 +3378,8 @@
   "de": "Testmodus",
   "cs": "Pisemka",
   "files": [
+   "firmware-idf/main/app/app.cpp",
+   "firmware-idf/main/data/tests.cpp",
    "main.cpp",
    "tests.h"
   ]
@@ -2969,6 +3389,7 @@
   "de": "Keine Tests.",
   "cs": "Zadne pisemky.",
   "files": [
+   "firmware-idf/main/data/tests.cpp",
    "tests.h"
   ]
  },
@@ -2977,6 +3398,7 @@
   "de": "Im Kundenpanel hinzufuegen u. sync.",
   "cs": "Pridejte v panelu zakaznika a sync.",
   "files": [
+   "firmware-idf/main/data/tests.cpp",
    "tests.h"
   ]
  },
@@ -2985,6 +3407,7 @@
   "de": "Geladen: %d Tests",
   "cs": "Stazeno: %d pisemek",
   "files": [
+   "firmware-idf/main/data/tests.cpp",
    "tests.h"
   ]
  },
@@ -2993,6 +3416,7 @@
   "de": "Status: Getrennt",
   "cs": "Stav: Odpojeno",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3001,6 +3425,7 @@
   "de": "Keine Netzwerkverbindung.",
   "cs": "Zadne pripojeni k siti.",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3009,6 +3434,7 @@
   "de": "v Gespeichert(%d)",
   "cs": "v Ulozene(%d)",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3017,6 +3443,7 @@
   "de": "OK Suchen",
   "cs": "OK Hledat",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3025,6 +3452,7 @@
   "de": "Suche laeuft...",
   "cs": "Hledam site...",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3033,6 +3461,7 @@
   "de": "WiFi-Netzwerk waehlen:",
   "cs": "Vyberte sit WiFi:",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3041,6 +3470,7 @@
   "de": "Keine Netze gefunden.",
   "cs": "Zadne site nenalezeny.",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3049,6 +3479,7 @@
   "de": "OK = erneut suchen",
   "cs": "OK = hledat znovu",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3057,6 +3488,7 @@
   "de": "(versteckt)",
   "cs": "(skryta)",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3065,6 +3497,7 @@
   "de": "Fehler beim Scannen.",
   "cs": "Chyba skenovani.",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3073,6 +3506,7 @@
   "de": "Keine Netze in Reichweite.",
   "cs": "Zadne site v dosahu.",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3081,6 +3515,7 @@
   "de": "Passwort:",
   "cs": "Heslo:",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3089,6 +3524,7 @@
   "de": "Verbinde mit:",
   "cs": "Pripojuji k:",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3097,6 +3533,7 @@
   "de": "Verbindung fehlgeschlagen!",
   "cs": "Pripojeni selhalo!",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3105,6 +3542,7 @@
   "de": "SSID und Passwort pruefen.",
   "cs": "Zkontrolujte SSID a heslo.",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3113,6 +3551,7 @@
   "de": "Verbunden!",
   "cs": "Pripojeno!",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3121,6 +3560,7 @@
   "de": "Gespeicherte Netze",
   "cs": "Ulozene site",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3129,6 +3569,7 @@
   "de": "Keine gespeicherten Netze.",
   "cs": "Zadne ulozene site.",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3137,6 +3578,7 @@
   "de": "OK verbind.  > loeschen  < zurueck",
   "cs": "OK pripojit  > zapomenout  < zpet",
   "files": [
+   "firmware-idf/main/net/wifi_settings.cpp",
    "wifi_settings.h"
   ]
  },
@@ -3145,7 +3587,465 @@
   "de": "Ausgewaehlt:",
   "cs": "Vybrano:",
   "files": [
+   "firmware-idf/main/app/app.cpp",
    "main.cpp"
+  ]
+ },
+ "Out of memory": {
+  "pl": "Brak pamieci",
+  "de": "Kein Speicher",
+  "cs": "Malo pameti",
+  "files": [
+   "firmware-idf/main/net/ota_update.cpp"
+  ]
+ },
+ "[>] via phone   C/CE = to queue": {
+  "pl": "[>] przez telefon   C/CE = do kolejki",
+  "de": "[>] ueber Telefon   C/CE = Warteschlange",
+  "cs": "[>] pres telefon   C/CE = do fronty",
+  "files": [
+   "firmware-idf/main/solve/solve_screen.cpp"
+  ]
+ },
+ "Connection error (phone)": {
+  "pl": "Blad polaczenia (telefon)",
+  "de": "Verbindungsfehler (Telefon)",
+  "cs": "Chyba pripojeni (telefon)",
+  "files": [
+   "firmware-idf/main/solve/solve_screen.cpp"
+  ]
+ },
+ "Only in AI mode": {
+  "pl": "Tylko w trybie AI",
+  "de": "Nur im KI-Modus",
+  "cs": "Jen v rezimu AI",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Wi-Fi only": {
+  "pl": "Tylko Wi-Fi",
+  "de": "Nur WLAN",
+  "cs": "Jen Wi-Fi",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Phone first": {
+  "pl": "Najpierw telefon",
+  "de": "Zuerst Telefon",
+  "cs": "Nejdrive telefon",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Ask": {
+  "pl": "Pytaj",
+  "de": "Fragen",
+  "cs": "Ptat se",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "C/CE Cancel": {
+  "pl": "C/CE Anuluj",
+  "de": "C/CE Abbruch",
+  "cs": "C/CE Zrusit",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Paired phones": {
+  "pl": "Sparowane telefony",
+  "de": "Gekoppelte Telefone",
+  "cs": "Sparovane telefony",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "No paired phones": {
+  "pl": "Brak sparowanych telefonow",
+  "de": "Keine gekoppelten Telefone",
+  "cs": "Zadne sparovane telefony",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "connected": {
+  "pl": "polaczony",
+  "de": "verbunden",
+  "cs": "pripojen",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "OK = remove": {
+  "pl": "OK = usun",
+  "de": "OK = entfernen",
+  "cs": "OK = odebrat",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Remove phone?": {
+  "pl": "Usunac telefon?",
+  "de": "Telefon entfernen?",
+  "cs": "Odebrat telefon?",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Phone must pair again": {
+  "pl": "Telefon musi sparowac sie od nowa",
+  "de": "Telefon muss neu koppeln",
+  "cs": "Telefon se musi znovu sparovat",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Connect phone": {
+  "pl": "Polacz z telefonem",
+  "de": "Telefon verbinden",
+  "cs": "Pripojit telefon",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Bluetooth is off.": {
+  "pl": "Bluetooth jest wylaczony.",
+  "de": "Bluetooth ist aus.",
+  "cs": "Bluetooth je vypnuty.",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Change the Bluetooth item below.": {
+  "pl": "Zmien pozycje Bluetooth ponizej.",
+  "de": "Bluetooth unten aendern.",
+  "cs": "Zmente polozku Bluetooth nize.",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Bluetooth error": {
+  "pl": "Blad Bluetooth",
+  "de": "Bluetooth-Fehler",
+  "cs": "Chyba Bluetooth",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Limit: 3 phones": {
+  "pl": "Limit 3 telefonow",
+  "de": "Limit: 3 Telefone",
+  "cs": "Limit 3 telefony",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Remove one to add a new one.": {
+  "pl": "Usun jeden, aby dodac nowy.",
+  "de": "Eins entfernen, um neues hinzuzufuegen.",
+  "cs": "Odeberte jeden pro pridani noveho.",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Paired:": {
+  "pl": "Sparowano:",
+  "de": "Gekoppelt:",
+  "cs": "Sparovano:",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Pairing failed": {
+  "pl": "Parowanie nieudane",
+  "de": "Kopplung fehlgeschlagen",
+  "cs": "Parovani selhalo",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "try again": {
+  "pl": "sprobuj ponownie",
+  "de": "erneut versuchen",
+  "cs": "zkuste znovu",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Pairing with phone": {
+  "pl": "Parowanie z telefonem",
+  "de": "Kopplung mit Telefon",
+  "cs": "Parovani s telefonem",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Enter this code on the phone": {
+  "pl": "Wpisz ten kod w telefonie",
+  "de": "Diesen Code am Telefon eingeben",
+  "cs": "Zadejte tento kod v telefonu",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Time left": {
+  "pl": "Masz",
+  "de": "Noch",
+  "cs": "Zbyva",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Open the KalkMate app": {
+  "pl": "Otworz aplikacje KalkMate",
+  "de": "KalkMate-App oeffnen",
+  "cs": "Otevrete aplikaci KalkMate",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "and choose": {
+  "pl": "i wybierz",
+  "de": "und waehle",
+  "cs": "a vyberte",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "cancel": {
+  "pl": "anuluj",
+  "de": "abbrechen",
+  "cs": "zrusit",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "not connected": {
+  "pl": "niepolaczony",
+  "de": "nicht verbunden",
+  "cs": "nepripojen",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Phone": {
+  "pl": "Telefon",
+  "de": "Telefon",
+  "cs": "Telefon",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp",
+   "firmware-idf/main/ui/settings_screen.cpp"
+  ]
+ },
+ "Sending tasks": {
+  "pl": "Wysylka zadan",
+  "de": "Aufgaben senden",
+  "cs": "Odesilani uloh",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Phone changes AI code": {
+  "pl": "Telefon zmienia kod AI",
+  "de": "Telefon aendert KI-Code",
+  "cs": "Telefon meni kod AI",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Codes differ": {
+  "pl": "Kody sie roznia",
+  "de": "Codes unterschiedlich",
+  "cs": "Kody se lisi",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "AI code changed": {
+  "pl": "Kod AI zmieniony",
+  "de": "KI-Code geaendert",
+  "cs": "Kod AI zmenen",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Type the NEW code and press =": {
+  "pl": "Wpisz NOWY kod i nacisnij =",
+  "de": "NEUEN Code eingeben und = druecken",
+  "cs": "Zadejte NOVY kod a stisknete =",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Saved": {
+  "pl": "Zapisano",
+  "de": "Gespeichert",
+  "cs": "Ulozeno",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Press the new panic key:": {
+  "pl": "Nacisnij nowy klawisz panic:",
+  "de": "Neue Panik-Taste druecken:",
+  "cs": "Stisknete novou panik klavesu:",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Phone changes panic key": {
+  "pl": "Telefon zmienia klawisz panic",
+  "de": "Telefon aendert Panik-Taste",
+  "cs": "Telefon meni panik klavesu",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Update from phone": {
+  "pl": "Aktualizacja z telefonu",
+  "de": "Update vom Telefon",
+  "cs": "Aktualizace z telefonu",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "OK = install": {
+  "pl": "OK = instaluj",
+  "de": "OK = installieren",
+  "cs": "OK = instalovat",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "OLDER VERSION": {
+  "pl": "STARSZA WERSJA",
+  "de": "AELTERE VERSION",
+  "cs": "STARSI VERZE",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "This version has no phone support": {
+  "pl": "Ta wersja nie obsluguje telefonu",
+  "de": "Diese Version ohne Telefon",
+  "cs": "Tato verze nepodporuje telefon",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Continue?": {
+  "pl": "Kontynuowac?",
+  "de": "Fortfahren?",
+  "cs": "Pokracovat?",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Update aborted": {
+  "pl": "Aktualizacja przerwana",
+  "de": "Update abgebrochen",
+  "cs": "Aktualizace prerusena",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Connection lost - waiting": {
+  "pl": "Polaczenie przerwane - czekam",
+  "de": "Verbindung weg - warte",
+  "cs": "Spojeni preruseno - cekam",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Checking signature...": {
+  "pl": "Sprawdzam podpis...",
+  "de": "Pruefe Signatur...",
+  "cs": "Kontroluji podpis...",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Receiving firmware...": {
+  "pl": "Odbieram firmware...",
+  "de": "Empfange Firmware...",
+  "cs": "Prijimam firmware...",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Do not turn off!  C/CE = cancel": {
+  "pl": "Nie wylaczaj urzadzenia!  C/CE = anuluj",
+  "de": "Nicht ausschalten!  C/CE = Abbruch",
+  "cs": "Nevypinejte!  C/CE = zrusit",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Abort the update?": {
+  "pl": "Przerwac aktualizacje?",
+  "de": "Update abbrechen?",
+  "cs": "Prerusit aktualizaci?",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Send %u pending tasks": {
+  "pl": "Wyslac %u zaleglych zadan",
+  "de": "%u Aufgaben senden",
+  "cs": "Odeslat %u uloh",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "via phone?": {
+  "pl": "przez telefon?",
+  "de": "ueber Telefon?",
+  "cs": "pres telefon?",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "No Wi-Fi": {
+  "pl": "Brak Wi-Fi",
+  "de": "Kein WLAN",
+  "cs": "Neni Wi-Fi",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Send via phone?": {
+  "pl": "Wyslac przez telefon?",
+  "de": "Ueber Telefon senden?",
+  "cs": "Odeslat pres telefon?",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Waiting for phone...": {
+  "pl": "Czekam na telefon...",
+  "de": "Warte auf Telefon...",
+  "cs": "Cekam na telefon...",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "C/CE = to queue": {
+  "pl": "C/CE = do kolejki",
+  "de": "C/CE = in Warteschlange",
+  "cs": "C/CE = do fronty",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "Phone has no internet": {
+  "pl": "Telefon bez internetu",
+  "de": "Telefon ohne Internet",
+  "cs": "Telefon bez internetu",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
   ]
  }
 }

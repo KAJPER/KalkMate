@@ -1,4 +1,5 @@
-"""Generator src/i18n_extra.h — tlumaczenia UI firmware dla jezykow 4..11.
+"""Generator src/i18n_extra.h i firmware-idf/main/app/i18n_extra.cpp —
+tlumaczenia UI firmware dla jezykow 4..11.
 
 Jezyki 0..3 (PL/EN/DE/CS) siedza bezposrednio w wywolaniach helperow
 (T/mT/_solT/...). Kolejne jezyki NIE dopisuja argumentow do wywolan — helper
@@ -11,7 +12,11 @@ Wejscie (uruchamiac z katalogu glownego repo):
     tools/i18n/fw_<kod>.json          — {"<tekst EN>": "<tlumaczenie>"}; brak
                                         pliku = jezyk pomijany (fallback EN)
 Wyjscie:
-    src/i18n_extra.h
+    src/i18n_extra.h                     — firmware Arduino: tylko teksty
+                                           wystepujace w src/ (files bez
+                                           prefiksu "firmware-idf/")
+    firmware-idf/main/app/i18n_extra.cpp — firmware ESP-IDF: wszystkie teksty
+                                           (w tym Bluetooth/telefon tylko z IDF)
 
     python tools/i18n/gen_firmware_i18n.py
 
@@ -31,6 +36,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 SRC_JSON = os.path.join(ROOT, "tools", "i18n", "firmware_strings.json")
 OUT_H = os.path.join(ROOT, "src", "i18n_extra.h")
+OUT_IDF = os.path.join(ROOT, "firmware-idf", "main", "app", "i18n_extra.cpp")
 
 # Kolejnosc = kalkSettings.language - 4 (4=sk ... 10=it, 11=ko).
 # "ko" nie ma (celowo) fw_ko.json — fonty UI sa ASCII, wiec kolumna to same
@@ -179,7 +185,12 @@ def main():
             warn(f"[{lang}] brak klucza: {k!r}")
         stats[lang] = f"{used} tlumaczen, {len(missing)} brakujacych, {skipped} pominietych"
 
-    entries = sorted(table.items(), key=lambda kv: kv[0].encode("utf-8"))  # = strcmp
+    all_entries = sorted(table.items(), key=lambda kv: kv[0].encode("utf-8"))  # = strcmp
+    # Teksty uzywane w firmware Arduino (src/) — reszta jest tylko w ESP-IDF.
+    src_en = {keys[k][0] for k, v in src.items()
+              if not isinstance(v, dict) or not v.get("files")
+              or any(not f.startswith("firmware-idf/") for f in v["files"])}
+    entries = [e for e in all_entries if e[0] in src_en]
 
     lines = [
         "// AUTOGENEROWANE przez tools/i18n/gen_firmware_i18n.py — NIE EDYTUJ RECZNIE.",
@@ -245,14 +256,73 @@ def main():
     ]
     with open(OUT_H, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines))
+    write_idf(all_entries)
 
     for w in warnings:
         print("UWAGA:", w)
     print(f"\n{os.path.relpath(OUT_H, ROOT)}: {len(entries)} wpisow (z {len(keys)} tekstow EN), "
           f"{len(warnings)} ostrzezen")
+    print(f"{os.path.relpath(OUT_IDF, ROOT)}: {len(all_entries)} wpisow")
     for lang in LANGS:
         print(f"  {FIRST_LANG + LANGS.index(lang):2d} {lang}: {stats[lang]}")
     return 0
+
+
+def write_idf(entries):
+    """firmware-idf/main/app/i18n_extra.cpp — ta sama tabela co src/i18n_extra.h
+    (plus teksty tylko z ESP-IDF), deklaracje w app/i18n_extra.h."""
+    langs = ", ".join(f"{FIRST_LANG + i}={l}" for i, l in enumerate(LANGS))
+    lines = [
+        f"// app/i18n_extra.cpp — tlumaczenia jezykow {FIRST_LANG}..{FIRST_LANG + len(LANGS) - 1} (tabela z tools/i18n)",
+        "// AUTOGENEROWANE przez tools/i18n/gen_firmware_i18n.py — NIE EDYTUJ RECZNIE.",
+        "// Zrodla: tools/i18n/firmware_strings.json + tools/i18n/fw_<kod>.json",
+        "// (teksty z src/ i firmware-idf/main/ — extract_firmware_strings.py).",
+        f"// Jezyki {FIRST_LANG}..{FIRST_LANG + len(LANGS) - 1} (kalkSettings.language): {langs}",
+        "// Wyszukiwanie binarne po tekscie EN (strcmp) w tablicy posortowanej bajtowo.",
+        '#include "app/i18n_extra.h"',
+        "",
+        "#include <cstring>",
+        "",
+        "namespace {",
+        "",
+        f"#define KALK_TR_EXTRA_N     {len(entries)}",
+        "",
+        "struct KalkTrExtraEntry {",
+        "    const char* en;",
+        "    const char* tr[KALK_TR_EXTRA_LANGS];   // nullptr = brak -> en",
+        "};",
+        "",
+        "const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {",
+    ]
+    for en, trs in entries:
+        cells = ", ".join(c_literal(t) if t is not None else "nullptr" for t in trs)
+        lines.append(f"    {{ {c_literal(en)},")
+        lines.append(f"      {{ {cells} }} }},")
+    lines += [
+        "};",
+        "",
+        "}  // namespace",
+        "",
+        f"// Tlumaczenie tekstu EN na jezyk `lang` ({FIRST_LANG}..{FIRST_LANG + len(LANGS) - 1}). Zawsze zwraca niepusty",
+        "// wskaznik: tlumaczenie albo `en` (fallback).",
+        "const char* kalkTrExtra(const char* en, uint8_t lang) {",
+        "    if (!en || lang < KALK_TR_EXTRA_FIRST || lang >= KALK_TR_EXTRA_FIRST + KALK_TR_EXTRA_LANGS) return en;",
+        "    int lo = 0, hi = KALK_TR_EXTRA_N - 1;",
+        "    while (lo <= hi) {",
+        "        const int mid = (lo + hi) >> 1;",
+        "        const int c = strcmp(en, _KALK_TR_EXTRA[mid].en);",
+        "        if (c == 0) {",
+        "            const char* t = _KALK_TR_EXTRA[mid].tr[lang - KALK_TR_EXTRA_FIRST];",
+        "            return t ? t : en;",
+        "        }",
+        "        if (c < 0) hi = mid - 1; else lo = mid + 1;",
+        "    }",
+        "    return en;",
+        "}",
+        "",
+    ]
+    with open(OUT_IDF, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines))
 
 
 if __name__ == "__main__":
