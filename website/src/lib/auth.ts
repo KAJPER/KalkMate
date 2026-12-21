@@ -11,6 +11,7 @@ import { rateLimit, clientIp } from "./rate-limit"
 import { SIGNUP_TOKENS } from "./tokenGrants"
 import { linkGuestOrders } from "./guestOrders"
 import { detachAffiliateUser } from "./affiliates"
+import { revokeAppleTokensForUser } from "./appleSignIn"
 
 // Minimalne typy dla recznie zaimplementowanego providera Google (patrz `providers`).
 type GoogleProviderCtx = { callbackUrl: string; clientId?: string; clientSecret?: string }
@@ -56,6 +57,58 @@ const LOGIN_MAX_PER_EMAIL = 10
 const LOGIN_MAX_PER_IP = 30
 
 // ---------------------------------------------------------------------------
+// Logowanie e-mailem i haslem — wspolne dla www (NextAuth Credentials) i
+// aplikacji mobilnej (POST /api/mobile/auth/login). Te same reguly: limit prob
+// per IP i per e-mail, staly czas odpowiedzi, wymagany zweryfikowany e-mail.
+// ---------------------------------------------------------------------------
+export type PasswordLoginResult =
+  | { ok: true; user: { id: string; email: string; name: string | null } }
+  | { ok: false; reason: "missing" | "rate_limited" | "invalid" | "email_not_verified"; error: string; retryAfterMs?: number }
+
+export async function checkPasswordLogin(rawEmailIn: unknown, passwordIn: unknown, ip: string): Promise<PasswordLoginResult> {
+  const rawEmail = typeof rawEmailIn === "string" ? rawEmailIn.trim() : ""
+  const email = normalizeEmail(rawEmail)
+  const password = typeof passwordIn === "string" ? passwordIn : ""
+  if (!email || !password) {
+    return { ok: false, reason: "missing", error: "Email i hasło są wymagane" }
+  }
+
+  // Limit prob (audyt 2026-10-16: wczesniej brak — brute force hasel).
+  const rlIp = rateLimit(`login-ip:${ip}`, LOGIN_MAX_PER_IP, LOGIN_WINDOW_MS)
+  const rlEmail = rateLimit(`login-email:${email}`, LOGIN_MAX_PER_EMAIL, LOGIN_WINDOW_MS)
+  if (!rlIp.ok || !rlEmail.ok) {
+    const waitMs = Math.max(rlIp.ok ? 0 : rlIp.resetMs, rlEmail.ok ? 0 : rlEmail.resetMs)
+    return {
+      ok: false,
+      reason: "rate_limited",
+      error: `Za dużo prób logowania. Spróbuj za ${Math.max(1, Math.ceil(waitMs / 60000))} min.`,
+      retryAfterMs: waitMs,
+    }
+  }
+
+  const select = { id: true, email: true, name: true, password: true, emailVerified: true } as const
+  let user = await prisma.user.findUnique({ where: { email }, select })
+  // Konta zapisane kiedys z wielkimi literami (np. recznie w panelu admina).
+  if (!user && rawEmail !== email) {
+    user = await prisma.user.findUnique({ where: { email: rawEmail }, select })
+  }
+
+  // Zawsze jedno porownanie bcrypt — brak konta / konto bez hasla nie
+  // odpowiada szybciej niz zle haslo (oracle czasowy).
+  const isValid = await bcrypt.compare(password.slice(0, PASSWORD_MAX_LENGTH), user?.password || (await dummyHash()))
+
+  if (!user || !user.password || !isValid) {
+    return { ok: false, reason: "invalid", error: "Nieprawidłowy email lub hasło" }
+  }
+
+  if (!user.emailVerified) {
+    return { ok: false, reason: "email_not_verified", error: "Email niezweryfikowany. Sprawdź skrzynkę lub poproś o nowy link." }
+  }
+
+  return { ok: true, user: { id: user.id, email: user.email, name: user.name } }
+}
+
+// ---------------------------------------------------------------------------
 // Wersja sesji (User.sessionVersion) — odwolywanie sesji JWT
 // ---------------------------------------------------------------------------
 // JWT trzyma sub = User.id i sv = sessionVersion. Reset/zmiana hasla i
@@ -69,7 +122,7 @@ const SESSION_REVOKED = "SESSION_REVOKED"
 const SV_CACHE_MS = 60_000
 
 let _svReady = false
-async function ensureSessionVersionColumn(): Promise<void> {
+export async function ensureSessionVersionColumn(): Promise<void> {
   if (_svReady) return
   const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("User")`)
   if (!cols.some((c) => c.name === "sessionVersion")) {
@@ -99,6 +152,13 @@ async function loadSessionState(by: { id?: string; email?: string }): Promise<Se
   }
   const r = rows[0]
   return r ? { id: r.id, email: r.email, sv: Number(r.sessionVersion ?? 0) } : null
+}
+
+// Aktualna wersja sesji konta (null = brak konta) — aplikacja mobilna porownuje
+// ja z wersja zapisana przy wydaniu tokenu (lib/mobileSession.ts).
+export async function getSessionVersion(userId: string): Promise<number | null> {
+  const state = await loadSessionState({ id: userId })
+  return state ? state.sv : null
 }
 
 // Cache per proces (PM2 fork, 1 instancja — jak lib/rate-limit.ts). Bump
@@ -186,6 +246,11 @@ export async function deleteUserAccount(userId: string): Promise<{ ok: boolean; 
   await bestEffort("Capture", async () => { await deleteUserCaptures(userId) })
   // Kod partnerski przestaje dzialac (prowizje/wyplaty zostaja do rozliczen).
   await bestEffort("AffiliateCode", () => detachAffiliateUser(userId))
+  // Sesje aplikacji mobilnej (tokeny Bearer) — od razu niewazne.
+  await bestEffort("MobileSession", () => prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "userId" = ${userId}`)
+  // Sign in with Apple: odwolanie tokenow u Apple (wymog App Store przy
+  // usuwaniu konta) — PRZED skasowaniem wiersza Account z refresh_token.
+  await bestEffort("AppleRevoke", () => revokeAppleTokensForUser(userId))
 
   await prisma.$transaction([
     prisma.$executeRaw`UPDATE "Order" SET "userId" = NULL WHERE "userId" = ${userId}`,
@@ -296,42 +361,10 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials, req) {
-        const rawEmail = typeof credentials?.email === "string" ? credentials.email.trim() : ""
-        const email = normalizeEmail(rawEmail)
-        const password = typeof credentials?.password === "string" ? credentials.password : ""
-        if (!email || !password) {
-          throw new Error("Email i hasło są wymagane")
-        }
-
-        // Limit prob (audyt 2026-10-16: wczesniej brak — brute force hasel).
         const ip = ipFromHeaderRecord(req?.headers as Record<string, unknown> | undefined)
-        const rlIp = rateLimit(`login-ip:${ip}`, LOGIN_MAX_PER_IP, LOGIN_WINDOW_MS)
-        const rlEmail = rateLimit(`login-email:${email}`, LOGIN_MAX_PER_EMAIL, LOGIN_WINDOW_MS)
-        if (!rlIp.ok || !rlEmail.ok) {
-          const waitMs = Math.max(rlIp.ok ? 0 : rlIp.resetMs, rlEmail.ok ? 0 : rlEmail.resetMs)
-          throw new Error(`Za dużo prób logowania. Spróbuj za ${Math.max(1, Math.ceil(waitMs / 60000))} min.`)
-        }
-
-        const select = { id: true, email: true, name: true, password: true, emailVerified: true } as const
-        let user = await prisma.user.findUnique({ where: { email }, select })
-        // Konta zapisane kiedys z wielkimi literami (np. recznie w panelu admina).
-        if (!user && rawEmail !== email) {
-          user = await prisma.user.findUnique({ where: { email: rawEmail }, select })
-        }
-
-        // Zawsze jedno porownanie bcrypt — brak konta / konto bez hasla nie
-        // odpowiada szybciej niz zle haslo (oracle czasowy).
-        const isValid = await bcrypt.compare(password.slice(0, PASSWORD_MAX_LENGTH), user?.password || (await dummyHash()))
-
-        if (!user || !user.password || !isValid) {
-          throw new Error("Nieprawidłowy email lub hasło")
-        }
-
-        if (!user.emailVerified) {
-          throw new Error("Email niezweryfikowany. Sprawdź skrzynkę lub poproś o nowy link.")
-        }
-
-        return { id: user.id, email: user.email, name: user.name }
+        const r = await checkPasswordLogin(credentials?.email, credentials?.password, ip)
+        if (!r.ok) throw new Error(r.error)
+        return r.user
       },
     }),
   ],

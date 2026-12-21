@@ -360,8 +360,9 @@ const doc: LegalDoc = {
             Die KalkMate-App (iOS und Android) verbindet sich per Bluetooth Low Energy mit Ihrem Rechner. Damit kann
             der Rechner Aufgaben über die Internetverbindung des Smartphones senden, wenn er kein WLAN hat („Internet
             über das Smartphone“), und Sie können die Einstellungen des Rechners ändern, den darauf gespeicherten
-            Verlauf, Notizen und Tests ansehen, Notizen bearbeiten und die Software des Rechners aktualisieren. Die App
-            erfordert kein Konto und keine Anmeldung.
+            Verlauf, Notizen und Tests ansehen, Notizen bearbeiten und die Software des Rechners aktualisieren. Die
+            Bluetooth-Funktionen funktionieren ohne Konto und ohne Anmeldung; die Anmeldung beim KalkMate-Konto in der
+            App ist freiwillig (siehe unten).
           </P>
           <UL>
             <li>
@@ -395,6 +396,26 @@ const doc: LegalDoc = {
               die App nur an, indem sie sie vom Rechner liest, und speichert sie nicht auf dem Smartphone. Eine
               Update-Datei wird vorübergehend gespeichert und nach der Installation, spätestens nach 7 Tagen, gelöscht.
               Die App enthält keine Werbung und keine Analysewerkzeuge.
+            </li>
+            <li>
+              <B>KalkMate-Konto in der App (iOS, freiwillig).</B> Sie können sich in der App bei demselben Konto
+              anmelden wie auf kalkmate.pl — mit E-Mail und Passwort oder mit „Mit Apple anmelden“ — sowie ein Konto
+              anlegen, Ihr Passwort zurücksetzen (den Link senden wir per E-Mail) und <B>Ihr Konto direkt in der App
+              löschen</B> (gleicher Umfang wie im Webpanel, Abschnitt 8). Nach der Anmeldung lädt die App Ihre
+              Kontodaten von unserem Server und zeigt sie an: Profil, Bestellungen und Versandstatus, mit dem Konto
+              verknüpfte Rechner, Guthaben und Verlauf der KI-Tokens, Lösungsverlauf, Notizen und Tests, Ihren Code
+              „Freunde werben“, Daten des Partnerprogramms sowie E-Mail-Benachrichtigungen — wie das Webpanel, ohne sie
+              dauerhaft auf dem Smartphone zu speichern. Bei „Mit Apple anmelden“ erhalten wir von Apple die Kennung
+              Ihres Apple-Kontos (mit Ihrem KalkMate-Konto verknüpft), Ihre E-Mail-Adresse und — nur bei der ersten
+              Anmeldung und wenn Sie ihn freigeben — Ihren Namen; wählen Sie „E-Mail-Adresse verbergen“, erhalten wir
+              nur die Weiterleitungsadresse von Apple (<Mono>…@privaterelay.appleid.com</Mono>), an die wir
+              Kontonachrichten senden. Mit einem bestehenden Konto verknüpfen wir Apple nur, wenn Apple die
+              E-Mail-Adresse bestätigt. Nach der Anmeldung speichert die App ein Sitzungstoken (zufällig, bis zu 60 Tage
+              gültig, erneuert) im iOS-Schlüsselbund, nur auf diesem Gerät und ohne iCloud-Kopie; auf dem Server
+              speichern wir nur seinen Hash, den Gerätenamen und den Zeitpunkt der letzten Nutzung. Abmelden, Ändern
+              oder Zurücksetzen des Passworts oder das Löschen des Kontos beendet die Sitzung. Beim Löschen des Kontos
+              widerrufen wir auch den Zugriff über „Mit Apple anmelden“. Die App verkauft keine KI-Tokens oder anderen
+              Inhalte — sie zeigt nur das Guthaben an.
             </li>
             <li>
               <B>Berechtigungen.</B> Bluetooth (unter Android: „Geräte in der Nähe“; unter Android 11 und älter
@@ -782,7 +803,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Änderungshistorie</SubH>
           <UL>
-            <li><B>2026-12-21</B> — KalkMate-App: Bluetooth, „Internet über das Smartphone“, Updates über das Smartphone, Berechtigungen (Punkt 3.19, Abschnitte 4, 5 und 10).</li>
+            <li><B>2026-12-21</B> — KalkMate-App: Bluetooth, „Internet über das Smartphone“, Updates über das Smartphone, Berechtigungen, KalkMate-Konto in der iOS-App mit „Mit Apple anmelden“ und Kontolöschung (Punkt 3.19, Abschnitte 4, 5 und 10).</li>
             <li><B>2026-12-19</B> — automatische Nachrichten (Service und Werbung) und Versandprotokoll (Punkt 3.15), Zahlungserinnerung mit 5-%-Code für Personen mit Einwilligung (Punkt 3.10), Newsletter-Anmeldeformular und Material „30 Matura-Aufgaben“ (Punkt 3.9), Benachrichtigung bei Verfügbarkeit (Punkt 3.16), Geschenkkarten (Punkt 3.17), „Freunde werben“ (Punkt 3.18); neue Speicherfristen (Abschnitt 5).</li>
             <li><B>2026-12-14</B> — Besuchsstatistik ohne Cookies, anonyme Kaufanalyse, Bestellherkunft, Newsletter und Werbeeinwilligung, Zahlungserinnerungen, Bewertungsanfragen, Google Kundenrezensionen, Anthropic (Claude), Versanddienstleister und Zoll, Fernhilfe, Liste der Cookies und des Browserspeichers; korrigierte Angaben zu Anbietern (E-Mail, Datenbank).</li>
             <li><B>2026-12-02</B> — Aufgabenfotos aus dem Rechner.</li>

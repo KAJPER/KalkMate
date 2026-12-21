@@ -346,7 +346,8 @@ const doc: LegalDoc = {
             The KalkMate mobile app (iOS and Android) connects to your calculator over Bluetooth Low Energy. It lets
             the calculator send tasks over the phone’s internet connection when it has no Wi-Fi (“Internet via phone”),
             and lets you change the calculator’s settings, view the history, notes and tests stored on it, edit notes
-            and update the calculator’s software. The app does not require an account or a login.
+            and update the calculator’s software. The Bluetooth features work without an account or a login; signing in
+            to your KalkMate account in the app is optional (see below).
           </P>
           <UL>
             <li>
@@ -377,6 +378,25 @@ const doc: LegalDoc = {
               passcode and excluded from backups. The app only displays the history, notes and tests by reading them
               from the calculator and does not store them on the phone. An update file is kept temporarily and deleted
               after installation, at the latest after 7 days. The app contains no ads and no analytics tools.
+            </li>
+            <li>
+              <B>KalkMate account in the app (iOS, optional).</B> You can sign in in the app to the same account you
+              use on kalkmate.pl — with your e-mail and password or with “Sign in with Apple” — and also create an
+              account, reset your password (we send the link by e-mail) and <B>delete your account directly in the
+              app</B> (same scope as in the web panel, section 8). Once you are signed in, the app downloads from our
+              server and displays your account data: profile, orders and shipping status, calculators linked to the
+              account, AI token balance and history, solution history, notes and tests, your “Refer a friend” code,
+              partner programme data and e-mail notification settings — just like the web panel, without storing them
+              permanently on the phone. With “Sign in with Apple” we receive from Apple your Apple account identifier
+              (linked to your KalkMate account), your e-mail address and — only on the first sign-in and if you share
+              it — your name; if you choose “Hide My Email”, we only receive Apple’s relay address
+              (<Mono>…@privaterelay.appleid.com</Mono>), to which we send account messages. We link Apple to an
+              existing account only when Apple confirms the e-mail address. After you sign in, the app keeps a session
+              token (random, valid for up to 60 days, renewed) in the iOS Keychain, on this device only and without an
+              iCloud copy; on the server we store only its hash, the device name and the time of last use. Signing out,
+              changing or resetting your password or deleting the account invalidates the session. When you delete the
+              account we also revoke the “Sign in with Apple” access. The app does not sell AI tokens or any other
+              content — it only shows your balance.
             </li>
             <li>
               <B>Permissions.</B> Bluetooth (on Android: “Nearby devices”; on Android 11 and older the system also
@@ -755,7 +775,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Change history</SubH>
           <UL>
-            <li><B>2026-12-21</B> — KalkMate mobile app: Bluetooth, “Internet via phone”, updates via the phone, permissions (point 3.19, sections 4, 5 and 10).</li>
+            <li><B>2026-12-21</B> — KalkMate mobile app: Bluetooth, “Internet via phone”, updates via the phone, permissions, KalkMate account in the iOS app with “Sign in with Apple” and account deletion (point 3.19, sections 4, 5 and 10).</li>
             <li><B>2026-12-19</B> — automated messages (service and marketing) and the sending log (point 3.15), unfinished-payment reminder with a 5% code for people who have consented (point 3.10), newsletter sign-up form and the “30 matura exam problems” material (point 3.9), back-in-stock notification (point 3.16), gift cards (point 3.17), “Refer a friend” programme (point 3.18); new retention periods (section 5).</li>
             <li><B>2026-12-14</B> — cookie-free visit statistics, anonymous purchase analytics, order source, newsletter and marketing consent, payment reminders, review requests, Google Customer Reviews, Anthropic (Claude), carriers and customs, remote help, list of cookies and browser storage; corrected provider details (e-mail, database).</li>
             <li><B>2026-12-02</B> — task photos from the calculator.</li>

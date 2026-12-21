@@ -386,7 +386,8 @@ const doc: LegalDoc = {
             Aplikacja mobilna KalkMate (iOS i Android) łączy się z Twoim kalkulatorem przez Bluetooth Low Energy.
             Pozwala wysyłać zadania przez internet telefonu, gdy kalkulator nie ma Wi-Fi („Internet przez telefon”),
             zmieniać ustawienia kalkulatora, przeglądać zapisane w nim historię, notatki i sprawdziany, edytować notatki
-            oraz aktualizować oprogramowanie kalkulatora. Aplikacja nie wymaga zakładania konta ani logowania.
+            oraz aktualizować oprogramowanie kalkulatora. Funkcje Bluetooth działają bez konta i logowania; logowanie do konta
+            KalkMate w aplikacji jest dobrowolne (patrz niżej).
           </P>
           <UL>
             <li>
@@ -418,6 +419,24 @@ const doc: LegalDoc = {
               odczytując je z kalkulatora, i nie zapisuje ich w telefonie. Plik aktualizacji jest przechowywany
               tymczasowo i usuwany po instalacji, najpóźniej po 7 dniach. Aplikacja nie zawiera reklam ani narzędzi
               analitycznych.
+            </li>
+            <li>
+              <B>Konto KalkMate w aplikacji (iOS, dobrowolne).</B> Możesz zalogować się w aplikacji do tego samego
+              konta co w panelu na kalkmate.pl — e-mailem i hasłem albo przez „Zaloguj się przez Apple” — a także
+              założyć konto, zresetować hasło (link wysyłamy e-mailem) i <B>usunąć konto bezpośrednio w aplikacji</B> (ten
+              sam zakres co w panelu, sekcja 8). Po zalogowaniu aplikacja pobiera z naszego serwera i wyświetla dane konta:
+              profil, zamówienia i status wysyłki, przypisane kalkulatory, saldo i historię tokenów AI, historię
+              rozwiązań, notatki i sprawdziany, kod „Poleć znajomemu”, dane programu partnerskiego oraz ustawienia
+              powiadomień e-mail — tak jak panel www, bez zapisywania ich na stałe w telefonie. Przy „Zaloguj się przez
+              Apple” otrzymujemy od Apple identyfikator konta Apple (powiązany z kontem KalkMate), adres e-mail
+              i — tylko przy pierwszym logowaniu i jeśli go udostępnisz — imię; jeśli wybierzesz „Ukryj mój e-mail”,
+              dostajemy wyłącznie adres przekaźnikowy Apple (<Mono>…@privaterelay.appleid.com</Mono>), na który
+              wysyłamy wiadomości o koncie. Z istniejącym kontem łączymy Apple tylko wtedy, gdy Apple potwierdza adres
+              e-mail. Po zalogowaniu aplikacja przechowuje token sesji (losowy, ważny do 60 dni, odnawiany) w pęku kluczy
+              iOS, tylko na tym urządzeniu i bez kopii w iCloud; na serwerze zapisujemy jedynie jego skrót, nazwę
+              urządzenia i czas ostatniego użycia. Wylogowanie, zmiana lub reset hasła albo usunięcie konta unieważnia
+              sesję. Przy usunięciu konta odwołujemy też dostęp „Zaloguj się przez Apple”. Aplikacja nie sprzedaje
+              tokenów AI ani innych treści — pokazuje tylko saldo.
             </li>
             <li>
               <B>Uprawnienia.</B> Bluetooth (na Androidzie: „Urządzenia w pobliżu”; na Androidzie 11 i starszym system
@@ -819,7 +838,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Historia zmian</SubH>
           <UL>
-            <li><B>2026-12-21</B> — aplikacja mobilna KalkMate: Bluetooth, „Internet przez telefon”, aktualizacje przez telefon, uprawnienia (pkt 3.21, sekcje 4, 5 i 10).</li>
+            <li><B>2026-12-21</B> — aplikacja mobilna KalkMate: Bluetooth, „Internet przez telefon”, aktualizacje przez telefon, uprawnienia, konto KalkMate w aplikacji iOS z „Zaloguj się przez Apple” i usuwaniem konta (pkt 3.21, sekcje 4, 5 i 10).</li>
             <li><B>2026-12-19</B> — wiadomości automatyczne (serwisowe i marketingowe) i dziennik wysyłek (pkt 3.17), przypomnienie o niedokończonej płatności z kodem −5% dla osób ze zgodą (pkt 3.12), zapis do newslettera formularzem i materiał „30 zadań maturalnych” (pkt 3.11), powiadomienie o dostępności (pkt 3.18), karty podarunkowe (pkt 3.19), program „Poleć znajomemu” (pkt 3.20); nowe okresy przechowywania (sekcja 5).</li>
             <li><B>2026-12-14</B> — statystyka odwiedzin bez cookies, anonimowa analityka zakupów, źródło zamówienia, newsletter i zgoda marketingowa, przypomnienia o płatności, prośby o opinię, Opinie konsumenckie Google, Anthropic (Claude), przewoźnicy i odprawa celna, zdalna pomoc, lista cookies i pamięci przeglądarki; poprawione dane dostawców (poczta e-mail, baza danych).</li>
             <li><B>2026-12-02</B> — zdjęcia zadań z kalkulatora.</li>
