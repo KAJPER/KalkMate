@@ -379,5 +379,13 @@
  "AI writing...": "AI raso...",
  "PHOTO": "FOTO",
  "Hold still - taking photo...": "Nejudekite - fotografuoju...",
- "Hold still!": "Nejudekite!"
+ "Hold still!": "Nejudekite!",
+ "Channel: Beta": "Kanalas: Beta",
+ "Channel: Stable": "Kanalas: Stabilus",
+ "Beta versions may contain bugs.": "Beta versijose gali buti klaidu.",
+ "You can always go back to stable.": "Visada gali grizti i stabilia.",
+ "< back  ^/v channel": "< atgal  ^/v kanalas",
+ "Back to stable: v%s": "Grizti i stabilia: v%s",
+ "C/CE cancel  ^/v channel": "C/CE atsaukti  ^/v kanalas",
+ "C/CE = cancel": "C/CE = atsaukti"
 }

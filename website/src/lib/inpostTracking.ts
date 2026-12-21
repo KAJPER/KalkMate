@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { applyFulfillmentStatus, ensureLabelEmail, isForwardTransition, type FulfillmentStatus } from "@/lib/orderFulfillment";
+import { notifyShipmentProblem, pushInBackground } from "@/lib/adminPush";
 
 // Atomowe dopisanie linii do Order.adminNotes (jedno UPDATE w SQL). Dawniej
 // read-modify-write: notatka admina zapisana w panelu miedzy odczytem a zapisem
@@ -205,11 +206,13 @@ async function syncOrderTrackingInner(orderId: string, prefetched?: InPostTracki
 
   if (mapped === "return") {
     const marker = `[InPost ${tracking.status}]`;
-    await appendOrderNoteOnce(
+    const flagged = await appendOrderNoteOnce(
       orderId,
       `${marker} ${new Date().toISOString().slice(0, 16)} — wymaga recznej decyzji (zwrot/awizo).`,
       marker
     );
+    // Push do aplikacji admina tylko przy nowej fladze (lib/adminPush.ts, w tle).
+    if (flagged) pushInBackground(() => notifyShipmentProblem(orderId, marker, `InPost: ${tracking.status} — zwrot/awizo`));
     return { ...base, note: "return_flagged" };
   }
 

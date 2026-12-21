@@ -11,6 +11,7 @@ import {
   sanitizeJourney,
   sanitizePath,
 } from "@/lib/supportChat";
+import { notifySupportMessage, pushInBackground } from "@/lib/adminPush";
 
 // GET  /api/support/message?chatId&token      -> historia (wznowienie po przeladowaniu)
 // POST /api/support/message { chatId, token, text, page, journey? } -> { reply }
@@ -42,6 +43,11 @@ export async function POST(request: NextRequest) {
   const journey = chat.trackingConsent && Array.isArray(body?.journey) ? sanitizeJourney(body.journey) : null;
   if (!(await recordUserMessage(chat, text, page, journey))) {
     return NextResponse.json({ ok: false, error: "limit" }, { status: 429 });
+  }
+  // Push do aplikacji admina: pierwsza wiadomosc rozmowy albo pierwsza po
+  // przeczytaniu przez admina (bez zalewu przy kazdej wiadomosci) — w tle.
+  if (chat.userMessages === 0 || chat.adminReadAt) {
+    pushInBackground(() => notifySupportMessage(chat.id, chat.email, text, chat.userMessages + 1));
   }
   const fresh = (await getChat(chat.id)) ?? chat;
   try {

@@ -94,6 +94,13 @@ const API_RULES: ApiRule[] = [
   { prefix: "/api/admin/fw-update", sections: ["fw-update"] },
   { prefix: "/api/admin/captures", sections: ["captures"] },
   { prefix: "/api/admin/orders", sections: ["orders"] },
+  // Aplikacja admina na iPhone (ios/): rejestracja telefonu do pushy i jego
+  // ustawienia — kazdy z dostepem do sekcji, z ktorej sa powiadomienia
+  // (lib/adminPush.ts filtruje typy wg sekcji moderatora; route'y operuja
+  // tylko na urzadzeniach zalogowanej osoby).
+  { prefix: "/api/admin/push", sections: ["dashboard", "orders", "support"] },
+  // Ekran glowny aplikacji: sprzedaz, kolejka realizacji, konwersja (agregaty).
+  { prefix: "/api/admin/mobile", sections: ["dashboard", "orders"] },
   { prefix: "/api/admin/furgonetka", sections: ["orders"] },
   { prefix: "/api/admin/product-serials", sections: ["orders"] },
   { prefix: "/api/admin/fiscal", sections: ["fiscal"] },

@@ -379,5 +379,13 @@
  "AI writing...": "AI pisa...",
  "PHOTO": "FOTA",
  "Hold still - taking photo...": "Nie ruchajcie - zdymaju...",
- "Hold still!": "Nie ruchajcie!"
+ "Hold still!": "Nie ruchajcie!",
+ "Channel: Beta": "Kanal: Beta",
+ "Channel: Stable": "Kanal: Stabilny",
+ "Beta versions may contain bugs.": "U beta-versijach mohuc byc pamylki.",
+ "You can always go back to stable.": "Zausiody mozna viarnucca da stabilnaj.",
+ "< back  ^/v channel": "< nazad  ^/v kanal",
+ "Back to stable: v%s": "Viarnucca da stabilnaj: v%s",
+ "C/CE cancel  ^/v channel": "C/CE skasavac  ^/v kanal",
+ "C/CE = cancel": "C/CE = skasavac"
 }

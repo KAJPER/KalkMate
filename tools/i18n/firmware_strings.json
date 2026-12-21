@@ -711,6 +711,7 @@
   "cs": "Bez WiFi",
   "files": [
    "notes.h",
+   "settings_screen.h",
    "tests.h"
   ]
  },
@@ -1517,10 +1518,50 @@
    "settings_screen.h"
   ]
  },
+ "Channel: Beta": {
+  "pl": "Kanal: Beta",
+  "de": "Kanal: Beta",
+  "cs": "Kanal: Beta",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "Channel: Stable": {
+  "pl": "Kanal: Stabilny",
+  "de": "Kanal: Stabil",
+  "cs": "Kanal: Stabilni",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "Beta versions may contain bugs.": {
+  "pl": "Wersje beta moga zawierac bledy.",
+  "de": "Beta-Versionen koennen Fehler haben.",
+  "cs": "Beta verze mohou obsahovat chyby.",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "You can always go back to stable.": {
+  "pl": "Zawsze mozesz wrocic na stabilna.",
+  "de": "Rueckkehr zu Stabil jederzeit moeglich.",
+  "cs": "Vzdy se muzete vratit na stabilni.",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
  "OK check": {
   "pl": "OK sprawdz",
   "de": "OK pruefen",
   "cs": "OK zkontrolovat",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "< back  ^/v channel": {
+  "pl": "< wstecz  ^/v kanal",
+  "de": "< zurueck  ^/v Kanal",
+  "cs": "< zpet  ^/v kanal",
   "files": [
    "settings_screen.h"
   ]
@@ -1533,10 +1574,26 @@
    "settings_screen.h"
   ]
  },
+ "Back to stable: v%s": {
+  "pl": "Powrot do stabilnej: v%s",
+  "de": "Zurueck zu Stabil: v%s",
+  "cs": "Navrat na stabilni: v%s",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
  "Available: v%s": {
   "pl": "Dostepna: v%s",
   "de": "Verfuegbar: v%s",
   "cs": "Dostupna: v%s",
+  "files": [
+   "settings_screen.h"
+  ]
+ },
+ "C/CE cancel  ^/v channel": {
+  "pl": "C/CE anuluj  ^/v kanal",
+  "de": "C/CE abbrechen  ^/v Kanal",
+  "cs": "C/CE zrusit  ^/v kanal",
   "files": [
    "settings_screen.h"
   ]
@@ -1897,14 +1954,6 @@
    "solve_screen.h"
   ]
  },
- "Out of memory!": {
-  "pl": "Brak pamieci!",
-  "de": "Kein Speicher!",
-  "cs": "Malo pameti!",
-  "files": [
-   "solve_screen.h"
-  ]
- },
  "[4] Offline": {
   "pl": "[4] Offline",
   "de": "[4] Offline",
@@ -1917,6 +1966,14 @@
   "pl": "Rozwiazanie",
   "de": "Loesung",
   "cs": "Reseni",
+  "files": [
+   "solve_screen.h"
+  ]
+ },
+ "Out of memory!": {
+  "pl": "Brak pamieci!",
+  "de": "Kein Speicher!",
+  "cs": "Malo pameti!",
   "files": [
    "solve_screen.h"
   ]
@@ -1981,6 +2038,14 @@
   "pl": "C/CE = anuluj (zadanie do kolejki)",
   "de": "C/CE = abbrechen (in Warteschlange)",
   "cs": "C/CE = zrusit (uloha do fronty)",
+  "files": [
+   "solve_screen.h"
+  ]
+ },
+ "C/CE = cancel": {
+  "pl": "C/CE = anuluj",
+  "de": "C/CE = abbrechen",
+  "cs": "C/CE = zrusit",
   "files": [
    "solve_screen.h"
   ]

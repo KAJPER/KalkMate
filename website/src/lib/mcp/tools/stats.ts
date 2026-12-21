@@ -65,7 +65,8 @@ export function periodRange(period: SalesPeriod, now = Date.now()): { fromMs: nu
 
 interface PaidOrderLite { id: string; amount: number; currency: string; ms: number; country: string | null }
 
-async function paidOrdersBetween(fromMs: number, toMs: number): Promise<PaidOrderLite[]> {
+// Eksport: tez ekran glowny aplikacji admina (api/admin/mobile/summary).
+export async function paidOrdersBetween(fromMs: number, toMs: number): Promise<PaidOrderLite[]> {
   const from = new Date(fromMs);
   const to = new Date(toMs);
   const orders = await prisma.order.findMany({

@@ -1,0 +1,76 @@
+name: ios
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode
+        run: xcodebuild -version
+
+      - name: XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build (symulator, bez podpisu)
+        run: |
+          status=0
+          xcodebuild -project KalkMateAdmin.xcodeproj -scheme KalkMateAdmin \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || status=$?
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | head -100 || true
+          exit $status
+
+      - name: Testy jednostkowe
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          def ver(k):
+              try:
+                  return [int(x) for x in k.split("iOS-")[-1].split("-")]
+              except ValueError:
+                  return [0]
+          for rt in sorted([k for k in d if "iOS" in k], key=ver, reverse=True):
+              for dev in d[rt]:
+                  if dev["name"].startswith("iPhone"):
+                      print(dev["udid"]); sys.exit()
+          ')
+          echo "Symulator: $UDID"
+          status=0
+          xcodebuild -project KalkMateAdmin.xcodeproj -scheme KalkMateAdmin \
+            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO test > test.log 2>&1 || status=$?
+          grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)" test.log | head -200 || true
+          exit $status
+
+      - name: Logi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-logs
+          path: |
+            ios/build.log
+            ios/test.log
+          if-no-files-found: ignore
