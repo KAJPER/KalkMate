@@ -6,7 +6,7 @@ import XCTest
 /// przez prawdziwy stos protokołu z emulowanym kalkulatorem.
 @MainActor
 final class AppModelTests: XCTestCase {
-    func waitFor(_ timeout: TimeInterval = 10, _ cond: () -> Bool) async throws {
+    func waitFor(_ timeout: TimeInterval = 10, _ cond: @escaping @MainActor () -> Bool) async throws {
         let end = Date().addingTimeInterval(timeout)
         while !cond() {
             if Date() > end { XCTFail("timeout"); return }
