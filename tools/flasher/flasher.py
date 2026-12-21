@@ -868,6 +868,7 @@ class FlasherApp:
                           wipe_nvs=wipe, key_sha=key_sha,
                           project_root=None if FROZEN else PROJECT_ROOT,
                           keys_dir=KEYS_DIR, tool_name="gui",
+                          photos_dir=os.path.join(DATA_DIR, "zdjecia"),
                           status=lambda text: self.set_status(text, "#FFA500"))
         threading.Thread(target=self._do_flash, args=(job,), daemon=True).start()
 

@@ -6,6 +6,8 @@ DIS_DOWNLOAD_MANUAL_ENCRYPT) nigdy nie jest palony bez poprawnego startu,
 prowizjonowania i testu kamery.
 Uruchom:  python -m unittest discover -s tools/flasher/tests -v
 """
+import zlib
+import base64
 import csv
 import hashlib
 import os
@@ -260,7 +262,154 @@ def old_fw(data):
     return [x for x in new_fw(data) if not x.startswith(("KALKPROV:CAM:", "[CAM]"))]
 
 
+def make_jpeg(kind):
+    """Syntetyczne zdjecia: kartka z tekstem i ich zepsute wersje."""
+    import io
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    rng = np.random.default_rng(1)
+    im = Image.new("RGB", (1600, 1200), (190, 190, 185))
+    d = ImageDraw.Draw(im)
+    for y in range(60, 1150, 40):
+        x = 80
+        while x < 1500:
+            w = int(rng.integers(6, 40))
+            d.rectangle((x, y + int(rng.integers(0, 8)), x + w, y + 14), fill=(40, 40, 45))
+            x += w + int(rng.integers(6, 20))
+    if kind == "blur":
+        im = im.filter(ImageFilter.GaussianBlur(6))
+    a = np.asarray(im).astype(int)
+    if kind == "stripes":
+        a = np.zeros_like(a) + 190 + np.repeat(rng.integers(-30, 30, 200), 8)[None, :, None]
+    elif kind == "black":
+        a = np.zeros_like(a) + 3
+    elif kind == "cut":
+        a[800:] = 128
+    a = np.clip(a + rng.normal(0, 2, a.shape), 0, 255)
+    if kind == "cut":
+        a[800:] = 128
+    buf = io.BytesIO()
+    Image.fromarray(a.astype("uint8")).save(buf, "JPEG", quality=88)
+    b = buf.getvalue()
+    return b[:len(b) // 2] if kind == "truncated" else b
+
+
+class PhotoCheckTests(unittest.TestCase):
+    def check(self, kinds, cam=None):
+        cam = dict(cam or fc.parse_cam_reply(CAM_OK))
+        logs = []
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for mode, k in kinds:
+                paths.append(os.path.join(d, f"AA_x_tryb{mode}.jpg"))
+                with open(paths[-1], "wb") as f:
+                    f.write(make_jpeg(k))
+            fc.check_photos(cam, paths, lambda m, lv="": logs.append(m))
+        return cam, logs
+
+    def test_good_photo(self):
+        cam, _ = self.check([(0, "ok")])
+        self.assertEqual((cam["status"], cam["analysed"], cam["warnings"]), ("OK", True, []))
+        self.assertEqual(fc.camera_verdict(cam, "2.4.0")[0], "ok")
+        self.assertIn("ostre", cam["photo_checks"][0]["text"])
+
+    def test_computer_rejects_photo_the_device_accepted(self):
+        for kind, code in (("stripes", "STRIPES"), ("black", "BLACK"), ("truncated", "DECODE")):
+            cam, _ = self.check([(0, kind)])
+            self.assertEqual((cam["status"], cam["reason"].split(":")[0]), ("FAIL", code))
+            self.assertEqual(fc.camera_verdict(cam, "2.4.0")[0], "fail")
+
+    def test_computer_warnings(self):
+        for kind, code in (("blur", "NOFOCUS"), ("cut", "CUT")):
+            cam, _ = self.check([(0, kind)])
+            self.assertEqual((cam["status"], cam["warnings"]), ("OK", [code]))
+            self.assertEqual(fc.camera_verdict(cam, "2.4.0")[0], "warn")
+
+    def test_sharp_photo_clears_autofocus_warning(self):
+        base = fc.parse_cam_reply(CAM_OK)
+        base["warnings"] = ["NOFOCUS"]
+        self.assertEqual(self.check([(0, "ok")], base)[0]["warnings"], [])
+
+    def test_device_failure_is_never_overruled(self):
+        cam, _ = self.check([(3, "ok")], {"status": "FAIL", "reason": "STRIPES:99:3"})
+        self.assertEqual((cam["status"], cam["reason"]), ("FAIL", "STRIPES:99:3"))
+        self.assertEqual(cam["photo_checks"][0]["verdict"], "OK")
+
+    def test_only_the_final_photo_decides(self):
+        cam, _ = self.check([(3, "stripes"), (0, "ok")])
+        self.assertEqual(cam["status"], "OK")
+        self.assertEqual([c["verdict"] for c in cam["photo_checks"]], ["STRIPES", "OK"])
+
+    def test_analysis_crash_keeps_device_result(self):
+        cam = fc.parse_cam_reply(CAM_OK)
+        fc.check_photos(cam, ["nie/ma/takiego_tryb0.jpg"], lambda m, lv="": None)
+        self.assertEqual(cam["status"], "OK")
+
+
+class PhotoFw:
+    """new_fw + KALKPROV:IMG:* jak w src/cam_photos.h; `lose` = co ktora linia D ginie
+    (raz), `corrupt` = przeklamana przy pierwszym wyslaniu."""
+
+    def __init__(self, photos, lose=0, corrupt=0, dead=False):
+        self.photos, self.lose, self.corrupt, self.dead = photos, lose, corrupt, dead
+        self.n, self.ended = 0, False
+
+    def __call__(self, data):
+        out = new_fw(data)
+        for ln in data.decode().splitlines():
+            if ln == "KALKPROV:IMG:LIST":
+                out.append("KALKPROV:IMG:LIST:%d%s" % (len(self.photos), "".join(
+                    (":" if i == 0 else ",") + f"{m}={len(b)}" for i, (m, b) in enumerate(self.photos))))
+            elif ln.startswith("KALKPROV:IMG:GET:") and not self.dead:
+                _, _, _, idx, off = ln.split(":")
+                b, off = self.photos[int(idx)][1], int(off)
+                for o in range(off, min(len(b), off + 768 * 16), 768):
+                    part = b[o:o + 768]
+                    self.n += 1
+                    if self.lose and self.n % self.lose == 0:
+                        continue
+                    crc = zlib.crc32(part) ^ (1 if self.corrupt and self.n % self.corrupt == 0 else 0)
+                    out.append(f"KALKPROV:IMG:D:{idx}:{o}:{crc:08x}:" + base64.b64encode(part).decode())
+                    if self.n % 5 == 0:
+                        out.append("E (1) gdma: no peripheral")      # wtret logu IDF
+            elif ln == "KALKPROV:IMG:END":
+                self.ended = True
+                out.append("KALKPROV:IMG:END")
+        return out
+
+
 class ProtocolTests(unittest.TestCase):
+    def photo_session(self, fw, **kw):
+        tmp = tempfile.mkdtemp(prefix="kalkimg-")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        with mock.patch.object(fc, "IMG_IDLE_TIMEOUT", 0.05), mock.patch.object(fc, "IMG_LIST_TIMEOUT", 0.1):
+            return self.run_session(FakeSerial(BOOT, fw), camtest=True,
+                                    photos_dir=os.path.join(tmp, "zdjecia"), **kw)
+
+    def test_photos_pulled_after_code_even_with_lost_and_corrupt_lines(self):
+        a, b = os.urandom(50_001), os.urandom(768)
+        for kw in ({}, {"lose": 3}, {"corrupt": 4}, {"lose": 1000, "corrupt": 7}):
+            fw = PhotoFw([(3, a), (0, b)], **kw)
+            res, logs = self.photo_session(fw, code="4321", lang="pl")
+            self.assertEqual(res["prov"], "OK")
+            self.assertEqual([p[-9:] for p in res["photos"]], ["tryb3.jpg", "tryb0.jpg"], kw)
+            for p, want in zip(res["photos"], (a, b)):
+                with open(p, "rb") as f:
+                    self.assertEqual(f.read(), want)
+            self.assertTrue(fw.ended)
+            self.assertFalse([m for m in logs if "IMG:D" in m], "dane zdjecia w logu")
+
+    def test_photos_missing_never_break_provisioning(self):
+        for fw in (new_fw, PhotoFw([]), PhotoFw([(0, b"x" * 2000)], dead=True)):
+            res, _ = self.photo_session(fw, code="4321")
+            self.assertEqual((res["prov"], res["cam"]["status"]), ("OK", "OK"))
+            self.assertFalse(res.get("photos"))
+
+    def test_photos_not_requested_without_dir(self):
+        ser = FakeSerial(BOOT, PhotoFw([(0, b"x" * 100)]))
+        self.run_session(ser, camtest=True)
+        self.assertNotIn(b"IMG", ser.written)
+
     def run_session(self, ser, **kw):
         logs = []
         with mock.patch.object(fc, "_pick_port",

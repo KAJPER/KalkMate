@@ -10,11 +10,11 @@
 #             - firmware z innego folderu (np. wydanie OTA z serwera) zamiast
 #               .pio\build\esp32s3; folder musi miec bootloader/partitions/
 #               firmware.bin, a napis wersji musi byc w firmware.bin.
-#  Wymaga:  python + pip: pyinstaller, esptool (4.x), pyserial
+#  Wymaga:  python + pip: pyinstaller, esptool (4.x), pyserial, Pillow, numpy
 #           zbudowany firmware w ..\..\.pio\build\esp32s3 (pio run -e esp32s3)
 #
 #  Co JEST w paczce:  flasher.py (+ flasher_worker.py dla --worker,
-#                     niimbot_label.py + Pillow dla etykiet Niimbot),
+#                     niimbot_label.py + Pillow dla etykiet Niimbot, photo_check.py + numpy dla zdjec),
 #                     esptool/espefuse/espsecure (pip), pyserial,
 #                     tkinter, firmware\{bootloader,partitions,firmware}.bin
 #  Czego NIE MA:      config.json, production_log.csv, keys\ - to zyje w
@@ -90,6 +90,7 @@ python -m PyInstaller --noconfirm --clean --windowed --onedir --log-level WARN `
     --collect-all esptool --collect-all espefuse --collect-all espsecure `
     --hidden-import serial.tools.list_ports `
     --hidden-import flasher_worker --hidden-import niimbot_label `
+    --hidden-import photo_check --hidden-import numpy `
     flasher.py 2>&1 | ForEach-Object { "$_" }
 $pyExit = $LASTEXITCODE
 $ErrorActionPreference = "Stop"

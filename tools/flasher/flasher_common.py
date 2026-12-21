@@ -45,6 +45,8 @@
 #      Release. OK bez Q1 / z ostrzezeniami W= / w trybie 3-4 = "warn".
 # =====================================================================
 
+import zlib
+import base64
 import csv
 import hashlib
 import json
@@ -725,6 +727,9 @@ CAM_WARNINGS = {
     "NOFOCUS": "autofocus nie zlapal ostrosci (sprawdz, czy zdjecie jest ostre)",
     "COLOR": "silny zafarb albo brak jednej skladowej koloru (sprawdz kolory zdjecia)",
     "DARK": "zdjecie bardzo ciemne (za malo swiatla albo czesciowo zakryty obiektyw)",
+    # tylko z analizy na komputerze (photo_check.py):
+    "PARTSTRIPES": "pasy na czesci zdjecia (obejrzyj je)",
+    "CUT": "dol zdjecia jest pusty - wyglada na uciete (obejrzyj je)",
 }
 
 
@@ -781,6 +786,46 @@ def parse_cam_reply(line):
     if body.startswith("ERR:"):
         return {"status": "FAIL", "reason": body[4:][:CAM_REASON_MAX] or "?", "raw": body[:CAM_RAW_MAX]}
     return {"status": "FAIL", "reason": "BADREPLY", "raw": body[:CAM_RAW_MAX]}
+
+
+def check_photos(cam, paths, log):
+    """Analiza pobranych zdjec NA KOMPUTERZE (photo_check.py). Uzupelnia `cam`:
+      photo_checks - [{path, mode, verdict, text}] dla kazdego zdjecia,
+      status/reason/warnings/mean/contrast - wg zdjecia z wlasciwego testu (ostatnie).
+    Komputer moze zdjecie odrzucic; blad zgloszony przez kalkulator zostaje bledem.
+    NIGDY nie rzuca - bez analizy zostaje ocena z kalkulatora."""
+    try:
+        import photo_check
+        checks = []
+        for p in paths:
+            with open(p, "rb") as f:
+                a = photo_check.analyze(f.read())
+            m = re.search(r"_tryb(\d+)\.jpg$", p)
+            checks.append((p, int(m.group(1)) if m else None, a))
+            log(f"  [zdjecia] analiza na komputerze, tryb {m.group(1) if m else '?'}: "
+                f"{photo_check.describe(a)}"
+                + (f" - {a['verdict']}" if a["verdict"] != "OK" else "")
+                + (f" - UWAGA: {', '.join(a['warnings'])}" if a["warnings"] else ""),
+                "ok" if a["verdict"] == "OK" and not a["warnings"] else "warn")
+        cam["photo_checks"] = [{"path": p, "mode": m, "verdict": a["verdict"],
+                                "text": photo_check.describe(a)} for p, m, a in checks]
+        if not checks or cam.get("status") != "OK" or checks[-1][1] != cam.get("mode"):
+            return
+        a = checks[-1][2]
+        cam["analysed"] = True
+        if a["verdict"] != "OK":
+            pct = {"STRIPES": "col_pct", "ROWS": "row_pct"}.get(a["verdict"])
+            cam.update(status="FAIL", reason=a["verdict"] + (f":{a[pct]}:{cam.get('mode')}" if pct else ""))
+            return
+        # Ostrzezenia liczy komputer; NOFOCUS z kalkulatora (autofocus) zostaje tylko
+        # wtedy, gdy ostrosci nie da sie ocenic ze zdjecia.
+        warns = list(a["warnings"])
+        if ("NOFOCUS" in (cam.get("warnings") or []) and "NOFOCUS" not in warns
+                and a["detail"] < photo_check.SHARP_MIN_DETAIL):
+            warns.append("NOFOCUS")
+        cam.update(warnings=warns, mean=a["mean"], contrast=a["contrast"])
+    except Exception as e:  # noqa: BLE001
+        log(f"  [zdjecia] analiza na komputerze nieudana: {e} - zostaje ocena z kalkulatora", "warn")
 
 
 def camera_summary(cam):
@@ -868,10 +913,110 @@ def camera_verdict(cam, fw_version=None):
                     f" bez KALKPROV:CAMTEST; {st})")
 
 
+# ----------------------------------------------------------------------
+# Zdjecia z testu kamery pobierane kablem (fw >= 2.4.0, src/cam_photos.h)
+# ----------------------------------------------------------------------
+IMG_LIST_TIMEOUT = 1.5      # brak odpowiedzi = firmware bez tej funkcji
+IMG_IDLE_TIMEOUT = 0.6      # cisza po pytaniu o dane = pytamy ponownie
+IMG_TOTAL_TIMEOUT = 60.0
+IMG_MAX_RETRIES = 8         # tyle pytan z rzedu bez zadnych nowych danych = rezygnacja
+IMG_MAX_BYTES = 4 * 1024 * 1024
+IMG_CHUNK, IMG_LINES = 768, 16      # CAM_PHOTO_CHUNK / CAM_PHOTO_LINES
+
+
+def pull_photos(ser, out_dir, mac, log):
+    """Pobierz zdjecia z testu kamery i zapisz jako JPG. Zwraca liste sciezek.
+    NIGDY nie rzuca - brak zdjec nie moze zepsuc programowania."""
+    paths = []
+    rx = bytearray()
+
+    def ask(cmd):
+        ser.write(b"KALKPROV:IMG:" + cmd + b"\n")
+        ser.flush()
+
+    def lines(idle):
+        """Kolejne linie KALKPROV:IMG:*, az do `idle` s ciszy."""
+        last = time.time()
+        while time.time() - last < idle:
+            chunk = ser.read(getattr(ser, "in_waiting", 0) or 1)   # bez czekania na pelny bufor
+            if not chunk:
+                continue
+            rx.extend(chunk)
+            while (nl := rx.find(b"\n")) >= 0:
+                raw = bytes(rx[:nl]).strip()
+                del rx[:nl + 1]
+                i = raw.find(b"KALKPROV:IMG:")     # przed nia moze byc urwana linia logu
+                if i >= 0:
+                    last = time.time()
+                    yield raw[i + len(b"KALKPROV:IMG:"):]
+
+    try:
+        t0 = time.time()
+        ask(b"LIST")
+        listing = next((ln for ln in lines(IMG_LIST_TIMEOUT) if ln.startswith(b"LIST:")), None)
+        if listing is None:
+            return paths
+        parts = listing.decode("ascii", "replace").split(":")
+        items = []
+        for it in (parts[2].split(",") if len(parts) > 2 and parts[2] else []):
+            m, n = it.split("=")
+            items.append((int(m), int(n)))
+        if not items:
+            return paths
+        log(f"  [zdjecia] pobieram kablem {len(items)} "
+            f"({sum(n for _, n in items) // 1024} KB)...", "info")
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        for idx, (mode, size) in enumerate(items):
+            if not 0 < size <= IMG_MAX_BYTES:
+                continue
+            data = bytearray(size)
+            missing = set(range(0, size, IMG_CHUNK))
+            stalls = 0
+            while missing and stalls < IMG_MAX_RETRIES and time.time() - t0 < IMG_TOTAL_TIMEOUT:
+                start = min(missing)
+                # firmware odsyla IMG_LINES kolejnych linii od `start`
+                want = {o for o in range(start, min(size, start + IMG_CHUNK * IMG_LINES), IMG_CHUNK)}
+                final = max(want)
+                before = len(missing)
+                ask(b"GET:%d:%d" % (idx, start))
+                for ln in lines(IMG_IDLE_TIMEOUT):
+                    if ln.startswith(b"ERR"):
+                        break
+                    f = ln.split(b":", 4)
+                    if len(f) != 5 or f[0] != b"D":
+                        continue
+                    try:
+                        i, off, crc = int(f[1]), int(f[2]), int(f[3], 16)
+                        part = base64.b64decode(f[4], validate=True)
+                    except ValueError:
+                        continue
+                    if i != idx or off not in want or len(part) != min(IMG_CHUNK, size - off):
+                        continue
+                    if zlib.crc32(part) == crc:
+                        data[off:off + len(part)] = part
+                        missing.discard(off)
+                    if off == final:
+                        break
+                stalls = stalls + 1 if len(missing) == before else 0
+            if missing:
+                log(f"  [zdjecia] tryb {mode}: nie udalo sie pobrac calego zdjecia", "warn")
+                continue
+            os.makedirs(out_dir, exist_ok=True)
+            path = os.path.join(out_dir, f"{mac or 'nieznane'}_{stamp}_tryb{mode}.jpg")
+            with open(path, "wb") as fh:
+                fh.write(data)
+            paths.append(path)
+            log(f"  [zdjecia] tryb {mode}: {path}", "ok")
+        ask(b"END")
+    except Exception as e:  # noqa: BLE001
+        log(f"  [zdjecia] nie udalo sie pobrac: {e}", "warn")
+    return paths
+
+
 def boot_check_and_provision(mac, code, log, port_hint=None,
                              port_timeout=PORT_TIMEOUT, boot_timeout=BOOT_LOG_TIMEOUT,
                              max_dev_lines=80, lang=None, camtest=False,
-                             cam_timeout=CAM_TEST_TIMEOUT):
+                             cam_timeout=CAM_TEST_TIMEOUT, photos_dir=None):
     """Wolac ZARAZ po resecie urzadzenia (esptool --after hard_reset).
 
     Czeka na port USB (max port_timeout), otwiera go i czyta log firmware'u.
@@ -984,6 +1129,8 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                 if res["fw_seen"] or now > t_boot + 2.0:
                     break
             if want and not _pending():
+                if photos_dir and (res["cam"] or {}).get("status") in ("OK", "FAIL"):
+                    res["photos"] = pull_photos(ser, photos_dir, mac, log)
                 break
             if (not want and not res["boot"] and now > t_open + PING_AFTER
                     and (ping_at is None or now > ping_at + PING_EVERY)):
@@ -1027,7 +1174,7 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                 line = raw.decode("utf-8", "replace").strip()
                 if not line:
                     continue
-                if lines_logged < max_dev_lines or line.startswith("KALKPROV:"):
+                if lines_logged < max_dev_lines or line.startswith(("KALKPROV:", "[CAM] TEST")):
                     log(f"  [dev] {redact_sensitive(line)}", "dev")
                     lines_logged += 1
                 if cam_started and res["cam"] is None and line.startswith("=== KalkMate startup"):
@@ -1208,7 +1355,7 @@ class EspTools:
 class FlashJob:
     def __init__(self, cfg, tools, mode, port, mac, log, code=None, wipe_nvs=True,
                  key_sha=None, project_root=None, keys_dir=None, tool_name="gui",
-                 status=None, lang=None, camera_test=True):
+                 status=None, lang=None, camera_test=True, photos_dir=None):
         if mode not in MODES:
             raise ValueError(f"nieznany tryb {mode}")
         self.cfg, self.tools, self.mode, self.port, self.mac = cfg, tools, mode, port, mac
@@ -1219,6 +1366,7 @@ class FlashJob:
             raise ValueError(f"nieznany jezyk {lang!r}")
         self.lang = lang or None
         self.camera_test = bool(camera_test)
+        self.photos_dir = photos_dir     # None = nie pobieraj zdjec z testu kamery
         if mode == "PROD_REL":
             # Pakowanie do klienta: kamera ZAWSZE sprawdzona przed Release, a test
             # (jak kod AI / jezyk) dziala tylko w oknie prowizjonowania = swiezy NVS.
@@ -1296,12 +1444,16 @@ class FlashResult:
 def _boot_and_provision(job, r, attempt_label=""):
     log = job.log
     res = boot_check_and_provision(job.mac, job.code, log, port_hint=job.port, lang=job.lang,
-                                   camtest=job.camera_test)
+                                   camtest=job.camera_test,
+                                   photos_dir=job.photos_dir if job.camera_test else None)
     r.boot_check = "OK" if res["boot"] else "FAIL"
     if job.wants_prov:
         r.prov.append(res["prov"])
     if job.camera_test:
-        r.camera = res.get("cam") or {"status": "NO_RESPONSE"}
+        r.camera = dict(res.get("cam") or {"status": "NO_RESPONSE"})
+        if res.get("photos"):
+            r.camera["photos"] = res["photos"]
+            check_photos(r.camera, res["photos"], log)
         r.cam_fw = (r.fw or {}).get("version") or res.get("fw_seen")
         verdict, text = camera_verdict(r.camera, r.cam_fw)
         log(f"  [kamera] {text}{attempt_label}",

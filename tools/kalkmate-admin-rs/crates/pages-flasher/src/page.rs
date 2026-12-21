@@ -166,6 +166,10 @@ pub struct FlasherPage {
     step: Option<(u32, u32, String)>,
     job: Option<JobStarted>,
     result: Option<JobDone>,
+    /// Podgląd zdjęć z testu kamery (tylko ostatnie urządzenie — tekstury zwalniane przy następnym).
+    shots: Vec<Shot>,
+    shots_pending: Option<proto::CameraResult>,
+    shots_task: Option<Task<Vec<(Shot, Option<egui::ColorImage>)>>>,
     log: VecDeque<LogLine>,
     label_ports: Vec<String>,
     prod_log: Option<ProdLog>,
@@ -205,6 +209,39 @@ pub struct FlasherPage {
     key_dialog: ConfirmDialog,
     folder_task: Option<Task<Option<std::path::PathBuf>>>,
     new_key: Option<(String, String)>,
+}
+
+/// Szerokość podglądu zdjęcia z testu kamery (px).
+const PHOTO_W: f32 = 640.0;
+
+/// Jedno zdjęcie z testu kamery w karcie wyniku.
+struct Shot {
+    path: String,
+    caption: String,
+    ok: bool,
+    texture: Option<egui::TextureHandle>,
+}
+
+/// Wczytaj i zmniejsz zdjęcia (wątek tła).
+fn load_shots(cam: &proto::CameraResult) -> Vec<(Shot, Option<egui::ColorImage>)> {
+    cam.photos
+        .iter()
+        .map(|path| {
+            // „…_tryb3.jpg” -> „tryb 3”
+            let mode = path.rsplit_once("_tryb").and_then(|(_, m)| m.strip_suffix(".jpg")).unwrap_or("?");
+            let check = cam.photo_checks.iter().find(|c| &c.path == path);
+            let caption = match check {
+                Some(c) => format!("Zdjęcie (tryb {mode}) — {}", c.text),
+                None => format!("Zdjęcie (tryb {mode})"),
+            };
+            let img = image::open(path).ok().map(|i| {
+                let t = i.thumbnail(PHOTO_W as u32 * 2, PHOTO_W as u32 * 2).to_rgba8();
+                egui::ColorImage::from_rgba_unmultiplied([t.width() as usize, t.height() as usize], t.as_raw())
+            });
+            let ok = check.is_none_or(|c| c.verdict == "OK");
+            (Shot { path: path.clone(), caption, ok, texture: None }, img)
+        })
+        .collect()
 }
 
 impl FlasherPage {
@@ -411,6 +448,9 @@ impl FlasherPage {
                 if !d.ok {
                     self.step = None;
                 }
+                self.shots.clear();
+                self.shots_task = None;
+                self.shots_pending = d.camera.as_ref().filter(|c| !c.photos.is_empty()).cloned();
                 self.result = Some(d);
             }
             Event::LabelPorts { ports, selected } => {
@@ -651,6 +691,26 @@ impl FlasherPage {
                 }
                 if let Some((tone, text)) = r.camera.as_ref().and_then(proto::camera_display) {
                     ui::callout(ui, cam_tone(tone), &text);
+                }
+                for shot in &self.shots {
+                    let ok = shot.ok;
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(&shot.caption).color(if ok { p.text_muted } else { p.danger }));
+                    match &shot.texture {
+                        Some(tex) => {
+                            let w = ui.available_width().min(PHOTO_W);
+                            let img = egui::Image::new(tex).max_width(w).corner_radius(CornerRadius::same(8)).sense(Sense::click());
+                            if ui.add(img).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Otwórz w pełnym rozmiarze").clicked() {
+                                desktop::open_url(&shot.path);
+                            }
+                        }
+                        None => {
+                            ui::faint(ui, "Nie udało się wczytać podglądu.");
+                        }
+                    }
+                }
+                if self.shots_task.is_some() {
+                    ui::spinner_row(ui, "Wczytuję zdjęcie…");
                 }
             }
             let api = self.api.clone();
@@ -1349,6 +1409,19 @@ impl Page for FlasherPage {
             self.notices.push((tone, text));
         }
 
+        if let Some(cam) = self.shots_pending.take() {
+            self.shots_task = Some(spawn(ui.ctx(), move || load_shots(&cam)));
+        }
+        if let Some(loaded) = self.shots_task.as_mut().and_then(Task::poll) {
+            self.shots_task = None;
+            self.shots = loaded
+                .into_iter()
+                .map(|(mut s, img)| {
+                    s.texture = img.map(|i| ui.ctx().load_texture(&s.path, i, egui::TextureOptions::LINEAR));
+                    s
+                })
+                .collect();
+        }
         if let Some(task) = &mut self.folder_task
             && let Some(res) = task.poll()
         {
@@ -1461,6 +1534,28 @@ fn short(h: &str, n: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn loads_photo_previews_with_captions() {
+        let dir = std::env::temp_dir().join(format!("kalk-shots-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let good = dir.join("AA_1_tryb3.jpg").display().to_string();
+        image::RgbImage::from_pixel(2048, 1536, image::Rgb([90, 90, 90])).save(&good).unwrap();
+        let bad = dir.join("AA_1_tryb0.jpg").display().to_string();
+        std::fs::write(&bad, b"to nie jest jpg").unwrap();
+        let check = |path: &str, verdict: &str| super::proto::PhotoCheck { path: path.into(), verdict: verdict.into(), text: "opis".into() };
+        let cam = super::proto::CameraResult {
+            photos: vec![good.clone(), bad.clone()],
+            photo_checks: vec![check(&good, "OK"), check(&bad, "DECODE")],
+            ..Default::default()
+        };
+        let out = super::load_shots(&cam);
+        std::fs::remove_dir_all(&dir).ok();
+        assert_eq!(out[0].0.caption, "Zdjęcie (tryb 3) — opis");
+        assert!(out[0].0.ok && !out[1].0.ok);
+        assert_eq!(out[0].1.as_ref().unwrap().size(), [1280, 960]);
+        assert!(out[1].1.is_none());
+    }
+
     use super::*;
 
     #[test]

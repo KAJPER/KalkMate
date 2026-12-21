@@ -235,15 +235,16 @@ Warstwa `kalk_platform` odwzorowuje TĘ wersję.
 
 ## 10. Synchronizacja z `src/` (Arduino)
 
-* **Ostatni zsynchronizowany commit `src/`: `b0778cd`** (HEAD gałęzi; ostatnia zmiana w `src/` —
-  `bb63f4f` „camera quality”). Przy kolejnym porcie: `git diff b0778cd HEAD -- src platformio.ini`
+* **Ostatni zsynchronizowany commit `src/`: `d1279a8`** (zegar trybów 3-5,
+  zdjęcia z testu kamery). Przy kolejnym porcie: `git diff d1279a8 HEAD -- src platformio.ini`
   i każdą zmianę przenieść 1:1 do `main/` (mapa: `ARCHITECTURE.md`), potem zaktualizować ten hash.
 * Przeniesione w tej synchronizacji (od `075d4f7`): kanał beta OTA + downgrade, auto-łączenie Wi-Fi
   w Aktualizacji, tłumaczenia (388) — e2eca7a; `cam_quality`, tryby awaryjne 3-5, CAMTEST — właściciel;
   dokończone teraz: `KALKPING` → `KALKPONG:<wersja>` (`hw/input`, `serialPingEnable()` po oknie
   provisioningu w `app/app.cpp`), okno provisioningu 6 s, wersja testowa kamery `KALK_CAM_TEST_MODES`
   (`hw/camera`: `_camTestSeq`, `camTestNext`, `camTestReport`, `_camTestAll` w `camSelfTest`,
-  wariant B zegara; `solve/solve_screen`: ekran „TEST KAMERY n/7”).
+  `solve/solve_screen`: ekran „TEST KAMERY n/4”). Od `d1279a8`: zegar surowego obrazu jak w podglądzie
+  (wariant B usunięty) i pobieranie zdjęć z testu kablem (`hw/cam_photos.h`, `KALKPROV:IMG:*`).
 * Env `esp32s3-idf-camtest` (odpowiednik `esp32s3-camtest`): flaga przez
   `board_build.cmake_extra_args`, bo `PROJECT_VER` (esp_app_desc) liczy CMake — wersja
   `KALK_TEST_VERSION` z `app/config.h` (`3.0.0-test`). sdkconfig wspólny z produkcyjnym.

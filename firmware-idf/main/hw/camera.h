@@ -61,7 +61,7 @@ bool camSelfTest(char* reply, size_t n);
 #ifdef KALK_CAM_TEST_MODES
 // Wersja testowa (env esp32s3-idf-camtest; src/camera.h KALK_CAM_TEST_MODES):
 // kolejne zdjecia w wymuszonych trybach (sekwencja _camTestSeq w camera.cpp).
-#define CAM_TEST_STEPS 7
+#define CAM_TEST_STEPS 4
 // Nastepne zdjecie = nastepny tryb z sekwencji.
 void camTestNext();
 // Biezacy krok sekwencji (0..CAM_TEST_STEPS-1) — src: _camTestStep.

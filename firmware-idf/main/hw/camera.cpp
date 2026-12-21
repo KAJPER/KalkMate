@@ -9,6 +9,7 @@
 #include "ble/ble.h"   // evt state {camera} + lacze BLE w spoczynku (docs/ble-protocol.md 13.2)
 #include "app/settings.h"     // camGetWbMode / camGetBrightness / camGetModelPref
 #include "app/config.h"        // FW_VERSION
+#include "hw/cam_photos.h"     // zdjecia z testu do pobrania kablem
 #include "hw/cam_quality.h"    // ocena tresci zdjecia (kopia ../src/cam_quality.h)
 #include "jpeg_decoder.h"      // esp_jpeg — zaleznosc esp32-camera
 #include "data/event_log.h"   // logEvent* — bufor zdarzen wysylany do serwera
@@ -524,27 +525,24 @@ static uint8_t    _camAfState = 0;   // ostatni pojedynczy AF: 0 = nie bylo, 1 =
 
 // --- Wersja testowa (env esp32s3-idf-camtest, -DKALK_CAM_TEST_MODES) ----
 // Wymusza tryby zdjecia, zeby sprawdzic tryby awaryjne na sprawnej kamerze.
-// Kolejne zdjecia ida po kolei wg _camTestSeq; 0x2N = tryb N z zegarem w
-// wariancie B (_camRawClk).
+// Kolejne zdjecia ida po kolei wg _camTestSeq.
 // Nic nie zapisuje w NVS i nie przechodzi samo do innego trybu.
 #ifdef KALK_CAM_TEST_MODES
 static constexpr bool _camTestBuild = true;
-static const uint8_t _camTestSeq[] = {3, 4, 5, 0x23, 0x24, 0x25, 0};
+static const uint8_t _camTestSeq[] = {3, 4, 5, 0};
 static_assert(sizeof(_camTestSeq) == CAM_TEST_STEPS, "CAM_TEST_STEPS (hw/camera.h)");
 static uint8_t _camTestStep = 0;
 static uint8_t _camTestForced = _camTestSeq[0];
-static uint8_t camTestVariant() { return (_camTestForced & 0x20) ? 1 : 0; }
 void camTestNext() {
     _camTestStep = (uint8_t)((_camTestStep + 1) % CAM_TEST_STEPS);
     _camTestForced = _camTestSeq[_camTestStep];
 }
 int  camTestStep() { return _camTestStep; }
 void camTestClearQ() { _camQValid = false; }   // src: solve_screen.h ustawia _camQValid = false
-static uint8_t camJpegMode() { return _camTestForced & 0x0f; }
+static uint8_t camJpegMode() { return _camTestForced; }
 bool camJpegModeFallback() { return false; }
 #else
 static constexpr bool _camTestBuild = false;
-static uint8_t camTestVariant() { return 0; }
 
 static uint8_t camJpegMode() {
     if (_camJpegMode < 0) {
@@ -653,22 +651,19 @@ static void _camFillCommonConfig(camera_config_t& config) {
 // (test 2026-12-21, 90DA725129E8). Stary zegar sterownika (5 MHz) dawal na tej
 // samej sprawnej kamerze pionowe pasy — jak u klienta (90DA725129F8).
 struct _CamRawClk { uint8_t mult, pclkDiv; uint16_t hts; };   // hts 0 = ze sterownika
-static const _CamRawClk _camRawClk[2][3] = {
-    // A: PCLK 10 MHz           tryb 3 (3200 B)  tryb 4 (1600 B)  tryb 5 (1024 B)
-    { {20, 4, 7000}, {20, 4, 3800}, {20, 4, 0} },
-    // B (tylko wersja testowa): 3 = SYSCLK 12, PCLK 12, HTS < 4096; 4-5 = PCLK 13.3
-    { {12, 2, 3800}, {20, 3, 0},    {20, 3, 0} },
-};
-static void _camRawPll(sensor_t* s, uint8_t mode, uint8_t variant = 0) {
+// PCLK 10 MHz. Sprawdzone na OV5640 2026-12-21 (90DA725129E8): bez pasow.
+//   tryb 3: 350 us >= 3200 B = 320 us;  4: 190 >= 160 us;  5: 132 >= 102 us
+static const _CamRawClk _camRawClk[3] = { {20, 4, 7000}, {20, 4, 3800}, {20, 4, 0} };
+static void _camRawPll(sensor_t* s, uint8_t mode) {
     if (!s || !s->set_pll || mode < 3 || mode > 5) return;
-    const _CamRawClk& c = _camRawClk[variant ? 1 : 0][mode - 3];
+    const _CamRawClk& c = _camRawClk[mode - 3];
     // (bypass, mnoznik, sys_div, root_2x, pre_div, pclk_root, pclk_manual, pclk_div)
     s->set_pll(s, 0, c.mult, 1, 0, 1, 1, 1, c.pclkDiv);
     if (c.hts) {
         s->set_reg(s, 0x380C, 0xff, c.hts >> 8);
         s->set_reg(s, 0x380D, 0xff, c.hts & 0xff);
     }
-    Serial.printf("[CAM] zegar tryb %u%c: PLL %02x %02x %02x %02x PCLK/%d HTS=%d\n", (unsigned)mode, variant ? 'B' : 'A',
+    Serial.printf("[CAM] zegar tryb %u: PLL %02x %02x %02x %02x PCLK/%d HTS=%d\n", (unsigned)mode,
                   s->get_reg(s, 0x3034, 0xff), s->get_reg(s, 0x3035, 0xff), s->get_reg(s, 0x3036, 0xff),
                   s->get_reg(s, 0x3037, 0xff), s->get_reg(s, 0x3824, 0xff),
                   (s->get_reg(s, 0x380C, 0xff) << 8) | s->get_reg(s, 0x380D, 0xff));
@@ -803,7 +798,7 @@ bool camBegin() {
         // Tryb awaryjny >= 1: zostaje PLL sterownika (wolniejszy, ale pewniejszy).
         sensor_t* s = esp_camera_sensor_get();
         if (s && camJpegMode() == 0) s->set_pll(s, 0, 200, 4, 0, 1, 2, 1, 4);
-        if (rawMode) _camRawPll(s, camJpegMode(), camTestVariant());
+        if (rawMode) _camRawPll(s, camJpegMode());
     }
     _camAfSetup(false);   // OV5640: firmware AF; ostrzenie w camWarmup()
     _camApplyFocusHandoff(esp_camera_sensor_get());   // ostrosc z podgladu (jesli byla)
@@ -1196,7 +1191,7 @@ void camTestReport(const uint8_t* jpg, size_t len, char* l1, size_t n1, char* l2
     if (dims && mode < 3) _camQFromJpeg(jpg, len, w, h);
     const char* v = !jpg ? (camLastNoFrame() ? "BRAK KLATEK" : "BLAD JPEG")
                   : !dims || !_camQValid ? "BLAD DEKODOWANIA" : V[(int)_camQ.verdict];
-    snprintf(l1, n1, "Tryb %u%s: %s", mode, camTestVariant() ? "B" : "", v);
+    snprintf(l1, n1, "Tryb %u: %s", mode, v);
     if (jpg && _camQValid)
         snprintf(l2, n2, "%ux%u %uKB pasy %u%%/%.1f jasn %u", (unsigned)w, (unsigned)h, (unsigned)(len / 1024),
                  _camQ.colPct, (double)_camQ.colAmp, _camQ.mean);
@@ -1214,7 +1209,7 @@ static void _camTestAll(unsigned long budgetMs) {
         if (_camTestSeq[i] == 0) continue;
         _camTestForced = _camTestSeq[i];
         if (millis() - t0 > budgetMs) {   // programator czeka na wynik 90 s
-            Serial.printf("[CAM] TEST Tryb %u%s: POMINIETY (brak czasu)\n", (unsigned)camJpegMode(), camTestVariant() ? "B" : "");
+            Serial.printf("[CAM] TEST Tryb %u: POMINIETY (brak czasu)\n", (unsigned)camJpegMode());
             continue;
         }
         if (camBeginPreview()) {
@@ -1233,7 +1228,7 @@ static void _camTestAll(unsigned long budgetMs) {
         camEnd();
         char a[48], b[64];
         camTestReport(jpg, len, a, sizeof(a), b, sizeof(b));
-        free(jpg);
+        camPhotosKeep(camJpegMode(), jpg, len);
     }
 }
 #endif
@@ -1284,7 +1279,7 @@ bool camSelfTest(char* reply, size_t n) {
     const unsigned mode = camJpegMode();
     // Linie danych: sprzetowy JPEG (tryby 0-2) bez bledow = linie sa dobre.
     if (dl && (!jpegBuf || mode >= 3)) {
-        free(jpegBuf);
+        camPhotosKeep((uint8_t)mode, jpegBuf, jpegLen);
         if (dl == 1) snprintf(reply, n, "ERR:DATALINE:D%d", dlA);
         else         snprintf(reply, n, "ERR:DATASHORT:D%d-D%d", dlA, dlB);
         Serial.printf("[CAM] test: %s (%lu ms)\n", reply, millis() - t0);
@@ -1336,7 +1331,7 @@ bool camSelfTest(char* reply, size_t n) {
             }
         }
     }
-    free(jpegBuf);
+    camPhotosKeep((uint8_t)mode, jpegBuf, jpegLen);   // do pobrania kablem (cam_photos.h)
     Serial.printf("[CAM] test: %s (%lu ms)\n", reply, millis() - t0);
     return ok;
 }
