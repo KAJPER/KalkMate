@@ -223,6 +223,8 @@ struct CouponRow: View {
                     Label(s.revenueText, systemImage: "banknote")
                 }
             }
+            // Jawny styl: w niestandardowym `Layout` etykiety domyślnie pokazywały same ikony.
+            .labelStyle(.titleAndIcon)
             .lineLimit(1)
             .font(.caption)
             .foregroundStyle(.secondary)

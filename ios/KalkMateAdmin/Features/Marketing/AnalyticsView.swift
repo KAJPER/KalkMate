@@ -476,13 +476,13 @@ private struct TrafficSections: View {
     }
 
     private var todayText: String {
-        // Spacje nierozdzielające: „wczoraj 318 ▲” przenosi się do nowej linii w całości
-        // (wcześniej sama strzałka lądowała w osobnej linii).
+        // Dwie stałe linie (podpis kafelka ma ich maks. 2): unikalni, potem porównanie z wczoraj —
+        // strzałka spięta z liczbą spacjami nierozdzielającymi (wcześniej lądowała sama w linii).
         let nb = Fmt.nbsp
         let unique = "\(Fmt.int(report.todayUnique))\(nb)unikalnych"
-        if report.yesterdayViews <= 0 { return "\(unique) · wczoraj\(nb)brak\(nb)danych" }
+        if report.yesterdayViews <= 0 { return "\(unique)\nwczoraj brak danych" }
         let arrow = report.todayViews > report.yesterdayViews ? "▲" : "▼"
-        return "\(unique) · \(arrow)\(nb)wczoraj\(nb)\(Fmt.int(report.yesterdayViews))"
+        return "\(unique)\n\(arrow)\(nb)wczoraj\(nb)\(Fmt.int(report.yesterdayViews))"
     }
 
     private var devicesText: String {

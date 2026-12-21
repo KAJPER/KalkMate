@@ -43,7 +43,7 @@ struct AdaptiveLabel: View {
             .fixedSize()
             VStack(spacing: 2) {
                 Image(systemName: systemImage)
-                Text(title).font(.caption.weight(.semibold))
+                Text(title).font(.subheadline.weight(.semibold))
             }
             .lineLimit(1)
             .fixedSize()
