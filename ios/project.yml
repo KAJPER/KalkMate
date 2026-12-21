@@ -14,7 +14,7 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     # Wpisz tu swój Team ID z developer.apple.com → Membership (np. AB12CD34EF)
     # albo wybierz zespół w Xcode: target → Signing & Capabilities.
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: "6YAR3UMAP6"
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
