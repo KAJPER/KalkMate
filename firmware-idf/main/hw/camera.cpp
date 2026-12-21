@@ -6,6 +6,7 @@
 // PWDN i RESET sa za ekspanderem MCP — camBegin() MUSI byc po inputBegin().
 #include "hw/camera.h"
 
+#include "ble/ble.h"   // evt state {camera} + lacze BLE w spoczynku (docs/ble-protocol.md 13.2)
 #include "app/settings.h"     // camGetWbMode / camGetBrightness / camGetModelPref
 #include "app/config.h"        // FW_VERSION
 #include "hw/cam_photos.h"     // zdjecia z testu do pobrania kablem
@@ -514,13 +515,34 @@ static void _camApplyAwbHandoff(sensor_t* s) {
 // ("camJpegFw"): po aktualizacji probujemy znowu od trybu 0, zeby urzadzenie
 // nie zostalo na zawsze w gorszym trybie.
 #define CAM_GRAY_JPEG_QUALITY 85   // fmt2jpg: 0-100, wiecej = lepiej
-static int8_t _camJpegMode = -1;     // -1 = jeszcze nie wczytany
+[[maybe_unused]] static int8_t _camJpegMode = -1;   // -1 = jeszcze nie wczytany (nieuzywane w KALK_CAM_TEST_MODES)
 static bool   _camNoFrame = false;   // ostatnia rozgrzewka/seria: brak klatek
 // Ocena tresci ostatniego zdjecia (cam_quality.h). valid = policzona.
 static CamQResult _camQ;
 static bool       _camQValid = false;
 static uint8_t    _camQRgb[3] = {0, 0, 0};
 static uint8_t    _camAfState = 0;   // ostatni pojedynczy AF: 0 = nie bylo, 1 = ostro, 2 = nie zlapal
+
+// --- Wersja testowa (env esp32s3-idf-camtest, -DKALK_CAM_TEST_MODES) ----
+// Wymusza tryby zdjecia, zeby sprawdzic tryby awaryjne na sprawnej kamerze.
+// Kolejne zdjecia ida po kolei wg _camTestSeq.
+// Nic nie zapisuje w NVS i nie przechodzi samo do innego trybu.
+#ifdef KALK_CAM_TEST_MODES
+static constexpr bool _camTestBuild = true;
+static const uint8_t _camTestSeq[] = {3, 4, 5, 0};
+static_assert(sizeof(_camTestSeq) == CAM_TEST_STEPS, "CAM_TEST_STEPS (hw/camera.h)");
+static uint8_t _camTestStep = 0;
+static uint8_t _camTestForced = _camTestSeq[0];
+void camTestNext() {
+    _camTestStep = (uint8_t)((_camTestStep + 1) % CAM_TEST_STEPS);
+    _camTestForced = _camTestSeq[_camTestStep];
+}
+int  camTestStep() { return _camTestStep; }
+void camTestClearQ() { _camQValid = false; }   // src: solve_screen.h ustawia _camQValid = false
+static uint8_t camJpegMode() { return _camTestForced; }
+bool camJpegModeFallback() { return false; }
+#else
+static constexpr bool _camTestBuild = false;
 
 static uint8_t camJpegMode() {
     if (_camJpegMode < 0) {
@@ -557,6 +579,7 @@ bool camJpegModeFallback() {
     logEventf("CAM", "jpeg no frames mode %u -> %d", (unsigned)m, (int)_camJpegMode);
     return true;
 }
+#endif   // KALK_CAM_TEST_MODES
 
 bool camLastNoFrame() { return _camNoFrame; }
 
@@ -702,8 +725,17 @@ static void _camApplyCommonSensor() {
 }
 
 // Inicjalizacja kamery. Zwraca true gdy OK. Wywolac PO inputBegin().
+// Stan BLE sprzed wlaczenia kamery (przywracany w camEnd).
+static uint16_t _camBlePrev = 0;
+static void _camBleOn() {
+    if (bleState() == BLE_ST_CAMERA) return;
+    _camBlePrev = bleState();
+    bleSetState(BLE_ST_CAMERA);
+}
+
 bool camBegin() {
     if (_camReady) return true;
+    _camBleOn();
 
     if (!_inMcpReady) {
         Serial.println("[CAM] MCP not ready - call inputBegin() first");
@@ -788,6 +820,7 @@ bool camBegin() {
 // early-return gdy _camReady=true.
 bool camBeginPreview() {
     if (_camReady) return true;
+    _camBleOn();
 
     if (!_inMcpReady) {
         Serial.println("[CAM] MCP not ready - call inputBegin() first");
@@ -823,6 +856,8 @@ bool camBeginPreview() {
 
 // Zwolnij kamere (deinit + power off).
 void camEnd() {
+    if (_camBlePrev && bleState() == BLE_ST_CAMERA) bleSetState(_camBlePrev);
+    _camBlePrev = 0;
     if (!_camReady) return;
     esp_camera_deinit();
     _camPowerOff();
@@ -1038,7 +1073,7 @@ uint8_t* camCaptureBest(size_t* outLen, CamProgressFn progress, bool* aborted) {
         if (!fb) { _camNoFrame = true; return nullptr; }
         // Same pionowe pasy = matryca w tym trybie nie oddaje obrazu. Traktuj jak
         // brak klatki (nastepny tryb), zamiast wysylac smieci i zuzywac tokeny.
-        if (_camQFromRaw(fb) && _camQ.verdict == CQ_STRIPES) {
+        if (_camQFromRaw(fb) && _camQ.verdict == CQ_STRIPES && !_camTestBuild) {   // test: pokaz pasy
             Serial.printf("[CAM] tryb %u: pionowe pasy (%u%%, sila %.1f) — odrzucam\n",
                           (unsigned)camJpegMode(), _camQ.colPct, (double)_camQ.colAmp);
             logEventf("CAM", "stripes %u%% mode %u", _camQ.colPct, (unsigned)camJpegMode());
@@ -1144,8 +1179,67 @@ static bool _camJpegDims(const uint8_t* b, size_t n, uint16_t* w, uint16_t* h) {
     return false;
 }
 
+#ifdef KALK_CAM_TEST_MODES
+// Opis wyniku jednego zdjecia testowego: l1 = tryb + werdykt, l2 = liczby.
+// Wypisuje tez na Serial (log programatora) i do logu zdarzen (serwer).
+void camTestReport(const uint8_t* jpg, size_t len, char* l1, size_t n1, char* l2, size_t n2) {
+    static const char* const V[] = {"OK", "PIONOWE PASY", "POZIOME PASY", "CZARNE", "BIALE", "PUSTE"};
+    static_assert(CQ_OK == 0 && CQ_STRIPES == 1 && CQ_ROWS == 2 && CQ_BLACK == 3 && CQ_WHITE == 4 && CQ_FLAT == 5, "cam_quality.h");
+    const unsigned mode = camJpegMode();
+    uint16_t w = 0, h = 0;
+    const bool dims = jpg && _camJpegDims(jpg, len, &w, &h);
+    if (dims && mode < 3) _camQFromJpeg(jpg, len, w, h);
+    const char* v = !jpg ? (camLastNoFrame() ? "BRAK KLATEK" : "BLAD JPEG")
+                  : !dims || !_camQValid ? "BLAD DEKODOWANIA" : V[(int)_camQ.verdict];
+    snprintf(l1, n1, "Tryb %u: %s", mode, v);
+    if (jpg && _camQValid)
+        snprintf(l2, n2, "%ux%u %uKB pasy %u%%/%.1f jasn %u", (unsigned)w, (unsigned)h, (unsigned)(len / 1024),
+                 _camQ.colPct, (double)_camQ.colAmp, _camQ.mean);
+    else snprintf(l2, n2, "-");
+    const char* af = _camAfState == 1 ? "AF ok" : _camAfState == 2 ? "AF nie zlapal" : "z podgladu";
+    Serial.printf("[CAM] TEST %s | %s | ostrosc: %s\n", l1, l2, af);
+    logEventf("CAM", "TEST %s | %s", l1, l2);
+}
+
+// Wszystkie wymuszone tryby po kolei (bez trybu 0 — ten robi zwykly test nizej).
+// Kazdy jak w produkcji: podglad -> ostrosc/balans/ekspozycja -> zdjecie.
+static void _camTestAll(unsigned long budgetMs) {
+    const unsigned long t0 = millis();
+    for (int i = 0; i < CAM_TEST_STEPS; i++) {
+        if (_camTestSeq[i] == 0) continue;
+        _camTestForced = _camTestSeq[i];
+        if (millis() - t0 > budgetMs) {   // programator czeka na wynik 90 s
+            Serial.printf("[CAM] TEST Tryb %u: POMINIETY (brak czasu)\n", (unsigned)camJpegMode());
+            continue;
+        }
+        if (camBeginPreview()) {
+            _camDiscard(8);   // ekspozycja i AF podgladu
+            camSaveFocus(); camSaveAwb(); camSaveAec();
+            camEnd();
+        }
+        _camQValid = false;
+        size_t len = 0;
+        uint8_t* jpg = nullptr;
+        if (!camBegin()) {
+            Serial.printf("[CAM] TEST Tryb %u: BLAD INIT 0x%x\n", (unsigned)camJpegMode(), (unsigned)_camLastInitErr);
+            continue;
+        }
+        if (camWarmup(3)) jpg = camCaptureBest(&len);
+        camEnd();
+        char a[48], b[64];
+        camTestReport(jpg, len, a, sizeof(a), b, sizeof(b));
+        camPhotosKeep(camJpegMode(), jpg, len);
+    }
+}
+#endif
+
 bool camSelfTest(char* reply, size_t n) {
     if (!_inMcpReady) { snprintf(reply, n, "ERR:NOMCP"); return false; }
+#ifdef KALK_CAM_TEST_MODES
+    _camTestAll(55000);
+    _camTestForced = 0;   // dalej zwykly test w trybie 0
+    struct _Restore { ~_Restore() { _camTestForced = _camTestSeq[_camTestStep]; } } _restore;
+#endif
     const unsigned long t0 = millis();
     _camLastInitErr = ESP_OK;
     // Wykrycie sensora jak w produkcji (podglad przed zdjeciem). Blad podgladu

@@ -16,7 +16,14 @@ idf_component_register(
            esp_system esp_hw_support esp_rom esp_timer heap log freertos
            nvs_flash spiffs esp_wifi esp_netif esp_event esp_http_client esp-tls
            app_update esp_partition mbedtls esp_psram
+           bt   # NimBLE (main/ble/, docs/ble-protocol.md)
 )
 
 # Jak w ../platformio.ini (build Arduino): OTA wymaga podpisu ECDSA.
 target_compile_definitions(${COMPONENT_LIB} PRIVATE KALK_REQUIRE_SIGNED_OTA=1)
+
+# Wersja testowa kamery (env esp32s3-idf-camtest w platformio.ini, jak env
+# esp32s3-camtest w ../platformio.ini): kolejne zdjecia w wymuszonych trybach.
+if(KALK_CAM_TEST_MODES)
+  target_compile_definitions(${COMPONENT_LIB} PRIVATE KALK_CAM_TEST_MODES=1)
+endif()

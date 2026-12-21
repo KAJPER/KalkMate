@@ -11,6 +11,7 @@ import {
   parseChannel,
   resolveRelease,
 } from "@/lib/firmwareChannels";
+import { deviceBaseUrlForHost } from "@/lib/firmwareTicket";
 
 // Endpoint: GET /api/device/firmware/check?current=<wersja>&channel=stable|beta
 // Zwraca info o najnowszym firmware + base64-podpis ECDSA P-256 (od v1.4.1)
@@ -30,20 +31,12 @@ import {
 // Naglowek x-hw-variant jest ignorowany — jedyny wspierany sprzet to ESP32-S3
 // (brak naglowka / dowolna wartosc = "s3").
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://kalkmate.pl";
 // fw >= 2.1.0 laczy sie przez api.kalkmate.pl — URL pobierania pod tym samym
-// hostem. Tylko ta lista (nigdy echo dowolnego Host). Stary firmware przyjmuje
-// wylacznie prefiks https://kalkmate.pl/ (ota_update.h), wiec reszta -> APP_URL.
-const DEVICE_API_HOSTS: Record<string, string> = {
-  "api.kalkmate.pl": "https://api.kalkmate.pl",
-};
+// hostem. Tylko lista z lib/firmwareTicket.ts (nigdy echo dowolnego Host).
+// Stary firmware przyjmuje wylacznie prefiks https://kalkmate.pl/
+// (ota_update.h), wiec reszta -> NEXT_PUBLIC_APP_URL.
 // Jak w /api/device/register.
 const FW_VERSION_RE = /^[0-9A-Za-z.+_-]{1,32}$/;
-
-function baseUrlForHost(host: string | null): string {
-  const h = (host || "").toLowerCase().split(":")[0];
-  return DEVICE_API_HOSTS[h] ?? APP_URL;
-}
 
 async function loadSignature(dir: string, version: string): Promise<string> {
   // Sprobuj zaladowac podpis ECDSA (jezeli istnieje) i wyslac jako base64.
@@ -87,7 +80,7 @@ export async function GET(request: NextRequest) {
   // Legacy (< 1.4.0) nie zna kanalow — zawsze stabilna z publicznego URL.
   const release = isLegacyClient ? { ...getStableRelease(), channel: "stable" as const } : await resolveRelease(channel);
 
-  const base = baseUrlForHost(request.headers.get("host"));
+  const base = deviceBaseUrlForHost(request.headers.get("host"));
   const binUrl = isLegacyClient
     ? `${base}/firmware/v${release.version}.bin`
     : `${base}/api/device/firmware/download/${release.version}`;

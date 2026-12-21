@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "How KalkMate protects your data: what we collect and why, how long we keep it, cookie-free statistics, Microsoft Clarity, the newsletter, the AI chat and your rights under the GDPR.",
   badge: "GDPR · compliant with EU 2016/679",
-  dateLabel: "Updated · 2026-12-19",
+  dateLabel: "Updated · 2026-12-21",
   eyebrow: "[ privacy ] · 14 sections",
   h1: "Privacy",
   h1Accent: "Policy",
@@ -341,6 +341,58 @@ const doc: LegalDoc = {
             Calculator rental and identity verification for rental without a deposit are offered only in Poland and are
             described in the <A href="/polityka-prywatnosci#sek-3">Polish version</A> of this policy.
           </P>
+          <SubH>3.19. KalkMate mobile app (Bluetooth)</SubH>
+          <P>
+            The KalkMate mobile app (iOS and Android) connects to your calculator over Bluetooth Low Energy. It lets
+            the calculator send tasks over the phone’s internet connection when it has no Wi-Fi (“Internet via phone”),
+            and lets you change the calculator’s settings, view the history, notes and tests stored on it, edit notes
+            and update the calculator’s software. The app does not require an account or a login.
+          </P>
+          <UL>
+            <li>
+              <B>Pairing.</B> The phone connects only to a calculator it has been paired with using the code shown on
+              the calculator’s screen (you start pairing mode in the calculator’s menu). The Bluetooth connection is
+              encrypted. The calculator remembers at most 3 paired phones; you can remove them on the calculator, and
+              a factory reset removes all of them.
+            </li>
+            <li>
+              <B>Internet via phone — no access to the content.</B> The calculator encrypts its connection to our
+              server (TLS) all the way from the calculator to the server. The app forwards only encrypted data and only
+              to KalkMate servers (<Mono>api.kalkmate.pl</Mono>, <Mono>ca.kalkmate.pl</Mono>, <Mono>kalkmate.pl</Mono>) —
+              neither the app nor the phone can see the task, photo, solution or the calculator’s credentials, and they
+              do not store them. The task is processed exactly as over Wi-Fi (point 3.7).
+            </li>
+            <li>
+              <B>What we record on the server.</B> For a task sent via the phone we additionally record that it came
+              through the app and the app’s platform and version (e.g. <Mono>ios/1.0.0</Mono>), together with the
+              calculator ID. The calculator’s last IP address is then the address of the network the phone uses. This
+              is used for statistics, troubleshooting and abuse prevention (rate limits). For a software update the app
+              downloads the file directly from our server using a ticket valid for 24 hours issued for your calculator —
+              the server then sees the phone’s IP address and the calculator ID from the ticket.
+            </li>
+            <li>
+              <B>What stays on the phone.</B> Only the data needed to reconnect: Bluetooth pairing keys (managed by the
+              phone’s operating system), the calculator’s ID and name and — if you choose so — the AI code in the
+              system’s protected storage (iOS Keychain / Android Keystore), unlocked with biometrics or the phone’s
+              passcode and excluded from backups. The app only displays the history, notes and tests by reading them
+              from the calculator and does not store them on the phone. An update file is kept temporarily and deleted
+              after installation, at the latest after 7 days. The app contains no ads and no analytics tools.
+            </li>
+            <li>
+              <B>Permissions.</B> Bluetooth (on Android: “Nearby devices”; on Android 11 and older the system also
+              requires the location permission to scan for Bluetooth devices — the app does not read your location),
+              internet access, notifications (optional — e.g. that the calculator is sending a task via the phone) and
+              running in the background (so the calculator can send a task while the app is not open; on Android a
+              persistent notification is shown). You can revoke these permissions at any time in the phone’s settings —
+              the calculator keeps working over Wi-Fi.
+            </li>
+          </UL>
+          <P>
+            You download the app from the App Store (Apple) or Google Play (Google); the store operators process data
+            related to downloading and updating the app as separate controllers under their own rules. Legal basis:
+            Art. 6(1)(b) GDPR (a service you request) and, for statistics and abuse prevention, Art. 6(1)(f) GDPR
+            (legitimate interest).
+          </P>
         </>
       ),
     },
@@ -357,6 +409,8 @@ const doc: LegalDoc = {
               ["Account management, sign-in (including with Google), notes and tests", "Art. 6(1)(b) GDPR"],
               ["Providing the AI Chat service in the panel", "Art. 6(1)(b) GDPR"],
               ["Solving tasks with the KalkMate calculator (sending the task photo or text to the AI model, task and photo history in the customer panel)", "Art. 6(1)(b) GDPR"],
+              ["KalkMate mobile app: forwarding encrypted tasks via the phone, calculator settings, notes and updates", "Art. 6(1)(b) GDPR"],
+              ["How a task was sent (Wi-Fi / phone, app version) — statistics, troubleshooting, rate limits", "Art. 6(1)(f) GDPR (legitimate interest)"],
               ["Storing and viewing task photos to diagnose errors, handle requests and prevent abuse", "Art. 6(1)(f) GDPR (legitimate interest)"],
               ["Remote help on the calculator (at your request)", "Art. 6(1)(b) GDPR"],
               ["Chat with the AI assistant on the website (conversation, e-mail, reply by e-mail)", "Art. 6(1)(b) GDPR (service at your request)"],
@@ -412,6 +466,7 @@ const doc: LegalDoc = {
             <li><B>AI token data</B> (balance, pack purchases, activated codes)<B>:</B> while the account exists and for 3 years after its deletion.</li>
             <li><B>AI Chat history:</B> until the conversation or account is deleted by the user.</li>
             <li><B>Task photos from the calculator:</B> 180 days from when the photo was taken, then deleted automatically; earlier — upon account deletion or at your request.</li>
+            <li><B>How a task was sent</B> (Wi-Fi / phone, app version)<B>:</B> together with the task history; the calculator’s last connection method — together with the calculator’s data.</li>
             <li><B>Task and solution history from the calculator</B> (typed task text, solution, date)<B>:</B> while the account exists; deleted with the account or earlier at your request.</li>
             <li><B>Visit statistics</B> (IP hash, browser, pages, traffic source)<B>:</B> 180 days, then deleted automatically.</li>
             <li><B>Anonymous purchase analytics:</B> 395 days (13 months), then deleted automatically.</li>
@@ -626,6 +681,7 @@ const doc: LegalDoc = {
           </Gap>
           <UL>
             <li>SSL/TLS (HTTPS) encryption, also between the calculator and the server,</li>
+            <li>an encrypted Bluetooth connection to the mobile app, available only to phones paired with the code shown on the calculator’s screen; tasks sent via the phone are encrypted all the way between the calculator and the server (point 3.19),</li>
             <li>secure password storage (bcrypt with salt),</li>
             <li>secure user sessions (HttpOnly, Secure cookies),</li>
             <li>pseudonymisation of IP addresses in statistics (hash with a secret key),</li>
@@ -699,6 +755,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Change history</SubH>
           <UL>
+            <li><B>2026-12-21</B> — KalkMate mobile app: Bluetooth, “Internet via phone”, updates via the phone, permissions (point 3.19, sections 4, 5 and 10).</li>
             <li><B>2026-12-19</B> — automated messages (service and marketing) and the sending log (point 3.15), unfinished-payment reminder with a 5% code for people who have consented (point 3.10), newsletter sign-up form and the “30 matura exam problems” material (point 3.9), back-in-stock notification (point 3.16), gift cards (point 3.17), “Refer a friend” programme (point 3.18); new retention periods (section 5).</li>
             <li><B>2026-12-14</B> — cookie-free visit statistics, anonymous purchase analytics, order source, newsletter and marketing consent, payment reminders, review requests, Google Customer Reviews, Anthropic (Claude), carriers and customs, remote help, list of cookies and browser storage; corrected provider details (e-mail, database).</li>
             <li><B>2026-12-02</B> — task photos from the calculator.</li>
@@ -729,7 +786,7 @@ const doc: LegalDoc = {
       the security of your personal data.
     </>
   ),
-  footerNote: "Last updated · 2026-12-19 (automated messages, discount codes, gift cards, referrals, back-in-stock notifications)",
+  footerNote: "Last updated · 2026-12-21 (KalkMate mobile app and Bluetooth)",
   otherDocLabel: "→ Terms of Service",
   homeLabel: "← Home page",
 };

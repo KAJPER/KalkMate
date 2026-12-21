@@ -15,7 +15,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Jak KalkMate chroni Twoje dane: co zbieramy i po co, jak długo przechowujemy, statystyki bez cookies, Microsoft Clarity, newsletter, czat z AI oraz Twoje prawa wynikające z RODO.",
   badge: "RODO · zgodne z UE 2016/679",
-  dateLabel: "Aktualizacja · 2026-12-19",
+  dateLabel: "Aktualizacja · 2026-12-21",
   eyebrow: "[ prywatność ] · 14 sekcji",
   h1: "Polityka",
   h1Accent: "prywatności",
@@ -381,6 +381,59 @@ const doc: LegalDoc = {
             i czy nie jest to polecenie samego siebie. Polecający widzi w panelu tylko liczbę poleceń i nagród — bez
             danych osób poleconych. Podstawa: art. 6 ust. 1 lit. b) RODO (warunki programu, regulamin §14).
           </P>
+          <SubH>3.21. Aplikacja mobilna KalkMate (Bluetooth)</SubH>
+          <P>
+            Aplikacja mobilna KalkMate (iOS i Android) łączy się z Twoim kalkulatorem przez Bluetooth Low Energy.
+            Pozwala wysyłać zadania przez internet telefonu, gdy kalkulator nie ma Wi-Fi („Internet przez telefon”),
+            zmieniać ustawienia kalkulatora, przeglądać zapisane w nim historię, notatki i sprawdziany, edytować notatki
+            oraz aktualizować oprogramowanie kalkulatora. Aplikacja nie wymaga zakładania konta ani logowania.
+          </P>
+          <UL>
+            <li>
+              <B>Parowanie.</B> Telefon łączy się tylko z kalkulatorem, z którym sparowano go kodem wyświetlonym na
+              ekranie kalkulatora (tryb parowania włączasz w menu kalkulatora). Połączenie Bluetooth jest szyfrowane.
+              Kalkulator pamięta najwyżej 3 sparowane telefony; możesz je usunąć w kalkulatorze, a reset fabryczny
+              usuwa wszystkie.
+            </li>
+            <li>
+              <B>Internet przez telefon — bez wglądu w treść.</B> Kalkulator szyfruje połączenie z naszym serwerem
+              (TLS) na całej drodze, od kalkulatora do serwera. Aplikacja przekazuje wyłącznie zaszyfrowane dane i tylko
+              do serwerów KalkMate (<Mono>api.kalkmate.pl</Mono>, <Mono>ca.kalkmate.pl</Mono>, <Mono>kalkmate.pl</Mono>) —
+              ani aplikacja, ani telefon nie mają dostępu do treści zadania, zdjęcia, rozwiązania ani danych
+              uwierzytelniających kalkulatora i ich nie zapisują. Zadanie przetwarzamy tak samo jak przy Wi-Fi (pkt 3.9).
+            </li>
+            <li>
+              <B>Co zapisujemy na serwerze.</B> Przy zadaniu wysłanym przez telefon zapisujemy dodatkowo, że przyszło
+              przez aplikację, oraz rodzaj i wersję aplikacji (np. <Mono>ios/1.0.0</Mono>) — razem z identyfikatorem
+              kalkulatora. Ostatnim adresem IP kalkulatora jest wtedy adres sieci, z której korzysta telefon. Służy to
+              statystykom, diagnozowaniu błędów i ochronie przed nadużyciami (limity zapytań). Przy aktualizacji
+              oprogramowania aplikacja pobiera plik bezpośrednio z naszego serwera, używając biletu ważnego 24 godziny,
+              wydanego dla Twojego kalkulatora — serwer widzi wtedy adres IP telefonu i identyfikator kalkulatora z biletu.
+            </li>
+            <li>
+              <B>Co zostaje w telefonie.</B> Tylko dane potrzebne do ponownego połączenia: klucze parowania Bluetooth
+              (zarządza nimi system telefonu), identyfikator i nazwa kalkulatora, a jeśli tak wybierzesz — kod AI
+              w chronionym magazynie systemu (pęk kluczy iOS / Android Keystore), odblokowywany biometrią lub kodem
+              telefonu i wyłączony z kopii zapasowych. Historię, notatki i sprawdziany aplikacja tylko wyświetla,
+              odczytując je z kalkulatora, i nie zapisuje ich w telefonie. Plik aktualizacji jest przechowywany
+              tymczasowo i usuwany po instalacji, najpóźniej po 7 dniach. Aplikacja nie zawiera reklam ani narzędzi
+              analitycznych.
+            </li>
+            <li>
+              <B>Uprawnienia.</B> Bluetooth (na Androidzie: „Urządzenia w pobliżu”; na Androidzie 11 i starszym system
+              wymaga do wyszukiwania urządzeń Bluetooth także uprawnienia lokalizacji — aplikacja nie odczytuje Twojej
+              lokalizacji), dostęp do internetu, powiadomienia (opcjonalnie — np. informacja, że kalkulator wysyła
+              zadanie przez telefon) i działanie w tle (żeby kalkulator mógł wysłać zadanie, gdy aplikacja nie jest
+              otwarta; na Androidzie widać wtedy stałe powiadomienie). Uprawnienia możesz w każdej chwili cofnąć
+              w ustawieniach telefonu — kalkulator nadal działa przez Wi-Fi.
+            </li>
+          </UL>
+          <P>
+            Aplikację pobierasz ze sklepu App Store (Apple) lub Google Play (Google); operatorzy sklepów przetwarzają
+            dane związane z pobraniem i aktualizacją aplikacji jako odrębni administratorzy, według własnych zasad.
+            Podstawa prawna: art. 6 ust. 1 lit. b RODO (usługa, o którą prosisz), a w zakresie statystyk i ochrony
+            przed nadużyciami — art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes).
+          </P>
         </>
       ),
     },
@@ -397,6 +450,8 @@ const doc: LegalDoc = {
               ["Prowadzenie konta, logowanie (także przez Google), notatki i sprawdziany", "Art. 6 ust. 1 lit. b) RODO"],
               ["Świadczenie usługi AI Chat w panelu", "Art. 6 ust. 1 lit. b) RODO"],
               ["Rozwiązywanie zadań kalkulatorem KalkMate (przesłanie zdjęcia lub treści zadania do modelu AI, historia zadań i zdjęć w panelu użytkownika)", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Aplikacja mobilna KalkMate: przekazywanie zaszyfrowanych zadań przez telefon, ustawienia, notatki i aktualizacje kalkulatora", "Art. 6 ust. 1 lit. b) RODO"],
+              ["Informacja o sposobie przesłania zadania (Wi-Fi / telefon, wersja aplikacji) — statystyki, diagnostyka, limity zapytań", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
               ["Przechowywanie i przeglądanie zdjęć zadań w celu diagnozowania błędów, obsługi zgłoszeń i zapobiegania nadużyciom", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
               ["Zdalna pomoc na kalkulatorze (na Twoje żądanie)", "Art. 6 ust. 1 lit. b) RODO"],
               ["Czat z asystentem AI na stronie (rozmowa, e-mail, odpowiedź mailem)", "Art. 6 ust. 1 lit. b) RODO (usługa na Twoje żądanie)"],
@@ -455,6 +510,7 @@ const doc: LegalDoc = {
             <li><B>Dane związane z tokenami AI</B> (saldo, zakupy pakietów, aktywowane kody)<B>:</B> przez czas prowadzenia konta oraz 3 lata po jego usunięciu.</li>
             <li><B>Historia AI Chat:</B> do usunięcia rozmowy lub konta przez użytkownika.</li>
             <li><B>Zdjęcia zadań z kalkulatora:</B> 180 dni od wykonania zdjęcia, potem usuwane automatycznie; wcześniej — po usunięciu konta lub na Twoje żądanie.</li>
+            <li><B>Sposób przesłania zadania</B> (Wi-Fi / telefon, wersja aplikacji)<B>:</B> razem z historią zadań; ostatni sposób połączenia kalkulatora — razem z danymi kalkulatora.</li>
             <li><B>Historia zadań i rozwiązań z kalkulatora</B> (wpisana treść zadania, rozwiązanie, data)<B>:</B> przez czas prowadzenia konta; usuwana razem z kontem lub wcześniej — na Twoje żądanie.</li>
             <li><B>Statystyka odwiedzin</B> (skrót IP, przeglądarka, podstrony, źródło wejścia)<B>:</B> 180 dni, potem usuwana automatycznie.</li>
             <li><B>Anonimowa analityka zakupów:</B> 395 dni (13 miesięcy), potem usuwana automatycznie.</li>
@@ -685,6 +741,7 @@ const doc: LegalDoc = {
           </Gap>
           <UL>
             <li>szyfrowanie połączeń SSL/TLS (HTTPS), także między kalkulatorem a serwerem,</li>
+            <li>szyfrowane połączenie Bluetooth z aplikacją mobilną, dostępne tylko dla telefonów sparowanych kodem z ekranu kalkulatora; zadania wysyłane przez telefon są szyfrowane na całej drodze między kalkulatorem a serwerem (pkt 3.21),</li>
             <li>bezpieczne przechowywanie haseł (algorytm bcrypt z solą),</li>
             <li>zabezpieczenie sesji użytkownika (ciasteczka HttpOnly, Secure),</li>
             <li>pseudonimizację adresów IP w statystykach (skrót z tajnym kluczem),</li>
@@ -762,6 +819,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Historia zmian</SubH>
           <UL>
+            <li><B>2026-12-21</B> — aplikacja mobilna KalkMate: Bluetooth, „Internet przez telefon”, aktualizacje przez telefon, uprawnienia (pkt 3.21, sekcje 4, 5 i 10).</li>
             <li><B>2026-12-19</B> — wiadomości automatyczne (serwisowe i marketingowe) i dziennik wysyłek (pkt 3.17), przypomnienie o niedokończonej płatności z kodem −5% dla osób ze zgodą (pkt 3.12), zapis do newslettera formularzem i materiał „30 zadań maturalnych” (pkt 3.11), powiadomienie o dostępności (pkt 3.18), karty podarunkowe (pkt 3.19), program „Poleć znajomemu” (pkt 3.20); nowe okresy przechowywania (sekcja 5).</li>
             <li><B>2026-12-14</B> — statystyka odwiedzin bez cookies, anonimowa analityka zakupów, źródło zamówienia, newsletter i zgoda marketingowa, przypomnienia o płatności, prośby o opinię, Opinie konsumenckie Google, Anthropic (Claude), przewoźnicy i odprawa celna, zdalna pomoc, lista cookies i pamięci przeglądarki; poprawione dane dostawców (poczta e-mail, baza danych).</li>
             <li><B>2026-12-02</B> — zdjęcia zadań z kalkulatora.</li>
@@ -795,7 +853,7 @@ const doc: LegalDoc = {
       do ochrony Państwa prywatności i bezpieczeństwa danych osobowych.
     </>
   ),
-  footerNote: "Ostatnia aktualizacja · 2026-12-19 (wiadomości automatyczne, kody rabatowe, karty podarunkowe, polecenia, powiadomienia o dostępności)",
+  footerNote: "Ostatnia aktualizacja · 2026-12-21 (aplikacja mobilna KalkMate i Bluetooth)",
   otherDocLabel: "→ Regulamin",
   homeLabel: "← Strona główna",
 };

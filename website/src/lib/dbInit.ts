@@ -44,6 +44,13 @@ const RAW_COLUMNS: Record<string, ColumnSpec[]> = {
     ["firmwareVersion", "TEXT"],
     ["lastIp", "TEXT"],
     ["otaChannel", "TEXT"],               // "stable" | "beta" | NULL (= stable) — lib/firmwareChannels.ts
+    ["lastTransport", "TEXT"],            // "wifi" | "ble" — lib/deviceTransport.ts (BLE relay)
+    ["lastBleRelayAt", "BIGINT"],        // ms — ostatnie zadanie przez telefon
+    ["lastRelayApp", "TEXT"],             // "<platforma>/<wersja>" aplikacji relay
+  ],
+  DeviceSolve: [
+    ["transport", "TEXT"],                // "wifi" | "ble" | NULL (= Wi-Fi) — lib/deviceTransport.ts
+    ["relayApp", "TEXT"],
   ],
   Order: [
     ["personalizedCode", "TEXT"], // lib/orderPersonalization.ts

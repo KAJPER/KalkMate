@@ -31,6 +31,7 @@
 #include "app/i18n_extra.h"
 #include "app/lang.h"
 #include "app/settings.h"
+#include "ble/ble.h"         // BLE: start/stop stosu wg trybu i stanu (fw 3.0.0)
 #include "data/event_log.h"
 #include "data/notes.h"
 #include "data/tests.h"
@@ -298,7 +299,9 @@ void handlePanicIfRequested() {
     if (_panicRequested) {
         Serial.printf("PANIC! -> tryb kalkulatora\n");
         _panicRequested = false;
+        bleEnterCalcMode();   // BLE „Tylko w trybie AI" -> stos stop (panic juz rozlaczyl)
         runCalculator(u8g2);
+        bleEnterAiMode();     // kod AI wpisany — start stosu / RECONNECT
         resetActivity();
         drawMenu();
     }
@@ -638,9 +641,9 @@ void appSetup() {
     //   Test kamery = jedno zdjecie produkcyjna sciezka (camSelfTest, camera.h),
     //   trwa od ~2 s do kilkudziesieciu s (tryby awaryjne). Flasher wysyla
     //   SETLANG, CAMTEST i SETCODE jednym zapisem — SETCODE czeka w buforze RX.
-    // Okno: 3 s od startu; kazda rozpoznana komenda (SETLANG, CAMTEST, bledny
-    // SETCODE) przedluza je do 3 s OD ZAKONCZENIA jej obslugi. Bez PC (u
-    // klienta) nic sie nie zmienia — 3 s i koniec.
+    // Okno: 6 s od startu; kazda rozpoznana komenda (SETLANG, CAMTEST, bledny
+    // SETCODE) przedluza je do 6 s OD ZAKONCZENIA jej obslugi. Bez PC (u
+    // klienta) okna w ogole nie ma — flaga done jest juz w NVS.
     // Gate na fladze "done" w NVS ("kalkprov") — dziala TYLKO przy
     // pierwszym boocie po flashu (swiezy NVS). Dla kazdego kolejnego bootu
     // (czyli realnie caly czas u klienta) ten blok jest pomijany calkowicie,
@@ -655,8 +658,12 @@ void appSetup() {
         Preferences provPrefs;
         provPrefs.begin("kalkprov", false);
         if (!provPrefs.getBool("done", false)) {
-            Serial.println("[PROV] Pierwszy boot — okno 3s na KALKPROV:SETCODE/SETLANG/CAMTEST");
-            const unsigned long kProvWindowMs = 3000;
+            // 6 s (bylo 3 s): pierwsze linie logu po resecie czesto gina, zanim PC otworzy port
+            // USB, a flasher potrzebuje chwili na wykrycie portu — przy 3 s zdarzalo sie, ze
+            // komendy dochodzily po zamknieciu okna (kod zostawal 1111). Dotyczy TYLKO
+            // pierwszego bootu po flashu (u klienta flaga done jest juz w NVS).
+            Serial.println("[PROV] Pierwszy boot — okno 6s na KALKPROV:SETCODE/SETLANG/CAMTEST");
+            const unsigned long kProvWindowMs = 6000;
             unsigned long provT0 = millis();   // start okna / koniec ostatniej komendy
             String provLine = "";
             bool provGotCmd = false;   // przyszla jakakolwiek komenda SETCODE
@@ -706,7 +713,7 @@ void appSetup() {
                             char camReply[96];
                             camSelfTest(camReply, sizeof(camReply));
                             Serial.printf("KALKPROV:CAM:%s\n", camReply);
-                            provT0 = millis();   // SETCODE czeka w buforze RX — okno jeszcze 3 s
+                            provT0 = millis();   // SETCODE czeka w buforze RX — okno jeszcze 6 s
                         } else if (camPhotosHandle(provLine.c_str())) {
                             provT0 = millis();   // KALKPROV:IMG:* — zdjecia z testu kamery
                         } else if (!provOk && provLine.startsWith(kProvPrefix)) {
@@ -748,6 +755,7 @@ void appSetup() {
         }
         provPrefs.end();
     }
+    serialPingEnable();   // KALKPING -> KALKPONG:<wersja> (hw/input) — dopiero po oknie KALKPROV
 
     BOOT_MARK("prov");
     // Kod AI + klawisz panic (reszta ustawien wczytana przed pierwsza klatka)
@@ -765,13 +773,16 @@ void appSetup() {
 
     BOOT_MARK("settings");
     wifiInstallEventLog();   // powody rozlaczen WiFi (wifi_persist.h)
+    bleInit();               // NVS kalkble + hooki tunelu; stos startuje dopiero w trybie AI
     _bootMarksPrint();
 
     // === FAZA 3: pelen kalkulator (przejmuje renderowanie) ===
     // Ratunkowy reset fabryczny — przytrzymaj C/CE 5s w trybie kalkulatora
     // (nie trzeba lapac momentu wlaczania) — patrz factoryResetRun() w
     // data/factory_reset (hold-detection w ui/calculator).
+    bleEnterCalcMode();   // tryb BLE „Zawsze": RECONNECT juz w trybie kalkulatora
     runCalculator(u8g2);
+    bleEnterAiMode();
 
     // === Tryb AI ===
     // Auto-WiFi: laczy sie do zapisanej sieci z 3-sekundowym opoznieniem
@@ -810,6 +821,15 @@ void appLoop() {
         changed = true;
     }
 
+    // BLE: stan „menu" (7.2) i dialogi zlecone przez telefon (14.4).
+    bleSetState(BLE_ST_MENU);
+    if (bleModalPending()) {
+        bleModalRun(u8g2);
+        handlePanicIfRequested();
+        resetActivity();
+        changed = true;
+    }
+
     if (btnPressed(BTN_UP)) {
         resetActivity();
         if (selectedItem > 0) {
@@ -838,10 +858,10 @@ void appLoop() {
         const char* label = mMenuItem(selectedItem);
         Serial.printf("BTN OK - wybrano: %s\n", label);
         switch (selectedItem) {
-            case 0: showSolveScreen(u8g2);  break;
-            case 1: showNotesScreen(u8g2);  break;
-            case 2: showTestsScreen(u8g2);  break;   // Sprawdzian
-            case 3: showSettings(u8g2);     break;   // tez Informacje / O programie
+            case 0: bleSetState(BLE_ST_SOLVE);    showSolveScreen(u8g2);  break;
+            case 1: bleSetState(BLE_ST_BUSY);     showNotesScreen(u8g2);  break;
+            case 2: bleSetState(BLE_ST_BUSY);     showTestsScreen(u8g2);  break;   // Sprawdzian
+            case 3: bleSetState(BLE_ST_SETTINGS); showSettings(u8g2);     break;   // tez Informacje / O programie
             default: showSelected();        break;
         }
         // Jesli panic byl wywolany w trakcie ekranu, przejdz do kalkulatora

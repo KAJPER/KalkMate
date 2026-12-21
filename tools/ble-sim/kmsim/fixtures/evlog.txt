@@ -1,0 +1,3 @@
+1766300000 boot fw=3.0.0 reason=poweron
+1766300100 wifi connect fail reason=201
+1766300200 solve ok 12.3s

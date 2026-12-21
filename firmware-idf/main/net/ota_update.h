@@ -35,3 +35,21 @@ void otaBootCheck();
 //  Pokazuje postep na OLED. Po sukcesie wywoluje ESP.restart().
 // ---------------------------------------------------------------------
 bool otaInstall(U8G2 &d, const String& binUrlIn, const String& sigB64 = "");
+
+// ---------------------------------------------------------------------
+//  Wspolna weryfikacja obrazu — OTA Wi-Fi (otaInstall) i OTA przez telefon
+//  (ble/ble_ota, docs/ble-protocol.md 11.1). Jedna implementacja kryptografii:
+//  strumieniowe SHA-256 calego .bin + ECDSA P-256 kluczem _OTA_PUBLIC_KEY_PEM.
+// ---------------------------------------------------------------------
+struct OtaVerifier;
+OtaVerifier* otaVerifyBegin();                       // nullptr = brak pamieci
+void otaVerifyUpdate(OtaVerifier* v, const uint8_t* data, size_t len);
+// Konczy SHA-256 (hashOut: 32 B, moze byc nullptr) i sprawdza podpis (base64 DER).
+// Zwalnia v. Wynik: OTA_VERIFY_*.
+enum : int { OTA_VERIFY_OK = 0, OTA_VERIFY_NO_SIG = 1, OTA_VERIFY_KEY = 2, OTA_VERIFY_BAD_SIG = 3 };
+int otaVerifyFinish(OtaVerifier* v, const String& sigB64, uint8_t* hashOut);
+void otaVerifyFree(OtaVerifier* v);
+// Bramka baterii bez UI: true = >= 3,70 V albo ladowanie/USB (albo brak pomiaru).
+bool otaBatteryGate(uint16_t* mvOut = nullptr);
+// Wolac zaraz po Update.end() (przed restartem): ochrona przed boot-loopem.
+bool otaMarkPendingValidation();

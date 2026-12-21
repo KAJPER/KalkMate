@@ -233,9 +233,43 @@ Warstwa `kalk_platform` odwzorowuje TĘ wersję.
   więc callbacki APB Arduino nic nie zmieniały.
 * **QRCode** — `components/qrcode` = ricmoo/QRCode 0.0.1 1:1 (MIT, `LICENSE`).
 
+## 10. Synchronizacja z `src/` (Arduino)
+
+* **Ostatni zsynchronizowany commit `src/`: `d1279a8`** (zegar trybów 3-5,
+  zdjęcia z testu kamery). Przy kolejnym porcie: `git diff d1279a8 HEAD -- src platformio.ini`
+  i każdą zmianę przenieść 1:1 do `main/` (mapa: `ARCHITECTURE.md`), potem zaktualizować ten hash.
+* Przeniesione w tej synchronizacji (od `075d4f7`): kanał beta OTA + downgrade, auto-łączenie Wi-Fi
+  w Aktualizacji, tłumaczenia (388) — e2eca7a; `cam_quality`, tryby awaryjne 3-5, CAMTEST — właściciel;
+  dokończone teraz: `KALKPING` → `KALKPONG:<wersja>` (`hw/input`, `serialPingEnable()` po oknie
+  provisioningu w `app/app.cpp`), okno provisioningu 6 s, wersja testowa kamery `KALK_CAM_TEST_MODES`
+  (`hw/camera`: `_camTestSeq`, `camTestNext`, `camTestReport`, `_camTestAll` w `camSelfTest`,
+  `solve/solve_screen`: ekran „TEST KAMERY n/4”). Od `d1279a8`: zegar surowego obrazu jak w podglądzie
+  (wariant B usunięty) i pobieranie zdjęć z testu kablem (`hw/cam_photos.h`, `KALKPROV:IMG:*`).
+* Env `esp32s3-idf-camtest` (odpowiednik `esp32s3-camtest`): flaga przez
+  `board_build.cmake_extra_args`, bo `PROJECT_VER` (esp_app_desc) liczy CMake — wersja
+  `KALK_TEST_VERSION` z `app/config.h` (`3.0.0-test`). sdkconfig wspólny z produkcyjnym.
+  NIE na OTA i NIE do klienta.
+* Świadome różnice: statyczne `_camQValid`/`_camTestStep` z `src/camera.h` są w IDF prywatne w
+  `camera.cpp` — `solve_screen` używa `camTestClearQ()` / `camTestStep()` (`CAM_TEST_STEPS` w
+  `hw/camera.h`, `static_assert` z sekwencją); bufor tytułu testu `l0[32]` (src: 24 — GCC IDF
+  zgłasza `-Wformat-truncation`).
+
 ## TODO(hw)
 
 * Potwierdzić, że `kalkOtaBootInit()` zatwierdza obraz po OTA Arduino→IDF (log, `otadata` VALID).
 * `SPIRAM_MALLOC_RESERVE_INTERNAL=0` — obserwować błędy alokacji DMA (kamera + Wi-Fi + TLS naraz).
 * App_main na CPU1 z TWDT bez idle CPU1 — sprawdzić brak resetów WDT przy długim solve/OTA.
 * Wersja bootloadera na najstarszych egzemplarzach w terenie (rozdz. 4).
+
+## BLE (fw 3.0.0, docs/ble-protocol.md)
+
+* Nowe namespace NVS: `kalkble` (`mode` u8, `netPref` u8, `irk` 16 B — losowy IRK urzadzenia,
+  `n_<id8>` nazwa telefonu, `t_<id8>` ostatnie polaczenie) oraz `nimble_bond` (bondy NimBLE,
+  `CONFIG_BT_NIMBLE_NVS_PERSIST`). Pozostale namespace bez zmian.
+* Reset fabryczny dodatkowo kasuje bondy (`ble_store_clear()` albo `nvs_erase_all("nimble_bond")`
+  przy zatrzymanym stosie) i caly `kalkble`.
+* `sdkconfig.defaults`: sekcja BLE na koncu pliku; `sdkconfig.esp32s3-idf` wygenerowany od nowa —
+  poza opcjami BT/NimBLE doszly tylko flagi koegzystencji Wi-Fi/BLE (`*_SW_COEXIST_ENABLE`).
+* Obraz: 1 644 880 B (25,1 % partycji app, bylo 1 412 039 B / 21,5 %) — dalej < 50 % (limit OTA Wi-Fi).
+* TODO(hw): pomiary z rozdz. 14.1 (heap wewn. przed/po `nimble_port_init`, w relay, w Wi-Fi solve
+  z BLE), wolne wpisy NVS po 3 bondach (`nvs_get_stats`), Filter Accept List (`KALK_BLE_USE_FAL`).

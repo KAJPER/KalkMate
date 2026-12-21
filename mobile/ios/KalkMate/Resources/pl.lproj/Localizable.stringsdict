@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Odmiana liczebników (reguły CLDR: pl — one/few/many/other, en — one/other).
+     Klucze = klucze L() w kodzie; jedna zmienna na wpis (reszta zdania w Localizable.strings). -->
+<plist version="1.0">
+<dict>
+	<key>Kalkulator ma %d zaległe zadania</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Kalkulator ma %#@tasks@</string>
+		<key>tasks</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d zaległe zadanie</string>
+			<key>few</key>
+			<string>%d zaległe zadania</string>
+			<key>many</key>
+			<string>%d zaległych zadań</string>
+			<key>other</key>
+			<string>%d zaległego zadania</string>
+		</dict>
+	</dict>
+	<key>%d znaków</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d znak</string>
+			<key>few</key>
+			<string>%d znaki</string>
+			<key>many</key>
+			<string>%d znaków</string>
+			<key>other</key>
+			<string>%d znaku</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

@@ -126,3 +126,47 @@ CONFIG_MBEDTLS_SSL_OUT_CONTENT_LEN=4096
 
 # SNTP: 2 serwery jak w Arduino (configTime z dwoma hostami)
 CONFIG_LWIP_SNTP_MAX_SERVERS=3
+
+# --- BLE (zespol FW, docs/ble-protocol.md 14.2): NimBLE, tylko peripheral ---
+# Nazwy opcji sprawdzone w Kconfig ESP-IDF 5.5.0 (components/bt).
+# Stos BT wlaczony w kompilacji; w runtime startuje dopiero wg trybu BLE
+# (NVS kalkble/mode, domyslnie "tylko w trybie AI") — patrz main/ble/ble.h.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_CONTROLLER_ENABLED=y
+# tylko peripheral (+ broadcaster dla advertisingu); bez central/observer
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y
+# CONFIG_BT_NIMBLE_ROLE_CENTRAL is not set
+# CONFIG_BT_NIMBLE_ROLE_OBSERVER is not set
+# 1 polaczenie (4.1), 3 bondy (4.3), CCCD: 2 charakterystyki x 3 telefony + zapas
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_MAX_BONDS=3
+CONFIG_BT_NIMBLE_MAX_CCCDS=8
+# MTU 517 (4.4)
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=517
+# LE Secure Connections, legacy pairing wylaczony (4.3)
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
+CONFIG_BT_NIMBLE_SM_SC=y
+# CONFIG_BT_NIMBLE_SM_LEGACY is not set
+# bondy w NVS (namespace nimble_bond)
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+# struktury hosta/mbufy w PSRAM (14.1)
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
+# host na rdzeniu 0 (jak solPost), UI zostaje na rdzeniu 1
+CONFIG_BT_NIMBLE_PINNED_TO_CORE_0=y
+CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=5120
+CONFIG_BT_NIMBLE_LOG_LEVEL_ERROR=y
+CONFIG_BT_NIMBLE_GAP_SERVICE=y
+# 2M PHY i DLE (4.4) bez rozszerzonego advertisingu (legacy ADV_IND)
+CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=y
+# CONFIG_BT_NIMBLE_EXT_ADV is not set
+# (BT_NIMBLE_HOST_BASED_PRIVACY w IDF 5.5 istnieje tylko dla ESP32 — na S3
+#  prywatnosc/resolving list robi kontroler; TODO(hw) z rozdz. 21 p.3)
+# mbufy: okno notyfikacji 16 KB (14.2) — TODO(hw): dobrac pomiarem
+CONFIG_BT_NIMBLE_MSYS_1_BLOCK_COUNT=24
+CONFIG_BT_NIMBLE_MSYS_1_BLOCK_SIZE=292
+# modem sleep kontrolera (13.3) — TODO(hw): pomiar pradu
+CONFIG_BT_CTRL_MODEM_SLEEP=y
+# koegzystencja Wi-Fi + BLE (13.1)
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y

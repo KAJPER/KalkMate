@@ -1,0 +1,4 @@
+/* Opis użycia Bluetooth (rozdz. 15.1 specyfikacji) */
+"NSBluetoothAlwaysUsageDescription" = "KalkMate łączy się z kalkulatorem, aby wysyłać zadania przez internet telefonu, zmieniać ustawienia i aktualizować oprogramowanie.";
+"NSFaceIDUsageDescription" = "Face ID chroni zapamiętany kod AI kalkulatora.";
+"CFBundleDisplayName" = "KalkMate";

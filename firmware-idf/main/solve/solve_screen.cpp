@@ -14,6 +14,7 @@
 #include "app/i18n_extra.h"
 #include "app/lang.h"
 #include "app/settings.h"
+#include "ble/ble.h"            // „Internet przez telefon" (docs/ble-protocol.md 10)
 #include "data/event_log.h"
 #include "data/history.h"
 #include "data/kalk_translit.h"
@@ -31,6 +32,7 @@
 #include "solve/solve_common.h"
 #include "solve/solve_math2d.h"
 #include "ui/panic.h"
+#include "ui/phone_screen.h"   // ekrany 10.3 (wybor transportu)
 #include "ui/ui_kit.h"
 
 #include "kalk/core.h"
@@ -386,6 +388,12 @@ static void _solRegisterWithSpinner(U8G2 &d) {
 // (-1) — patrz komentarz tam. Kasowane po swiezym polaczeniu.
 static volatile bool _solLinkSuspect = false;
 
+// BLE (fw 3.0.0): biezaca wysylka idzie tunelem przez telefon (10.1).
+// Ustawia _solEnsureNet / _solProcessQueue przed _solSendText/_solSendJpeg.
+static bool _solViaPhone = false;
+// [>] na ekranie „Lacze z: <SSID>" przy gotowym telefonie (10.2).
+static bool _solWifiToPhone = false;
+
 // WiFi bez oszczedzania energii na czas pracy sieciowej (fw 2.2.2).
 // W domyslnym WIFI_PS_MIN_MODEM ramki do kalkulatora czekaja w AP do
 // najblizszego DTIM (zwykle 100-300 ms) — przy kazdym oczekiwaniu na
@@ -479,6 +487,11 @@ static bool _solEnsureWifiImpl(U8G2 &d) {
             memset(pass, 0, sizeof(pass));
             return false;
         }
+        if (blePhoneOnline() && bleNetPref() != BLE_NET_WIFI && inputKeyConsume(KEY_ARROW)) {
+            memset(pass, 0, sizeof(pass));
+            _solWifiToPhone = true;   // [>] przez telefon — przerwij laczenie Wi-Fi
+            return false;
+        }
         // Hint (BSSID+kanal) moze byc nieaktualny nawet dla tej samej sieci
         // (AP zmienil kanal, restart routera). Jesli po 6s wciaz nic — raz
         // sprobuj zwyklego begin bez hinta, zamiast czekac caly timeout i
@@ -507,6 +520,8 @@ static bool _solEnsureWifiImpl(U8G2 &d) {
             lastFrame = millis();
             _solDrawLoading(d, ln, frame++, UI_ICO_WIFI, nullptr,
                 _solWifiCancelHint ? _solWifiCancelHint :
+                (blePhoneOnline() && bleNetPref() != BLE_NET_WIFI) ?
+                _solT("[>] przez telefon   C/CE = do kolejki", "[>] via phone   C/CE = to queue", "[>] ueber Telefon   C/CE = Warteschlange", "[>] pres telefon   C/CE = do fronty") :
                 _solT("C/CE = anuluj (zadanie do kolejki)", "C/CE = cancel (task to queue)", "C/CE = abbrechen (in Warteschlange)", "C/CE = zrusit (uloha do fronty)"));
         }
         delay(30);
@@ -533,6 +548,49 @@ bool kalkEnsureWifi(U8G2 &d) {
 
 void kalkWifiPsNormal() {
     _solPsNormal();
+}
+
+// ---------------------------------------------------------------------------
+// Wybor transportu (docs/ble-protocol.md 10.2): Wi-Fi albo tunel przez telefon
+// wg ustawienia „Wysylka zadan" (netPref). Zwraca true, gdy jest transport;
+// _solViaPhone mowi ktory. false = do kolejki offline (jak dawniej).
+// ---------------------------------------------------------------------------
+static bool _solUsePhone(U8G2 &d) {
+    if (!bleConnected()) {
+        if (!bleHasBonds()) return false;
+        if (!phoneWaitForPhone(d, 20000)) return false;   // „Czekam na telefon..."
+    }
+    if (!blePhoneOnline()) {
+        phoneShowOffline(d);                               // „Telefon bez internetu"
+        return false;
+    }
+    WiFi.mode(WIFI_OFF);   // cale radio dla BLE na czas wysylki (10.2, 13.1)
+    _solViaPhone = true;
+    return true;
+}
+
+static bool _solEnsureNet(U8G2 &d) {
+    _solViaPhone = false;
+    _solWifiToPhone = false;
+    const uint8_t pref = bleNetPref();
+    if (pref == BLE_NET_WIFI || !bleStackRunning() || !bleHasBonds()) return _solEnsureWifi(d);   // jak przed BLE
+    if (pref == BLE_NET_PHONE && blePhoneOnline()) return _solUsePhone(d);
+    if (WiFi.status() == WL_CONNECTED) return _solEnsureWifi(d);
+    char ssid[33] = "", pass[64] = "";
+    wifiLoadSaved(ssid, sizeof(ssid), pass, sizeof(pass));
+    memset(pass, 0, sizeof(pass));
+    if (ssid[0]) {
+        // Wi-Fi jak dzis; brak zapisanej sieci = od razu telefon (bez „Brak WiFi!").
+        if (_solEnsureWifi(d)) return true;
+        if (panicTriggered()) return false;
+    }
+    // „Wi-Fi sie nie da": brak sieci / nieudane laczenie / C/CE / [>].
+    if (pref == BLE_NET_ASK && !_solWifiToPhone) {
+        if (!bleConnected() && !phoneWaitForPhone(d, 20000)) return false;
+        if (!blePhoneOnline()) { phoneShowOffline(d); return false; }
+        if (!phoneAskRelay(d)) return false;   // „Wyslac przez telefon?" (C/CE = kolejka)
+    }
+    return _solUsePhone(d);
 }
 
 // ---------------------------------------------------------------------------
@@ -590,6 +648,7 @@ struct _SolNetTaskCtx {
     volatile bool done;
     volatile bool abort;   // panic — przerwij miedzy probami DNS
     int httpCode;
+    bool viaPhone;         // tunel przez telefon (BLE) zamiast Wi-Fi
 };
 
 // Tresc odpowiedzi kawalkami (tyle ile jest w buforze TCP) prosto do PSRAM —
@@ -704,11 +763,14 @@ static void _solNetTaskFn(void* arg) {
     // serwer posredniczacy nie odpowie, druga proba idzie od razu do
     // glownego (x-request-id chroni przed podwojnym pobraniem tokenow).
     int code = -1;
-    serverRefreshIfStale(&ctx->abort);
-    int srv = serverSolveIndex();
-    for (int attempt = 0; attempt < 2 && !ctx->abort; attempt++) {
+    // Tunel (10.1): zawsze host indeksu 0 (server_select dotyczy tylko Wi-Fi),
+    // DNS robi telefon. WiFiClientSecure w tym zadaniu laczy sie przez telefon.
+    const bool phone = ctx->viaPhone && bleRelayBegin();
+    if (!phone) serverRefreshIfStale(&ctx->abort);
+    int srv = phone ? 0 : serverSolveIndex();
+    for (int attempt = 0; attempt < 2 && !ctx->abort && (phone || !ctx->viaPhone); attempt++) {
         _solBeginRequest(ctx, srv);
-        if (!wifiEnsureDns(serverHost(srv), &ctx->abort)) {
+        if (!phone && !wifiEnsureDns(serverHost(srv), &ctx->abort)) {
             if (srv != 0 && !ctx->abort) { serverMarkFailed(srv); srv = 0; continue; }
             break;
         }
@@ -727,8 +789,9 @@ static void _solNetTaskFn(void* arg) {
     // (polowiczne skojarzenie, brak IP po DHCP). Oznacz, zeby nastepne
     // _solEnsureWifi() zerwalo i odnowilo polaczenie zamiast ufac fladze
     // WL_CONNECTED — wczesniej siec zostawala martwa do restartu.
-    if (code == -1 && !ctx->abort) _solLinkSuspect = true;
+    if (code == -1 && !ctx->abort && !phone) _solLinkSuspect = true;
     if (code > 0) _solReadBody(ctx);
+    if (phone) bleRelayEnd();
     // Pomiar zapasu stosu (fw 2.2.2) — 32 KB to duzo wewnetrznego RAM, z ktorego
     // korzysta tez mbedTLS. Po kilku zadaniach (tekst + zdjecie) widac w logu,
     // ile realnie trzeba; zmniejszac dopiero na podstawie tych liczb.
@@ -797,7 +860,9 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
     ctx.done = false;
     ctx.abort = false;
     ctx.httpCode = 0;
+    ctx.viaPhone = _solViaPhone;
     TaskHandle_t netTask = nullptr;
+    bleSolveEvent("sending", _solViaPhone, reqId);   // evt solve bez tresci (9.10)
     // 12288 B (jak w remote_session.h) wystarcza na malutka ramke (~2.7KB) —
     // tu TLS obsluguje payload do ~190KB (zdjecie), duzo wiecej wewnetrznego
     // buforowania w HTTPClient/mbedTLS. 12KB realnie przepelnialo stos i
@@ -894,6 +959,7 @@ static _SolSendRes _solPostSolve(U8G2 &d, const char* contentType,
     _solPsNormal();   // odpowiedz odebrana — z powrotem modem sleep
 
     int httpCode = ctx.httpCode;
+    bleSolveEvent(httpCode == 200 ? "done" : "error", _solViaPhone, reqId, httpCode > 0 ? httpCode : 0);
     res.http = httpCode;
     if (httpCode <= 0) {
         http.end();
@@ -1028,6 +1094,7 @@ static void _solShowSendError(U8G2 &d, const _SolSendRes& r, const char* note) {
     const char* l1;
     const char* l2 = r.msg;
     if (c == _SOL_HTTP_NOMEM)       l1 = _solT("Brak pamieci!", "Out of memory!", "Kein Speicher!", "Malo pameti!");
+    else if (c <= 0 && _solViaPhone) l1 = _solT("Blad polaczenia (telefon)", "Connection error (phone)", "Verbindungsfehler (Telefon)", "Chyba pripojeni (telefon)");
     else if (c <= 0)                l1 = _solT("Blad polaczenia", "Connection error", "Verbindungsfehler", "Chyba pripojeni");
     else if (c == 200)              l1 = _solT("Brak odpowiedzi", "No answer", "Keine Antwort", "Zadna odpoved");
     else if (c == 402) {            l1 = _solT("Brak tokenow!", "Out of tokens!", "Keine Tokens mehr!", "Dosly tokeny!");
@@ -1104,9 +1171,10 @@ static void _solRunTextMode(U8G2 &d, const char* prefill = nullptr) {
     char rid[17];
     offlineMakeRequestId(rid);
 
-    if (!_solEnsureWifi(d)) {
+    if (!_solEnsureNet(d)) {
         // Brak WiFi (albo anulowano / panic) — zakolejkuj, nic nie ginie
         uint8_t q = offlineQueueAddText(taskText, rid, 0);
+        bleSolveEvent("queued", false, rid);
         _solShowQueued(d, q, false);
         return;
     }
@@ -1418,6 +1486,9 @@ static void _solRunPhotoMode(U8G2 &d) {
     // camJpegModeFallback) — tryb zapamietany na nastepne zdjecia.
     size_t jpegLen = 0;
     uint8_t* jpegBuf = nullptr;
+#ifdef KALK_CAM_TEST_MODES
+    camTestClearQ();   // src: _camQValid = false
+#endif
     for (int attempt = 0; attempt <= CAM_JPEG_MODE_MAX; attempt++) {
         if (!camBegin()) {
             _solDrawError(d, _solT("Init kamery!", "Camera init!", "Kamera-Init!", "Init kamery!"), "esp_camera_init");
@@ -1449,6 +1520,23 @@ static void _solRunPhotoMode(U8G2 &d) {
         camEnd();
         if (!camLastNoFrame() || !camJpegModeFallback()) break;
     }
+#ifdef KALK_CAM_TEST_MODES
+    {   // wersja testowa: wynik trybu na ekranie (OK = dalej), nastepne zdjecie = nastepny tryb
+        camEnd();
+        char l0[32], l1[48], l2[64];   // l0: src 24 — za malo dla %d wg -Wformat-truncation
+        snprintf(l0, sizeof(l0), "TEST KAMERY %d/%d", camTestStep() + 1, CAM_TEST_STEPS);
+        camTestReport(jpegBuf, jpegLen, l1, sizeof(l1), l2, sizeof(l2));
+        _solDrawNotice(d, l0, false, UI_ICO_CAMERA, l1, l2, nullptr, nullptr, "OK = dalej", 0x06);
+        d.sendBuffer();
+        _solWaitRelease();
+        const unsigned long tw = millis();
+        while (millis() - tw < 20000 && !_solBtn(BTN_OK) && !panicTriggered()) delay(20);
+        _solWaitRelease();
+        camTestNext();
+        _solCamFrozen = false;
+        if (panicTriggered()) { free(jpegBuf); return; }
+    }
+#endif
     if (!jpegBuf) {
         camEnd();
         _solDrawError(d, _solT("Blad zdjecia!", "Capture error!", "Fotofehler!", "Chyba snimku!"), "");
@@ -1463,9 +1551,10 @@ static void _solRunPhotoMode(U8G2 &d) {
     offlineMakeRequestId(rid);
 
     // Teraz mozemy bezpiecznie wlaczyc WiFi
-    if (!_solEnsureWifi(d)) {
+    if (!_solEnsureNet(d)) {
         // Brak WiFi (albo anulowano / panic) — zakolejkuj zdjecie w SPIFFS
         uint8_t q = offlineQueueAddPhoto(jpegBuf, jpegLen, rid, 0);
+        bleSolveEvent("queued", false, rid);
         free(jpegBuf);
         _solShowQueued(d, q, true);
         return;
@@ -1747,6 +1836,8 @@ static bool _solQueueWaitSkip(uint32_t ms) {
     return false;
 }
 
+static bool _solQueueForcePhone = false;   // solveFlushQueue (OK na pytaniu 10.5)
+
 static void _solProcessQueue(U8G2 &d) {
     uint8_t n = offlineQueueCount();
     if (n == 0) return;
@@ -1767,8 +1858,21 @@ static void _solProcessQueue(U8G2 &d) {
         _wifiBeginAt = 0;
     }
 
+    // Kolejka przez telefon (10.5): gdy Wi-Fi niepolaczone, a telefon gotowy
+    // i ustawienie pozwala (bez sieci Wi-Fi / „Najpierw telefon" / queue.flush).
+    _solViaPhone = false;
+    if (WiFi.status() != WL_CONNECTED && blePhoneOnline() && bleNetPref() != BLE_NET_WIFI) {
+        char qs[33] = "", qp[64] = "";
+        wifiLoadSaved(qs, sizeof(qs), qp, sizeof(qp));
+        memset(qp, 0, sizeof(qp));
+        if (qs[0] == '\0' || bleNetPref() == BLE_NET_PHONE || _solQueueForcePhone) {
+            WiFi.mode(WIFI_OFF);
+            _solViaPhone = true;
+        }
+    }
+
     // Polacz z WiFi jesli nie jest polaczony (max 8s, z ekranem i "pomin")
-    if (WiFi.status() != WL_CONNECTED) {
+    if (!_solViaPhone && WiFi.status() != WL_CONNECTED) {
         char ssid[33] = "", pass[64] = "";
         wifiLoadSaved(ssid, sizeof(ssid), pass, sizeof(pass));
         if (ssid[0] == '\0') return;    // brak zapisanej sieci — nie ma jak wyslac
@@ -1863,6 +1967,19 @@ static void _solProcessQueue(U8G2 &d) {
         }
         break;   // siec/serwer wlasnie nie dziala — reszta tez by nie przeszla
     }
+}
+
+// Kolejka offline przez telefon na zadanie (10.5: OK na „Wyslac N zaleglych
+// zadan przez telefon?" albo queue.flush z aplikacji). Wolane z watku UI.
+void solveFlushQueue(U8G2 &d) {
+    _solQueueSkipAt = 0;
+    _solQueueForcePhone = true;
+    const uint16_t prev = bleState();
+    bleSetState(BLE_ST_SOLVE);
+    _solProcessQueue(d);
+    _solQueueForcePhone = false;
+    _solViaPhone = false;
+    bleSetState(prev);
 }
 
 // ---------------------------------------------------------------------------

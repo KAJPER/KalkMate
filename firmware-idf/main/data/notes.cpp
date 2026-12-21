@@ -82,11 +82,13 @@ bool notesGet(uint16_t idx, NoteEntry &out) {
     return _kalkEntryGet(_NOTES_FILE, idx, out.title, out.content);
 }
 
-// Synchronizacja z serwera. Wymaga aktywnego WiFi + licencji.
+}  // namespace
+
+// Synchronizacja z serwera. Wymaga aktywnego WiFi (albo tunelu BLE) + licencji.
 // Zwraca: -1 = blad (stare notatki zostaja), 0+ = liczba zapisanych notatek
 int notesSync(const char* licenseCode, const char* apiKey) {
     if (!_notesEnsureFs()) return -1;
-    if (WiFi.status() != WL_CONNECTED) return -1;
+    if (!kalkNetReady()) return -1;   // Wi-Fi albo tunel przez telefon (BLE)
 
     // fw 2.2.0: te same zabezpieczenia co solve — realny DNS (3 strategie),
     // connect 12 s (domyslne 5 s dawalo "start_ssl_client: -1" na slabym
@@ -136,6 +138,12 @@ int notesSync(const char* licenseCode, const char* apiKey) {
         return -1;
     }
 
+    // fw 3.0.0 (docs/ble-protocol.md 12.2): urzadzenie bez konta — nie nadpisuj
+    // lokalnych notatek (dawniej zapisywana byla pusta lista).
+    if (strstr(body.c_str(), "\"userClaimed\":false")) {
+        Serial.println("[NOTES] urzadzenie bez konta — lokalne notatki zostaja");
+        return 0;
+    }
     const char* b = body.c_str();
     const int blen = (int)body.length();
     std::vector<_KalkEnt> ents;
@@ -154,6 +162,8 @@ int notesSync(const char* licenseCode, const char* apiKey) {
                   (unsigned)ents.size(), (unsigned)outBytes);
     return (int)ents.size();
 }
+
+namespace {
 
 // Nieuzywane w src/ (zachowane 1:1).
 [[maybe_unused]] void notesClear() {

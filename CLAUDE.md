@@ -201,7 +201,8 @@ niewygodna wersja z fw 1.7.0-1.7.1). Patrz `factory_reset.h`
 (`factoryResetRun()`, wspolne dla kalkulatora i Ustawien) + hold-detection
 w `runCalculator()` (`calculator.h`). Od fw 2.0.0 reset czysci tez kolejke
 offline i ustawia flage `unpair` w NVS `kalkid` (token urzadzenia zostaje) —
-przy nastepnej rejestracji serwer odpina urzadzenie od konta. Nie pomaga
+przy nastepnej rejestracji serwer odpina urzadzenie od konta. W wersji ESP-IDF (`firmware-idf/`, fw 3.0.0+) reset kasuje
+tez sparowane telefony Bluetooth (bondy NimBLE + NVS `kalkble`). Nie pomaga
 to urządzeniom z firmware sprzed 1.7.0 (nie da się tego dostarczyć wstecz
 na już zablokowany egzemplarz — brak ścieżki USB i OTA).
 
@@ -221,6 +222,8 @@ na już zablokowany egzemplarz — brak ścieżki USB i OTA).
 |------|-----------|
 | `platformio.ini` | Konfiguracja buildu (jedyne env: `esp32s3`) |
 | `src/main.cpp`, `src/*.h` | Firmware — źródło prawdy dla pinów i sekwencji init |
+| `firmware-idf/` | Ta sama aplikacja na czystym ESP-IDF 5.5 + Bluetooth (NimBLE); patrz `firmware-idf/ARCHITECTURE.md`, `docs/COMPAT.md` |
+| `docs/ble-protocol.md` | Protokol BLE kalkulator ↔ aplikacja mobilna (z errata) |
 | `CLAUDE.md` | Ten plik |
 
 Schemat PCB: Fusion 360 (projekt kalkulator v47+)

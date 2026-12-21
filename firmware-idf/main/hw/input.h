@@ -69,6 +69,10 @@ bool inputIsReady();
 
 void _inRawScan(bool pairPressed[100]);
 
+// Ping z programatora (fw 2.3.9): po wlaczeniu inputScan() odpowiada na linie
+// "KALKPING" na Serial -> "KALKPONG:<wersja>". Wolac PO oknie KALKPROV (app.cpp).
+void serialPingEnable();
+
 // Pełny skan + debounce. Wywoływać często z loop() (max raz na 30 ms).
 // Gdy MCP23017 nie odpowiadal przy starcie — co ~1 s proba ponownego wykrycia.
 void inputScan();

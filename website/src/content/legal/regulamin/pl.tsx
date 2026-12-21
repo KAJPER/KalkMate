@@ -58,7 +58,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Regulamin sklepu KalkMate: zamówienia, płatności (Przelewy24, karta), dostawa (InPost w Polsce gratis), prawo odstąpienia i wyjątek dla personalizowanego urządzenia, 24 miesiące gwarancji i czat z asystentem AI.",
   badge: "Zgodny z ustawą o prawach konsumenta",
-  dateLabel: "Obowiązuje od · 2026-12-19",
+  dateLabel: "Obowiązuje od · 2026-12-21",
   eyebrow: "[ regulamin ] · 16 sekcji",
   h1: "Regulamin",
   h1Accent: "sklepu",
@@ -552,6 +552,29 @@ const doc: LegalDoc = {
             w zakresie dozwolonego użytku, w tym przytaczać fragmenty z podaniem źródła; inne wykorzystanie wymaga zgody
             Sprzedawcy.
           </li>
+          <li>
+            <B>Aplikacja mobilna KalkMate</B> (iOS i Android) jest bezpłatnym dodatkiem do kalkulatora. Łączy się
+            z kalkulatorem przez Bluetooth po sparowaniu kodem z ekranu kalkulatora i pozwala: wysyłać zadania przez
+            internet telefonu, gdy kalkulator nie ma Wi-Fi („Internet przez telefon”), zmieniać ustawienia kalkulatora,
+            przeglądać historię, notatki i sprawdziany, edytować notatki oraz aktualizować oprogramowanie kalkulatora.
+            Do korzystania potrzebny jest telefon z Bluetooth Low Energy, aplikacja pobrana z App Store lub Google Play
+            (obowiązują też warunki tych sklepów) oraz kalkulator z oprogramowaniem obsługującym Bluetooth. Kalkulator
+            działa w pełni bez aplikacji (przez Wi-Fi); Sprzedawca może rozwijać i zmieniać funkcje aplikacji.
+          </li>
+          <li>
+            Przy „Internecie przez telefon” aplikacja przekazuje wyłącznie zaszyfrowane dane między kalkulatorem
+            a serwerem KalkMate, bez wglądu w ich treść (zasady przetwarzania danych — polityka prywatności, pkt 3.21).
+            Funkcje AI działają na tych samych zasadach co przez Wi-Fi (w tym rozliczenie tokenów AI z konta). Dane
+            są przesyłane przez połączenie internetowe telefonu — ewentualne opłaty operatora za transmisję danych ponosi
+            użytkownik zgodnie ze swoją taryfą (zadanie ze zdjęciem to zwykle kilkaset KB, aktualizacja oprogramowania —
+            kilka MB).
+          </li>
+          <li>
+            Aktualizację oprogramowania przez telefon trzeba zawsze potwierdzić na kalkulatorze; kalkulator instaluje
+            wyłącznie oprogramowanie podpisane przez Sprzedawcę, a przed instalacją sprawdza poziom baterii. Jeżeli
+            w ustawieniach kalkulatora wybierzesz kanał aktualizacji „beta”, otrzymasz wersje testowe, które mogą
+            zawierać błędy; w każdej chwili możesz wrócić do kanału stabilnego.
+          </li>
         </OL>
       ),
     },
@@ -627,8 +650,9 @@ const doc: LegalDoc = {
       id: "sek-14", eyebrow: "16", short: "Historia zmian", title: "Historia", accent: "zmian",
       body: (
         <>
-          <P>Wersja regulaminu z dnia 19 grudnia 2026 r. Poprzednie zmiany:</P>
+          <P>Wersja regulaminu z dnia 21 grudnia 2026 r. Poprzednie zmiany:</P>
           <OL>
+            <li><B>2026-12-21</B> — §13 aplikacja mobilna KalkMate (Bluetooth, „Internet przez telefon”, aktualizacje przez telefon, kanał beta).</li>
             <li><B>2026-12-19</B> — §11 wiadomości automatyczne (serwisowe i marketingowe), przypomnienie o niedokończonej płatności z kodem rabatowym dla osób ze zgodą, „Powiadom mnie o dostępności”, materiał „30 zadań maturalnych”; nowy §14 (kody rabatowe, program „Poleć znajomemu”, karty podarunkowe); dotychczasowe §14–15 to teraz §15–16.</li>
             <li><B>2026-12-14</B> — §3 płatności Stripe/Klarna i anulowanie nieopłaconych zamówień; §4 wysyłka zagraniczna i odprawa celna; §7 aktualizacja zasad ochrony danych; nowe §11 (wiadomości e-mail i newsletter), §12 (opinie klientów), §13 (treści informacyjne, blog, zakaz używania na egzaminach); §14 zasady zmian regulaminu i właściwość sądu dla konsumentów.</li>
             <li><B>2026-12-09</B> — §10 wypożyczenie: zwrot w komplecie, cennik opłat za braki i uszkodzenia.</li>
@@ -648,7 +672,7 @@ const doc: LegalDoc = {
       zwrotu lub reklamacji — jesteśmy pod ręką pod adresem kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Obowiązuje od · 2026-12-19 · wersja 2026-12-19 (§11 wiadomości e-mail i newsletter, §14 kody rabatowe, polecenia i karty podarunkowe; historia zmian w §16)",
+  footerNote: "Obowiązuje od · 2026-12-21 · wersja 2026-12-21 (§13 aplikacja mobilna KalkMate; historia zmian w §16)",
   otherDocLabel: "→ Polityka prywatności",
   homeLabel: "← Strona główna",
 };

@@ -71,6 +71,17 @@ final class PushManager {
         }
     }
 
+    @ObservationIgnored private var isDemo = false
+
+    /// Tryb demo: udawany token i zgoda (bez pytania systemu o uprawnienia).
+    func enableDemo() {
+        isDemo = true
+        deviceToken = "demo"
+        authorization = .authorized
+        registeredOnServer = true
+        serverConfigured = true
+    }
+
     func attach(_ api: APIClient) {
         self.api = api
     }
@@ -78,6 +89,7 @@ final class PushManager {
     // MARK: - Zgoda i token
 
     func refreshAuthorization() async {
+        if isDemo { return }
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         authorization = settings.authorizationStatus
         if authorization == .authorized || authorization == .provisional || authorization == .ephemeral {
@@ -87,6 +99,7 @@ final class PushManager {
 
     /// Prośba o zgodę (pierwszy raz) i rejestracja w APNs.
     func requestAuthorization() async {
+        if isDemo { return }
         do {
             let granted = try await UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .badge, .sound])
@@ -218,6 +231,7 @@ final class PushManager {
     }
 
     static func setBadge(_ n: Int) {
+        if DemoMode.isOn { return }
         UNUserNotificationCenter.current().setBadgeCount(max(0, n)) { _ in }
     }
 }

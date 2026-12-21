@@ -17,3 +17,6 @@ void showSolveScreen(U8G2 &display);
 // Po pracy sieciowej wolac kalkWifiPsNormal() (powrot do modem sleep).
 bool kalkEnsureWifi(U8G2 &display);
 void kalkWifiPsNormal();
+
+// Wysyla kolejke offline (przez telefon, gdy Wi-Fi niepolaczone) — BLE 10.5.
+void solveFlushQueue(U8G2 &display);

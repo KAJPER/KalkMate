@@ -9,11 +9,14 @@
 // src/lib/dbInit.ts -> ensureSchema() przy starcie, src/instrumentation.ts):
 //   User.tokenBalance, User.aiModel, User.aiMode
 //   Device.deviceTokenHash, Device.promptMode, Device.failedPairs,
-//   Device.lockedUntil, Device.rentalUntil, Device.rentalLocked
+//   Device.lockedUntil, Device.rentalUntil, Device.rentalLocked,
+//   Device.otaChannel, Device.lastTransport, Device.lastBleRelayAt,
+//   Device.lastRelayApp, DeviceSolve.transport, DeviceSolve.relayApp
 //   Order.personalizedCode, Order.personalizedName, Order.readyToShipAt
 //   Visit.landing, Visit.channel, Visit.source, Visit.medium, Visit.campaign
 //   EmailVerification.targetEmail
 // Tabele poza Prisma (CREATE TABLE IF NOT EXISTS w kodzie):
+//   FirmwareChannel,
 //   Capture, DeviceDailyUsage, RemoteSession, Coupon, OrderCoupon,
 //   TokenPurchase, AdminSession, OrderAttribution, FiscalJob, FiscalAgent,
 //   Newsletter*, MarketingConsent, UserLanguage, PaymentReminder,

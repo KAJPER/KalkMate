@@ -7,3 +7,7 @@
 #include "kalk/display.h"
 
 void showNotesScreen(U8G2 &d);
+
+// Synchronizacja /notes.json z serwerem (Wi-Fi albo tunel BLE). -1 = blad,
+// 0+ = liczba notatek. Eksport dla ble/ble_rpc (notes.sync/put/delete).
+int notesSync(const char* licenseCode, const char* apiKey);

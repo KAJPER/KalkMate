@@ -7,6 +7,7 @@
 
 #include "app/config.h"
 #include "data/event_log.h"   // logEventf — diagnostyka DNS trafia tez do panelu admina
+#include "kalk/http.h"   // kalkTransportActive — tunel BLE (fw 3.0.0)
 #include "kalk/core.h"
 #include "kalk/prefs.h"
 #include "kalk/wifi.h"
@@ -507,6 +508,8 @@ static bool _wifiEnsureDnsImpl(const char* host, volatile bool* abortFlag) {
 // wolajacy czeka i zwykle trafia juz w cache lwIP.
 static volatile uint32_t _wifiDnsBusy = 0;
 bool wifiEnsureDns(const char* host, volatile bool* abortFlag) {
+    // Tunel przez telefon (BLE): DNS rozwiazuje telefon przy tun.open.
+    if (kalkTransportActive()) return true;
     uint32_t w0 = millis();
     while (__sync_lock_test_and_set(&_wifiDnsBusy, 1)) {
         // Rozgrzewka w tle moze trzymac blokade 8 s (IP) + 3x ~15 s (strategie);

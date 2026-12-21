@@ -401,6 +401,7 @@ String WiFiClient::readString() {
 // ====================================================================================
 struct KalkSslCtx {
   int socket = -1;
+  KalkTransport* tp = nullptr;   // transport alternatywny (tunel BLE) zamiast gniazda
   bool inited = false;
   mbedtls_ssl_context ssl_ctx;
   mbedtls_ssl_config ssl_conf;
@@ -437,6 +438,10 @@ static void sslStop(KalkSslCtx* c) {
   if (c->socket >= 0) {
     lwip_close(c->socket);
     c->socket = -1;
+  }
+  if (c->tp) {
+    c->tp->close();   // zwalnia obiekt transportu
+    c->tp = nullptr;
   }
   if (c->inited) {
     mbedtls_x509_crt_free(&c->ca_cert);
@@ -476,15 +481,49 @@ static int sslBioRecv(void* ctx, unsigned char* buf, size_t len) {
   return ret;   // 0 = EOF -> mbedTLS: MBEDTLS_ERR_SSL_CONN_EOF
 }
 
+// BIO nad KalkTransport (tunel BLE): te same kody co gniazdo nieblokujace.
+static int sslTpSend(void* ctx, const unsigned char* buf, size_t len) {
+  KalkTransport* tp = static_cast<KalkSslCtx*>(ctx)->tp;
+  if (!tp) return MBEDTLS_ERR_NET_INVALID_CONTEXT;
+  const int r = tp->send(buf, len);
+  if (r > 0) return r;
+  if (r == 0) return MBEDTLS_ERR_SSL_WANT_WRITE;
+  return MBEDTLS_ERR_NET_CONN_RESET;
+}
+
+static int sslTpRecv(void* ctx, unsigned char* buf, size_t len) {
+  KalkTransport* tp = static_cast<KalkSslCtx*>(ctx)->tp;
+  if (!tp) return MBEDTLS_ERR_NET_INVALID_CONTEXT;
+  const int r = tp->recv(buf, len);
+  if (r > 0) return r;
+  if (r == 0) return MBEDTLS_ERR_SSL_WANT_READ;
+  if (r == -1) return 0;   // FIN -> MBEDTLS_ERR_SSL_CONN_EOF
+  return MBEDTLS_ERR_NET_CONN_RESET;
+}
+
 static int sslStart(KalkSslCtx* c, IPAddress ip, uint16_t port, const char* hostname, int timeout, const char* rootCA,
-                    bool insecure) {
+                    bool insecure, KalkTransport* tp) {
   static const char* pers = "esp32-tls";
   int ret;
   int enable = 1;
-  if (rootCA == nullptr && !insecure) return -1;
+  if (rootCA == nullptr && !insecure) {
+    if (tp) tp->close();
+    return -1;
+  }
 
-  if (c->inited || c->socket >= 0) sslStop(c);
+  if (c->inited || c->socket >= 0 || c->tp) sslStop(c);
   sslInitContexts(c);
+
+  if (tp) {
+    // Tunel: polaczenie TCP robi telefon (tun.open), DNS tez.
+    if (timeout <= 0) timeout = 30000;
+    c->socket_timeout = (unsigned long)timeout;
+    c->tp = tp;
+    if (!tp->open(hostname, port, (uint32_t)timeout)) {
+      ESP_LOGE(TAG, "transport: open %s:%u nieudany", hostname ? hostname : "?", (unsigned)port);
+      return -1;   // tp zwalnia sslStop() (stop() wolajacego)
+    }
+  } else {
 
   c->socket = lwip_socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (c->socket < 0) {
@@ -545,6 +584,7 @@ static int sslStart(KalkSslCtx* c, IPAddress ip, uint16_t port, const char* host
     ESP_LOGE(TAG, "LWIP Socket config failed");
     return -1;
   }
+  }   // else (gniazdo lwIP)
 
   ret = mbedtls_ctr_drbg_seed(&c->drbg_ctx, mbedtls_entropy_func, &c->entropy_ctx, (const unsigned char*)pers, strlen(pers));
   if (ret < 0) return SSL_HANDLE_ERROR(ret);
@@ -574,6 +614,10 @@ static int sslStart(KalkSslCtx* c, IPAddress ip, uint16_t port, const char* host
   if ((ret = mbedtls_ssl_set_hostname(&c->ssl_ctx, hostname)) != 0) return SSL_HANDLE_ERROR(ret);
   mbedtls_ssl_conf_rng(&c->ssl_conf, mbedtls_ctr_drbg_random, &c->drbg_ctx);
   if ((ret = mbedtls_ssl_setup(&c->ssl_ctx, &c->ssl_conf)) != 0) return SSL_HANDLE_ERROR(ret);
+  if (c->tp) {
+    mbedtls_ssl_set_bio(&c->ssl_ctx, c, sslTpSend, sslTpRecv, nullptr);
+    return 0;
+  }
   mbedtls_ssl_set_bio(&c->ssl_ctx, &c->socket, sslBioSend, sslBioRecv, nullptr);
   return c->socket;
 }
@@ -601,7 +645,7 @@ static int sslHandshake(KalkSslCtx* c) {
   }
   // CA nie jest juz potrzebne po handshake'u (jak Arduino) — zwolnij RAM.
   mbedtls_x509_crt_free(&c->ca_cert);
-  return c->socket;
+  return c->tp ? 0 : c->socket;
 }
 
 static int sslDataToRead(KalkSslCtx* c) {
@@ -631,6 +675,17 @@ static int sslSend(KalkSslCtx* c, const uint8_t* data, size_t len) {
   }
   return (int)sent;
 }
+
+// ====================================================================================
+// Transport alternatywny (hooki modulu BLE)
+// ====================================================================================
+static const KalkTransportHooks* s_tpHooks = nullptr;
+
+void kalkSetTransportHooks(const KalkTransportHooks* hooks) { s_tpHooks = hooks; }
+
+bool kalkTransportActive() { return s_tpHooks && s_tpHooks->active && s_tpHooks->active(); }
+
+bool kalkNetReady() { return WiFi.status() == WL_CONNECTED || kalkTransportActive(); }
 
 // ====================================================================================
 // WiFiClientSecure (NetworkClientSecure)
@@ -667,14 +722,20 @@ int WiFiClientSecure::connect(IPAddress ip, uint16_t port, int32_t timeout_ms) {
 
 int WiFiClientSecure::connect(const char* host, uint16_t port, int32_t timeout_ms) {
   _timeout = timeout_ms;
+  if (KalkTransport* tp = (kalkTransportActive() && s_tpHooks && s_tpHooks->create) ? s_tpHooks->create(host, port) : nullptr) {
+    return _connectSsl(IPAddress(), port, host, tp);   // tunel: bez DNS po stronie kalkulatora
+  }
   IPAddress address;
   if (WiFi.hostByName(host, address) != 1) return 0;   // last_error bez zmian (jak Arduino)
   return _connectSsl(address, port, host);
 }
 
-int WiFiClientSecure::_connectSsl(IPAddress ip, uint16_t port, const char* host) {
-  if (!_ssl) return 0;
-  int ret = sslStart(_ssl, ip, port, host, _timeout, _CA_cert, _use_insecure);
+int WiFiClientSecure::_connectSsl(IPAddress ip, uint16_t port, const char* host, KalkTransport* tp) {
+  if (!_ssl) {
+    if (tp) tp->close();
+    return 0;
+  }
+  int ret = sslStart(_ssl, ip, port, host, _timeout, _CA_cert, _use_insecure, tp);
   if (ret >= 0) ret = sslHandshake(_ssl);
   _ssl->last_error = ret;
   if (ret < 0) {
@@ -769,6 +830,10 @@ uint8_t WiFiClientSecure::connected() {
 }
 
 int WiFiClientSecure::fd() const { return _ssl ? _ssl->socket : -1; }
+
+const char* WiFiClientSecure::transportHeaders() const {
+  return (_ssl && _ssl->tp) ? _ssl->tp->extraHeaders() : nullptr;
+}
 
 int WiFiClientSecure::lastError(char* buf, const size_t size) {
   int err = _ssl ? _ssl->last_error : 0;
@@ -1058,6 +1123,8 @@ bool HTTPClient::sendHeader(const char* type) {
   header += _reuse ? "keep-alive" : "close";
   header += "\r\n";
   if (!_useHTTP10) header += String("Accept-Encoding: ") + _acceptEncoding + "\r\n";
+  // KalkMate: naglowki transportu alternatywnego (x-transport: ble, x-relay-app).
+  if (const char* th = _client->transportHeaders()) header += th;
   header += _headers + "\r\n";
   return _client->write((const uint8_t*)header.c_str(), header.length()) == header.length();
 }

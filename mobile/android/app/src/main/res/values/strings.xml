@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PL (domyślny) i EN (values-en) muszą mieć te same klucze — lint MissingTranslation. -->
+<resources>
+    <string name="app_name" translatable="false">KalkMate</string>
+    <string name="back">Wstecz</string>
+    <string name="cancel">Anuluj</string>
+    <string name="save">Zapisz</string>
+    <string name="remove">Usuń</string>
+    <string name="on">Włączona</string>
+    <string name="off">Wyłączona</string>
+    <string name="connect">Połącz</string>
+    <string name="connected">Połączono</string>
+    <string name="disconnect">Rozłącz</string>
+    <string name="lock">Zablokuj</string>
+    <string name="welcome_title">Twój kalkulator w telefonie</string>
+    <string name="welcome_body">Połącz KalkMate przez Bluetooth: wysyłaj zadania przez internet telefonu, zmieniaj ustawienia, przeglądaj historię i notatki, aktualizuj oprogramowanie.</string>
+    <string name="my_calculators">Moje kalkulatory</string>
+    <string name="add_calculator">Dodaj kalkulator</string>
+    <string name="demo_mode">Tryb demo</string>
+    <string name="demo_mode_hint">Tryb demo pokazuje aplikację z wirtualnym kalkulatorem — bez Bluetooth i bez urządzenia.</string>
+    <string name="demo_badge">DEMO</string>
+    <string name="connecting_to">Łączę z %1$s</string>
+    <string name="forget_device_hint">Jeśli kalkulator był resetowany, usuń go w Ustawieniach → Bluetooth telefonu („Zapomnij”) i sparuj ponownie.</string>
+    <string name="stage_bond">Parowanie — wpisz kod z ekranu kalkulatora</string>
+    <string name="stage_connect">Łączenie przez Bluetooth…</string>
+    <string name="stage_services">Przygotowanie połączenia…</string>
+    <string name="stage_info">Sprawdzanie zabezpieczeń…</string>
+    <string name="stage_hello">Wymiana informacji z kalkulatorem…</string>
+    <string name="stage_reconnect">Czekam, aż kalkulator będzie w zasięgu…</string>
+    <string name="pair_notification_hint">Nie widzisz okna z kodem? Niektóre telefony pokazują je jako powiadomienie — rozwiń pasek powiadomień.</string>
+    <string name="pair_title">Parowanie</string>
+    <string name="pair_on_calc">Na kalkulatorze</string>
+    <string name="pair_step1">Wpisz kod AI i wejdź w Ustawienia → Telefon.</string>
+    <string name="pair_step2">Wybierz „Połącz z telefonem” — masz 120 s.</string>
+    <string name="pair_step3">Wybierz kalkulator poniżej i wpisz 6-cyfrowy kod z ekranu kalkulatora (masz 30 s).</string>
+    <string name="pair_mitm_warning">Telefon poprosi o WPISANIE kodu z ekranu kalkulatora. Jeśli prosi tylko o potwierdzenie liczby — przerwij parowanie.</string>
+    <string name="perm_rationale">Aby znaleźć kalkulator, aplikacja potrzebuje dostępu do urządzeń w pobliżu (Bluetooth). Na starszych Androidach system wymaga do tego uprawnienia lokalizacji — nie używamy go do ustalania położenia.</string>
+    <string name="perm_grant">Zezwól</string>
+    <string name="bt_off">Bluetooth jest wyłączony.</string>
+    <string name="bt_enable">Włącz Bluetooth</string>
+    <string name="pair_found">Kalkulatory w trybie parowania</string>
+    <string name="pair_searching">Szukam… Upewnij się, że kalkulator pokazuje ekran parowania.</string>
+    <string name="pair_none">Nie znaleziono kalkulatora.</string>
+    <string name="pair_scan_again">Szukaj ponownie</string>
+    <string name="pair_action">Paruj</string>
+    <string name="signal">Sygnał %1$d dBm</string>
+    <string name="section_calculator">Kalkulator</string>
+    <string name="section_security">Bezpieczeństwo</string>
+    <string name="settings_title">Ustawienia</string>
+    <string name="settings_sub">Język, jasność, uśpienie, kamera, Bluetooth</string>
+    <string name="wifi_title">Wi-Fi</string>
+    <string name="wifi_sub">Zapisane sieci, skanowanie, nowa sieć</string>
+    <string name="history_title">Historia</string>
+    <string name="history_sub">Ostatnie rozwiązania</string>
+    <string name="notes_title">Notatki</string>
+    <string name="notes_sub">Przeglądaj i edytuj</string>
+    <string name="tests_title">Sprawdziany</string>
+    <string name="tests_sub">Materiały od nauczyciela</string>
+    <string name="update_title">Aktualizacja</string>
+    <string name="update_sub">Wersja %1$s · przez telefon</string>
+    <string name="security_title">Kod AI i panic</string>
+    <string name="security_sub">Zmiana kodu AI i klawisza panic</string>
+    <string name="phones_title">Sparowane telefony</string>
+    <string name="phones_sub">Maks. 3 telefony</string>
+    <string name="about_title">O aplikacji</string>
+    <string name="about_sub">Prywatność, działanie w tle</string>
+    <string name="bat_charging">ładowanie</string>
+    <string name="bat_usb">zasilanie USB</string>
+    <string name="bat_level">bateria</string>
+    <string name="fw_version">Oprogramowanie</string>
+    <string name="channel_beta">beta</string>
+    <string name="channel_stable">stabilna</string>
+    <string name="wifi_saved_n">zapisane: %1$d</string>
+    <string name="account">Konto</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
+    <string name="account_not_paired">niepołączone</string>
+    <string name="queue">Zadania w kolejce</string>
+    <string name="state_calc">tryb kalkulatora</string>
+    <string name="state_menu">menu</string>
+    <string name="state_settings">ustawienia</string>
+    <string name="state_solve">rozwiązuje</string>
+    <string name="state_camera">kamera</string>
+    <string name="state_ota">aktualizacja</string>
+    <string name="state_pairing">parowanie</string>
+    <string name="state_busy">zajęty</string>
+    <string name="unlock_title">Odblokuj kalkulator</string>
+    <string name="unlock_body">Ustawienia, historia i notatki wymagają tego samego kodu AI, którego używasz na kalkulatorze.</string>
+    <string name="ai_code">Kod AI</string>
+    <string name="remember_code">Zapamiętaj (odcisk palca / twarz)</string>
+    <string name="unlock">Odblokuj</string>
+    <string name="unlock_biometric">Odblokuj biometrią</string>
+    <string name="bio_store_title">Zapamiętaj kod AI</string>
+    <string name="bio_unlock_title">Odblokuj kalkulator</string>
+    <string name="relay_title">Internet przez telefon</string>
+    <string name="relay_ready">Gdy kalkulator nie ma Wi-Fi, może wysłać zadanie przez internet tego telefonu. Treść jest szyfrowana między kalkulatorem a serwerem — telefon jej nie widzi.</string>
+    <string name="relay_offline">Telefon nie ma teraz internetu — zadania trafią do kolejki w kalkulatorze.</string>
+    <string name="relay_stats">Przekazano</string>
+    <string name="relay_stats_val">%1$d poł. · ↑%2$s ↓%3$s</string>
+    <string name="notif_channel_link">Połączenie z kalkulatorem</string>
+    <string name="notif_channel_solve">Wysyłanie zadań</string>
+    <string name="notif_connected">Połączono z kalkulatorem</string>
+    <string name="notif_solve_title">Kalkulator wysyła zadanie przez telefon</string>
+    <string name="notif_solve_sending">Wysyłanie zadania…</string>
+    <string name="notif_solve_waiting">AI rozwiązuje zadanie…</string>
+    <string name="notif_solve_done">Rozwiązanie jest na kalkulatorze</string>
+    <string name="notif_solve_queued">Zadanie trafiło do kolejki</string>
+    <string name="notif_solve_error">Błąd wysyłki</string>
+    <string name="bye_panic">Kalkulator rozłączył się (tryb kalkulatora).</string>
+    <string name="bye_sleep">Kalkulator przeszedł w uśpienie.</string>
+    <string name="bye_reboot">Kalkulator uruchamia się ponownie…</string>
+    <string name="bye_bond_removed">Ten telefon został usunięty z kalkulatora.</string>
+    <string name="bye_off">Bluetooth w kalkulatorze został wyłączony.</string>
+    <string name="set_display">Ekran</string>
+    <string name="set_language">Język kalkulatora</string>
+    <string name="set_brightness">Jasność</string>
+    <string name="set_rotate">Obróć ekran o 180°</string>
+    <string name="set_power">Zasilanie</string>
+    <string name="set_autosleep">Auto-uśpienie</string>
+    <string name="set_sleep_after">Uśpij po</string>
+    <string name="set_wifi_keep">Wi-Fi w uśpieniu</string>
+    <string name="set_ai">Rozwiązywanie</string>
+    <string name="set_solve_mode">Tryb odpowiedzi</string>
+    <string name="set_ai_effort">Wysiłek AI</string>
+    <string name="set_camera">Kamera</string>
+    <string name="set_cam_wb">Balans bieli</string>
+    <string name="set_cam_brightness">Jasność kamery</string>
+    <string name="set_cam_model">Moduł kamery</string>
+    <string name="set_updates">Aktualizacje</string>
+    <string name="set_beta">Kanał beta</string>
+    <string name="set_beta_hint">Beta to nowsze wersje do testów. Wyłączenie wraca na wersję stabilną przy następnej aktualizacji.</string>
+    <string name="set_bluetooth">Bluetooth i telefon</string>
+    <string name="set_ble_mode">Bluetooth w kalkulatorze</string>
+    <string name="set_ble_off_hint">Po wyłączeniu połączenie zostanie zerwane. Włączysz je ponownie tylko z menu kalkulatora.</string>
+    <string name="set_ble_always_hint">„Zawsze” pozwala zmienić kod AI z tego telefonu nawet wtedy, gdy klawisz z cyfrą kodu przestanie działać.</string>
+    <string name="set_net_pref">Wysyłka zadań</string>
+    <string name="wifi_saved">Zapisane sieci (%1$d/%2$d)</string>
+    <string name="wifi_none_saved">Brak zapisanych sieci</string>
+    <string name="wifi_last_used">ostatnio używana</string>
+    <string name="wifi_forget">Zapomnij sieć</string>
+    <string name="wifi_nearby">Sieci w pobliżu kalkulatora</string>
+    <string name="wifi_scan_hint">Skanowanie wykonuje kalkulator — zobaczysz sieci, które on widzi.</string>
+    <string name="wifi_scan">Skanuj</string>
+    <string name="wifi_add_manual">Dodaj sieć ręcznie</string>
+    <string name="wifi_saved_badge">zapisana</string>
+    <string name="wifi_add_title">Dodaj sieć Wi-Fi</string>
+    <string name="wifi_password">Hasło</string>
+    <string name="wifi_password_rules">Puste (sieć otwarta) albo 8–63 znaki</string>
+    <string name="wifi_test">Sprawdź połączenie</string>
+    <string name="wifi_added">Sieć zapisana w kalkulatorze</string>
+    <string name="wifi_added_fail">Sieć zapisana, ale kalkulator nie połączył się — sprawdź hasło</string>
+    <string name="sec_intro">Zmiana wymaga podania obecnego kodu AI i potwierdzenia na klawiaturze kalkulatora — dzięki temu nowy kod na pewno da się wpisać.</string>
+    <string name="sec_current_code">Obecny kod AI</string>
+    <string name="sec_change_code">Zmień kod AI</string>
+    <string name="sec_new_code">Nowy kod (1–11 cyfr)</string>
+    <string name="sec_new_code_again">Powtórz nowy kod</string>
+    <string name="sec_codes_differ">Kody się różnią</string>
+    <string name="sec_code_hint">Po zatwierdzeniu wpisz nowy kod na klawiaturze kalkulatora i naciśnij =.</string>
+    <string name="sec_panic">Klawisz panic</string>
+    <string name="sec_panic_hint">Klawisz panic natychmiast przełącza w tryb kalkulatora i rozłącza Bluetooth.</string>
+    <string name="sec_panic_key">Klawisz</string>
+    <string name="sec_panic_save">Zmień klawisz panic</string>
+    <string name="sec_on_calc">Potwierdź na kalkulatorze</string>
+    <string name="sec_type_new_code">Wpisz NOWY kod na klawiaturze kalkulatora i naciśnij =.</string>
+    <string name="sec_press_panic">Naciśnij na kalkulatorze klawisz %1$s.</string>
+    <string name="sec_cancel_hint">C/CE na kalkulatorze anuluje zmianę.</string>
+    <string name="sec_code_changed">Kod AI zmieniony</string>
+    <string name="sec_panic_changed">Klawisz panic zmieniony</string>
+    <string name="sec_stored_code">Kod AI jest zapamiętany w tym telefonie (chroniony biometrią).</string>
+    <string name="sec_forget_stored">Usuń zapamiętany kod</string>
+    <string name="phones_count">Telefony (%1$d/%2$d)</string>
+    <string name="phones_this">ten telefon</string>
+    <string name="phones_last_seen">Ostatnio: %1$s</string>
+    <string name="phones_hint">Po usunięciu telefonu z kalkulatora usuń też kalkulator w Ustawieniach → Bluetooth telefonu („Zapomnij”).</string>
+    <string name="phones_remove_q">Usunąć telefon?</string>
+    <string name="phones_remove_self">To ten telefon — połączenie zostanie zakończone. Potem usuń kalkulator w Ustawieniach → Bluetooth.</string>
+    <string name="phones_remove_other">Ten telefon nie będzie mógł się połączyć bez ponownego parowania.</string>
+    <string name="phones_removed_self">Usunięto. Zapomnij teraz kalkulator w Ustawieniach → Bluetooth.</string>
+    <string name="open_bt_settings">Ustawienia Bluetooth telefonu</string>
+    <string name="history_empty">Historia jest pusta</string>
+    <string name="history_photo">ZDJĘCIE</string>
+    <string name="history_photo_q">Zadanie ze zdjęcia</string>
+    <string name="history_meta">Odpowiedź: %1$s</string>
+    <string name="history_hint">Kalkulator przechowuje 5 ostatnich rozwiązań. Aplikacja nie zapisuje ich w telefonie.</string>
+    <string name="history_question">Zadanie</string>
+    <string name="history_answer">Rozwiązanie</string>
+    <string name="notes_usage">Notatki: %1$d/%2$d · %3$d/%4$d KB</string>
+    <string name="notes_synced">z kontem</string>
+    <string name="notes_local">lokalnie</string>
+    <string name="notes_empty">Brak notatek</string>
+    <plurals name="notes_chars">
+        <item quantity="one">%1$d znak</item>
+        <item quantity="few">%1$d znaki</item>
+        <item quantity="many">%1$d znaków</item>
+        <item quantity="other">%1$d znaku</item>
+    </plurals>
+    <string name="notes_new">Nowa notatka</string>
+    <string name="notes_edit">Edycja notatki</string>
+    <string name="notes_sync">Synchronizuj</string>
+    <string name="notes_field_title">Tytuł</string>
+    <string name="notes_field_content">Treść</string>
+    <string name="notes_oled_hint">Na ekranie kalkulatora polskie znaki są wyświetlane bez ogonków.</string>
+    <string name="tests_empty">Brak sprawdzianów</string>
+    <string name="tests_hint">Sprawdziany dodaje nauczyciel w panelu KalkMate; synchronizacja pobiera je do kalkulatora.</string>
+    <string name="update_beta_on">Otrzymujesz wersje beta. Wyłącz, aby wrócić na wersję stabilną.</string>
+    <string name="update_beta_off">Otrzymujesz wersje stabilne.</string>
+    <string name="update_done">Zainstalowano v%1$s</string>
+    <string name="update_done_hint">Kalkulator uruchomił się ponownie. Po połączeniu aplikacja potwierdzi nową wersję na serwerze.</string>
+    <string name="ota_preparing">Przygotowanie…</string>
+    <string name="ota_confirm">Potwierdź instalację na kalkulatorze (OK)</string>
+    <string name="ota_confirm_hint">Na ekranie kalkulatora pojawiło się pytanie o aktualizację — naciśnij OK. C/CE anuluje.</string>
+    <string name="ota_sending">Przesyłanie: %1$d%%</string>
+    <string name="ota_verifying">Kalkulator sprawdza podpis…</string>
+    <string name="ota_rebooting">Gotowe — kalkulator uruchamia się ponownie</string>
+    <string name="ota_resumed">Wznowiono od miejsca przerwania.</string>
+    <string name="ota_keep_close">Trzymaj telefon blisko kalkulatora. Po zerwaniu połączenia aktualizacja zostanie wznowiona.</string>
+    <string name="update_ready">Pobrano — gotowe do instalacji</string>
+    <string name="update_downgrade">powrót</string>
+    <string name="update_offline_ok">Możesz zainstalować także bez internetu.</string>
+    <string name="update_install">Zainstaluj na kalkulatorze</string>
+    <string name="update_delete_file">Usuń pobrany plik</string>
+    <string name="update_available">Dostępna wersja</string>
+    <string name="update_up_to_date">Masz najnowszą wersję</string>
+    <string name="update_size">Rozmiar</string>
+    <string name="update_downgrade_hint">To starsza wersja (powrót z bety na stabilną). Kalkulator poprosi o dodatkowe potwierdzenie.</string>
+    <string name="update_downloading">Pobieranie %1$s / %2$s</string>
+    <string name="update_download">Pobierz</string>
+    <string name="update_check">Sprawdź aktualizacje</string>
+    <string name="update_download_failed">Pobieranie nie powiodło się — spróbuj ponownie</string>
+    <string name="update_privacy">Plik aktualizacji jest usuwany z telefonu po instalacji, najpóźniej po 7 dniach. Kalkulator sam sprawdza podpis cyfrowy.</string>
+    <string name="about_background">Działanie w tle</string>
+    <string name="about_background_body">Aby „Internet przez telefon” działał przy wygaszonym ekranie, aplikacja utrzymuje połączenie z kalkulatorem jako usługa z powiadomieniem.</string>
+    <string name="about_battery_opt">Optymalizacja baterii</string>
+    <string name="about_battery_btn">Wyłącz optymalizację dla KalkMate</string>
+    <string name="vendor_samsung">Samsung: Ustawienia → Aplikacje → KalkMate → Bateria → Bez ograniczeń.</string>
+    <string name="vendor_xiaomi">Xiaomi: Ustawienia → Aplikacje → KalkMate → Oszczędzanie baterii → Bez ograniczeń; włącz też Autostart.</string>
+    <string name="vendor_huawei">Huawei: Ustawienia → Bateria → Uruchamianie aplikacji → KalkMate → zarządzaj ręcznie (wszystko włączone).</string>
+    <string name="vendor_oneplus">OnePlus/OPPO: Ustawienia → Bateria → Optymalizacja baterii → KalkMate → Nie optymalizuj.</string>
+    <string name="about_privacy">Prywatność</string>
+    <string name="about_privacy_body">Bez reklam, analityki i trackerów. Historia i notatki są tylko w pamięci na czas połączenia. Tunel do internetu przekazuje wyłącznie zaszyfrowane dane do serwerów KalkMate. Kod AI — tylko jeśli zechcesz — w Android Keystore z biometrią.</string>
+    <string name="about_privacy_link">Polityka prywatności</string>
+    <string name="privacy_url">https://kalkmate.pl/polityka-prywatnosci</string>
+    <string name="app_version">Wersja aplikacji</string>
+    <string name="protocol">Protokół</string>
+    <string name="err_locked">Najpierw odblokuj kalkulator kodem AI</string>
+    <string name="err_auth">Zły kod AI</string>
+    <string name="err_lockout">Za dużo błędnych prób — spróbuj później</string>
+    <string name="err_busy">Kalkulator jest zajęty — wróć do menu głównego na kalkulatorze</string>
+    <string name="err_cancelled">Anulowano na kalkulatorze</string>
+    <string name="err_timeout">Upłynął czas oczekiwania</string>
+    <string name="err_not_found">Nie znaleziono</string>
+    <string name="err_limit">Osiągnięto limit</string>
+    <string name="err_storage">Błąd pamięci kalkulatora</string>
+    <string name="err_net">Błąd połączenia z internetem</string>
+    <string name="err_net_offline">Brak internetu w telefonie i w kalkulatorze</string>
+    <string name="err_server">Serwer KalkMate zwrócił błąd</string>
+    <string name="err_not_claimed">Kalkulator nie jest połączony z kontem</string>
+    <string name="err_battery">Za słaba bateria — podłącz ładowarkę</string>
+    <string name="err_version">Ta wersja jest już zainstalowana</string>
+    <string name="err_image">Plik aktualizacji odrzucony przez kalkulator</string>
+    <string name="err_bad_req">Nieprawidłowa wartość: %1$s</string>
+    <string name="err_update_app">Zaktualizuj aplikację KalkMate</string>
+    <string name="err_update_calc">Zaktualizuj kalkulator przez Wi-Fi</string>
+    <string name="err_bond">Parowanie nie powiodło się — spróbuj ponownie</string>
+    <string name="err_bond_lost">Kalkulator nie rozpoznaje tego telefonu</string>
+    <string name="err_connect">Nie udało się połączyć z kalkulatorem</string>
+    <string name="err_no_service">To urządzenie nie jest kalkulatorem KalkMate z Bluetooth</string>
+    <string name="err_forbidden">Niedozwolony adres</string>
+    <string name="err_generic">Błąd: %1$s</string>
+    <string-array name="sleep_options">
+        <item>30 s</item>
+        <item>1 min</item>
+        <item>2 min</item>
+        <item>3 min</item>
+        <item>4 min</item>
+        <item>5 min</item>
+        <item>10 min</item>
+        <item>15 min</item>
+        <item>20 min</item>
+        <item>25 min</item>
+        <item>30 min</item>
+    </string-array>
+    <string-array name="wifi_keep_options">
+        <item>Rozłącz</item>
+        <item>15 min</item>
+        <item>1 godz.</item>
+        <item>Zawsze</item>
+    </string-array>
+    <string-array name="solve_mode_options">
+        <item>Szczegółowy</item>
+        <item>Tylko obliczenia</item>
+        <item>Tylko wynik</item>
+    </string-array>
+    <string-array name="ai_effort_options">
+        <item>Auto</item>
+        <item>Minimalny</item>
+        <item>Krótki</item>
+        <item>Średni</item>
+        <item>Długi</item>
+    </string-array>
+    <string-array name="cam_wb_options">
+        <item>Auto</item>
+        <item>Słonecznie</item>
+        <item>Pochmurno</item>
+        <item>Biuro</item>
+        <item>Dom</item>
+    </string-array>
+    <string-array name="cam_model_options">
+        <item>Auto</item>
+        <item>OV2640</item>
+        <item>OV5640</item>
+    </string-array>
+    <string-array name="ble_mode_options">
+        <item>Wyłączony</item>
+        <item>Tylko w trybie AI</item>
+        <item>Zawsze</item>
+    </string-array>
+    <string-array name="net_pref_options">
+        <item>Pytaj</item>
+        <item>Automatycznie</item>
+        <item>Tylko Wi-Fi</item>
+        <item>Najpierw telefon</item>
+    </string-array>
+</resources>

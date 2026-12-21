@@ -30,14 +30,22 @@ final class APIClient {
 
     @ObservationIgnored private let session: URLSession
     @ObservationIgnored private let defaults: UserDefaults
+    /// Tryb demo (`-demo`): odpowiedzi z `DemoBackend`, bez sieci i bez zapisu sesji.
+    @ObservationIgnored let isDemo: Bool
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, demo: Bool = false) {
         self.defaults = defaults
+        isDemo = demo
         let stored = defaults.string(forKey: Self.baseURLKey)
         let base = stored.flatMap { try? Self.normalizeBaseURL($0) } ?? Self.defaultBaseURL
-        baseURL = base
-        needsLogin = Keychain.get(Self.account(Self.sessionCookie, base: base)) == nil
-        isModerator = defaults.bool(forKey: Self.moderatorKey)
+        baseURL = demo ? Self.defaultBaseURL : base
+        if demo {
+            needsLogin = DemoMode.screen == "logowanie"
+            isModerator = false
+        } else {
+            needsLogin = Keychain.get(Self.account(Self.sessionCookie, base: base)) == nil
+            isModerator = defaults.bool(forKey: Self.moderatorKey)
+        }
 
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil
@@ -78,7 +86,7 @@ final class APIClient {
     /// Zmiana serwera — sesja jest przypisana do adresu, więc po zmianie trzeba się zalogować.
     func setBaseURL(_ raw: String) throws {
         let base = try Self.normalizeBaseURL(raw)
-        guard base != baseURL else { return }
+        guard base != baseURL, !isDemo else { return }
         baseURL = base
         defaults.set(base, forKey: Self.baseURLKey)
         needsLogin = sessionValue == nil
@@ -95,7 +103,8 @@ final class APIClient {
     }
 
     private var sessionValue: String? {
-        Keychain.get(Self.account(Self.sessionCookie, base: baseURL))
+        if isDemo { return needsLogin ? nil : "demo" }
+        return Keychain.get(Self.account(Self.sessionCookie, base: baseURL))
     }
 
     private func cookieHeader(for path: String) -> String? {
@@ -121,6 +130,10 @@ final class APIClient {
     }
 
     private func markLoggedOut() {
+        if isDemo {
+            needsLogin = true
+            return
+        }
         Keychain.delete(Self.account(Self.sessionCookie, base: baseURL))
         needsLogin = true
     }
@@ -148,6 +161,10 @@ final class APIClient {
         let cookies = Self.cookies(from: http, url: url)
         guard let session = cookies[Self.sessionCookie], !session.isEmpty else {
             throw APIError.decode("serwer nie ustawił ciasteczka sesji")
+        }
+        if isDemo {
+            needsLogin = false
+            return
         }
         Keychain.set(session, for: Self.account(Self.sessionCookie, base: baseURL))
         if let known = cookies[Self.knownCookie], !known.isEmpty {
@@ -227,6 +244,15 @@ final class APIClient {
         if let body {
             req.httpBody = try JSONEncoder().encode(body)
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        if isDemo {
+            let (status, data) = DemoBackend.respond(method: method, path: path, body: body)
+            let headers = path == Self.authPath && method == "POST" ? ["Set-Cookie": "\(Self.sessionCookie)=demo; Path=/"] : [:]
+            guard let http = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers) else {
+                throw APIError.network("demo")
+            }
+            try? await Task.sleep(for: .milliseconds(150))
+            return (data, http)
         }
         if let cookie = cookieHeader(for: path) {
             req.setValue(cookie, forHTTPHeaderField: "Cookie")

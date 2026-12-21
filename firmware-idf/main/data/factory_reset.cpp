@@ -27,6 +27,7 @@
 
 #include "kalk/core.h"
 #include "kalk/fs.h"
+#include "ble/ble.h"   // bondy BLE + NVS kalkble (fw 3.0.0)
 #include "kalk/prefs.h"
 #include "kalk/wifi.h"
 #include "esp_wifi.h"
@@ -80,6 +81,11 @@ static void factoryResetWipe() {
         }
         Serial.println(ok ? "[FACTORY] flaga unpair ustawiona" : "[FACTORY] BLAD zapisu flagi unpair");
     }
+
+    // 4b. BLE (docs/ble-protocol.md 4.3, 14.3): bondy NimBLE (ble_store_clear /
+    //     NVS "nimble_bond") i namespace "kalkble" — telefony musza parowac od nowa.
+    bleFactoryReset();
+    Serial.println("[FACTORY] BLE: bondy i kalkble wyczyszczone");
 
     // 5. SPIFFS — usun wszystkie pliki (wszystko tam to dane uzytkownika).
     //    Po jednym pliku na obieg (bez usuwania w trakcie iteracji katalogu);

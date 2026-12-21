@@ -84,10 +84,18 @@ Z telefonu nadasz tylko **InPost Paczkomat** (krajowe, opłacone, z wybranym pac
 po potwierdzeniu, bo nadanie jest płatne. Kurier i wysyłki zagraniczne (wybór przewoźnika,
 dane celne) — w aplikacji desktop.
 
+## Tryb demo (bez serwera)
+
+Argument uruchomienia `-demo` (Xcode: Product → Scheme → Edit Scheme → Run → Arguments)
+podmienia API na przykładowe dane (`Core/Demo.swift`), bez logowania i Face ID.
+`-demoScreen pulpit|realizacja|zamowienia|szczegoly|szczegoly-realizacja|ustawienia|logowanie`
+otwiera wskazany ekran. Bez `-demo` aplikacja zawsze łączy się z prawdziwym serwerem.
+
 ## CI
 
 `.github/workflows/ios.yml` (macOS): `xcodegen` → build na symulator bez podpisu → testy
-jednostkowe. Uruchamia się przy zmianach w `ios/**`.
+jednostkowe → zrzuty ekranu w trybie demo (artefakt `screenshots` w zakładce Actions —
+można obejrzeć aplikację bez Maca). Uruchamia się przy zmianach w `ios/**`.
 
 Lokalnie:
 

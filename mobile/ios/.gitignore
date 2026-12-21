@@ -1,0 +1,7 @@
+*.xcodeproj
+dd/
+shots/
+*.log
+Packages/KMProto/.build/
+Packages/KMProto/.swiftpm/
+KalkMate/Info.plist

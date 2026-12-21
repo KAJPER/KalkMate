@@ -29,6 +29,8 @@
 #include "kalk/wifi.h"
 // Signed OTA: weryfikacja ECDSA P-256 podpisu firmware przez mbedtls
 // (mbedtls jest juz w ESP-IDF, nie wymaga external lib).
+#include <new>
+
 #include "mbedtls/pk.h"
 #include "mbedtls/sha256.h"
 #include "esp_mac.h"
@@ -350,6 +352,58 @@ static size_t _otaBase64Decode(const String& in, uint8_t* out, size_t outMax) {
 }
 
 // ---------------------------------------------------------------------
+//  Wspolna weryfikacja (Wi-Fi + BLE): SHA-256 strumieniowo, ECDSA P-256.
+// ---------------------------------------------------------------------
+struct OtaVerifier {
+    mbedtls_sha256_context sha;
+};
+
+OtaVerifier* otaVerifyBegin() {
+    OtaVerifier* v = new (std::nothrow) OtaVerifier();
+    if (!v) return nullptr;
+    mbedtls_sha256_init(&v->sha);
+    mbedtls_sha256_starts(&v->sha, 0);  // 0 = SHA-256 (1 = SHA-224)
+    return v;
+}
+
+void otaVerifyUpdate(OtaVerifier* v, const uint8_t* data, size_t len) {
+    if (v && len) mbedtls_sha256_update(&v->sha, data, len);
+}
+
+void otaVerifyFree(OtaVerifier* v) {
+    if (!v) return;
+    mbedtls_sha256_free(&v->sha);
+    delete v;
+}
+
+int otaVerifyFinish(OtaVerifier* v, const String& sigB64, uint8_t* hashOut) {
+    uint8_t hash[32];
+    if (!v) return OTA_VERIFY_NO_SIG;
+    mbedtls_sha256_finish(&v->sha, hash);
+    otaVerifyFree(v);
+    if (hashOut) memcpy(hashOut, hash, sizeof(hash));
+    uint8_t sigBuf[128];
+    const size_t sigLen = _otaBase64Decode(sigB64, sigBuf, sizeof(sigBuf));
+    Serial.printf("[OTA] podpis ECDSA: %u bajtow DER\n", (unsigned)sigLen);
+    if (sigLen == 0) return OTA_VERIFY_NO_SIG;
+    mbedtls_pk_context pk;
+    mbedtls_pk_init(&pk);
+    int ret = mbedtls_pk_parse_public_key(&pk, (const uint8_t*)_OTA_PUBLIC_KEY_PEM, strlen(_OTA_PUBLIC_KEY_PEM) + 1);
+    if (ret != 0) {
+        Serial.printf("[OTA] parse_public_key fail: -0x%x\n", -ret);
+        mbedtls_pk_free(&pk);
+        return OTA_VERIFY_KEY;
+    }
+    ret = mbedtls_pk_verify(&pk, MBEDTLS_MD_SHA256, hash, sizeof(hash), sigBuf, sigLen);
+    mbedtls_pk_free(&pk);
+    if (ret != 0) {
+        Serial.printf("[OTA] WERYFIKACJA PODPISU NIEUDANA: -0x%x\n", -ret);
+        return OTA_VERIFY_BAD_SIG;
+    }
+    return OTA_VERIFY_OK;
+}
+
+// ---------------------------------------------------------------------
 //  Rollback support — health-check po aktualizacji OTA.
 //
 //  Mechanizm:
@@ -375,7 +429,7 @@ static bool _otaPendingThisBoot = false;
 
 bool otaIsPendingValidation() { return _otaPendingThisBoot; }
 
-static bool otaMarkPendingValidation() {
+bool otaMarkPendingValidation() {
     Preferences p;
     if (!p.begin("ota_rb", false)) {
         Serial.println("[OTA] BLAD NVS: nie mozna otworzyc ota_rb (pending)");
@@ -525,11 +579,17 @@ void otaBootCheck() {
 //  0 mV = brak pomiaru i < 500 mV = brak baterii (zasilanie
 //  z USB) — wtedy nie blokujemy (tak samo traktuje to wczesny test w setup()).
 // ---------------------------------------------------------------------
-static bool _otaBatteryOk(U8G2 &d) {
+bool otaBatteryGate(uint16_t* mvOut) {
     uint16_t mv = batteryReadMillivolts();
     bool extPower = batteryIsCharging() || batteryIsUsbPresent();
+    if (mvOut) *mvOut = mv;
     Serial.printf("[OTA] bateria: %u mV, zasilanie zewn.: %d\n", (unsigned)mv, (int)extPower);
-    if (mv < 500 || mv >= _OTA_MIN_BATTERY_MV || extPower) return true;
+    return mv < 500 || mv >= _OTA_MIN_BATTERY_MV || extPower;
+}
+
+static bool _otaBatteryOk(U8G2 &d) {
+    uint16_t mv = 0;
+    if (otaBatteryGate(&mv)) return true;
 
     char vb[32];
     snprintf(vb, sizeof(vb), "VBAT = %u.%02u V (min 3.70 V)",
@@ -641,10 +701,16 @@ bool otaInstall(U8G2 &d, const String& binUrlIn, const String& sigB64) {
 
     // Streaming SHA-256 zeby zweryfikowac podpis po pobraniu
     bool verifySignature = (sigB64.length() > 0);
-    mbedtls_sha256_context shaCtx;
+    OtaVerifier* ver = nullptr;
     if (verifySignature) {
-        mbedtls_sha256_init(&shaCtx);
-        mbedtls_sha256_starts(&shaCtx, 0);  // 0 = SHA-256 (1 = SHA-224)
+        ver = otaVerifyBegin();
+        if (!ver) {
+            Update.abort();
+            _otaDrawProgress(d, _otaT("Brak pamieci", "Out of memory", "Kein Speicher", "Malo pameti"), 0, _OTA_UI_ERROR);
+            delay(3000);
+            http.end();
+            return false;
+        }
         Serial.println("[OTA] signed mode — bedzie weryfikacja ECDSA");
     } else {
         Serial.println("[OTA] UWAGA: brak podpisu z serwera, install bez weryfikacji");
@@ -679,16 +745,14 @@ bool otaInstall(U8G2 &d, const String& binUrlIn, const String& sigB64) {
             if (Update.write(buf, n) != (size_t)n) {
                 Serial.printf("[OTA] Update.write failed: %s\n", Update.errorString());
                 Update.abort();
-                if (verifySignature) mbedtls_sha256_free(&shaCtx);
+                otaVerifyFree(ver);
                 _otaDrawProgress(d, _otaT("Blad zapisu", "Write error", "Schreibfehler", "Chyba zapisu"), written * 100 / total, _OTA_UI_ERROR);
                 delay(3000);
                 http.end();
                 return false;
             }
             // Aktualizuj hash dla weryfikacji
-            if (verifySignature) {
-                mbedtls_sha256_update(&shaCtx, buf, n);
-            }
+            if (verifySignature) otaVerifyUpdate(ver, buf, (size_t)n);
             written += n;
             lastData = millis();
 
@@ -711,7 +775,7 @@ bool otaInstall(U8G2 &d, const String& binUrlIn, const String& sigB64) {
     if (written != total) {
         Serial.printf("[OTA] incomplete: %d / %d (%s)\n", written, total,
                       dlFail ? dlFail : "polaczenie zamkniete");
-        if (verifySignature) mbedtls_sha256_free(&shaCtx);
+        otaVerifyFree(ver);
         Update.abort();
         _otaDrawProgress(d, dlFail ? dlFail : _otaT("Blad: niepelny pobor", "Error: incomplete download", "Fehler: unvollstaendiger Download", "Chyba: nekompletni stazeni"),
                          written * 100 / total, _OTA_UI_ERROR);
@@ -719,43 +783,21 @@ bool otaInstall(U8G2 &d, const String& binUrlIn, const String& sigB64) {
         return false;
     }
 
-    // === WERYFIKACJA PODPISU ECDSA P-256 ===
+    // === WERYFIKACJA PODPISU ECDSA P-256 === (wspolna z OTA przez telefon)
     if (verifySignature) {
         uint8_t hash[32];
-        mbedtls_sha256_finish(&shaCtx, hash);
-        mbedtls_sha256_free(&shaCtx);
-
+        const int vr = otaVerifyFinish(ver, sigB64, hash);
+        ver = nullptr;
         Serial.printf("[OTA] SHA256 firmware: ");
         for (int i = 0; i < 8; i++) Serial.printf("%02x", hash[i]);
         Serial.printf("... (%d bajtow)\n", written);
-
-        // Zdekoduj base64 podpis
-        uint8_t sigBuf[128];
-        size_t sigLen = _otaBase64Decode(sigB64, sigBuf, sizeof(sigBuf));
-        Serial.printf("[OTA] podpis ECDSA: %u bajtow DER\n", sigLen);
-
-        mbedtls_pk_context pk;
-        mbedtls_pk_init(&pk);
-        int ret = mbedtls_pk_parse_public_key(
-            &pk,
-            (const uint8_t*)_OTA_PUBLIC_KEY_PEM,
-            strlen(_OTA_PUBLIC_KEY_PEM) + 1);
-        if (ret != 0) {
-            Serial.printf("[OTA] parse_public_key fail: -0x%x\n", -ret);
-            mbedtls_pk_free(&pk);
+        if (vr == OTA_VERIFY_KEY) {
             Update.abort();
             _otaDrawProgress(d, _otaT("Blad parsowania key", "Key parse error", "Schluessel-Parsefehler", "Chyba cteni klice"), 100, _OTA_UI_ERROR);
             delay(3000);
             return false;
         }
-
-        ret = mbedtls_pk_verify(&pk, MBEDTLS_MD_SHA256,
-                                hash, sizeof(hash),
-                                sigBuf, sigLen);
-        mbedtls_pk_free(&pk);
-
-        if (ret != 0) {
-            Serial.printf("[OTA] WERYFIKACJA PODPISU NIEUDANA: -0x%x\n", -ret);
+        if (vr != OTA_VERIFY_OK) {
             Update.abort();
             _otaDrawProgress(d, _otaT("PODPIS NIEPOPRAWNY!", "SIGNATURE INVALID!", "SIGNATUR UNGUELTIG!", "NEPLATNY PODPIS!"), 100, _OTA_UI_ERROR);
             delay(5000);

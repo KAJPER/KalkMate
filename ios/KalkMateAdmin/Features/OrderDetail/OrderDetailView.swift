@@ -7,6 +7,7 @@ struct OrderDetailView: View {
     let orderId: String
 
     @Environment(APIClient.self) private var api
+    @Environment(AppRouter.self) private var router
 
     @State private var order: Order?
     @State private var loadError: String?
@@ -58,16 +59,24 @@ struct OrderDetailView: View {
     // MARK: - Formularz
 
     private func form(_ o: Order) -> some View {
-        Form {
-            headerSection(o)
-            customerSection(o)
-            deliverySection(o)
-            itemsSection(o)
-            paymentSection(o)
-            fulfilmentSection(o)
-            shipmentSection(o)
-            if o.attributionFirst != nil || o.attributionLast != nil {
-                attributionSection(o)
+        ScrollViewReader { proxy in
+            Form {
+                headerSection(o)
+                customerSection(o)
+                deliverySection(o)
+                itemsSection(o)
+                paymentSection(o)
+                fulfilmentSection(o).id("fulfil")
+                shipmentSection(o)
+                if o.attributionFirst != nil || o.attributionLast != nil {
+                    attributionSection(o)
+                }
+            }
+            .task(id: o.id) {
+                // Tryb demo (`-demoScreen szczegoly-realizacja`): pokaż sekcję realizacji.
+                guard api.isDemo, router.demoScrollToFulfilment else { return }
+                try? await Task.sleep(for: .milliseconds(700))
+                withAnimation { proxy.scrollTo("fulfil", anchor: .top) }
             }
         }
         .confirmationDialog("Anulować zamówienie?", isPresented: $confirmCancel, titleVisibility: .visible) {
@@ -378,6 +387,10 @@ struct OrderDetailView: View {
                 order = r.order
             }
             loadError = nil
+            // Demo: od razu pokaż śledzenie przesyłki.
+            if api.isDemo && trackingInfo == nil && !r.order.trackingNumber.isEmpty {
+                await syncTracking()
+            }
         } catch is CancellationError {
         } catch {
             if order == nil {

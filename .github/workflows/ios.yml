@@ -65,6 +65,59 @@ jobs:
           grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)" test.log | head -200 || true
           exit $status
 
+      - name: Zrzuty ekranu (tryb demo)
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          def ver(k):
+              try:
+                  return [int(x) for x in k.split("iOS-")[-1].split("-")]
+              except ValueError:
+                  return [0]
+          rts = sorted([k for k in d if "iOS" in k], key=ver, reverse=True)
+          for want in ("iPhone 16 Pro", "iPhone 17 Pro", "iPhone 16", "iPhone"):
+              for rt in rts:
+                  for dev in d[rt]:
+                      if dev["name"] == want or (want == "iPhone" and dev["name"].startswith("iPhone")):
+                          print(dev["udid"]); sys.exit()
+          ')
+          xcrun simctl list devices | grep "$UDID"
+          xcodebuild -project KalkMateAdmin.xcodeproj -scheme KalkMateAdmin \
+            -destination "id=$UDID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build > shots-build.log 2>&1 \
+            || { tail -50 shots-build.log; exit 1; }
+          APP=dd/Build/Products/Debug-iphonesimulator/KalkMateAdmin.app
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+          mkdir -p shots
+          shoot() { # $1 = wygląd, $2 = ekran
+            xcrun simctl ui "$UDID" appearance "$1"
+            xcrun simctl terminate "$UDID" pl.kalkmate.admin 2>/dev/null || true
+            xcrun simctl launch "$UDID" pl.kalkmate.admin -demo -demoScreen "$2"
+            sleep 7
+            xcrun simctl io "$UDID" screenshot "shots/$2-$1.png"
+          }
+          # Rozgrzewka (pierwsze uruchomienie bywa wolniejsze).
+          xcrun simctl launch "$UDID" pl.kalkmate.admin -demo -demoScreen pulpit; sleep 10
+          for screen in pulpit realizacja zamowienia szczegoly szczegoly-realizacja ustawienia logowanie; do
+            shoot dark "$screen"
+          done
+          for screen in pulpit realizacja szczegoly; do
+            shoot light "$screen"
+          done
+          ls -la shots
+
+      - name: Zrzuty — artefakt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ios/shots/*.png
+          if-no-files-found: warn
+
       - name: Logi
         if: failure()
         uses: actions/upload-artifact@v4
