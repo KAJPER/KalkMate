@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PL (domyślny) i EN (values-en) muszą mieć te same klucze — lint MissingTranslation. -->
+<resources>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="remove">Remove</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="connect">Connect</string>
+    <string name="connected">Connected</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="lock">Lock</string>
+    <string name="welcome_title">Your calculator, on your phone</string>
+    <string name="welcome_body">Connect KalkMate over Bluetooth: send tasks through your phone\'s internet, change settings, browse history and notes, update the firmware.</string>
+    <string name="my_calculators">My calculators</string>
+    <string name="add_calculator">Add calculator</string>
+    <string name="demo_mode">Demo mode</string>
+    <string name="demo_mode_hint">Demo mode shows the app with a virtual calculator — no Bluetooth or device needed.</string>
+    <string name="demo_badge">DEMO</string>
+    <string name="connecting_to">Connecting to %1$s</string>
+    <string name="forget_device_hint">If the calculator was reset, remove it in your phone\'s Settings → Bluetooth (\"Forget\") and pair again.</string>
+    <string name="stage_bond">Pairing — enter the code shown on the calculator</string>
+    <string name="stage_connect">Connecting over Bluetooth…</string>
+    <string name="stage_services">Preparing the connection…</string>
+    <string name="stage_info">Checking security…</string>
+    <string name="stage_hello">Exchanging information…</string>
+    <string name="stage_reconnect">Waiting for the calculator to be in range…</string>
+    <string name="pair_notification_hint">No code dialog? Some phones show it as a notification — pull down the notification shade.</string>
+    <string name="pair_title">Pairing</string>
+    <string name="pair_on_calc">On the calculator</string>
+    <string name="pair_step1">Enter your AI code and open Settings → Phone.</string>
+    <string name="pair_step2">Choose \"Connect to phone\" — you have 120 s.</string>
+    <string name="pair_step3">Pick the calculator below and enter the 6-digit code from its screen (you have 30 s).</string>
+    <string name="pair_mitm_warning">Your phone will ask you to TYPE the code from the calculator\'s screen. If it only asks you to confirm a number — cancel pairing.</string>
+    <string name="perm_rationale">To find the calculator, the app needs access to nearby devices (Bluetooth). On older Android versions the system requires the location permission for this — we never use it to determine your location.</string>
+    <string name="perm_grant">Allow</string>
+    <string name="bt_off">Bluetooth is off.</string>
+    <string name="bt_enable">Turn on Bluetooth</string>
+    <string name="pair_found">Calculators in pairing mode</string>
+    <string name="pair_searching">Searching… Make sure the calculator shows the pairing screen.</string>
+    <string name="pair_none">No calculator found.</string>
+    <string name="pair_scan_again">Search again</string>
+    <string name="pair_action">Pair</string>
+    <string name="signal">Signal %1$d dBm</string>
+    <string name="section_calculator">Calculator</string>
+    <string name="section_security">Security</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_sub">Language, brightness, sleep, camera, Bluetooth</string>
+    <string name="wifi_title">Wi-Fi</string>
+    <string name="wifi_sub">Saved networks, scan, add network</string>
+    <string name="history_title">History</string>
+    <string name="history_sub">Recent solutions</string>
+    <string name="notes_title">Notes</string>
+    <string name="notes_sub">Browse and edit</string>
+    <string name="tests_title">Tests</string>
+    <string name="tests_sub">Materials from your teacher</string>
+    <string name="update_title">Update</string>
+    <string name="update_sub">Version %1$s · via phone</string>
+    <string name="security_title">AI code and panic key</string>
+    <string name="security_sub">Change the AI code and panic key</string>
+    <string name="phones_title">Paired phones</string>
+    <string name="phones_sub">Up to 3 phones</string>
+    <string name="about_title">About</string>
+    <string name="about_sub">Privacy, background operation</string>
+    <string name="bat_charging">charging</string>
+    <string name="bat_usb">USB power</string>
+    <string name="bat_level">battery</string>
+    <string name="fw_version">Firmware</string>
+    <string name="channel_beta">beta</string>
+    <string name="channel_stable">stable</string>
+    <string name="wifi_saved_n">saved: %1$d</string>
+    <string name="account">Account</string>
+    <string name="days_left">%1$d days</string>
+    <string name="account_not_paired">not linked</string>
+    <string name="queue">Queued tasks</string>
+    <string name="state_calc">calculator mode</string>
+    <string name="state_menu">menu</string>
+    <string name="state_settings">settings</string>
+    <string name="state_solve">solving</string>
+    <string name="state_camera">camera</string>
+    <string name="state_ota">updating</string>
+    <string name="state_pairing">pairing</string>
+    <string name="state_busy">busy</string>
+    <string name="unlock_title">Unlock the calculator</string>
+    <string name="unlock_body">Settings, history and notes require the same AI code you use on the calculator.</string>
+    <string name="ai_code">AI code</string>
+    <string name="remember_code">Remember (fingerprint / face)</string>
+    <string name="unlock">Unlock</string>
+    <string name="unlock_biometric">Unlock with biometrics</string>
+    <string name="bio_store_title">Remember the AI code</string>
+    <string name="bio_unlock_title">Unlock the calculator</string>
+    <string name="relay_title">Internet via phone</string>
+    <string name="relay_ready">When the calculator has no Wi-Fi it can send tasks through this phone\'s internet. The content is encrypted between the calculator and the server — the phone can\'t read it.</string>
+    <string name="relay_offline">The phone is offline — tasks will be queued on the calculator.</string>
+    <string name="relay_stats">Relayed</string>
+    <string name="relay_stats_val">%1$d conn. · ↑%2$s ↓%3$s</string>
+    <string name="notif_channel_link">Calculator connection</string>
+    <string name="notif_channel_solve">Sending tasks</string>
+    <string name="notif_connected">Connected to the calculator</string>
+    <string name="notif_solve_title">The calculator is sending a task via your phone</string>
+    <string name="notif_solve_sending">Sending the task…</string>
+    <string name="notif_solve_waiting">AI is solving the task…</string>
+    <string name="notif_solve_done">The solution is on the calculator</string>
+    <string name="notif_solve_queued">The task was queued</string>
+    <string name="notif_solve_error">Sending failed</string>
+    <string name="bye_panic">The calculator disconnected (calculator mode).</string>
+    <string name="bye_sleep">The calculator went to sleep.</string>
+    <string name="bye_reboot">The calculator is restarting…</string>
+    <string name="bye_bond_removed">This phone was removed from the calculator.</string>
+    <string name="bye_off">Bluetooth was turned off on the calculator.</string>
+    <string name="set_display">Display</string>
+    <string name="set_language">Calculator language</string>
+    <string name="set_brightness">Brightness</string>
+    <string name="set_rotate">Rotate screen 180°</string>
+    <string name="set_power">Power</string>
+    <string name="set_autosleep">Auto sleep</string>
+    <string name="set_sleep_after">Sleep after</string>
+    <string name="set_wifi_keep">Wi-Fi while asleep</string>
+    <string name="set_ai">Solving</string>
+    <string name="set_solve_mode">Answer style</string>
+    <string name="set_ai_effort">AI effort</string>
+    <string name="set_camera">Camera</string>
+    <string name="set_cam_wb">White balance</string>
+    <string name="set_cam_brightness">Camera brightness</string>
+    <string name="set_cam_model">Camera module</string>
+    <string name="set_updates">Updates</string>
+    <string name="set_beta">Beta channel</string>
+    <string name="set_beta_hint">Beta gets newer test versions. Turning it off returns to the stable version with the next update.</string>
+    <string name="set_bluetooth">Bluetooth and phone</string>
+    <string name="set_ble_mode">Calculator Bluetooth</string>
+    <string name="set_ble_off_hint">Turning it off ends the connection. You can only turn it back on from the calculator\'s menu.</string>
+    <string name="set_ble_always_hint">\"Always\" lets you change the AI code from this phone even if a key used in the code stops working.</string>
+    <string name="set_net_pref">Sending tasks</string>
+    <string name="wifi_saved">Saved networks (%1$d/%2$d)</string>
+    <string name="wifi_none_saved">No saved networks</string>
+    <string name="wifi_last_used">last used</string>
+    <string name="wifi_forget">Forget network</string>
+    <string name="wifi_nearby">Networks near the calculator</string>
+    <string name="wifi_scan_hint">The calculator performs the scan — you\'ll see the networks it can see.</string>
+    <string name="wifi_scan">Scan</string>
+    <string name="wifi_add_manual">Add network manually</string>
+    <string name="wifi_saved_badge">saved</string>
+    <string name="wifi_add_title">Add Wi-Fi network</string>
+    <string name="wifi_password">Password</string>
+    <string name="wifi_password_rules">Empty (open network) or 8–63 characters</string>
+    <string name="wifi_test">Test the connection</string>
+    <string name="wifi_added">Network saved on the calculator</string>
+    <string name="wifi_added_fail">Network saved, but the calculator couldn\'t connect — check the password</string>
+    <string name="sec_intro">Changes require your current AI code and confirmation on the calculator\'s keypad — so the new code is guaranteed to be typeable.</string>
+    <string name="sec_current_code">Current AI code</string>
+    <string name="sec_change_code">Change AI code</string>
+    <string name="sec_new_code">New code (1–11 digits)</string>
+    <string name="sec_new_code_again">Repeat the new code</string>
+    <string name="sec_codes_differ">Codes don\'t match</string>
+    <string name="sec_code_hint">After confirming, type the new code on the calculator\'s keypad and press =.</string>
+    <string name="sec_panic">Panic key</string>
+    <string name="sec_panic_hint">The panic key instantly switches to calculator mode and disconnects Bluetooth.</string>
+    <string name="sec_panic_key">Key</string>
+    <string name="sec_panic_save">Change panic key</string>
+    <string name="sec_on_calc">Confirm on the calculator</string>
+    <string name="sec_type_new_code">Type the NEW code on the calculator\'s keypad and press =.</string>
+    <string name="sec_press_panic">Press the %1$s key on the calculator.</string>
+    <string name="sec_cancel_hint">C/CE on the calculator cancels the change.</string>
+    <string name="sec_code_changed">AI code changed</string>
+    <string name="sec_panic_changed">Panic key changed</string>
+    <string name="sec_stored_code">The AI code is stored on this phone (protected by biometrics).</string>
+    <string name="sec_forget_stored">Forget the stored code</string>
+    <string name="phones_count">Phones (%1$d/%2$d)</string>
+    <string name="phones_this">this phone</string>
+    <string name="phones_last_seen">Last seen: %1$s</string>
+    <string name="phones_hint">After removing a phone from the calculator, also remove the calculator in the phone\'s Settings → Bluetooth (\"Forget\").</string>
+    <string name="phones_remove_q">Remove phone?</string>
+    <string name="phones_remove_self">This is this phone — the connection will end. Then remove the calculator in Settings → Bluetooth.</string>
+    <string name="phones_remove_other">That phone won\'t be able to connect without pairing again.</string>
+    <string name="phones_removed_self">Removed. Now forget the calculator in Settings → Bluetooth.</string>
+    <string name="open_bt_settings">Phone Bluetooth settings</string>
+    <string name="history_empty">History is empty</string>
+    <string name="history_photo">PHOTO</string>
+    <string name="history_photo_q">Task from a photo</string>
+    <string name="history_meta">Answer: %1$s</string>
+    <string name="history_hint">The calculator keeps the last 5 solutions. The app doesn\'t store them on the phone.</string>
+    <string name="history_question">Task</string>
+    <string name="history_answer">Solution</string>
+    <string name="notes_usage">%1$d/%2$d notes · %3$d/%4$d KB</string>
+    <string name="notes_synced">synced</string>
+    <string name="notes_local">local</string>
+    <string name="notes_empty">No notes</string>
+    <string name="notes_chars">%1$d characters</string>
+    <string name="notes_new">New note</string>
+    <string name="notes_edit">Edit note</string>
+    <string name="notes_sync">Sync</string>
+    <string name="notes_field_title">Title</string>
+    <string name="notes_field_content">Content</string>
+    <string name="notes_oled_hint">On the calculator\'s screen accented letters are shown without diacritics.</string>
+    <string name="tests_empty">No tests</string>
+    <string name="tests_hint">Teachers add tests in the KalkMate panel; sync downloads them to the calculator.</string>
+    <string name="update_beta_on">You receive beta versions. Turn off to return to the stable version.</string>
+    <string name="update_beta_off">You receive stable versions.</string>
+    <string name="update_done">Installed v%1$s</string>
+    <string name="update_done_hint">The calculator restarted. After reconnecting, the app confirms the new version with the server.</string>
+    <string name="ota_preparing">Preparing…</string>
+    <string name="ota_confirm">Confirm the installation on the calculator (OK)</string>
+    <string name="ota_confirm_hint">The calculator is asking about the update — press OK. C/CE cancels.</string>
+    <string name="ota_sending">Transferring: %1$d%%</string>
+    <string name="ota_verifying">The calculator is verifying the signature…</string>
+    <string name="ota_rebooting">Done — the calculator is restarting</string>
+    <string name="ota_resumed">Resumed where it stopped.</string>
+    <string name="ota_keep_close">Keep the phone close to the calculator. If the connection drops, the update resumes.</string>
+    <string name="update_ready">Downloaded — ready to install</string>
+    <string name="update_downgrade">rollback</string>
+    <string name="update_offline_ok">You can install it even without internet.</string>
+    <string name="update_install">Install on the calculator</string>
+    <string name="update_delete_file">Delete downloaded file</string>
+    <string name="update_available">Available version</string>
+    <string name="update_up_to_date">You\'re up to date</string>
+    <string name="update_size">Size</string>
+    <string name="update_downgrade_hint">This is an older version (returning from beta to stable). The calculator will ask for an extra confirmation.</string>
+    <string name="update_downloading">Downloading %1$s / %2$s</string>
+    <string name="update_download">Download</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_download_failed">Download failed — try again</string>
+    <string name="update_privacy">The update file is deleted from the phone after installation, at the latest after 7 days. The calculator verifies the digital signature itself.</string>
+    <string name="about_background">Background operation</string>
+    <string name="about_background_body">So that \"Internet via phone\" works with the screen off, the app keeps the connection as a service with a notification.</string>
+    <string name="about_battery_opt">Battery optimization</string>
+    <string name="about_battery_btn">Disable optimization for KalkMate</string>
+    <string name="vendor_samsung">Samsung: Settings → Apps → KalkMate → Battery → Unrestricted.</string>
+    <string name="vendor_xiaomi">Xiaomi: Settings → Apps → KalkMate → Battery saver → No restrictions; also enable Autostart.</string>
+    <string name="vendor_huawei">Huawei: Settings → Battery → App launch → KalkMate → manage manually (all on).</string>
+    <string name="vendor_oneplus">OnePlus/OPPO: Settings → Battery → Battery optimization → KalkMate → Don\'t optimize.</string>
+    <string name="about_privacy">Privacy</string>
+    <string name="about_privacy_body">No ads, analytics or trackers. History and notes stay in memory only while connected. The internet tunnel only forwards encrypted data to KalkMate servers. The AI code — only if you choose — is kept in Android Keystore behind biometrics.</string>
+    <string name="about_privacy_link">Privacy policy</string>
+    <string name="privacy_url">https://kalkmate.pl/en/polityka-prywatnosci</string>
+    <string name="app_version">App version</string>
+    <string name="protocol">Protocol</string>
+    <string name="err_locked">Unlock the calculator with your AI code first</string>
+    <string name="err_auth">Wrong AI code</string>
+    <string name="err_lockout">Too many wrong attempts — try again later</string>
+    <string name="err_busy">The calculator is busy — go back to its main menu</string>
+    <string name="err_cancelled">Cancelled on the calculator</string>
+    <string name="err_timeout">Timed out</string>
+    <string name="err_not_found">Not found</string>
+    <string name="err_limit">Limit reached</string>
+    <string name="err_storage">Calculator storage error</string>
+    <string name="err_net">Internet connection error</string>
+    <string name="err_net_offline">No internet on the phone or the calculator</string>
+    <string name="err_server">The KalkMate server returned an error</string>
+    <string name="err_not_claimed">The calculator isn\'t linked to an account</string>
+    <string name="err_battery">Battery too low — plug in the charger</string>
+    <string name="err_version">This version is already installed</string>
+    <string name="err_image">The calculator rejected the update file</string>
+    <string name="err_bad_req">Invalid value: %1$s</string>
+    <string name="err_update_app">Update the KalkMate app</string>
+    <string name="err_update_calc">Update the calculator over Wi-Fi</string>
+    <string name="err_bond">Pairing failed — try again</string>
+    <string name="err_bond_lost">The calculator doesn\'t recognize this phone</string>
+    <string name="err_connect">Couldn\'t connect to the calculator</string>
+    <string name="err_no_service">This device isn\'t a Bluetooth-enabled KalkMate</string>
+    <string name="err_forbidden">Address not allowed</string>
+    <string name="err_generic">Error: %1$s</string>
+    <string-array name="sleep_options">
+        <item>30 s</item>
+        <item>1 min</item>
+        <item>2 min</item>
+        <item>3 min</item>
+        <item>4 min</item>
+        <item>5 min</item>
+        <item>10 min</item>
+        <item>15 min</item>
+        <item>20 min</item>
+        <item>25 min</item>
+        <item>30 min</item>
+    </string-array>
+    <string-array name="wifi_keep_options">
+        <item>Disconnect</item>
+        <item>15 min</item>
+        <item>1 hour</item>
+        <item>Always</item>
+    </string-array>
+    <string-array name="solve_mode_options">
+        <item>Detailed</item>
+        <item>Calculations only</item>
+        <item>Result only</item>
+    </string-array>
+    <string-array name="ai_effort_options">
+        <item>Auto</item>
+        <item>Minimal</item>
+        <item>Short</item>
+        <item>Medium</item>
+        <item>Long</item>
+    </string-array>
+    <string-array name="cam_wb_options">
+        <item>Auto</item>
+        <item>Sunny</item>
+        <item>Cloudy</item>
+        <item>Office</item>
+        <item>Home</item>
+    </string-array>
+    <string-array name="cam_model_options">
+        <item>Auto</item>
+        <item>OV2640</item>
+        <item>OV5640</item>
+    </string-array>
+    <string-array name="ble_mode_options">
+        <item>Off</item>
+        <item>AI mode only</item>
+        <item>Always</item>
+    </string-array>
+    <string-array name="net_pref_options">
+        <item>Ask</item>
+        <item>Automatic</item>
+        <item>Wi-Fi only</item>
+        <item>Phone first</item>
+    </string-array>
+</resources>
