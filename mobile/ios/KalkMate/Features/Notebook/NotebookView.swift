@@ -83,7 +83,7 @@ private struct HistoryList: View {
             .kmRow()
         }
         .kmList()
-        .task { await load() }
+        .task(id: model.canUse) { if model.canUse { await load() } }
         .refreshable { await load() }
     }
 
@@ -141,7 +141,7 @@ struct HistoryDetailView: View {
                     .accessibilityLabel(L("Udostępnij"))
             }
         }
-        .task { await load() }
+        .task(id: model.canUse) { if model.canUse { await load() } }
     }
 
     private func load() async {
@@ -189,7 +189,7 @@ private struct TestsList: View {
                 .accessibilityLabel(L("Synchronizuj z serwerem"))
             }
         }
-        .task { await load() }
+        .task(id: model.canUse) { if model.canUse { await load() } }
     }
 
     private func load() async {
@@ -232,7 +232,8 @@ struct TestDetailView: View {
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Sprawdzian")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
+        .task(id: model.canUse) {
+            guard model.canUse else { return }
             do {
                 let d = try await model.run { try await $0.fetchBlob("tests.get", ["idx": .num(idx)]) }
                 entry = try JSONDecoder().decode(TestEntry.self, from: d)

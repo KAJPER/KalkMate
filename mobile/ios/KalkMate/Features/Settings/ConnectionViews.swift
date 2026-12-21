@@ -46,7 +46,7 @@ struct BluetoothView: View {
         .kmList()
         .navigationTitle("Bluetooth")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
+        .task(id: model.canUse) { if model.canUse { await load() } }
         .confirmationDialog("Wyłączyć Bluetooth w kalkulatorze?", isPresented: $confirmOff, titleVisibility: .visible) {
             Button("Wyłącz", role: .destructive) { Task { await set(BleConfig(mode: "off")) } }
         } message: {
@@ -118,7 +118,7 @@ struct BondsView: View {
         .kmList()
         .navigationTitle("Sparowane telefony")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
+        .task(id: model.canUse) { if model.canUse { await load() } }
         .confirmationDialog(Text(L("Usunąć %@ z kalkulatora?", removing?.name ?? "")),
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible) {

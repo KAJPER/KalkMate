@@ -82,7 +82,8 @@ struct WifiView: View {
         .kmList()
         .navigationTitle("Sieci Wi-Fi")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
+        .task(id: model.canUse) {
+            guard model.canUse else { return }
             await load()
             if model.demoScreen == "wifi" { await scan() }
         }

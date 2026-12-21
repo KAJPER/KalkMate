@@ -104,6 +104,8 @@ final class AppModel {
     var current: KnownDevice? { devices.first { $0.id == currentID } }
     var caps: Set<String> { Set(hello?.caps ?? []) }
     var isReady: Bool { connection == .ready && session != nil }
+    /// Połączony i odblokowany — ekrany wczytują dane dopiero wtedy (`.task(id:)`).
+    var canUse: Bool { isReady && !locked }
 
     func start() {
         if !demo { netMon.start() }

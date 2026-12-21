@@ -53,7 +53,7 @@ struct NotesList: View {
                     .disabled((resp?.notes.count ?? 0) >= (resp?.max ?? 50))
             }
         }
-        .task { await load() }
+        .task(id: model.canUse) { if model.canUse { await load() } }
         .refreshable { await load() }
     }
 
@@ -155,7 +155,7 @@ struct NoteEditorView: View {
         .confirmationDialog("Usunąć notatkę?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Usuń", role: .destructive) { Task { await delete() } }
         }
-        .task { await load() }
+        .task(id: model.canUse) { if model.canUse { await load() } }
     }
 
     private func load() async {
@@ -167,6 +167,7 @@ struct NoteEditorView: View {
             content = n.c
             original = (n.t, n.c)
             loaded = true
+            error = nil
             if model.demoScreen == "notatka" { preview = true }
         } catch { self.error = ErrorText.describe(error) }
     }
