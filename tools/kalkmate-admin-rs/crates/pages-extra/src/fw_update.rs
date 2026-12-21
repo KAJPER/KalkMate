@@ -4,7 +4,10 @@
 //! pliki OTA wydaje skrypt deploy na serwerze). Funkcje:
 //! flota wg wersji, nieaktualne urządzenia, start/stop kampanii, „Wyślij teraz”,
 //! statystyki kampanii + (jak publiczna strona /pomoc) historia wydań z `releases.json`.
-//! API: GET/POST /api/admin/fw-update ({action: start|stop|send}), GET /api/firmware/changelog.
+//! Sekcja „Kanał beta”: publikacja wersji beta OTA (urządzenia z kanałem beta w
+//! Ustawieniach dostają ją w checku), wyłączenie bety, lista urządzeń na becie.
+//! API: GET/POST /api/admin/fw-update ({action: start|stop|send|setBeta|clearBeta}),
+//! GET /api/firmware/changelog.
 
 use kalkmate_core::egui::{self, RichText};
 use kalkmate_core::serde::Deserialize;
@@ -95,6 +98,42 @@ struct Stats {
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(crate = "kalkmate_core::serde", default)]
+struct Beta {
+    version: String,
+    notes: String,
+    #[serde(rename = "updatedAt")]
+    updated_at: i64,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default)]
+struct Build {
+    version: String,
+    size: u64,
+    #[serde(rename = "hasSig")]
+    has_sig: bool,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default)]
+struct BetaDevice {
+    #[serde(rename = "deviceId")]
+    device_id: String,
+    #[serde(rename = "firmwareVersion")]
+    firmware_version: Option<String>,
+    #[serde(rename = "lastSeen")]
+    last_seen: Option<i64>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default)]
+struct BetaDevices {
+    count: i64,
+    devices: Vec<BetaDevice>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(crate = "kalkmate_core::serde", default)]
 struct Overview {
     defaults: Defaults,
     #[serde(rename = "totalDevices")]
@@ -103,6 +142,14 @@ struct Overview {
     outdated: Vec<OutdatedDevice>,
     campaign: Option<Campaign>,
     stats: Option<Stats>,
+    // kanał beta OTA
+    beta: Option<Beta>,
+    #[serde(rename = "stableVersion")]
+    stable_version: String,
+    #[serde(rename = "availableBuilds")]
+    available_builds: Vec<Build>,
+    #[serde(rename = "betaDevices")]
+    beta_devices: BetaDevices,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -215,6 +262,21 @@ pub(crate) fn days_left(deadline: i64, now: i64) -> String {
     if d > 0 { format!("{d} dni {h} godz.") } else { format!("{h} godz.") }
 }
 
+/// Buildy, które można opublikować jako betę: mają podpis `.sig` i są wyższe od stabilnej
+/// (jak walidacja `setBeta` na serwerze).
+fn beta_candidates<'a>(builds: &'a [Build], stable: &str) -> Vec<&'a Build> {
+    let stable = parse_semver(stable);
+    builds
+        .iter()
+        .filter(|b| b.has_sig && valid_target_version(&b.version))
+        .filter(|b| match (parse_semver(&b.version), stable) {
+            (Some(v), Some(s)) => v > s,
+            (Some(_), None) => true,
+            _ => false,
+        })
+        .collect()
+}
+
 fn now_ms() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
@@ -235,6 +297,8 @@ enum Kind {
     Start,
     Stop,
     Send,
+    SetBeta,
+    ClearBeta,
 }
 
 #[derive(Default)]
@@ -252,6 +316,10 @@ pub struct FwUpdatePage {
     /// Zwalidowane parametry czekające na potwierdzenie.
     pending: Option<(String, i64, i64)>,
     form_error: Option<String>,
+    // formularz „Kanał beta”
+    beta_build: String,
+    beta_notes: String,
+    beta_error: Option<String>,
 }
 
 impl FwUpdatePage {
@@ -353,6 +421,12 @@ impl Page for FwUpdatePage {
                             cx.toasts.success(format!("Kampania uruchomiona ({n} urządzeń)"));
                         }
                         Some(Kind::Stop) => cx.toasts.success("Kampania zatrzymana"),
+                        Some(Kind::SetBeta) => {
+                            self.beta_notes.clear();
+                            self.beta_build.clear();
+                            cx.toasts.success("Beta opublikowana");
+                        }
+                        Some(Kind::ClearBeta) => cx.toasts.success("Beta wyłączona — urządzenia na becie zobaczą wersję stabilną"),
                         Some(Kind::Send) => {
                             let r = reply.result.unwrap_or_default();
                             if r.campaign_id.is_none() {
@@ -401,6 +475,17 @@ impl Page for FwUpdatePage {
                     "send" => {
                         self.act_kind = Some(Kind::Send);
                         self.act.start(ui.ctx(), move || api.post("/api/admin/fw-update", &json!({"action": "send"})));
+                    }
+                    "setBeta" => {
+                        let (v, n) = (self.beta_build.clone(), self.beta_notes.trim().to_string());
+                        self.act_kind = Some(Kind::SetBeta);
+                        self.act.start(ui.ctx(), move || {
+                            api.post("/api/admin/fw-update", &json!({"action": "setBeta", "version": v, "notes": n}))
+                        });
+                    }
+                    "clearBeta" => {
+                        self.act_kind = Some(Kind::ClearBeta);
+                        self.act.start(ui.ctx(), move || api.post("/api/admin/fw-update", &json!({"action": "clearBeta"})));
                     }
                     _ => {}
                 }
@@ -535,6 +620,135 @@ impl Page for FwUpdatePage {
                         self.begin_start(&ov);
                     }
                 });
+            });
+
+            // --- kanał beta ------------------------------------------------------------------
+            ui::section(ui, "Kanał beta", |ui| {
+                match &ov.beta {
+                    Some(b) => ui::badge(ui, &format!("beta {}", b.version), Tone::Warning),
+                    None => ui::badge(ui, "beta wyłączona", Tone::Neutral),
+                };
+            }, |ui| {
+                ui::columns(ui, 2, |cols| {
+                    let ui = &mut cols[0];
+                    ui::kv_grid(ui, "fw_beta", |ui| {
+                        let stable = if ov.stable_version.is_empty() { "—" } else { ov.stable_version.as_str() };
+                        ui::kv(ui, "Wersja stabilna", theme::mono(stable));
+                        match &ov.beta {
+                            Some(b) => {
+                                ui::kv(ui, "Wersja beta", theme::mono(&b.version).color(p.warning));
+                                ui::kv(ui, "Opublikowana", RichText::new(fmt::datetime(&Value::from(b.updated_at))));
+                                ui::kv(ui, "Notatki", RichText::new(if b.notes.trim().is_empty() { "—" } else { b.notes.trim() }));
+                            }
+                            None => ui::kv(ui, "Wersja beta", RichText::new("brak").color(p.text_faint)),
+                        }
+                        ui::kv(ui, "Urządzenia na becie", RichText::new(fmt::int(ov.beta_devices.count)));
+                    });
+                    if let Some(b) = &ov.beta
+                        && parse_semver(&b.version).zip(parse_semver(&ov.stable_version)).is_some_and(|(bv, sv)| bv <= sv)
+                    {
+                        ui::callout(ui, Tone::Info, "Beta nie jest wyższa od wersji stabilnej — urządzenia na becie dostają teraz wersję stabilną.");
+                    }
+                    if ov.beta.is_some() {
+                        ui::divider(ui);
+                        if ui.add_enabled_ui(!busy, |ui| ui::button_danger(ui, icons::PROHIBIT, "Wyłącz betę")).inner.clicked() {
+                            self.confirm.open(
+                                "Wyłączyć betę?",
+                                "Urządzenia z kanałem beta zobaczą w aktualizacji wersję stabilną (zainstalowanej bety nie cofa — użytkownik może wrócić na stable w Ustawieniach).",
+                                "Wyłącz betę",
+                                true,
+                                "clearBeta",
+                            );
+                        }
+                    }
+
+                    let ui = &mut cols[1];
+                    let candidates = beta_candidates(&ov.available_builds, &ov.stable_version);
+                    if candidates.is_empty() {
+                        ui::muted(ui, "Brak buildów do opublikowania jako beta (potrzebny v<X.Y.Z>.bin z podpisem .sig, wyższy niż stabilna).");
+                    } else {
+                        if !candidates.iter().any(|b| b.version == self.beta_build) {
+                            self.beta_build = candidates[0].version.clone();
+                        }
+                        ui::field(ui, "Build", |ui| {
+                            let sel = candidates.iter().find(|b| b.version == self.beta_build).map(|b| format!("{} · {}", b.version, fmt::bytes(b.size))).unwrap_or_default();
+                            egui::ComboBox::from_id_salt("fw_beta_build").width(220.0).selected_text(sel).show_ui(ui, |ui| {
+                                for b in &candidates {
+                                    let label = format!("{} · {}", b.version, fmt::bytes(b.size));
+                                    if ui.selectable_label(self.beta_build == b.version, label).clicked() {
+                                        self.beta_build = b.version.clone();
+                                    }
+                                }
+                            });
+                        });
+                        ui::field(ui, "Notatki (widoczne na urządzeniu)", |ui| {
+                            ui.add(egui::TextEdit::multiline(&mut self.beta_notes).desired_rows(3).desired_width(f32::INFINITY).hint_text("Co nowego w becie…"));
+                        });
+                        if let Some(e) = &self.beta_error {
+                            ui::callout(ui, Tone::Danger, e);
+                        }
+                        if ui.add_enabled_ui(!busy, |ui| ui::button_primary(ui, icons::FLASK, "Opublikuj betę")).inner.clicked() {
+                            if self.beta_build.is_empty() {
+                                self.beta_error = Some("Wybierz build".into());
+                            } else {
+                                self.beta_error = None;
+                                let replace = ov.beta.as_ref().map(|b| format!("\n\nZastąpi obecną betę {}.", b.version)).unwrap_or_default();
+                                self.confirm.open(
+                                    &format!("Opublikować betę {}?", self.beta_build),
+                                    &format!(
+                                        "Urządzenia z włączonym kanałem beta ({} zapisanych) dostaną tę wersję przy najbliższym sprawdzeniu aktualizacji. Pozostałe zostają na wersji stabilnej {}.{replace}",
+                                        fmt::int(ov.beta_devices.count),
+                                        ov.stable_version
+                                    ),
+                                    "Opublikuj",
+                                    false,
+                                    "setBeta",
+                                );
+                            }
+                        }
+                    }
+                    let skipped: Vec<&str> = ov.available_builds.iter().filter(|b| !b.has_sig).map(|b| b.version.as_str()).collect();
+                    if !skipped.is_empty() {
+                        ui::faint(ui, format!("Bez podpisu .sig (pominięte): {}", skipped.join(", ")));
+                    }
+                });
+
+                if !ov.beta_devices.devices.is_empty() {
+                    ui::divider(ui);
+                    ui::table(ui, "fw_beta_devices")
+                        .column(egui_extras::Column::exact(140.0))
+                        .column(egui_extras::Column::exact(90.0))
+                        .column(egui_extras::Column::remainder().at_least(200.0))
+                        .header(ui::HEADER_HEIGHT, |mut h| {
+                            h.col(|ui| ui::th(ui, "Urządzenie"));
+                            h.col(|ui| ui::th(ui, "Wersja"));
+                            h.col(|ui| ui::th(ui, "Ostatnio widziane"));
+                        })
+                        .body(|body| {
+                            body.rows(ui::ROW_HEIGHT, ov.beta_devices.devices.len(), |mut row| {
+                                let d = &ov.beta_devices.devices[row.index()];
+                                row.col(|ui| {
+                                    ui.label(theme::mono(&d.device_id).color(p.accent));
+                                });
+                                row.col(|ui| {
+                                    let v = d.firmware_version.as_deref().filter(|v| !v.is_empty()).unwrap_or("brak");
+                                    ui.label(theme::mono(v).color(p.text));
+                                });
+                                row.col(|ui| match d.last_seen {
+                                    Some(ms) => {
+                                        let v = Value::from(ms);
+                                        ui.label(RichText::new(format!("{} · {}", fmt::relative(&v), fmt::datetime(&v))).color(p.text_muted));
+                                    }
+                                    None => {
+                                        ui.label(RichText::new("nigdy").color(p.text_faint));
+                                    }
+                                });
+                            });
+                        });
+                    if ov.beta_devices.count > ov.beta_devices.devices.len() as i64 {
+                        ui::faint(ui, format!("pokazano {} z {}", ov.beta_devices.devices.len(), fmt::int(ov.beta_devices.count)));
+                    }
+                }
             });
 
             // --- flota wg wersji -------------------------------------------------------------
@@ -746,6 +960,27 @@ mod tests {
         assert_eq!(days_left(0, 10), "termin minął");
         assert_eq!(days_left(2 * DAY_MS + 3 * 3_600_000, 0), "2 dni 3 godz.");
         assert_eq!(days_left(5 * 3_600_000, 0), "5 godz.");
+    }
+
+    #[test]
+    fn beta_candidates_filter() {
+        let b = |v: &str, sig: bool| Build { version: v.into(), size: 1, has_sig: sig };
+        let builds = vec![b("2.3.0", false), b("2.2.0", true), b("2.1.8", true), b("2.0.0", true)];
+        let c: Vec<&str> = beta_candidates(&builds, "2.1.8").iter().map(|b| b.version.as_str()).collect();
+        assert_eq!(c, vec!["2.2.0"]);
+        assert!(beta_candidates(&builds, "2.2.0").is_empty());
+    }
+
+    #[test]
+    fn parses_beta_overview() {
+        let v = json!({"ok": true, "stableVersion": "2.1.8",
+            "beta": {"version": "2.2.0", "notes": "x", "updatedAt": 1},
+            "availableBuilds": [{"version": "2.2.0", "size": 1024, "hasSig": true, "mtime": 5.5}],
+            "betaDevices": {"count": 1, "devices": [{"deviceId": "AABBCCDDEEFF", "firmwareVersion": "2.2.0", "lastSeen": null}]}});
+        let ov: Overview = kalkmate_core::serde_json::from_value(v).unwrap();
+        assert_eq!(ov.beta.unwrap().version, "2.2.0");
+        assert_eq!(ov.available_builds[0].size, 1024);
+        assert_eq!(ov.beta_devices.devices[0].last_seen, None);
     }
 
     #[test]

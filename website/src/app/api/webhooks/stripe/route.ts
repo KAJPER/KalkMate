@@ -20,6 +20,7 @@ import {
 import { randomUUID } from "crypto";
 import { setOrderUnitCents } from "@/lib/shopPrice";
 import { markCheckoutCompleted } from "@/lib/abandonedCheckouts";
+import { notifyOrderPaid, pushInBackground } from "@/lib/adminPush";
 import { markGiftCardPaid } from "@/lib/giftCards";
 
 // Idempotencja na poziomie zdarzenia: tabela poza Prisma schema, tworzona
@@ -276,6 +277,9 @@ async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
     return;
   }
   const { orderNumber } = created;
+  // Push do aplikacji admina (order_paid / payment_recovered) — w tle, idempotentnie
+  // (lib/adminPush.ts); blad pusha nie wplywa na obsluge webhooka.
+  pushInBackground(() => notifyOrderPaid(orderId));
   // Cena sztuki, wg ktorej policzono zamowienie (paragon, prowizja) — lib/shopPrice.ts.
   await setOrderUnitCents(orderId, expected.unitCents).catch((e) => console.error("[WEBHOOK] unitCents save failed:", e));
 
@@ -445,6 +449,7 @@ async function handleCalculatorPurchase(session: Stripe.Checkout.Session) {
     return;
   }
   const { orderNumber } = created;
+  pushInBackground(() => notifyOrderPaid(orderId));
 
   // Personalizacja (kod AI + imie na etykiete) — jak w handlePaymentIntentSucceeded.
   if (personalized_code && personalized_name) {

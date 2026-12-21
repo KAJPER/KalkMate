@@ -43,6 +43,7 @@ const RAW_COLUMNS: Record<string, ColumnSpec[]> = {
     ["rentalLocked", "INTEGER DEFAULT 0"],
     ["firmwareVersion", "TEXT"],
     ["lastIp", "TEXT"],
+    ["otaChannel", "TEXT"],               // "stable" | "beta" | NULL (= stable) — lib/firmwareChannels.ts
   ],
   Order: [
     ["personalizedCode", "TEXT"], // lib/orderPersonalization.ts

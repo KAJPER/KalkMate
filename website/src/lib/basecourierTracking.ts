@@ -3,6 +3,7 @@ import { applyFulfillmentStatus, ensureLabelEmail, type FulfillmentStatus } from
 import { bcGetOrderDetails, type BcOrderDetails, type BcTrackingEvent } from "@/lib/basecourier";
 import { saveShippingCarrier } from "@/lib/carriers";
 import { looksLikeInPostNumber, appendOrderNoteOnce, trackingSkipReason, mapWithConcurrency } from "@/lib/inpostTracking";
+import { notifyShipmentProblem, pushInBackground } from "@/lib/adminPush";
 
 // Sledzenie przesylek zagranicznych (DPD, GLS, UPS...) nadanych przez Base
 // Courier — patrz src/app/api/admin/orders/[id]/basecourier/route.ts
@@ -167,11 +168,13 @@ async function syncBaseCourierOrderInner(orderId: string, prefetched?: BcOrderDe
   if (best.mapped === "return") {
     const ev = best.event;
     const marker = `[Base Courier ${ev.blStatusMapped || ev.status}]`;
-    await appendOrderNoteOnce(
+    const flagged = await appendOrderNoteOnce(
       orderId,
       `${marker} ${new Date().toISOString().slice(0, 16)} — ${ev.statusDesc || "wymaga recznej decyzji"} (zwrot/problem z dostawa).`,
       marker
     );
+    // Push do aplikacji admina tylko przy nowej fladze (lib/adminPush.ts, w tle).
+    if (flagged) pushInBackground(() => notifyShipmentProblem(orderId, marker, `Kurier: ${ev.statusDesc || ev.blStatusMapped || ev.status}`));
     return { ...base, note: "return_flagged" };
   }
 

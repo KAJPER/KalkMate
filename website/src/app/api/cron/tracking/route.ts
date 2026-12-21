@@ -14,6 +14,7 @@ import { rentalReminderEmail, RENTAL_EMAIL_SUBJECTS } from "@/lib/email-template
 import { sendReviewRequests, type ReviewRequestResult } from "@/lib/reviews";
 import { maybeRunDailyClaritySnapshot } from "@/lib/clarity";
 import { runFwUpdateNotices, type FwNoticeResult } from "@/lib/fwUpdateNotice";
+import { notifyStuckOrders, type NotifyResult } from "@/lib/adminPush";
 
 // GET /api/cron/tracking — wolane co godzine z crona na serwerze
 // (/home/ubuntu/kalkulator/tracking-cron.sh) z naglowkiem x-cron-secret.
@@ -214,8 +215,19 @@ export async function GET(req: NextRequest) {
     }
     const bcChanged = bcResults.filter((r) => r.changed);
 
+    // Push "zamowienia czekaja > 3 dni" do aplikacji admina — raz dziennie od 08:00
+    // (klucz dnia w AdminPushEvent), po sledzeniu, zeby liczyc aktualne statusy.
+    let stuckPush: NotifyResult | null = null;
+    try {
+      stuckPush = await notifyStuckOrders();
+    } catch (e) {
+      console.error("[cron/tracking] stuck orders push failed:", e);
+      errors.push(`stuckPush: ${(e as Error).message}`);
+    }
+
     const summary = {
       ok: true,
+      stuckPush,
       supportChatsPurged,
       rentalPickups,
       rentalReminders,
