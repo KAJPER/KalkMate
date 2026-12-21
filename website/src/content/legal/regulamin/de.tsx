@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "AGB des KalkMate-Shops: Bestellungen, Zahlungen (Przelewy24, Karte), Versand (InPost in Polen kostenlos), Widerrufsrecht und Ausnahme für das personalisierte Gerät, 24 Monate Garantie und Chat mit einem KI-Assistenten.",
   badge: "Konform mit dem polnischen Verbraucherrechtegesetz",
-  dateLabel: "Gültig ab · 2026-12-19",
+  dateLabel: "Gültig ab · 2026-12-21",
   eyebrow: "[ agb ] · 15 Abschnitte",
   h1: "Allgemeine",
   h1Accent: "Geschäfts­bedingungen",
@@ -415,6 +415,30 @@ const doc: LegalDoc = {
             der gesetzlich erlaubten Nutzung verwendet werden, einschließlich Zitaten mit Quellenangabe; jede andere Nutzung
             bedarf der Zustimmung des Verkäufers.
           </li>
+          <li>
+            <B>Die KalkMate-App</B> (iOS und Android) ist eine kostenlose Ergänzung zum Rechner. Sie verbindet sich nach der
+            Kopplung mit dem auf dem Bildschirm des Rechners angezeigten Code per Bluetooth mit dem Rechner und ermöglicht:
+            Aufgaben über die Internetverbindung des Smartphones zu senden, wenn der Rechner kein WLAN hat („Internet über das
+            Smartphone“), die Einstellungen des Rechners zu ändern, Verlauf, Notizen und Tests anzusehen, Notizen zu
+            bearbeiten und die Software des Rechners zu aktualisieren. Erforderlich sind ein Smartphone mit Bluetooth Low
+            Energy, die App aus dem App Store oder von Google Play (deren Bedingungen ebenfalls gelten) und ein Rechner mit
+            Bluetooth-fähiger Software. Der Rechner funktioniert vollständig auch ohne App (über WLAN); der Verkäufer kann
+            die Funktionen der App weiterentwickeln und ändern.
+          </li>
+          <li>
+            Beim „Internet über das Smartphone“ leitet die App nur verschlüsselte Daten zwischen Rechner und KalkMate-Server
+            weiter, ohne Einblick in deren Inhalt (Datenverarbeitung — Datenschutzerklärung, Punkt 3.19). Die KI-Funktionen
+            gelten wie über WLAN (einschließlich der Abrechnung von KI-Tokens über das Konto). Die Daten werden über die
+            Internetverbindung des Smartphones übertragen — etwaige Kosten des Mobilfunkanbieters für die Datenübertragung
+            trägt der Nutzer gemäß seinem Tarif (eine Aufgabe mit Foto umfasst meist einige hundert KB, ein Software-Update
+            einige MB).
+          </li>
+          <li>
+            Ein Software-Update über das Smartphone muss immer am Rechner bestätigt werden; der Rechner installiert nur vom
+            Verkäufer signierte Software und prüft vor der Installation den Akkustand. Wenn Sie in den Einstellungen des
+            Rechners den Update-Kanal „Beta“ wählen, erhalten Sie Testversionen, die Fehler enthalten können; Sie können
+            jederzeit zum stabilen Kanal zurückkehren.
+          </li>
         </OL>
       ),
     },
@@ -490,8 +514,9 @@ const doc: LegalDoc = {
       id: "sek-14", eyebrow: "15", short: "Änderungshistorie", title: "Änderungs-", accent: "historie",
       body: (
         <>
-          <P>Fassung der AGB vom 19. Dezember 2026. Frühere Änderungen:</P>
+          <P>Fassung der AGB vom 21. Dezember 2026. Frühere Änderungen:</P>
           <OL>
+            <li><B>2026-12-21</B> — §12 KalkMate-App (Bluetooth, „Internet über das Smartphone“, Updates über das Smartphone, Beta-Kanal).</li>
             <li><B>2026-12-19</B> — §10 automatische Nachrichten (Service und Werbung), Zahlungserinnerung mit Rabattcode für Personen mit Einwilligung, „Benachrichtigen, wenn verfügbar“, Material „30 Matura-Aufgaben“; neuer §13 (Rabattcodes, „Freunde werben“, Geschenkkarten); bisherige §13–14 sind jetzt §14–15.</li>
             <li><B>2026-12-14</B> — §3 Zahlungen über Stripe/Klarna und Stornierung unbezahlter Bestellungen; §4 Auslandsversand und Zoll; §7 aktualisierte Datenschutzregeln; neue §10 (E-Mails und Newsletter), §11 (Kundenbewertungen), §12 (informative Inhalte, Blog, Verbot der Nutzung bei Prüfungen); §13 Regeln für Änderungen und Gerichtsstand für Verbraucher.</li>
             <li><B>2026-10-28</B> — §9 Partnerprogramm.</li>
@@ -508,7 +533,7 @@ const doc: LegalDoc = {
       einer Rücksendung oder einer Reklamation sind wir unter kontakt@kalkmate.pl für Sie da.
     </>
   ),
-  footerNote: "Gültig ab · 2026-12-19 · Fassung 2026-12-19 (§10 E-Mails und Newsletter, §13 Rabattcodes, Empfehlungen und Geschenkkarten; Änderungshistorie in §15)",
+  footerNote: "Gültig ab · 2026-12-21 · Fassung 2026-12-21 (§12 KalkMate-App; Änderungshistorie in §15)",
   otherDocLabel: "→ Datenschutzerklärung",
   homeLabel: "← Startseite",
 };

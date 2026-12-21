@@ -12,6 +12,7 @@ import {
 } from "@/lib/aiCost";
 import { MIN_TOKENS_FOR_AI } from "@/lib/tokenGrants";
 import { rateLimit } from "@/lib/rate-limit";
+import { parseTransport, recordDeviceTransport, recordSolveTransport } from "@/lib/deviceTransport";
 import { checkRentalLock } from "@/lib/deviceRental";
 import { verifyDeviceAuth } from "@/lib/device-auth";
 import { saveCapture } from "@/lib/captures";
@@ -28,6 +29,8 @@ import { saveCapture } from "@/lib/captures";
 //          rozwiazanie trwa > ~3 s, serwer od razu odpowiada HTTP 200 i co 10 s
 //          wysyla spacje, a na koncu JSON z polem "status" = prawdziwy kod;
 //          patrz respondSolve). Bez naglowka — zachowanie jak dotad.
+//          x-transport: wifi|ble, x-relay-app: <platforma>/<wersja> (fw >= 3.0.0,
+//          "Internet przez telefon" — tylko statystyka, lib/deviceTransport.ts).
 // Body (JSON):
 //   { mode: "text", text: "treść zadania" }
 //   { mode: "image", image: "<base64 JPEG>", mimeType: "image/jpeg" }
@@ -1118,6 +1121,9 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
         })
         .catch((e) => console.error("[solve] device.update fail:", e));
 
+      // Transport (x-transport/x-relay-app, fw >= 3.0.0 — "Internet przez
+      // telefon", lib/deviceTransport.ts): tylko statystyka, bez wplywu na auth.
+      const transport = parseTransport(request);
       prisma.deviceSolve
         .create({
           data: {
@@ -1128,8 +1134,12 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
             question: mode === "text" ? (text || "") : "[zdjecie kamery]",
             answer: solution,
           },
+          select: { id: true },
         })
+        .then((row) => recordSolveTransport(row.id, transport))
         .catch((e) => console.error("[solve] deviceSolve.create fail:", e));
+      recordDeviceTransport(deviceId, transport)
+        .catch((e) => console.error("[solve] transport update fail:", e));
     }
 
     return { status: 200, body: { ok: true, solution } };

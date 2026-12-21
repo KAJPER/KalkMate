@@ -1,0 +1,42 @@
+# Konfiguracja kmsim (rozdz. 19.2). Wszystkie wartości TESTOWE — żadnych sekretów produkcyjnych.
+# Użycie: python -m kmsim run --config sim.example.yaml ...
+deviceId: 68FE71E43B94          # Device ID (MAC STA); nazwa BLE = KalkMate-<4 ostatnie znaki>
+fw: 3.0.0
+idf: 5.5.0
+partition: app0
+apiKey: test-fleet-key          # staging: wartość ze stagingu (zadanie SRV S4)
+deviceToken: test-device-token-0001
+licenseKey: ""
+aiCode: "1234"                  # kod AI (auth.unlock, sec.*)
+panicKey: MU
+settings:                       # pola 9.3
+  brightness: 8
+  language: 0                   # 0 PL … 11 KO
+  solveMode: 0
+  autoSleep: true
+  sleepMinutes: 3
+  rotate180: false
+  camWbMode: 0
+  camBrightness: 0
+  camModel: 0
+  wifiKeep: 1
+  aiEffort: 0
+  otaBeta: 0                    # 0 stable, 1 beta (fw.ticket)
+ble:
+  mode: ai                      # off | ai | always
+  netPref: ask                  # ask | auto | wifi | phone
+wifi:
+  online: false                 # false = „brak Wi-Fi” -> zadania i synchronizacja przez telefon
+  saved:
+    - {ssid: Dom, pass: tajnehaslo1}
+  scan:
+    - {ssid: Dom, rssi: -48, auth: wpa2, ch: 6}
+    - {ssid: Szkola-Goscie, rssi: -70, auth: open, ch: 1}
+    - {ssid: Sasiad_5G, rssi: -85, auth: wpa3, ch: 36}
+battery: {mv: 3950, pct: 78, charging: false, usb: false, src: max17048}   # bramka OTA: 3700 mV albo usb
+state: menu                     # calc | menu | phone | settings | solve | camera | busy
+account: {paired: true, email: kasia@example.com, licenseStatus: active, daysLeft: -1, aiModel: auto}
+claimed: true
+server: {host: api.kalkmate.pl, port: 443}   # host logiczny (SNI, tunel); adres Wi-Fi: --server / --mock
+bonds: []                       # na BlueZ bondy są czytane z systemu
+fixtures: kmsim/fixtures        # history/*.json ({q,a,upS}; hist0 = najnowszy), notes.json, tests.json, evlog.txt

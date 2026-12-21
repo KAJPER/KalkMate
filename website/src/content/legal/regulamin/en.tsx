@@ -6,7 +6,7 @@ const doc: LegalDoc = {
   metaDescription:
     "KalkMate shop Terms of Service: orders, payments (Przelewy24, card), delivery (free InPost in Poland), right of withdrawal and the exception for the personalised device, 24-month warranty and chat with an AI assistant.",
   badge: "Compliant with the Polish Consumer Rights Act",
-  dateLabel: "Effective from · 2026-12-19",
+  dateLabel: "Effective from · 2026-12-21",
   eyebrow: "[ terms ] · 15 sections",
   h1: "Terms of",
   h1Accent: "Service",
@@ -406,6 +406,28 @@ const doc: LegalDoc = {
             The website content (texts, photos, graphics, blog posts) is protected by copyright. It may be used within the
             limits of permitted use, including quoting excerpts with the source given; any other use requires the Seller’s consent.
           </li>
+          <li>
+            <B>The KalkMate mobile app</B> (iOS and Android) is a free add-on to the calculator. It connects to the
+            calculator over Bluetooth after pairing with the code shown on the calculator’s screen and lets you: send tasks
+            over the phone’s internet connection when the calculator has no Wi-Fi (“Internet via phone”), change the
+            calculator’s settings, view the history, notes and tests, edit notes and update the calculator’s software. You
+            need a phone with Bluetooth Low Energy, the app from the App Store or Google Play (whose terms also apply) and a
+            calculator with software that supports Bluetooth. The calculator works fully without the app (over Wi-Fi); the
+            Seller may develop and change the app’s features.
+          </li>
+          <li>
+            With “Internet via phone” the app only forwards encrypted data between the calculator and the KalkMate server,
+            without access to its content (data processing — Privacy Policy, point 3.19). AI features work under the same
+            rules as over Wi-Fi (including charging AI tokens to the account). Data is sent over the phone’s internet
+            connection — any data charges from the mobile operator are borne by the user under their tariff (a task with a
+            photo is usually a few hundred KB, a software update a few MB).
+          </li>
+          <li>
+            A software update via the phone must always be confirmed on the calculator; the calculator installs only
+            software signed by the Seller and checks the battery level before installing. If you choose the “beta” update
+            channel in the calculator’s settings, you receive test versions that may contain bugs; you can return to the
+            stable channel at any time.
+          </li>
         </OL>
       ),
     },
@@ -478,8 +500,9 @@ const doc: LegalDoc = {
       id: "sek-14", eyebrow: "15", short: "Change history", title: "Change", accent: "history",
       body: (
         <>
-          <P>Version of the Terms of Service of 19 December 2026. Previous changes:</P>
+          <P>Version of the Terms of Service of 21 December 2026. Previous changes:</P>
           <OL>
+            <li><B>2026-12-21</B> — §12 KalkMate mobile app (Bluetooth, “Internet via phone”, updates via the phone, beta channel).</li>
             <li><B>2026-12-19</B> — §10 automated messages (service and marketing), unfinished-payment reminder with a discount code for people who have consented, “Notify me when available”, the “30 matura exam problems” material; new §13 (discount codes, “Refer a friend” programme, gift cards); former §13–14 are now §14–15.</li>
             <li><B>2026-12-14</B> — §3 Stripe/Klarna payments and cancellation of unpaid orders; §4 international shipping and customs; §7 updated data protection rules; new §10 (e-mails and newsletter), §11 (customer reviews), §12 (informational content, blog, ban on use in exams); §13 rules for amendments and court jurisdiction for consumers.</li>
             <li><B>2026-10-28</B> — §9 referral program.</li>
@@ -496,7 +519,7 @@ const doc: LegalDoc = {
       a return or a complaint — we are at hand at kontakt@kalkmate.pl.
     </>
   ),
-  footerNote: "Effective from · 2026-12-19 · version 2026-12-19 (§10 e-mails and newsletter, §13 discount codes, referrals and gift cards; change history in §15)",
+  footerNote: "Effective from · 2026-12-21 · version 2026-12-21 (§12 KalkMate mobile app; change history in §15)",
   otherDocLabel: "→ Privacy Policy",
   homeLabel: "← Home page",
 };

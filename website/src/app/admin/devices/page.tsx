@@ -4,6 +4,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useSearchParams } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
 import StatCard from "@/components/admin/StatCard";
+import BleRelayPanel from "./BleRelayPanel";
 import { toast, toastError } from "@/components/admin/toast";
 import { usePolling } from "@/components/admin/usePolling";
 import { fmtDateTime } from "@/components/admin/format";
@@ -691,6 +692,9 @@ function DevicesInner() {
           <StatCard title="Zapytania łącznie" value={stats.totalRequests.toLocaleString("pl-PL")} color="cyan" />
         </div>
       )}
+
+      {/* Internet przez telefon (BLE relay) — wlasne pobranie, odswiezane z lista */}
+      <BleRelayPanel refreshKey={updatedAt ?? 0} />
 
       {/* Wyszukiwarka + filtry */}
       <div className="mb-3 flex flex-col lg:flex-row lg:items-center gap-3">

@@ -13,6 +13,7 @@ import {
 } from "@/lib/device-auth";
 import { storeDeviceLogs } from "@/lib/deviceLog";
 import { assignPendingRentalForDevice } from "@/lib/rentals";
+import { parseTransport, recordDeviceTransport } from "@/lib/deviceTransport";
 
 // Wypozyczenie czekajace na ten kalkulator (admin wpisal Device ID, zanim
 // urzadzenie sie zarejestrowalo) — przypisz teraz. Blad nie psuje rejestracji.
@@ -41,6 +42,8 @@ async function attachPendingRental(deviceId: string): Promise<void> {
 //  - x-factory-reset: 1 z WAZNYM tokenem → odpiecie od konta (userId=NULL),
 //    licencja urzadzenia zostaje, unlockCode z zadania (jak niesparowane).
 //  - rate limit per IP i per deviceId; lastIp z clientIp() (nie XFF[0]).
+//    x-transport: ble + token (relay przez telefon, CGNAT) — bez limitu IP,
+//    tylko per deviceId (docs/ble-protocol.md 17.1).
 //  - lastSeen zapisywany przez Prisme (DateTime = INTEGER ms, jak reszta bazy;
 //    wczesniej CURRENT_TIMESTAMP dawal TEXT).
 
@@ -54,9 +57,21 @@ export async function POST(request: NextRequest) {
     }
 
     const ip = clientIp(request);
-    const rlIp = rateLimit(`devreg:ip:${ip}`, 60, 10 * 60_000);
-    if (!rlIp.ok) {
-      return NextResponse.json({ ok: false, error: "Too many requests" }, { status: 429 });
+    // Limit per IP. Wyjatek (docs/ble-protocol.md 17.1): "Internet przez
+    // telefon" (x-transport: ble) przychodzi z sieci komorkowych za CGNAT —
+    // wielu uzytkownikow z jednego IP. Takie zadanie z tokenem urzadzenia
+    // pomija limit IP; obowiazuje je limit per deviceId (devreg:dev nizej).
+    // Gdy token okaze sie niepoprawny / nieznany — limit IP liczymy mimo to
+    // (sam naglowek x-transport nie omija limitu).
+    const transport = parseTransport(request);
+    const relayWithToken = transport.transport === "ble" && !!request.headers.get("x-device-token")?.trim();
+    const tooManyFromIp = () => {
+      const rlIp = rateLimit(`devreg:ip:${ip}`, 60, 10 * 60_000);
+      return rlIp.ok ? null : NextResponse.json({ ok: false, error: "Too many requests" }, { status: 429 });
+    };
+    if (!relayWithToken) {
+      const limited = tooManyFromIp();
+      if (limited) return limited;
     }
 
     const len = Number(request.headers.get("content-length") || 0);
@@ -98,9 +113,15 @@ export async function POST(request: NextRequest) {
 
     if (row) {
       const tokenStored = hasStoredToken(row);
+      const tokenOk = tokenStored && (await matchDeviceToken(deviceId, incomingToken, row));
+
+      if (relayWithToken && !tokenOk) {
+        const limited = tooManyFromIp();
+        if (limited) return limited;
+      }
 
       // Urządzenie ma token w DB — weryfikacja obowiązkowa
-      if (tokenStored && !(await matchDeviceToken(deviceId, incomingToken, row))) {
+      if (tokenStored && !tokenOk) {
         return NextResponse.json(
           { ok: false, error: "Invalid device token" },
           { status: 401 }
@@ -162,6 +183,8 @@ export async function POST(request: NextRequest) {
         UPDATE "Device" SET "deviceTokenHash" = ${hashDeviceToken(assignedToken)} WHERE "deviceId" = ${deviceId}
       `;
       await attachPendingRental(deviceId);
+      await recordDeviceTransport(deviceId, transport).catch((e) =>
+        console.error("[device/register] transport update fail:", e));
 
       // factoryReset: czy odpiecie zostalo wykonane (firmware moze na tej
       // podstawie skasowac flage "reset do potwierdzenia" — tylko gdy true).
@@ -173,6 +196,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Nowe urządzenie
+    if (relayWithToken) {
+      const limited = tooManyFromIp();
+      if (limited) return limited;
+    }
     const deviceToken = randomBytes(32).toString("hex");
     try {
       await prisma.device.create({
@@ -195,6 +222,8 @@ export async function POST(request: NextRequest) {
       UPDATE "Device" SET "deviceTokenHash" = ${hashDeviceToken(deviceToken)} WHERE "deviceId" = ${deviceId}
     `;
     await attachPendingRental(deviceId);
+    await recordDeviceTransport(deviceId, transport).catch((e) =>
+      console.error("[device/register] transport update fail:", e));
 
     return NextResponse.json(
       factoryReset ? { ok: true, deviceToken, factoryReset: true } : { ok: true, deviceToken }

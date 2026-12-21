@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Wie KalkMate Ihre Daten schützt: was wir erheben und wozu, wie lange wir sie speichern, Statistik ohne Cookies, Microsoft Clarity, Newsletter, der KI-Chat sowie Ihre Rechte nach der DSGVO.",
   badge: "DSGVO · konform mit EU 2016/679",
-  dateLabel: "Aktualisierung · 2026-12-19",
+  dateLabel: "Aktualisierung · 2026-12-21",
   eyebrow: "[ datenschutz ] · 14 Abschnitte",
   h1: "Datenschutz-",
   h1Accent: "erklärung",
@@ -355,6 +355,64 @@ const doc: LegalDoc = {
             Die Vermietung von Rechnern und die Identitätsprüfung für die Miete ohne Kaution werden nur in Polen angeboten und
             sind in der <A href="/polityka-prywatnosci#sek-3">polnischen Fassung</A> dieser Erklärung beschrieben.
           </P>
+          <SubH>3.19. KalkMate-App für Smartphones (Bluetooth)</SubH>
+          <P>
+            Die KalkMate-App (iOS und Android) verbindet sich per Bluetooth Low Energy mit Ihrem Rechner. Damit kann
+            der Rechner Aufgaben über die Internetverbindung des Smartphones senden, wenn er kein WLAN hat („Internet
+            über das Smartphone“), und Sie können die Einstellungen des Rechners ändern, den darauf gespeicherten
+            Verlauf, Notizen und Tests ansehen, Notizen bearbeiten und die Software des Rechners aktualisieren. Die App
+            erfordert kein Konto und keine Anmeldung.
+          </P>
+          <UL>
+            <li>
+              <B>Kopplung.</B> Das Smartphone verbindet sich nur mit einem Rechner, mit dem es über den auf dem
+              Bildschirm des Rechners angezeigten Code gekoppelt wurde (den Kopplungsmodus starten Sie im Menü des
+              Rechners). Die Bluetooth-Verbindung ist verschlüsselt. Der Rechner speichert höchstens 3 gekoppelte
+              Smartphones; Sie können sie am Rechner entfernen, ein Zurücksetzen auf Werkseinstellungen entfernt alle.
+            </li>
+            <li>
+              <B>Internet über das Smartphone — ohne Einblick in den Inhalt.</B> Der Rechner verschlüsselt seine
+              Verbindung zu unserem Server (TLS) auf dem gesamten Weg vom Rechner bis zum Server. Die App leitet nur
+              verschlüsselte Daten weiter und nur an KalkMate-Server (<Mono>api.kalkmate.pl</Mono>,{" "}
+              <Mono>ca.kalkmate.pl</Mono>, <Mono>kalkmate.pl</Mono>) — weder die App noch das Smartphone können die
+              Aufgabe, das Foto, die Lösung oder die Zugangsdaten des Rechners einsehen, und sie speichern sie nicht.
+              Die Aufgabe wird genauso verarbeitet wie über WLAN (Punkt 3.7).
+            </li>
+            <li>
+              <B>Was wir auf dem Server speichern.</B> Bei einer über das Smartphone gesendeten Aufgabe speichern wir
+              zusätzlich, dass sie über die App kam, sowie Plattform und Version der App (z. B. <Mono>ios/1.0.0</Mono>)
+              — zusammen mit der Rechner-ID. Die letzte IP-Adresse des Rechners ist dann die Adresse des Netzes, das
+              das Smartphone nutzt. Dies dient Statistiken, der Fehlerdiagnose und der Missbrauchsverhinderung
+              (Anfragelimits). Bei einem Software-Update lädt die App die Datei direkt von unserem Server mit einem
+              24 Stunden gültigen, für Ihren Rechner ausgestellten Ticket herunter — der Server sieht dabei die
+              IP-Adresse des Smartphones und die Rechner-ID aus dem Ticket.
+            </li>
+            <li>
+              <B>Was auf dem Smartphone bleibt.</B> Nur die für die erneute Verbindung nötigen Daten:
+              Bluetooth-Kopplungsschlüssel (vom Betriebssystem verwaltet), ID und Name des Rechners und — wenn Sie das
+              wählen — der KI-Code im geschützten Speicher des Systems (iOS-Schlüsselbund / Android Keystore),
+              entsperrt per Biometrie oder Gerätecode und von Backups ausgeschlossen. Verlauf, Notizen und Tests zeigt
+              die App nur an, indem sie sie vom Rechner liest, und speichert sie nicht auf dem Smartphone. Eine
+              Update-Datei wird vorübergehend gespeichert und nach der Installation, spätestens nach 7 Tagen, gelöscht.
+              Die App enthält keine Werbung und keine Analysewerkzeuge.
+            </li>
+            <li>
+              <B>Berechtigungen.</B> Bluetooth (unter Android: „Geräte in der Nähe“; unter Android 11 und älter
+              verlangt das System für die Suche nach Bluetooth-Geräten zusätzlich die Standortberechtigung — die App
+              liest Ihren Standort nicht aus), Internetzugriff, Benachrichtigungen (optional — z. B. dass der Rechner
+              eine Aufgabe über das Smartphone sendet) und Ausführung im Hintergrund (damit der Rechner eine Aufgabe
+              senden kann, wenn die App nicht geöffnet ist; unter Android wird dann eine dauerhafte Benachrichtigung
+              angezeigt). Sie können diese Berechtigungen jederzeit in den Einstellungen des Smartphones widerrufen —
+              der Rechner funktioniert weiter über WLAN.
+            </li>
+          </UL>
+          <P>
+            Sie laden die App aus dem App Store (Apple) oder von Google Play (Google) herunter; die Betreiber der
+            Stores verarbeiten Daten im Zusammenhang mit Download und Aktualisierung der App als eigenständige
+            Verantwortliche nach ihren eigenen Regeln. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (von Ihnen
+            angeforderte Leistung), für Statistiken und Missbrauchsverhinderung Art. 6 Abs. 1 lit. f DSGVO
+            (berechtigtes Interesse).
+          </P>
         </>
       ),
     },
@@ -371,6 +429,8 @@ const doc: LegalDoc = {
               ["Kontoführung, Anmeldung (auch mit Google), Notizen und Tests", "Art. 6 Abs. 1 lit. b DSGVO"],
               ["Bereitstellung des AI Chat im Kundenbereich", "Art. 6 Abs. 1 lit. b DSGVO"],
               ["Lösen von Aufgaben mit dem KalkMate-Rechner (Übermittlung des Fotos oder Textes an das KI-Modell, Aufgaben- und Fotoverlauf im Kundenbereich)", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["KalkMate-App: Weiterleitung verschlüsselter Aufgaben über das Smartphone, Einstellungen, Notizen und Updates des Rechners", "Art. 6 Abs. 1 lit. b DSGVO"],
+              ["Art der Übermittlung einer Aufgabe (WLAN / Smartphone, App-Version) — Statistiken, Fehlerdiagnose, Anfragelimits", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
               ["Speichern und Ansehen von Aufgabenfotos zur Fehlerdiagnose, Bearbeitung von Anfragen und Missbrauchsverhinderung", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
               ["Fernhilfe am Rechner (auf Ihren Wunsch)", "Art. 6 Abs. 1 lit. b DSGVO"],
               ["Chat mit dem KI-Assistenten auf der Website (Gespräch, E-Mail, Antwort per E-Mail)", "Art. 6 Abs. 1 lit. b DSGVO (Dienst auf Ihren Wunsch)"],
@@ -427,6 +487,7 @@ const doc: LegalDoc = {
             <li><B>Daten zu KI-Tokens</B> (Guthaben, Paketkäufe, aktivierte Codes)<B>:</B> für die Dauer des Kontos und 3 Jahre nach dessen Löschung.</li>
             <li><B>AI-Chat-Verlauf:</B> bis zur Löschung des Gesprächs oder des Kontos durch den Nutzer.</li>
             <li><B>Aufgabenfotos aus dem Rechner:</B> 180 Tage ab Aufnahme, danach automatische Löschung; früher — bei Löschung des Kontos oder auf Ihren Wunsch.</li>
+            <li><B>Art der Übermittlung einer Aufgabe</B> (WLAN / Smartphone, App-Version)<B>:</B> zusammen mit dem Aufgabenverlauf; die letzte Verbindungsart des Rechners — zusammen mit den Daten des Rechners.</li>
             <li><B>Aufgaben- und Lösungsverlauf aus dem Rechner</B> (eingegebener Aufgabentext, Lösung, Datum)<B>:</B> für die Dauer des Kontos; Löschung mit dem Konto oder früher auf Ihren Wunsch.</li>
             <li><B>Besuchsstatistik</B> (IP-Hash, Browser, Seiten, Besuchsquelle)<B>:</B> 180 Tage, danach automatische Löschung.</li>
             <li><B>Anonyme Kaufanalyse:</B> 395 Tage (13 Monate), danach automatische Löschung.</li>
@@ -645,6 +706,7 @@ const doc: LegalDoc = {
           </Gap>
           <UL>
             <li>SSL/TLS-Verschlüsselung (HTTPS), auch zwischen Rechner und Server,</li>
+            <li>eine verschlüsselte Bluetooth-Verbindung zur App, nur für Smartphones, die mit dem Code vom Bildschirm des Rechners gekoppelt wurden; über das Smartphone gesendete Aufgaben sind auf dem gesamten Weg zwischen Rechner und Server verschlüsselt (Punkt 3.19),</li>
             <li>sichere Speicherung von Passwörtern (bcrypt mit Salt),</li>
             <li>gesicherte Nutzersitzungen (HttpOnly-, Secure-Cookies),</li>
             <li>Pseudonymisierung von IP-Adressen in Statistiken (Hash mit geheimem Schlüssel),</li>
@@ -720,6 +782,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Änderungshistorie</SubH>
           <UL>
+            <li><B>2026-12-21</B> — KalkMate-App: Bluetooth, „Internet über das Smartphone“, Updates über das Smartphone, Berechtigungen (Punkt 3.19, Abschnitte 4, 5 und 10).</li>
             <li><B>2026-12-19</B> — automatische Nachrichten (Service und Werbung) und Versandprotokoll (Punkt 3.15), Zahlungserinnerung mit 5-%-Code für Personen mit Einwilligung (Punkt 3.10), Newsletter-Anmeldeformular und Material „30 Matura-Aufgaben“ (Punkt 3.9), Benachrichtigung bei Verfügbarkeit (Punkt 3.16), Geschenkkarten (Punkt 3.17), „Freunde werben“ (Punkt 3.18); neue Speicherfristen (Abschnitt 5).</li>
             <li><B>2026-12-14</B> — Besuchsstatistik ohne Cookies, anonyme Kaufanalyse, Bestellherkunft, Newsletter und Werbeeinwilligung, Zahlungserinnerungen, Bewertungsanfragen, Google Kundenrezensionen, Anthropic (Claude), Versanddienstleister und Zoll, Fernhilfe, Liste der Cookies und des Browserspeichers; korrigierte Angaben zu Anbietern (E-Mail, Datenbank).</li>
             <li><B>2026-12-02</B> — Aufgabenfotos aus dem Rechner.</li>
@@ -750,7 +813,7 @@ const doc: LegalDoc = {
       und die Sicherheit Ihrer personenbezogenen Daten liegen uns besonders am Herzen.
     </>
   ),
-  footerNote: "Letzte Aktualisierung · 2026-12-19 (automatische Nachrichten, Rabattcodes, Geschenkkarten, Empfehlungen, Verfügbarkeitsbenachrichtigungen)",
+  footerNote: "Letzte Aktualisierung · 2026-12-21 (KalkMate-App und Bluetooth)",
   otherDocLabel: "→ AGB",
   homeLabel: "← Startseite",
 };
