@@ -296,7 +296,7 @@ async def test_persistent_corruption_rst_after_nak_limit():
     with pytest.raises(StreamTimeout) as ei:
         await pump(tx, rx, corrupt=lambda f, i: bool(f.flags & fr.BLOCK_END) and f.off < 4096)
     assert ei.value.err == "E_TIMEOUT" and ei.value.fields == {"detail": "nak_limit"}
-    assert tx.failed == "E_TIMEOUT" and tx.naks == T.max_naks == 8 and tx.timeouts == 0
+    assert tx.failed == "E_TIMEOUT" and tx.naks == T.max_naks == 16 and tx.timeouts == 0
 
 
 async def test_duplicates_ignored_without_nak():

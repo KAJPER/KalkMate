@@ -31,7 +31,7 @@ public struct StreamSender: Sendable {
     public static let maxTimeouts = 5
     public static let probeInterval: TimeInterval = 2
     /// Errata p.10: tyle kolejnych NAK bez postępu → RST `E_TIMEOUT {detail:"nak_limit"}`.
-    public static let maxNaks = 8
+    public static let maxNaks = 16
 
     public let chan: UInt16
     public let gen: UInt16

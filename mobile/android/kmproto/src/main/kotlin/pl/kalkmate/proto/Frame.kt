@@ -46,7 +46,7 @@ object Proto {
     const val STREAM_MAX_TIMEOUTS = 5
     const val NAK_MIN_INTERVAL_MS = 500L
     /** Errata p.10: tyle kolejnych NAK bez postępu → RST E_TIMEOUT {detail:"nak_limit"}. */
-    const val STREAM_MAX_NAKS = 8
+    const val STREAM_MAX_NAKS = 16
     const val ZERO_WINDOW_PROBE_MS = 2000L
     const val CHAN_CTRL = 0
 

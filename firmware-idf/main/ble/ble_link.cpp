@@ -443,7 +443,7 @@ void pumpStreams(uint32_t now) {
         }
         if (s.txOn) {
             if (!s.tx.tick(now)) {
-                resetSlot(s, "E_TIMEOUT", true);
+                resetSlot(s, s.tx.failErr() ? s.tx.failErr() : "E_TIMEOUT", true);
                 continue;
             }
             km::StreamSource& src = (s.kind == SK_TUN) ? (km::StreamSource&)s.psrc : (km::StreamSource&)s.mem;

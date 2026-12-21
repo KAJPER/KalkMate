@@ -606,7 +606,7 @@ static void testNakErrata() {
         }
         CHECK_EQ(acks, 1);
     }
-    {   // uporczywe uszkodzenie: 8 kolejnych NAK bez postepu -> E_TIMEOUT {nak_limit}
+    {   // uporczywe uszkodzenie: kNakMaxNoProgress kolejnych NAK bez postepu -> E_TIMEOUT {nak_limit}
         Link L(6000, 16384);
         uint32_t now = 0;
         bool ok = true;

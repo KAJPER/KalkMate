@@ -20,7 +20,7 @@ class StreamTiming:
     max_timeouts: int = 5         # po 5 kolejnych -> RST E_TIMEOUT
     nak_interval: float = 0.5     # powtórny NAK (gdy poprzedni „w toku”) najwcześniej po 500 ms
     probe_interval: float = 2.0   # sonda przy oknie 0
-    max_naks: int = 8             # errata p.10: 8 kolejnych NAK bez postępu -> RST E_TIMEOUT
+    max_naks: int = 16            # errata p.10: 16 kolejnych NAK bez postępu -> RST E_TIMEOUT
 
 
 class StreamFailed(Exception):
