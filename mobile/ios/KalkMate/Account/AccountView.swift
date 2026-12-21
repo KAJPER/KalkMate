@@ -14,6 +14,10 @@ enum AccountRoute: Hashable {
     case referral
     case affiliate
     case notifications
+    /// Powiadomienia push (kategorie, zgoda iOS).
+    case push
+    /// Zamówienie z powiadomienia (po identyfikatorze).
+    case orderId(String)
 }
 
 extension View {
@@ -33,6 +37,8 @@ extension View {
             case .referral: ReferralView()
             case .affiliate: AffiliateView()
             case .notifications: NotificationsView()
+            case .push: PushSettingsView()
+            case .orderId(let id): OrderByIdView(orderId: id)
             }
         }
     }
@@ -111,6 +117,7 @@ private struct AccountHome: View {
             }
             .kmRow()
             Section("Ustawienia konta") {
+                NavigationLink(value: AccountRoute.push) { Label("Powiadomienia push", systemImage: "bell.badge") }
                 NavigationLink(value: AccountRoute.notifications) { Label("Powiadomienia e-mail", systemImage: "envelope") }
                 NavigationLink(value: AccountRoute.profile) { Label("Profil i logowanie", systemImage: "person.text.rectangle") }
             }
@@ -137,9 +144,11 @@ private struct AccountHome: View {
 /// Arkusz konta (z ekranu powitalnego, gdy nie ma jeszcze kalkulatora).
 struct AccountSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
+    @State private var path: [AccountRoute] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             AccountView()
                 .accountDestinations()
                 .toolbar {
@@ -147,6 +156,26 @@ struct AccountSheet: View {
                 }
         }
         .presentationBackground(Color.kmBackground)
+        .onAppear { openPushLink(PushCenter.shared.pendingLink) }
+        .onChange(of: PushCenter.shared.pendingLink) { _, link in openPushLink(link) }
+    }
+
+    /// Kliknięte powiadomienie, gdy nie ma jeszcze kalkulatora (ekran powitalny → arkusz konta).
+    private func openPushLink(_ link: PushLink?) {
+        guard let link else { return }
+        PushCenter.shared.pendingLink = nil
+        guard model.account.isSignedIn else { return }
+        path = pushAccountRoutes(for: link) ?? []
+    }
+}
+
+/// Stos ekranów konta dla powiadomienia (nil = nie dotyczy konta, np. aktualizacja kalkulatora).
+func pushAccountRoutes(for link: PushLink) -> [AccountRoute]? {
+    switch link {
+    case .order(let id): return [.orders, .orderId(id)]
+    case .orders: return [.orders]
+    case .tokens: return [.tokens]
+    case .firmware: return nil
     }
 }
 

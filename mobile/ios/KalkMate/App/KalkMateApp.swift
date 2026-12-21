@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 @main
 struct KalkMateApp: App {
@@ -38,7 +39,16 @@ struct AppContainer: View {
     }
 }
 
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        // Kliknięcia w powiadomienia (push z serwera i lokalne z „Internet przez telefon”).
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
         // Pobieranie firmware w tle zakończyło się, gdy aplikacja była zawieszona (11.2).
@@ -47,5 +57,38 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         } else {
             completionHandler()
         }
+    }
+
+    // MARK: Powiadomienia push (APNs) — `PushCenter`
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Task { @MainActor in PushCenter.shared.didRegister(token: deviceToken) }
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        let message = error.localizedDescription
+        Task { @MainActor in PushCenter.shared.didFailToRegister(message) }
+    }
+
+    /// Powiadomienie przy otwartej aplikacji — pokaż baner.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
+    }
+
+    /// Kliknięcie → zamówienie / tokeny / aktualizacja kalkulatora (`screen`, `orderId` w payloadzie).
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let link = PushLink.from(response.notification.request.content.userInfo)
+        if let link {
+            Task { @MainActor in PushCenter.shared.pendingLink = link }
+        }
+        completionHandler()
     }
 }

@@ -571,3 +571,23 @@
 "zrealizowana" = "completed";
 "Śledź przesyłkę" = "Track shipment";
 "„Zaloguj się przez Apple” przekazuje nam tylko identyfikator Apple, e-mail (także ukryty) i — za pierwszym razem — imię." = "“Sign in with Apple” only shares your Apple ID identifier, e-mail (also a hidden one) and — the first time — your name.";
+
+/* Powiadomienia push (PushSettingsView, PushCenter) */
+"Powiadomienia push" = "Push notifications";
+"Co chcesz dostawać" = "What to notify you about";
+"Zamówienia i przesyłki" = "Orders and deliveries";
+"Płatność przyjęta, paczka wysłana, czeka w Paczkomacie, dostarczona." = "Payment received, parcel shipped, ready at the parcel locker, delivered.";
+"Doładowanie konta i przypomnienie, gdy tokenów zostaje mało." = "Top-ups and a reminder when you're running low on tokens.";
+"Aktualizacje kalkulatora" = "Calculator updates";
+"Nowa wersja oprogramowania do zainstalowania przez Bluetooth." = "A new software version to install over Bluetooth.";
+"Damy znać, gdy opłacisz i wyślemy zamówienie, paczka będzie czekać w Paczkomacie, doładujesz tokeny AI albo pojawi się nowa wersja oprogramowania kalkulatora." = "We'll let you know when your order is paid and shipped, when your parcel is waiting at the locker, when you top up AI tokens, or when new calculator software is available.";
+"Włącz powiadomienia" = "Turn on notifications";
+"Powiadomienia dla KalkMate są wyłączone w Ustawieniach iOS." = "Notifications for KalkMate are turned off in iOS Settings.";
+"Powiadomienia są włączone na tym telefonie." = "Notifications are on for this phone.";
+"Serwer KalkMate jeszcze nie wysyła powiadomień push — ustawienia zapiszą się na później." = "The KalkMate server isn't sending push notifications yet — your settings will be saved for later.";
+"Wyślij powiadomienie testowe" = "Send a test notification";
+"Wysłano powiadomienie testowe." = "Test notification sent.";
+"Serwer nie wysłał powiadomienia — spróbuj później." = "The server didn't send the notification — try again later.";
+"Telefon nie ma jeszcze tokenu powiadomień — włącz powiadomienia i spróbuj ponownie." = "This phone doesn't have a notification token yet — turn on notifications and try again.";
+"Powiadomienia nie zawierają treści Twoich zadań ani rozwiązań. E-maile o zamówieniach wysyłamy niezależnie od tych ustawień." = "Notifications never include the content of your problems or solutions. Order e-mails are sent regardless of these settings.";
+"Nie znaleziono zamówienia" = "Order not found";

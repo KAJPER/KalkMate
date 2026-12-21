@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Generowany przez XcodeGen z project.yml (entitlements.properties) — zmiany tam. -->
+	<!-- Push Notifications (APNs) — powiadomienia z kalkmate.pl; przy eksporcie do App Store "production". -->
+	<key>aps-environment</key>
+	<string>development</string>
 	<!-- Sign in with Apple (wytyczne App Store 4.8 — www ma logowanie Google). Capability włącza się
 	     automatycznie przy podpisie (App ID pl.kalkmate.app → Sign In with Apple). -->
 	<key>com.apple.developer.applesignin</key>

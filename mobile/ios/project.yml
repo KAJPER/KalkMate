@@ -49,12 +49,21 @@ targets:
         NSBluetoothAlwaysUsageDescription: KalkMate łączy się z kalkulatorem, aby wysyłać zadania przez internet telefonu, zmieniać ustawienia i aktualizować oprogramowanie.
         NSFaceIDUsageDescription: Face ID chroni zapamiętany kod AI kalkulatora.
         # bluetooth-central: notyfikacje z kalkulatora budzą aplikację w tle (tunel, 15.1).
+        # remote-notification: powiadomienia push z kalkmate.pl (zamówienia, tokeny, aktualizacje).
         UIBackgroundModes:
           - bluetooth-central
+          - remote-notification
         ITSAppUsesNonExemptEncryption: false
     entitlements:
-      # Sign in with Apple — capability „Sign In with Apple” w App ID pl.kalkmate.app.
+      # XcodeGen generuje ten plik z `properties` — oba uprawnienia muszą być tutaj.
       path: KalkMate/Resources/KalkMate.entitlements
+      properties:
+        # Sign in with Apple — capability „Sign In with Apple” w App ID pl.kalkmate.app.
+        com.apple.developer.applesignin:
+          - Default
+        # Push Notifications — capability w App ID pl.kalkmate.app; Xcode przy eksporcie
+        # do App Store/TestFlight sam zamienia na "production" (serwer: APNS_* w website/.env).
+        aps-environment: development
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: pl.kalkmate.app

@@ -15,7 +15,7 @@ wg specyfikacji [`docs/ble-protocol.md`](../../docs/ble-protocol.md) (protokół
 | Sparowane telefony | lista (maks. 3), usuwanie, instrukcja „Zapomnij to urządzenie” | 9.6 |
 | Zeszyt | historia (wzory: prosty render LaTeX → Unicode), notatki (edycja, podgląd wzorów, limity UTF-16), sprawdziany | 12 |
 | Aktualizacja | bilet `fw.ticket` → pobranie w tle (wznawianie Range/If-Range) → SHA-256 → `ota.*` z postępem → wznawianie po zerwaniu → `account.refresh` po restarcie | 11 |
-| Konto KalkMate | logowanie e-mail + hasło i **Zaloguj się przez Apple**, rejestracja, reset hasła, wylogowanie, **usunięcie konta**; zamówienia z osią czasu i śledzeniem, kalkulatory na koncie (przypisanie kodem AI / odpięcie), saldo i historia tokenów AI (bez zakupu w aplikacji), historia rozwiązań ze wzorami, notatki i sprawdziany, Poleć znajomemu (ShareLink), program partnerski, powiadomienia e-mail. Token sesji w Keychain (tylko to urządzenie) | [`website/docs/mobile-api.md`](../../website/docs/mobile-api.md) |
+| Konto KalkMate | logowanie e-mail + hasło i **Zaloguj się przez Apple**, rejestracja, reset hasła, wylogowanie, **usunięcie konta**; zamówienia z osią czasu i śledzeniem, kalkulatory na koncie (przypisanie kodem AI / odpięcie), saldo i historia tokenów AI (bez zakupu w aplikacji), historia rozwiązań ze wzorami, notatki i sprawdziany, Poleć znajomemu (ShareLink), program partnerski, powiadomienia e-mail i **push** (zamówienia, tokeny AI, aktualizacje kalkulatora — zgoda dopiero po zalogowaniu, kliknięcie otwiera zamówienie/tokeny/aktualizację). Token sesji w Keychain (tylko to urządzenie) | [`website/docs/mobile-api.md`](../../website/docs/mobile-api.md) |
 | Tryb demo | emulowany kalkulator w aplikacji (bez BLE), pełny stos protokołu; konto z danymi przykładowymi (bez sieci) | — |
 
 - iOS 17+, Swift 5.9+ (sprawdzanie współbieżności jak w Swift 6), bez zewnętrznych zależności.
@@ -35,7 +35,7 @@ open KalkMate.xcodeproj
 
 - **Symulator** nie ma Bluetooth — uruchom w trybie demo: *Product → Scheme → Edit Scheme → Run →
   Arguments* dodaj `-demo` (opcjonalnie `-demoScreen kalkulator|internet|zeszyt|wpis|notatki|notatka|ustawienia|wifi|bezpieczenstwo|bluetooth|telefony|aktualizacja|odblokuj|powitanie|parowanie`,
-  konto: `konto|konto-logowanie|zamowienia|zamowienie|kalkulatory-konta|tokeny|historia-konta|rozwiazanie|notatki-konta|polec|partner|powiadomienia|profil`).
+  konto: `konto|konto-logowanie|zamowienia|zamowienie|kalkulatory-konta|tokeny|historia-konta|rozwiazanie|notatki-konta|polec|partner|powiadomienia|powiadomienia-push|profil`).
   Konto na lokalnym serwerze (Debug): argument `-kmApiBase http://192.168.1.10:3000`.
   Tryb demo można też włączyć w aplikacji: ekran powitalny → **Wypróbuj bez kalkulatora**.
 - **iPhone** (prawdziwe BLE): podłącz telefon, wybierz go jako cel, ⌘R. Pierwszy raz: Ustawienia →

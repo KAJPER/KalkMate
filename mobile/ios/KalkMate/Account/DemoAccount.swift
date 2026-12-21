@@ -14,6 +14,7 @@ actor DemoAccountTransport: AccountTransport {
                                          lastSeen: DemoAccountTransport.ago(days: 0, hours: 2), requestCount: 214, firmwareVersion: "3.1.0")]
     private var prefs = NotificationPrefs(marketing: true, marketingConsentedAt: DemoAccountTransport.ago(days: 120), affiliateSummaries: true)
     private var affiliateAvailable = 8_970
+    private var pushPrefs: [String: Bool] = ["orders": true, "tokens": true, "firmware": true]
 
     func send(_ r: AccountRequest) async throws -> (Int, Data) {
         try? await Task.sleep(nanoseconds: 150_000_000)
@@ -90,6 +91,20 @@ actor DemoAccountTransport: AccountTransport {
             if let m = r.body?["marketing"]?.bool { prefs.marketing = m }
             if let s = r.body?["affiliateSummaries"]?.bool { prefs.affiliateSummaries = s }
             return ok(prefs)
+        case ("POST", "/api/mobile/push/device"):
+            guard let token = r.body?["token"]?.string, !token.isEmpty else { return err(400, "bad_token", "Nieprawidłowy token urządzenia") }
+            return ok(PushDeviceResponse(configured: true, device: .init(token: token, prefs: pushPrefs)))
+        case ("DELETE", "/api/mobile/push/device"):
+            return ok(OK())
+        case ("GET", "/api/mobile/push/prefs"):
+            return ok(PushPrefsResponse(configured: true, registered: true, prefs: pushPrefs))
+        case ("PUT", "/api/mobile/push/prefs"):
+            for (k, v) in r.body?["prefs"]?.object ?? [:] {
+                if let b = v.bool, ["orders", "tokens", "firmware"].contains(k) { pushPrefs[k] = b }
+            }
+            return ok(PushPrefsResponse(configured: true, registered: true, prefs: pushPrefs))
+        case ("POST", "/api/mobile/push/test"):
+            return (200, Data(#"{"ok":true,"sent":1}"#.utf8))
         default:
             return err(404, nil, "Not found")
         }

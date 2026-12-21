@@ -107,12 +107,12 @@ jobs:
                         ustawienia wifi bezpieczenstwo bluetooth telefony aktualizacja; do
             shoot "$screen" pl
           done
-          for screen in powitanie kalkulator wpis ustawienia konto-logowanie konto zamowienie; do
+          for screen in powitanie kalkulator wpis ustawienia konto-logowanie konto zamowienie powiadomienia-push; do
             shoot "$screen" en
           done
           # Konto KalkMate (dane przykładowe, bez sieci).
           for screen in konto-logowanie konto zamowienia zamowienie kalkulatory-konta tokeny historia-konta \
-                        rozwiazanie notatki-konta polec partner powiadomienia profil; do
+                        rozwiazanie notatki-konta polec partner powiadomienia powiadomienia-push profil; do
             shoot "$screen" pl
           done
           ls -la shots

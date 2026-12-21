@@ -7,10 +7,11 @@ import FoundationNetworking
 // Transport jest wymienny: prawdziwy (URLSession) albo demo (dane przykładowe, bez sieci).
 
 /// Wartość w treści żądania JSON.
-enum BodyValue: Encodable, Sendable, Equatable {
+indirect enum BodyValue: Encodable, Sendable, Equatable {
     case string(String)
     case bool(Bool)
     case int(Int)
+    case object([String: BodyValue])
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.singleValueContainer()
@@ -18,12 +19,14 @@ enum BodyValue: Encodable, Sendable, Equatable {
         case .string(let s): try c.encode(s)
         case .bool(let b): try c.encode(b)
         case .int(let i): try c.encode(i)
+        case .object(let o): try c.encode(o)
         }
     }
 
     var string: String? { if case .string(let s) = self { return s }; return nil }
     var bool: Bool? { if case .bool(let b) = self { return b }; return nil }
     var int: Int? { if case .int(let i) = self { return i }; return nil }
+    var object: [String: BodyValue]? { if case .object(let o) = self { return o }; return nil }
 }
 
 typealias RequestBody = [String: BodyValue]

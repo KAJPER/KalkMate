@@ -76,6 +76,7 @@ final class AppModel {
         self.demo = demo
         self.demoScreen = demoScreen
         account = AccountStore(demo: demo, demoScreen: demoScreen)
+        PushCenter.shared.attach(account)
         if demo {
             let d = DemoDriver()
             d.fast = demoScreen != nil
@@ -112,7 +113,11 @@ final class AppModel {
 
     func start() {
         if !demo { netMon.start() }
-        Task { await account.restore() }
+        Task {
+            await account.restore()
+            // Powiadomienia push: bez pytania o zgodę przy starcie — tylko odnowienie tokenu, gdy zgoda już jest.
+            if account.isSignedIn { await PushCenter.shared.sessionRestored() }
+        }
         if let id = currentID { driver.connect(id) }
         if demo, demoScreen == "parowanie" { beginPairing() }
     }

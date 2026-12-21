@@ -114,6 +114,11 @@ final class AccountStore {
         if let u = r.user { setUser(u) } else { try await reloadProfile() }
         showSignIn = false
         await loadDevices()
+        // Powiadomienia push: zgoda i rejestracja telefonu dopiero po zalogowaniu (w tle — systemowe
+        // pytanie o zgodę nie blokuje zamknięcia arkusza logowania).
+        if PushCenter.shared.isAttached(self) {
+            Task { await PushCenter.shared.signedIn() }
+        }
     }
 
     func register(email: String, password: String, name: String, marketing: Bool) async throws {
@@ -134,6 +139,7 @@ final class AccountStore {
     }
 
     func signOut() async {
+        if PushCenter.shared.isAttached(self) { await PushCenter.shared.willSignOut() }
         let t = tokens
         signOutLocally()
         if let t {
@@ -325,6 +331,37 @@ final class AccountStore {
         }
         try await authorizedVoid("POST", "/api/mobile/affiliate/redeem", body: body)
         try? await reloadProfile()
+    }
+
+    // MARK: Powiadomienia push (`/api/mobile/push/*`)
+
+    func registerPushDevice(token: String, env: String, bundle: String, lang: String) async throws -> PushDeviceResponse {
+        try await authorized(PushDeviceResponse.self, "POST", "/api/mobile/push/device",
+                             body: ["token": .string(token), "env": .string(env), "bundle": .string(bundle),
+                                    "lang": .string(lang)])
+    }
+
+    func unregisterPushDevice(token: String) async throws {
+        try await authorizedVoid("DELETE", "/api/mobile/push/device", body: ["token": .string(token)])
+    }
+
+    func pushPrefs(token: String?) async throws -> PushPrefsResponse {
+        var path = "/api/mobile/push/prefs"
+        if let token { path += "?token=\(token)" }
+        return try await authorized(PushPrefsResponse.self, "GET", path)
+    }
+
+    func setPushPrefs(token: String?, prefs: [String: Bool]) async throws -> PushPrefsResponse {
+        var body: RequestBody = ["prefs": .object(prefs.mapValues { .bool($0) })]
+        if let token { body["token"] = .string(token) }
+        return try await authorized(PushPrefsResponse.self, "PUT", "/api/mobile/push/prefs", body: body)
+    }
+
+    private struct PushTestBox: Decodable, Sendable { var sent: Int? }
+
+    /// Liczba wysłanych powiadomień testowych (0 = serwer nie wysłał, np. brak konfiguracji APNs).
+    func sendTestPush(token: String) async throws -> Int {
+        try await authorized(PushTestBox.self, "POST", "/api/mobile/push/test", body: ["token": .string(token)]).sent ?? 0
     }
 
     func notificationPrefs() async throws -> NotificationPrefs {

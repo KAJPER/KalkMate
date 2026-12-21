@@ -45,6 +45,12 @@ struct RootView: View {
         .sheet(isPresented: $account.showAccount) {
             AccountSheet()
         }
+        .onChange(of: PushCenter.shared.pendingLink) { _, link in
+            // Bez kalkulatora (ekran powitalny): powiadomienie o zamówieniu/tokenach otwiera arkusz konta
+            // (on konsumuje `pendingLink`); aktualizacja kalkulatora nie ma tu ekranu.
+            guard model.devices.isEmpty, let link else { return }
+            if pushAccountRoutes(for: link) != nil { model.account.showAccount = true } else { PushCenter.shared.pendingLink = nil }
+        }
     }
 }
 
@@ -83,7 +89,24 @@ struct MainTabs: View {
             .tabItem { Label("Ustawienia", systemImage: "gearshape") }
             .tag(MainTab.settings)
         }
-        .onAppear(perform: applyDemoScreen)
+        .onAppear {
+            applyDemoScreen()
+            openPushLink(PushCenter.shared.pendingLink)
+        }
+        .onChange(of: PushCenter.shared.pendingLink) { _, link in openPushLink(link) }
+    }
+
+    /// Kliknięte powiadomienie push → zamówienie / tokeny (Konto) albo aktualizacja (Kalkulator).
+    private func openPushLink(_ link: PushLink?) {
+        guard let link else { return }
+        PushCenter.shared.pendingLink = nil
+        if let path = pushAccountRoutes(for: link) {
+            tab = .account
+            accountPath = model.account.isSignedIn ? path : []
+        } else {
+            tab = .home
+            homePath = [.update]
+        }
     }
 
     @ViewBuilder
@@ -129,6 +152,7 @@ struct MainTabs: View {
         case "polec": tab = .account; accountPath = [.referral]
         case "partner": tab = .account; accountPath = [.affiliate]
         case "powiadomienia": tab = .account; accountPath = [.notifications]
+        case "powiadomienia-push": tab = .account; accountPath = [.push]
         case "profil": tab = .account; accountPath = [.profile]
         default: break
         }
