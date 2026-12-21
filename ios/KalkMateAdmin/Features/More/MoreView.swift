@@ -9,7 +9,13 @@ struct MoreView: View {
     @Environment(APIClient.self) private var api
     @State private var store = AdminIdentityStore.shared
     @State private var query = ""
-    @State private var path: [AdminSection] = AdminSection.demoSection.map { [$0] } ?? []
+    /// `NavigationPath` (nie `[AdminSection]`) — sekcje wpychają na stos własne typy
+    /// (`NavigationLink(value:)` + `navigationDestination(for:)`).
+    @State private var path: NavigationPath = {
+        var p = NavigationPath()
+        if let s = AdminSection.demoSection { p.append(s) }
+        return p
+    }()
 
     private var identity: AdminIdentity? { store.identity }
 
