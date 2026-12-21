@@ -378,7 +378,7 @@ extension DemoBackend {
                     "language": "pl", "languageName": "polski", "translationPl": "",
                     "summaryPl": "Klient pyta o termin wysyłki opłaconego zamówienia przed maturą próbną.",
                     "needsReply": true, "noReplyReason": "",
-                    "replyDraft": demoReplyDraft(uid: 4812), "replyDraftPl": "",
+                    "replyDraft": .string(demoReplyDraft(uid: 4812)), "replyDraftPl": "",
                 ],
                 "instruction": "", "provider": "Claude", "updatedAt": .number(now.timeIntervalSince1970 * 1000),
             ]
