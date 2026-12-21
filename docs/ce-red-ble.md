@@ -238,7 +238,7 @@ Dokumenty:
 
 Firmware (decyzja właściciela; nie zmieniane tutaj):
 - [ ] Zalecenia mocy BLE z rozdz. 2.3 (limit +6 dBm, domyślny poziom kontrolera P3, kontrola i log odczytu).
-- [ ] Brakujące tłumaczenia nowych tekstów BLE (dziś PL/EN/DE/CS, reszta spada na EN — `ui/phone_screen.cpp`).
+- [ ] Tłumaczenia nowych tekstów BLE we wszystkich językach (dodane w commicie b2bc0a1 — sprawdzić na OLED w każdym języku).
 - [ ] Wszystkie punkty `docs/hw-test-ble-idf.md` zaliczone na prawdziwym kalkulatorze (w tym SPIFFS na prawdziwym flashu, NVS po OTA z Arduino, powrót na Arduino 2.4.0).
 
 Serwer / aplikacje:
