@@ -76,7 +76,17 @@ CAM_TEST_TIMEOUT = 90.0
 CAM_START_GRACE = 3.0
 CAMTEST_MIN_FW = (2, 3, 9)     # pierwsza wersja firmware'u z KALKPROV:CAMTEST
 CAM_MIN_JPEG = 2048            # B - jak CAM_SELFTEST_MIN_JPEG w camera.h
-BLIND_SEND_AFTER = 4.0         # s - wyslij komende "na slepo", jesli nie widac logu
+# Komendy wysylamy OD RAZU po otwarciu portu (bylo: 4 s "na slepo", gdy nie widac logu).
+# Pierwsze linie logu po resecie czesto gina, zanim PC otworzy port, a okno
+# prowizjonowania (3 s w fw <= 2.3.8, 6 s od 2.3.9) zamykalo sie przed wysylka ->
+# NO_WINDOW, kod zostawal 1111. Firmware buforuje RX, wiec wczesna wysylka jest bezpieczna.
+BLIND_SEND_AFTER = 0.0         # s od otwarcia portu do pierwszej wysylki
+RESEND_AFTER = 1.5             # s - jedna powtorka, gdy brak JAKIEJKOLWIEK odpowiedzi KALKPROV
+# Sama weryfikacja startu (bez KALKPROV, np. po Release): od fw 2.2.0 caly log startu
+# leci, zanim PC zacznie czytac port, a potem cisza - pytamy firmware KALKPING
+# (fw 2.3.9+ odpowiada KALKPONG:<wersja>; starszy milczy, wtedy liczy sie sam log).
+PING_AFTER = 1.0              # s od otwarcia portu bez logu do pierwszego KALKPING
+PING_EVERY = 1.0              # s miedzy kolejnymi KALKPING
 
 MODES = ("DEV", "PROD_DEV", "PROD_REL")
 PROD_MODES = ("PROD_DEV", "PROD_REL")
@@ -612,14 +622,14 @@ def _open_serial(port, pid):
 # Weryfikacja startu firmware'u + prowizjonowanie kodu AI
 # ----------------------------------------------------------------------
 _FW_LINE_RE = re.compile(
-    r"^(=== KalkMate|\[[A-Za-z][A-Za-z0-9_\-]*\]|KALKPROV:|\[\s*\d+\]\[[EWIDV]\])")
+    r"^(=== KalkMate|\[[A-Za-z][A-Za-z0-9_\-]*\]|KALKPROV:|KALKPONG:|\[\s*\d+\]\[[EWIDV]\])")
 _EARLY_PREFIXES = ("=== KalkMate startup", "[FW]", "[BOOT]", "[EARLY]", "[NVS]",
                    "[PROV] Pierwszy boot")
 _LATE_PREFIXES = ("[CFG]", "[WiFi-auto]", "[OTA]", "[TIME]")   # drukowane PO oknie PROV
 _ROM_DOWNLOAD_RE = re.compile(r"waiting for download|\(DOWNLOAD", re.I)
 _BOOT_ERROR_RE = re.compile(r"invalid header|Guru Meditation|abort\(\) was called|"
                             r"flash read err|Checksum failure|Backtrace:", re.I)
-_FW_VER_RE = re.compile(r"^\[FW\] v(\S+)")
+_FW_VER_RE = re.compile(r"^(?:\[FW\] v|KALKPONG:)(\S+)")
 _DEEP_SLEEP_RE = re.compile(r"^\[EARLY\].*deep sleep", re.I)
 
 
@@ -782,6 +792,8 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
     sent_at = None
     deadline = None          # do kiedy czekamy na brakujace odpowiedzi
     cam_started = False
+    resent = got_reply = False   # jedna powtorka wysylki, dopoki nie ma odpowiedzi KALKPROV
+    ping_at = None               # ostatni KALKPING (tylko weryfikacja startu, bez KALKPROV)
     saw_banner = saw_late = dl_hint = warned_multi = False
     err_hint = None
     lines_logged = 0
@@ -862,7 +874,20 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                     break
             if want and not _pending():
                 break
+            if (not want and not res["boot"] and now > t_open + PING_AFTER
+                    and (ping_at is None or now > ping_at + PING_EVERY)):
+                ping_at = now
+                try:
+                    ser.write(b"KALKPING\n")
+                    ser.flush()
+                except (serial.SerialException, OSError):
+                    pass   # port zniknal - obsluzy go read() nizej
             if want and sent_at is None and now > t_open + BLIND_SEND_AFTER:
+                _send()
+            if (want and sent_at is not None and not resent and not got_reply
+                    and not saw_late and now > sent_at + RESEND_AFTER):
+                # pierwsza paczka mogla trafic w moment, gdy firmware jeszcze nie czytal USB
+                resent = True
                 _send()
             if want and sent_at is not None and deadline is not None and now > deadline:
                 if (camtest and res["cam"] is None and not cam_started
@@ -912,6 +937,8 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                     saw_late = True
                 if _DEEP_SLEEP_RE.match(line):
                     res["detail"] = "urzadzenie przeszlo w deep sleep (niska bateria?)"
+                if line.startswith("KALKPROV:"):
+                    got_reply = True
                 if line.startswith("KALKPROV:CAM:"):
                     res["boot"] = True
                     c = parse_cam_reply(line)

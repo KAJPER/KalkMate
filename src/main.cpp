@@ -557,9 +557,9 @@ void setup() {
     //   Test kamery = jedno zdjecie produkcyjna sciezka (camSelfTest, camera.h),
     //   trwa od ~2 s do kilkudziesieciu s (tryby awaryjne). Flasher wysyla
     //   SETLANG, CAMTEST i SETCODE jednym zapisem — SETCODE czeka w buforze RX.
-    // Okno: 3 s od startu; kazda rozpoznana komenda (SETLANG, CAMTEST, bledny
-    // SETCODE) przedluza je do 3 s OD ZAKONCZENIA jej obslugi. Bez PC (u
-    // klienta) nic sie nie zmienia — 3 s i koniec.
+    // Okno: 6 s od startu; kazda rozpoznana komenda (SETLANG, CAMTEST, bledny
+    // SETCODE) przedluza je do 6 s OD ZAKONCZENIA jej obslugi. Bez PC (u
+    // klienta) okna w ogole nie ma — flaga done jest juz w NVS.
     // Gate na fladze "done" w NVS ("kalkprov") — dziala TYLKO przy
     // pierwszym boocie po flashu (swiezy NVS). Dla kazdego kolejnego bootu
     // (czyli realnie caly czas u klienta) ten blok jest pomijany calkowicie,
@@ -574,8 +574,12 @@ void setup() {
         Preferences provPrefs;
         provPrefs.begin("kalkprov", false);
         if (!provPrefs.getBool("done", false)) {
-            Serial.println("[PROV] Pierwszy boot — okno 3s na KALKPROV:SETCODE/SETLANG/CAMTEST");
-            const unsigned long kProvWindowMs = 3000;
+            // 6 s (bylo 3 s): pierwsze linie logu po resecie czesto gina, zanim PC otworzy port
+            // USB, a flasher potrzebuje chwili na wykrycie portu — przy 3 s zdarzalo sie, ze
+            // komendy dochodzily po zamknieciu okna (kod zostawal 1111). Dotyczy TYLKO
+            // pierwszego bootu po flashu (u klienta flaga done jest juz w NVS).
+            Serial.println("[PROV] Pierwszy boot — okno 6s na KALKPROV:SETCODE/SETLANG/CAMTEST");
+            const unsigned long kProvWindowMs = 6000;
             unsigned long provT0 = millis();   // start okna / koniec ostatniej komendy
             String provLine = "";
             bool provGotCmd = false;   // przyszla jakakolwiek komenda SETCODE
@@ -660,6 +664,7 @@ void setup() {
         }
         provPrefs.end();
     }
+    serialPingEnable();   // KALKPING -> KALKPONG:<wersja> (input.h) — dopiero po oknie KALKPROV
 
     BOOT_MARK("prov");
     // Kod AI + klawisz panic (reszta ustawien wczytana przed pierwsza klatka)

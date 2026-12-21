@@ -230,6 +230,76 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(res["cam"]["status"], "TIMEOUT")
         self.assertEqual(fc.camera_verdict(res["cam"], "2.3.9")[0], "fail")
 
+    def test_lost_boot_log_still_provisions_inside_window(self):
+        """Regresja (PROD_REL 80456B8392B8): linie z poczatku setup() zginely, zanim PC
+        otworzyl port; urzadzenie milczy w oknie, a po jego zamknieciu drukuje [CFG].
+        Komendy musza pojsc od razu po otwarciu portu, nie po 4 s „na slepo”."""
+        class WindowedSerial(FakeSerial):
+            def __init__(self, window):
+                super().__init__([], new_fw)
+                self.t0 = time.time()
+                self.window = window
+
+            def read(self, n):
+                if not self.rx and not self.written and time.time() - self.t0 > self.window:
+                    self.rx.append(b"[CFG] bright=8 lang=1\n")   # okno minelo bez komend
+                return super().read(n)
+
+            def write(self, data):
+                if time.time() - self.t0 > self.window:
+                    self.written += data      # po oknie firmware juz nie slucha
+                    return len(data)
+                return super().write(data)
+
+        ser = WindowedSerial(window=1.0)
+        res, _ = self.run_session(ser, code="1234", lang="pl", camtest=True)
+        self.assertEqual(res["prov"], "OK")
+        self.assertEqual(res["cam"]["status"], "OK")
+        self.assertEqual(ser.written.count(b"KALKPROV:SETCODE:"), 1, "bez zbednej powtorki")
+
+    def test_resend_once_when_first_batch_lost(self):
+        class DeafFirst(FakeSerial):
+            writes = 0
+
+            def write(self, data):
+                self.writes += 1
+                if self.writes == 1:
+                    self.written += data      # pierwsza paczka zgubiona
+                    return len(data)
+                return super().write(data)
+
+        ser = DeafFirst([], new_fw)
+        res, _ = self.run_session(ser, code="1234")
+        self.assertEqual(res["prov"], "OK")
+        self.assertEqual(ser.writes, 2)
+
+    def test_silent_boot_confirmed_by_ping(self):
+        """Regresja (PROD_REL 80456B8392B8, start po Release): caly log startu zginal przed
+        otwarciem portu, potem cisza. Programator pyta KALKPING -> KALKPONG:<wersja>."""
+        def fw(data):
+            return ["KALKPONG:2.3.9"] if b"KALKPING\n" in data else []
+        ser = FakeSerial([], fw)
+        t0 = time.time()
+        res, _ = self.run_session(ser)
+        self.assertTrue(res["boot"])
+        self.assertEqual(res["fw_seen"], "2.3.9")
+        self.assertTrue(ser.written.startswith(b"KALKPING\n"))
+        self.assertLess(time.time() - t0, 4.0)
+
+    def test_no_ping_when_log_visible(self):
+        ser = FakeSerial(BOOT, lambda d: [])
+        res, _ = self.run_session(ser)
+        self.assertTrue(res["boot"])
+        self.assertEqual(res["fw_seen"], "2.3.9")
+        self.assertEqual(ser.written, b"")
+
+    def test_silent_old_fw_still_fails_after_timeout(self):
+        ser = FakeSerial([], lambda d: [])
+        res, _ = self.run_session(ser, boot_timeout=2.5)
+        self.assertFalse(res["boot"])
+        self.assertIn("brak logu", res["detail"])
+        self.assertGreaterEqual(ser.written.count(b"KALKPING\n"), 1)
+
     def test_without_camtest_unchanged(self):
         ser = FakeSerial(BOOT, new_fw)
         res, _ = self.run_session(ser, code="1234", lang="en")
