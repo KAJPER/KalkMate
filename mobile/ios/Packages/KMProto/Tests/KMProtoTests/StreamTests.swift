@@ -78,7 +78,9 @@ final class StreamTests: XCTestCase {
     }
 
     func testDroppedFramesRecoverViaNakAndTimeout() {
-        _ = transfer(size: 50_000, drop: { $0 % 17 == 0 })
+        // ~1 % strat. Uwaga (errata p.10): blok przechodzi tylko w całości, więc regularna strata
+        // co kilkanaście ramek (krócej niż blok) blokowałaby każdy blok → RST po 8 NAK — to celowe.
+        _ = transfer(size: 50_000, drop: { $0 % 97 == 0 })
         _ = transfer(size: 20_000, drop: { $0 == 3 })
     }
 
