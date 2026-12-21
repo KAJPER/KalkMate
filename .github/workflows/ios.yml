@@ -93,12 +93,13 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
           mkdir -p shots
-          shoot() { # $1 = wygląd, $2 = ekran
-            xcrun simctl ui "$UDID" appearance "$1"
+          shoot() { # $1 = wygląd, $2 = ekran, $3… = dodatkowe argumenty (np. -demoModerator), nazwa pliku: $SHOT_NAME
+            local look="$1" screen="$2"; shift 2
+            xcrun simctl ui "$UDID" appearance "$look"
             xcrun simctl terminate "$UDID" pl.kalkmate.admin 2>/dev/null || true
-            xcrun simctl launch "$UDID" pl.kalkmate.admin -demo -demoScreen "$2"
-            sleep 7
-            xcrun simctl io "$UDID" screenshot "shots/$2-$1.png"
+            xcrun simctl launch "$UDID" pl.kalkmate.admin -demo -demoScreen "$screen" "$@"
+            sleep "${SHOT_WAIT:-7}"
+            xcrun simctl io "$UDID" screenshot "shots/${SHOT_NAME:-$screen}-$look.png"
           }
           # Rozgrzewka (pierwsze uruchomienie bywa wolniejsze).
           xcrun simctl launch "$UDID" pl.kalkmate.admin -demo -demoScreen pulpit; sleep 10
@@ -107,6 +108,20 @@ jobs:
           done
           for screen in pulpit realizacja szczegoly; do
             shoot light "$screen"
+          done
+          # Zakładka „Więcej” (lista sekcji: właściciel i moderator) i wszystkie sekcje
+          # (`-demoScreen <rawValue AdminSection>`; podekrany `<rawValue>-<podekran>`).
+          shoot dark wiecej
+          SHOT_NAME=wiecej-moderator shoot dark wiecej -demoModerator
+          for screen in \
+            rentals coupons affiliates shop inventory licenses \
+            analytics analytics-ruch blog blog-nowy newsletter newsletter-nowa mailing mailing-szkice mailing-mcp reviews \
+            users users-szczegoly mailbox mailbox-wiadomosc mailmaster support support-rozmowa assistant assistant-rozmowa \
+            devices devices-szczegoly devices-ble fwUpdate captures captures-podglad backups moderators; do
+            SHOT_WAIT=6 shoot dark "$screen"
+          done
+          for screen in devices fwUpdate; do
+            SHOT_WAIT=6 shoot light "$screen"
           done
           ls -la shots
 
