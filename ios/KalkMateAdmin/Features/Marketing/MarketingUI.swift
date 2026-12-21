@@ -254,14 +254,16 @@ struct MkTextEditor: UIViewRepresentable {
         tv.text = text
         tv.textContainerInset = UIEdgeInsets(top: 8, left: 4, bottom: 8, right: 4)
         controller.textView = tv
-        controller.onChange = { new in context.coordinator.parent.text = new }
+        let coord = context.coordinator
+        controller.onChange = { [weak coord] new in coord?.parent.text = new }
         return tv
     }
 
     func updateUIView(_ tv: UITextView, context: Context) {
         context.coordinator.parent = self
         controller.textView = tv
-        controller.onChange = { new in context.coordinator.parent.text = new }
+        let coord = context.coordinator
+        controller.onChange = { [weak coord] new in coord?.parent.text = new }
         if tv.text != text { tv.text = text }
     }
 
@@ -403,7 +405,7 @@ struct MkMarkdownView: View {
 
 extension View {
     /// Pasek narzędzi formatowania nad klawiaturą — wspólne przyciski.
-    func formattingKeyboardToolbar(_ controller: MkTextController, extra: [(String, String)] = []) -> some View {
+    func mkFormattingToolbar(_ controller: MkTextController, extra: [(String, String)] = []) -> some View {
         toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 ScrollView(.horizontal, showsIndicators: false) {

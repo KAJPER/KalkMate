@@ -58,7 +58,7 @@ struct BlogEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(dirty)
         .toolbar { toolbar }
-        .formattingKeyboardToolbar(controller, extra: [
+        .mkFormattingToolbar(controller, extra: [
             ("H3", "\n### "), ("Produkt", "[KalkMate](/#kup-teraz)"), ("FAQ", Self.faqSnippet),
             ("Tabela", Self.tableSnippet), ("Obraz", "![opis obrazu](https://)"), ("Wzór", "$x^2$"),
         ])

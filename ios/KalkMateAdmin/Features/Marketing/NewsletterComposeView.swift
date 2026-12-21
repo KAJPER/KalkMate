@@ -63,7 +63,7 @@ struct NewsletterComposeView: View {
         }
         .navigationTitle("Nowa kampania")
         .navigationBarTitleDisplayMode(.inline)
-        .formattingKeyboardToolbar(controller, extra: [("{{imie}}", "{{imie}}")])
+        .mkFormattingToolbar(controller, extra: [("{{imie}}", "{{imie}}")])
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {

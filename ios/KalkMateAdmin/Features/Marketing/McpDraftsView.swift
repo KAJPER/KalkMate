@@ -281,7 +281,7 @@ private struct McpDraftEditSheet: View {
             }
             .navigationTitle("Popraw szkic")
             .navigationBarTitleDisplayMode(.inline)
-            .formattingKeyboardToolbar(controller, extra: [("{{imie}}", "{{imie}}")])
+            .mkFormattingToolbar(controller, extra: [("{{imie}}", "{{imie}}")])
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
