@@ -17,7 +17,7 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(Fmt.longDay(Date()).capitalized)
+                    Text(Fmt.longDay(Date()).prefix(1).uppercased() + Fmt.longDay(Date()).dropFirst())
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
 

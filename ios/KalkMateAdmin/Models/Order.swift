@@ -226,11 +226,12 @@ struct OrderDetailResponse: JSONModel {
 
 /// Widoki listy zamówień (parametr `view`).
 enum OrderView: String, CaseIterable, Identifiable, Sendable {
+    // „Wszystkie” pierwsze — domyślny widok listy, widoczny bez przewijania chipów.
+    case all
     case toShip = "to_ship"
     case unpaid
     case packing
     case shipped
-    case all
 
     var id: String { rawValue }
 
