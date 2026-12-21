@@ -5,10 +5,14 @@ import SwiftUI
 @main
 struct KalkMateAdminApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var api = APIClient()
+    @State private var api = APIClient(demo: DemoMode.isOn)
     @State private var push = PushManager.shared
-    @State private var router = AppRouter()
-    @State private var lock = AppLock()
+    @State private var router = AppRouter(demoScreen: DemoMode.isOn ? DemoMode.screen : nil)
+    @State private var lock = AppLock(demo: DemoMode.isOn)
+
+    init() {
+        if DemoMode.isOn { PushManager.shared.enableDemo() }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -32,6 +36,21 @@ enum AppTab: Hashable {
 final class AppRouter {
     var tab: AppTab = .dashboard
     var presentedOrder: OrderRef?
+    /// Tryb demo: przewinąć szczegóły do sekcji „Realizacja”.
+    var demoScrollToFulfilment = false
+
+    init(demoScreen: String? = nil) {
+        switch demoScreen {
+        case "realizacja": tab = .fulfillment
+        case "zamowienia": tab = .orders
+        case "ustawienia": tab = .settings
+        case "szczegoly", "szczegoly-realizacja":
+            tab = .fulfillment
+            presentedOrder = OrderRef(id: DemoMode.detailOrderId)
+            demoScrollToFulfilment = demoScreen == "szczegoly-realizacja"
+        default: tab = .dashboard
+        }
+    }
 }
 
 struct OrderRef: Identifiable, Hashable {
@@ -47,14 +66,17 @@ final class AppLock {
 
     /// Blokada włączona w Ustawieniach (domyślnie tak).
     var enabled: Bool {
-        didSet { UserDefaults.standard.set(enabled, forKey: Self.key) }
+        didSet { if !isDemo { UserDefaults.standard.set(enabled, forKey: Self.key) } }
     }
     private(set) var locked: Bool
     private(set) var authenticating = false
     private(set) var error: String?
+    @ObservationIgnored private let isDemo: Bool
 
-    init() {
-        let on = UserDefaults.standard.object(forKey: Self.key) as? Bool ?? true
+    init(demo: Bool = false) {
+        isDemo = demo
+        // Demo: bez blokady (i bez zapisu ustawienia).
+        let on = demo ? false : (UserDefaults.standard.object(forKey: Self.key) as? Bool ?? true)
         enabled = on
         locked = on
     }
