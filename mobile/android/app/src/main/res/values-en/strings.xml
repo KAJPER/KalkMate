@@ -71,7 +71,10 @@
     <string name="channel_stable">stable</string>
     <string name="wifi_saved_n">saved: %1$d</string>
     <string name="account">Account</string>
-    <string name="days_left">%1$d days</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="account_not_paired">not linked</string>
     <string name="queue">Queued tasks</string>
     <string name="state_calc">calculator mode</string>
@@ -182,11 +185,14 @@
     <string name="history_hint">The calculator keeps the last 5 solutions. The app doesn\'t store them on the phone.</string>
     <string name="history_question">Task</string>
     <string name="history_answer">Solution</string>
-    <string name="notes_usage">%1$d/%2$d notes · %3$d/%4$d KB</string>
+    <string name="notes_usage">Notes: %1$d/%2$d · %3$d/%4$d KB</string>
     <string name="notes_synced">synced</string>
     <string name="notes_local">local</string>
     <string name="notes_empty">No notes</string>
-    <string name="notes_chars">%1$d characters</string>
+    <plurals name="notes_chars">
+        <item quantity="one">%1$d character</item>
+        <item quantity="other">%1$d characters</item>
+    </plurals>
     <string name="notes_new">New note</string>
     <string name="notes_edit">Edit note</string>
     <string name="notes_sync">Sync</string>

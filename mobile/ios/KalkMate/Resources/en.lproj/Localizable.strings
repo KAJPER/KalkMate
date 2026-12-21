@@ -4,8 +4,6 @@
 "%d mV" = "%d mV";
 "%d min" = "%d min";
 "%d s" = "%d s";
-"%d z %d notatek · %@ z %@" = "%d of %d notes · %@ of %@";
-"%d znaków" = "%d characters";
 "%d%%" = "%d%%";
 "%d%% · nie oddalaj telefonu od kalkulatora" = "%d%% · keep the phone close to the calculator";
 "%d%% · ładowanie" = "%d%% · charging";
@@ -94,7 +92,7 @@
 "Język kalkulatora" = "Calculator language";
 "KalkMate" = "KalkMate";
 "Kalkulator" = "Calculator";
-"Kalkulator ma %d zaległe zadania (max %d). Możesz wysłać je teraz przez internet telefonu." = "The calculator has %d pending tasks (max %d). You can send them now over your phone's internet.";
+"(max %d). Możesz wysłać je teraz przez internet telefonu." = "(max %d). You can send them now over your phone's internet.";
 "Kalkulator musi mieć oprogramowanie 3.0.0 lub nowsze." = "The calculator needs software 3.0.0 or newer.";
 "Kalkulator nie jest połączony z kontem — notatki zapisują się tylko w kalkulatorze." = "The calculator is not linked to an account — notes are saved only on the calculator.";
 "Kalkulator nie jest połączony z kontem." = "The calculator is not linked to an account.";
@@ -158,6 +156,7 @@
 "Niezgodna wersja protokołu." = "Incompatible protocol version.";
 "Niezrozumiała odpowiedź kalkulatora." = "Unexpected response from the calculator.";
 "Notatka" = "Note";
+"Notatki: %d z %d · %@ z %@" = "Notes: %d of %d · %@ of %@";
 "Notatki" = "Notes";
 "Nowa notatka" = "New note";
 "Nowe oprogramowanie także bez Wi-Fi — z kontrolą podpisu w kalkulatorze." = "New software even without Wi-Fi — with signature checks on the calculator.";

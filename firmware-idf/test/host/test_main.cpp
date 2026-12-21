@@ -296,7 +296,7 @@ static bool runTransfer(size_t total, uint16_t mtu, int dropPm, int corruptPm, b
             StreamAction a = rx.onData(f, now, sink);
             if ((int)(rnd() % 1000) < dropPm) continue;   // zgubiona odpowiedz
             if (a.kind == StreamAction::Ack) tx.onAck(a.off, a.window);
-            else if (a.kind == StreamAction::Nak) tx.onNak(a.off);
+            else if (a.kind == StreamAction::Nak) { if (!tx.onNak(a.off)) return false; }
             else if (a.kind == StreamAction::Rst) return false;
         }
         const int before = tx.timeouts();
@@ -389,7 +389,8 @@ static void testStreams() {
         CHECK(!ok);
         CHECK_EQ(ticks, 5);
     }
-    // NAK rozny od potwierdzonego — ignorowany; rowny -> cofniecie
+    // Errata p.10, nadawca: NAK < acked ignorowany; acked < NAK <= najwyzszy nadany ->
+    // niejawny ACK + cofniecie; NAK > najwyzszy nadany -> E_PROTO {detail:"nak"}
     {
         MemSrc src; src.d.assign(9000, 2); src.availN = 9000; src.end = true;
         StreamTx tx; tx.open(1, 1, 0, 16384, 4096);
@@ -397,9 +398,32 @@ static void testStreams() {
         while (tx.next(fr, sizeof(fr), 498, 0, src, n)) {}
         CHECK_EQ(tx.sent(), 9000u);
         tx.onAck(4096, 16384);
-        tx.onNak(1000);
+        CHECK(tx.onNak(1000));
         CHECK_EQ(tx.sent(), 9000u);
-        tx.onNak(4096);
+        CHECK_EQ(tx.naks(), 0);
+        CHECK(tx.onNak(4096));
+        CHECK_EQ(tx.sent(), 4096u);
+        CHECK_EQ(tx.naks(), 1);
+        while (tx.next(fr, sizeof(fr), 498, 0, src, n)) {}
+        CHECK(tx.onNak(8192));   // niejawny ACK(8192)
+        CHECK_EQ(tx.acked(), 8192u);
+        CHECK_EQ(tx.sent(), 8192u);
+        CHECK_EQ(tx.naks(), 1);
+        CHECK(!tx.onNak(9001));
+        CHECK(tx.failed() && strcmp(tx.failErr(), "E_PROTO") == 0 && strcmp(tx.failDetail(), "nak") == 0);
+        CHECK(!tx.tick(1));
+        CHECK(!tx.next(fr, sizeof(fr), 498, 0, src, n));
+    }
+    // ACK sprzed cofniecia (timeout) nadal wazny
+    {
+        MemSrc src; src.d.assign(9000, 2); src.availN = 9000; src.end = true;
+        StreamTx tx; tx.open(1, 1, 0, 16384, 4096);
+        uint8_t fr[600]; size_t n;
+        while (tx.next(fr, sizeof(fr), 498, 0, src, n)) {}
+        CHECK(tx.tick(2000));
+        CHECK_EQ(tx.sent(), 0u);
+        tx.onAck(4096, 16384);
+        CHECK_EQ(tx.acked(), 4096u);
         CHECK_EQ(tx.sent(), 4096u);
     }
     // Generacje i wznawianie (OTA): stara generacja ignorowana, gen+1 od committed
@@ -431,7 +455,7 @@ static void testStreams() {
                 parseFrame(fr, n, f);
                 StreamAction a = rx.onData(f, (uint32_t)r, sink);
                 if (a.kind == StreamAction::Ack) tx2.onAck(a.off, a.window);
-                else if (a.kind == StreamAction::Nak) tx2.onNak(a.off);
+                else if (a.kind == StreamAction::Nak) CHECK(tx2.onNak(a.off));
             }
         }
         CHECK(tx2.done());
@@ -462,6 +486,159 @@ static void testStreams() {
         CHECK(rx.onData(f, 0, sink).kind == StreamAction::Nak);
         CHECK(rx.onData(f, 100, sink).kind == StreamAction::None);
         CHECK(rx.onData(f, 600, sink).kind == StreamAction::Nak);
+    }
+}
+
+// =====================================================================
+// Errata p.10: luka w bloku, zly CRC, zgubiony koncowy ACK, limit NAK, duplikaty
+// =====================================================================
+struct Link {
+    MemSrc src;
+    MemSink sink;
+    uint8_t blk[kBlock];
+    StreamRx rx;
+    StreamTx tx;
+    Link(size_t total, uint32_t win) {
+        src.d.resize(total);
+        for (size_t i = 0; i < total; i++) src.d[i] = (uint8_t)rnd();
+        src.availN = (uint32_t)total;
+        src.end = true;
+        sink.win = win;
+        rx.init(blk, sizeof(blk));
+        rx.open(1, 1, 0);
+        tx.open(1, 1, 0, win, kBlock);
+    }
+    std::vector<std::vector<uint8_t>> burst(uint32_t now) {
+        std::vector<std::vector<uint8_t>> v;
+        uint8_t fr[600]; size_t n;
+        while (tx.next(fr, sizeof(fr), 498, now, src, n)) v.emplace_back(fr, fr + n);
+        return v;
+    }
+    StreamAction feed(const std::vector<uint8_t>& b, uint32_t now) {
+        FrameView f;
+        if (parseFrame(b.data(), b.size(), f) != ParseResult::Ok) return StreamAction();
+        return rx.onData(f, now, sink);
+    }
+    bool apply(const StreamAction& a) {
+        if (a.kind == StreamAction::Ack) tx.onAck(a.off, a.window);
+        else if (a.kind == StreamAction::Nak) return tx.onNak(a.off);
+        return true;
+    }
+    // Do konca bez zaklocen; false = RST / brak postepu.
+    bool finish(uint32_t& now) {
+        for (int r = 0; r < 1000 && !tx.done(); r++) {
+            now += 10;
+            if (!tx.tick(now)) return false;
+            for (auto& b : burst(now))
+                if (!apply(feed(b, now))) return false;
+        }
+        return tx.done() && sink.got == src.d;
+    }
+};
+
+static uint32_t offOf(const std::vector<uint8_t>& b) { return getU32(b.data() + 6); }
+
+static void testNakErrata() {
+    printf("[N] NAK / wznawianie (errata p.10)\n");
+    {   // luka w srodku bloku: jeden NAK(poczatek bloku), bez burzy NAK, bez timeoutu
+        Link L(10000, 16384);
+        auto fs = L.burst(0);
+        int acks = 0, naks = 0;
+        uint32_t nakOff = 0;
+        for (size_t i = 0; i < fs.size(); i++) {
+            if (offOf(fs[i]) < 4096) { L.apply(L.feed(fs[i], 0)); continue; }
+            if (offOf(fs[i]) == 4096 + 498) continue;   // zgubiona 2. ramka bloku 1
+            StreamAction a = L.feed(fs[i], 1);
+            if (a.kind == StreamAction::Ack) acks++;
+            if (a.kind == StreamAction::Nak) { naks++; nakOff = a.off; }
+        }
+        CHECK_EQ(acks, 0);
+        CHECK_EQ(naks, 1);
+        CHECK_EQ(nakOff, 4096u);
+        CHECK_EQ(L.rx.committed(), 4096u);
+        CHECK(L.tx.onNak(nakOff));
+        CHECK_EQ(L.tx.sent(), 4096u);
+        uint32_t now = 2;
+        CHECK(L.finish(now));
+        CHECK_EQ(L.tx.timeouts(), 0);
+        CHECK_EQ(L.tx.naks(), 0);
+    }
+    {   // uszkodzony CRC bloku -> NAK(poczatek bloku) -> poprawne ponowienie
+        Link L(9000, 16384);
+        auto fs = L.burst(0);
+        bool corrupted = false;
+        for (auto& b : fs) {
+            if (!corrupted && (b[1] & F_BLOCK_END) && offOf(b) >= 4096) { b[kHdrLen] ^= 0x5A; corrupted = true; }
+            StreamAction a = L.feed(b, 0);
+            if (corrupted && a.kind == StreamAction::Nak) CHECK_EQ(a.off, 4096u);
+            CHECK(L.apply(a));
+        }
+        CHECK_EQ(L.tx.sent(), 4096u);
+        uint32_t now = 1;
+        CHECK(L.finish(now));
+        CHECK_EQ(L.tx.timeouts(), 0);
+    }
+    {   // zgubiony koncowy ACK: po timeoucie duplikat LAST -> ponowny ACK
+        Link L(5000, 16384);
+        for (auto& b : L.burst(0)) {
+            StreamAction a = L.feed(b, 0);
+            if (a.kind == StreamAction::Ack && a.off == 4096) L.apply(a);   // ACK(5000) ginie
+        }
+        CHECK(L.rx.finished() && !L.tx.done());
+        CHECK(L.tx.tick(2000));
+        auto again = L.burst(2000);
+        CHECK(again.size() == 2 && (again.back()[1] & F_LAST));
+        CHECK(L.feed(again[0], 2000).kind == StreamAction::None);   // nie-BLOCK_END: cisza
+        StreamAction a = L.feed(again[1], 2000);
+        CHECK(a.kind == StreamAction::Ack && a.off == 5000);
+        L.apply(a);
+        CHECK(L.tx.done() && L.sink.got == L.src.d);
+    }
+    {   // zgubiony ACK w srodku: duplikat konca bloku -> ponowny ACK(committed)
+        Link L(8192, 4096);
+        for (auto& b : L.burst(0)) L.feed(b, 0);   // ACK(4096) ginie
+        CHECK(L.tx.tick(2000));
+        int acks = 0;
+        for (auto& b : L.burst(2000)) {
+            StreamAction a = L.feed(b, 2000);
+            if (a.kind == StreamAction::Ack) { acks++; CHECK_EQ(a.off, 4096u); }
+            else CHECK(a.kind == StreamAction::None);
+        }
+        CHECK_EQ(acks, 1);
+    }
+    {   // uporczywe uszkodzenie: 8 kolejnych NAK bez postepu -> E_TIMEOUT {nak_limit}
+        Link L(6000, 16384);
+        uint32_t now = 0;
+        bool ok = true;
+        for (int r = 0; r < 100 && ok; r++) {
+            now += 10;
+            if (!L.tx.tick(now)) { ok = false; break; }
+            for (auto& b : L.burst(now)) {
+                if ((b[1] & F_BLOCK_END) && offOf(b) < 4096) b[kHdrLen] ^= 0x5A;
+                if (!L.apply(L.feed(b, now))) { ok = false; break; }
+            }
+        }
+        CHECK(!ok);
+        CHECK(L.tx.failErr() && strcmp(L.tx.failErr(), "E_TIMEOUT") == 0);
+        CHECK(L.tx.failDetail() && strcmp(L.tx.failDetail(), "nak_limit") == 0);
+        CHECK_EQ(L.tx.naks(), kNakMaxNoProgress);
+        CHECK_EQ(L.tx.timeouts(), 0);
+        CHECK(!L.tx.tick(now + 1));
+    }
+    {   // duplikaty w trakcie bloku: ignorowane, bez NAK
+        Link L(3000, 16384);
+        auto fs = L.burst(0);
+        std::vector<std::vector<uint8_t>> seq = {fs[0], fs[0], fs[1], fs[0], fs[1]};
+        for (size_t i = 2; i < fs.size(); i++) seq.push_back(fs[i]);
+        int acks = 0, other = 0;
+        for (auto& b : seq) {
+            StreamAction a = L.feed(b, 0);
+            if (a.kind == StreamAction::Ack) acks++;
+            else if (a.kind != StreamAction::None) other++;
+        }
+        CHECK_EQ(acks, 1);
+        CHECK_EQ(other, 0);
+        CHECK(L.sink.got == L.src.d);
     }
 }
 
@@ -710,6 +887,7 @@ int main() {
     testAnnexA();
     testCtrlErrors();
     testStreams();
+    testNakErrata();
     testJson();
     testSession();
     testUtil();

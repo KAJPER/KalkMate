@@ -34,7 +34,7 @@ struct NotesList: View {
                 }
             } header: {
                 if let r = resp {
-                    Text(L("%d z %d notatek · %@ z %@", r.notes.count, r.max ?? 50,
+                    Text(L("Notatki: %d z %d · %@ z %@", r.notes.count, r.max ?? 50,
                            ByteCountFormatter.string(fromByteCount: Int64(r.bytes ?? 0), countStyle: .binary),
                            ByteCountFormatter.string(fromByteCount: Int64(r.maxBytes ?? 61440), countStyle: .binary)))
                 }

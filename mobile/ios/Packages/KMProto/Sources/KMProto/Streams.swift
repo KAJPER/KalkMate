@@ -1,5 +1,16 @@
 import Foundation
 
+/// Powód przerwania strumienia przez nadawcę (errata p.10) — RST `{"err", "detail"}`.
+public struct StreamFailure: Equatable, Sendable {
+    public let err: String
+    public let detail: String?
+
+    public init(err: String, detail: String? = nil) {
+        self.err = err
+        self.detail = detail
+    }
+}
+
 /// Nadawca strumienia DATA z oknem kredytowym, blokami z CRC32 i ponowieniami (rozdz. 6.5).
 ///
 /// Bufor trzyma bajty od ostatniego potwierdzonego offsetu (`acked`), więc po NAK
@@ -11,13 +22,16 @@ public struct StreamSender: Sendable {
         case retransmit
         /// Okno 0 — wyślij sondę (DATA `len = 0` bez flag).
         case probe(Frame)
-        /// 5 kolejnych timeoutów — wyślij RST `E_TIMEOUT` i zamknij strumień.
+        /// 5 kolejnych timeoutów (albo wcześniejszy błąd z `handleNak`) — wyślij tę ramkę RST
+        /// i zamknij strumień; powód w `failure`.
         case failed(Frame)
     }
 
     public static let ackTimeout: TimeInterval = 2
     public static let maxTimeouts = 5
     public static let probeInterval: TimeInterval = 2
+    /// Errata p.10: tyle kolejnych NAK bez postępu → RST `E_TIMEOUT {detail:"nak_limit"}`.
+    public static let maxNaks = 8
 
     public let chan: UInt16
     public let gen: UInt16
@@ -31,11 +45,15 @@ public struct StreamSender: Sendable {
     public private(set) var lastSent = false
     /// LAST potwierdzony przez odbiorcę — strumień zakończony.
     public private(set) var completed = false
+    /// Kolejne NAK bez postępu (errata p.10).
+    public private(set) var naks = 0
+    /// Ustawione, gdy strumień trzeba przerwać (RST).
+    public private(set) var failure: StreamFailure?
 
     private var buffer = Data()          // bajty [acked, acked + buffer.count)
     private var blockStart: UInt32
     private var blockCRC = CRC32()
-    private var blockEnds: [UInt32] = [] // końce zamkniętych, jeszcze niepotwierdzonych bloków
+    private var hi: UInt32               // najwyższy nadany offset (koniec ramki) — walidacja ACK/NAK
     private var lastTxAt: TimeInterval = 0
     private var lastProbeAt: TimeInterval = 0
     private var timeouts = 0
@@ -47,6 +65,7 @@ public struct StreamSender: Sendable {
         self.acked = startOffset
         self.sent = startOffset
         self.blockStart = startOffset
+        self.hi = startOffset
         self.window = window
     }
 
@@ -66,7 +85,7 @@ public struct StreamSender: Sendable {
 
     /// Ramki, które wolno teraz nadać (okno, granice bloków, flush, LAST).
     public mutating func nextFrames(maxPayload: Int, now: TimeInterval) -> [Frame] {
-        guard !completed, !lastSent, maxPayload > 0 else { return [] }
+        guard !completed, failure == nil, !lastSent, maxPayload > 0 else { return [] }
         var out: [Frame] = []
         while !lastSent {
             let avail = Int(total - sent)
@@ -89,6 +108,7 @@ public struct StreamSender: Sendable {
             blockCRC.update(payload)
             let off = sent
             sent += UInt32(len)
+            hi = max(hi, sent)
             let blockFull = Int(sent - blockStart) >= block
             let noMore = sent == total
             // Errata 2: blok kończy się też, gdy ramka wyczerpuje okno — inaczej odbiorca nie
@@ -112,48 +132,75 @@ public struct StreamSender: Sendable {
     }
 
     private mutating func closeBlock() {
-        blockEnds.append(sent)
         blockStart = sent
         blockCRC = CRC32()
     }
 
-    /// ACK(off, window) od odbiorcy.
+    /// ACK(off, window) od odbiorcy. Spóźniony (< `acked`) albo niemożliwy (> najwyższy
+    /// nadany offset) — ignorowany.
     public mutating func handleAck(off: UInt32, window: UInt32, now: TimeInterval) {
-        if off >= acked && off <= sent {
-            buffer.removeSubrange(0..<Int(off - acked))
-            acked = off
-            blockEnds.removeAll { $0 <= off }
-            timeouts = 0
-            lastTxAt = now
-        }
+        guard failure == nil, off >= acked, off <= hi else { return }
+        advance(to: off, now: now)
         self.window = window
         if lastSent && acked == total { completed = true }
     }
 
-    /// NAK(off): odbiorca chce danych od `off`. Zwykle `off` = początek bloku (= `acked`),
-    /// ale obsługujemy też `off` w środku bloku (odbiorca zachował początek bloku).
-    public mutating func handleNak(off: UInt32, now: TimeInterval) {
-        guard off >= acked && off <= sent else { return }
-        let start = ([acked] + blockEnds).filter { $0 <= off }.max() ?? acked
-        rewind(blockStart: start, to: off)
-        lastTxAt = now
+    /// Potwierdzone bajty do `off` (ACK albo niejawnie NAK).
+    private mutating func advance(to off: UInt32, now: TimeInterval) {
+        if off > acked {
+            timeouts = 0
+            naks = 0
+            lastTxAt = now
+        }
+        buffer.removeSubrange(0..<Int(off - acked))
+        acked = off
+        if blockStart < off {
+            // ACK/NAK dla danych nadanych przed cofnięciem (timeout): odbiorca ma już bajty
+            // do `off` — bieżący blok zaczynamy od nowa od `off`.
+            sent = off
+            blockStart = off
+            blockCRC = CRC32()
+        }
     }
 
-    private mutating func rewind(blockStart start: UInt32, to off: UInt32) {
-        blockEnds.removeAll { $0 > start }
-        blockStart = start
+    /// NAK(off) wg erraty p.10: `off` < `acked` → spóźniony, ignoruj; `off` > najwyższy nadany
+    /// offset → błąd protokołu (`E_PROTO {detail:"nak"}`); inaczej `off` = potwierdzone bajty
+    /// (niejawny ACK, okno bez zmian) i cofnięcie do `off`. `maxNaks` kolejnych NAK bez postępu
+    /// → `E_TIMEOUT {detail:"nak_limit"}`. Zwraca ramkę RST do wysłania albo nil.
+    @discardableResult
+    public mutating func handleNak(off: UInt32, now: TimeInterval) -> Frame? {
+        guard !completed, failure == nil else { return nil }
+        if off < acked { return nil }
+        if off > hi { return fail(StreamFailure(err: "E_PROTO", detail: "nak")) }
+        advance(to: off, now: now)
+        naks += 1
+        if naks >= StreamSender.maxNaks { return fail(StreamFailure(err: "E_TIMEOUT", detail: "nak_limit")) }
+        rewind()
+        lastTxAt = now
+        return nil
+    }
+
+    private mutating func fail(_ f: StreamFailure) -> Frame {
+        failure = f
+        completed = true
+        return rstFrame
+    }
+
+    /// Ramka RST dla `failure`.
+    public var rstFrame: Frame {
+        Frame.rst(chan: chan, gen: gen, err: failure?.err ?? "E_TIMEOUT", detail: failure?.detail)
+    }
+
+    private mutating func rewind() {
+        sent = acked
+        blockStart = acked
         blockCRC = CRC32()
-        if off > start {
-            let a = Int(start - acked), b = Int(off - acked)
-            blockCRC.update(buffer.subdata(in: a..<b))
-        }
-        sent = off
         lastSent = false
     }
 
     /// Wywoływane okresowo (np. co 200 ms).
     public mutating func tick(now: TimeInterval) -> TickAction? {
-        guard !completed else { return nil }
+        guard !completed else { return nil }   // także po błędzie z handleNak (obsłużył go wołający)
         if window == 0 {
             guard now - lastProbeAt >= StreamSender.probeInterval else { return nil }
             lastProbeAt = now
@@ -163,10 +210,9 @@ public struct StreamSender: Sendable {
         guard waiting, now - lastTxAt >= StreamSender.ackTimeout else { return nil }
         timeouts += 1
         if timeouts >= StreamSender.maxTimeouts {
-            completed = true
-            return .failed(Frame.rst(chan: chan, gen: gen, err: "E_TIMEOUT"))
+            return .failed(fail(StreamFailure(err: "E_TIMEOUT")))
         }
-        rewind(blockStart: acked, to: acked)
+        rewind()
         lastTxAt = now
         return .retransmit
     }
@@ -196,6 +242,10 @@ public struct StreamReceiver: Sendable {
     private var blockBuffer = Data()
     private var blockCRC = CRC32()
     private var lastNakAt: TimeInterval = -1000
+    /// NAK wysłany, a nadawca jeszcze nie nadał od `committed`.
+    private var nakPending = false
+    /// Liczba odrzuconych bloków (zły CRC).
+    public private(set) var badBlocks = 0
 
     public init(chan: UInt16, gen: UInt16 = 1, startOffset: UInt32 = 0, window: UInt32 = 65536) {
         self.chan = chan
@@ -205,46 +255,70 @@ public struct StreamReceiver: Sendable {
         self.window = window
     }
 
+    /// Reguły odbiorcy wg erraty p.10 (kolejność sprawdzeń ma znaczenie).
     public mutating func accept(_ frame: Frame, now: TimeInterval) -> Result {
         var r = Result()
         guard frame.type == .data, frame.chan == chan, frame.seq == gen else { return r }
-        if finished {
-            // Retransmisja po zgubionym końcowym ACK — potwierdź ponownie.
-            r.reply = .ack(chan: chan, gen: gen, off: committed, window: window)
-            return r
-        }
-        // Sonda przy oknie 0: odpowiedz bieżącym ACK.
+        let blockEnd = frame.flags.contains(.blockEnd)
+        // Sonda przy oknie 0: odpowiedz bieżącym ACK (także po zakończeniu).
         if frame.payload.isEmpty && frame.flags.isEmpty {
-            r.reply = .ack(chan: chan, gen: gen, off: committed, window: window)
+            r.reply = ack
             return r
         }
-        guard frame.off == expected else {
-            if frame.off > expected && now - lastNakAt >= StreamReceiver.nakInterval {
-                lastNakAt = now
-                r.reply = .nak(chan: chan, gen: gen, off: expected)
-            }
+        if finished {
+            // Zduplikowany koniec bloku / LAST po zakończeniu (zgubiony końcowy ACK) — ponów ACK;
+            // pozostałe ramki ignoruj.
+            if blockEnd { r.reply = ack }
             return r
         }
+        if frame.off < expected {
+            // Duplikat (np. po cofnięciu nadawcy) — bez NAK. Duplikat końca już zatwierdzonego
+            // bloku → ponów ACK (zgubiony ACK).
+            if blockEnd && UInt64(frame.off) + UInt64(frame.payload.count) <= UInt64(committed) { r.reply = ack }
+            return r
+        }
+        if frame.off > expected {
+            r.reply = nak(now: now) // luka
+            return r
+        }
+        nakPending = false
         blockBuffer.append(frame.payload)
         blockCRC.update(frame.payload)
         expected += UInt32(frame.payload.count)
-        guard frame.flags.contains(.blockEnd) else { return r }
-        if frame.flags.contains(.crc), frame.crc == blockCRC.value {
-            r.data = blockBuffer
-            committed = expected
-            if frame.flags.contains(.last) {
-                finished = true
-                r.finished = true
-            }
-            r.reply = .ack(chan: chan, gen: gen, off: committed, window: window)
-        } else {
-            expected = committed
-            r.reply = .nak(chan: chan, gen: gen, off: committed)
-            lastNakAt = now
+        if frame.flags.contains(.last) && !blockEnd {
+            r.reply = nak(now: now) // LAST wymaga BLOCK_END|CRC
+            return r
         }
+        guard blockEnd else { return r }
+        guard frame.flags.contains(.crc), frame.crc == blockCRC.value else {
+            badBlocks += 1
+            r.reply = nak(now: now)
+            return r
+        }
+        r.data = blockBuffer
+        committed = expected
         blockBuffer = Data()
         blockCRC = CRC32()
+        if frame.flags.contains(.last) {
+            finished = true
+            r.finished = true
+        }
+        r.reply = ack
         return r
+    }
+
+    private var ack: Frame { .ack(chan: chan, gen: gen, off: committed, window: window) }
+
+    /// Porzuć niepełny blok i poproś o nadanie od `committed`. Gdy poprzedni NAK jest jeszcze
+    /// „w toku” (nadawca się nie cofnął) — powtórz najwcześniej po 500 ms.
+    private mutating func nak(now: TimeInterval) -> Frame? {
+        expected = committed
+        blockBuffer = Data()
+        blockCRC = CRC32()
+        if nakPending && now - lastNakAt < StreamReceiver.nakInterval { return nil }
+        nakPending = true
+        lastNakAt = now
+        return .nak(chan: chan, gen: gen, off: committed)
     }
 
     /// Zmiana okna (np. zwolnił się bufor gniazda). Zwraca ACK do wysłania, gdy okno

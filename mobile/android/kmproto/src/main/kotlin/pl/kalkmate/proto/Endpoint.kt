@@ -243,10 +243,10 @@ class KmEndpoint(
     fun onReset(chan: Int, listener: (String, String?) -> Unit) { synchronized(stateLock) { rstListeners[chan] = listener } }
 
     /** Przerywa strumień(e) [chan] i wysyła RST. */
-    suspend fun reset(chan: Int, err: String, msg: String? = null) {
+    suspend fun reset(chan: Int, err: String, msg: String? = null, detail: String? = null) {
         val gen = synchronized(stateLock) { senders[chan]?.tx?.gen ?: receivers[chan]?.rx?.gen ?: 1 }
-        dropStreams(chan, RpcException(err, msg))
-        runCatching { sendDataFrame(Frame.rst(chan, gen, err, msg)) }
+        dropStreams(chan, RpcException(err, msg ?: detail))
+        runCatching { sendDataFrame(Frame.rst(chan, gen, err, msg, detail)) }
     }
 
     /** Zamyka lokalnie bez wysyłania (np. rozłączenie BLE = niejawny RST). */
@@ -424,9 +424,11 @@ class KmEndpoint(
             FrameType.ACK, FrameType.NAK -> {
                 val s = synchronized(stateLock) { senders[f.chan] } ?: return
                 if (f.seq != s.tx.gen) return
-                synchronized(stateLock) {
-                    if (f.type == FrameType.ACK) s.tx.onAck(f.off, f.ackWindow()) else s.tx.onNak(f.off)
+                val fail = synchronized(stateLock) {
+                    if (f.type == FrameType.ACK) { s.tx.onAck(f.off, f.ackWindow()); null } else s.tx.onNak(f.off)
                 }
+                // Errata p.10: zły offset NAK albo limit NAK bez postępu → RST.
+                if (fail != null) { reset(f.chan, fail.err, detail = fail.detail); return }
                 s.acked.value = s.tx.acked
                 s.wake.trySend(Unit)
             }
@@ -443,11 +445,11 @@ class KmEndpoint(
     private suspend fun tick() {
         reasm.checkTimeout(clock())?.let { sendErr(it.seq, it.code) }
         val timedOut = synchronized(stateLock) {
-            senders.values.filter { it.tx.tick(clock()) }.map { it.chan }.also {
+            senders.values.filter { it.tx.tick(clock()) }.map { it.chan to it.tx.failure }.also {
                 senders.values.forEach { s -> s.wake.trySend(Unit) }
             }
         }
-        for (c in timedOut) reset(c, "E_TIMEOUT")
+        for ((c, fail) in timedOut) reset(c, fail?.err ?: "E_TIMEOUT", detail = fail?.detail)
     }
 }
 

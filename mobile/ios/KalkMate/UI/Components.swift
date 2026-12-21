@@ -1,11 +1,16 @@
 import SwiftUI
 import KMProto
 
-/// Tłumaczenie klucza z argumentami (`Localizable.strings`). Klucze to polskie zdania z `%@`/`%d`.
+/// Tłumaczenie klucza z argumentami (`Localizable.strings` + odmiana liczebników w
+/// `Localizable.stringsdict`). Klucze to polskie zdania z `%@`/`%d`.
 func L(_ key: String, _ args: CVarArg...) -> String {
     let format = Bundle.main.localizedString(forKey: key, value: key, table: nil)
-    return args.isEmpty ? format : String(format: format, locale: Locale.current, arguments: args)
+    return args.isEmpty ? format : String(format: format, locale: uiLocale, arguments: args)
 }
+
+/// Język faktycznie użytego tłumaczenia (pl/en) — reguły odmiany (one/few/many) muszą pasować
+/// do tekstów, nie do regionu urządzenia (np. telefon po niemiecku → teksty PL → reguły PL).
+let uiLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "pl")
 
 // MARK: - Odznaka
 

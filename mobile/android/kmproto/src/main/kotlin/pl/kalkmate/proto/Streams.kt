@@ -103,7 +103,10 @@ class BufferSource : StreamSource {
     }
 }
 
-/** Nadawca strumienia: okno kredytowe, bloki z CRC32, ponowienia. */
+/** Powód przerwania strumienia przez nadawcę (errata p.10) — wyślij RST `{"err", "detail"}`. */
+data class StreamFailure(val err: String, val detail: String? = null)
+
+/** Nadawca strumienia: okno kredytowe, bloki z CRC32, ponowienia (rozdz. 6.5 + errata p.10). */
 class StreamSender(
     val chan: Int,
     val gen: Int,
@@ -114,6 +117,8 @@ class StreamSender(
 ) {
     var acked = startOffset; private set
     var sent = startOffset; private set
+    /** Najwyższy nadany offset (koniec ramki) — walidacja ACK/NAK. */
+    private var hi = startOffset
     var window = window; private set
     private var blockStart = startOffset
     private val blockCrc = CRC32()
@@ -122,6 +127,10 @@ class StreamSender(
     private var lastSendAt = -1L
     private var lastProbeAt = 0L
     private var timeouts = 0
+    /** Kolejne NAK bez postępu (errata p.10). */
+    var naks = 0; private set
+    /** Ustawione, gdy strumień trzeba przerwać (RST). */
+    var failure: StreamFailure? = null; private set
     private var scratch = ByteArray(0)
 
     /** Czy są dane albo LAST bez potwierdzenia. */
@@ -129,7 +138,7 @@ class StreamSender(
 
     /** Kolejna ramka do wysłania albo null (czekaj na ACK / dane). */
     fun poll(nowMs: Long, maxPayload: Int): Frame? {
-        if (done) return null
+        if (done || failure != null) return null
         if (finSent) return null
         val end = source.endOffset
         if (window <= 0) {
@@ -163,9 +172,11 @@ class StreamSender(
         val windowExhausted = n.toLong() == allowed
         if (isLast || blockFull || flush || windowExhausted) {
             sent = newSent
+            hi = maxOf(hi, sent)
             return finishBlock(nowMs, payload, isLast)
         }
         sent = newSent
+        hi = maxOf(hi, sent)
         lastSendAt = nowMs
         return Frame(FrameType.DATA, 0, chan, gen, sent - n, payload)
     }
@@ -183,30 +194,55 @@ class StreamSender(
     }
 
     fun onAck(off: Long, newWindow: Int) {
-        if (off < acked || off > sent) return
-        if (off > acked) timeouts = 0
-        acked = off
+        if (failure != null || off < acked || off > hi) return // spóźniony / niemożliwy — ignoruj
+        advance(off)
         window = newWindow
-        source.release(off)
         val end = source.endOffset
         if (finSent && end >= 0 && acked == end) done = true
     }
 
-    /** NAK(x): cofamy do potwierdzonego offsetu (granica bloku) — niezależnie od x (zgodnie z implementacją referencyjną). */
-    @Suppress("UNUSED_PARAMETER")
-    fun onNak(off: Long) {
-        if (!done) rewind()
+    /** Potwierdzone bajty do [off] (ACK albo niejawnie NAK). */
+    private fun advance(off: Long) {
+        if (off > acked) { timeouts = 0; naks = 0 }
+        acked = off
+        if (blockStart < off) {
+            // ACK/NAK dla danych nadanych przed cofnięciem (timeout): odbiorca ma już bajty
+            // do off — bieżący blok zaczynamy od nowa od off.
+            sent = off; blockStart = off; blockCrc.reset()
+        }
+        source.release(off)
+    }
+
+    /**
+     * NAK(x) wg erraty p.10: x < acked → spóźniony, ignoruj; x > najwyższy nadany offset →
+     * błąd protokołu (`E_PROTO {detail:"nak"}`); inaczej x = potwierdzone bajty (niejawny ACK,
+     * okno bez zmian) i cofnięcie do x. [Proto.STREAM_MAX_NAKS] kolejnych NAK bez postępu →
+     * `E_TIMEOUT {detail:"nak_limit"}`. Zwraca powód RST albo null.
+     */
+    fun onNak(off: Long): StreamFailure? {
+        if (done || failure != null) return failure
+        if (off < acked) return null
+        if (off > hi) return StreamFailure("E_PROTO", "nak").also { failure = it }
+        advance(off)
+        if (++naks >= Proto.STREAM_MAX_NAKS) return StreamFailure("E_TIMEOUT", "nak_limit").also { failure = it }
+        rewind()
+        return null
     }
 
     /**
      * Zegar: brak ACK przez 2 s od ostatniej ramki z niepotwierdzonymi danymi → cofnij do `acked`;
-     * po 5 kolejnych timeoutach zwraca true (należy wysłać RST E_TIMEOUT).
+     * po 5 kolejnych timeoutach (albo po wcześniejszym błędzie z [onNak]) zwraca true —
+     * należy wysłać RST z [failure].
      */
     fun tick(nowMs: Long): Boolean {
+        if (failure != null) return true
         if (!hasUnacked || lastSendAt < 0) return false
         if (nowMs - lastSendAt < Proto.STREAM_ACK_TIMEOUT_MS) return false
         timeouts++
-        if (timeouts >= Proto.STREAM_MAX_TIMEOUTS) return true
+        if (timeouts >= Proto.STREAM_MAX_TIMEOUTS) {
+            failure = StreamFailure("E_TIMEOUT")
+            return true
+        }
         rewind()
         lastSendAt = nowMs
         return false
@@ -228,7 +264,7 @@ class RxResult(
     val finished: Boolean = false,
 )
 
-/** Odbiorca strumienia: bloki z CRC32, ACK po przyjęciu, NAK przy luce/błędzie. */
+/** Odbiorca strumienia: bloki z CRC32, ACK po przyjęciu, NAK przy luce/błędzie (errata p.10). */
 class StreamReceiver(
     val chan: Int,
     val gen: Int,
@@ -239,32 +275,41 @@ class StreamReceiver(
     private val sink: (Long, ByteArray) -> Unit,
     private val maxBlock: Int = 64 * 1024,
 ) {
+    /** Potwierdzone bajty = początek bieżącego bloku. */
     var committed = startOffset; private set
-    private var expected = startOffset
+    var expected = startOffset; private set
     private val blockBuf = ByteArrayOutputStream()
-    private var lastNakAt = -Proto.NAK_MIN_INTERVAL_MS
+    private var lastNakAt = 0L
+    /** NAK wysłany, a nadawca jeszcze nie nadał od [committed]. */
+    private var nakPending = false
+    var badBlocks = 0; private set
     var finished = false; private set
 
     fun ackNow(): Frame = Frame.ack(chan, gen, committed, windowProvider())
 
     fun onData(f: Frame, nowMs: Long): RxResult {
         if (f.seq != gen) return RxResult(null) // stara generacja — bez odpowiedzi
-        if (finished) return RxResult(ackNow())
-        if (f.payload.isEmpty() && f.flags == 0) return RxResult(ackNow()) // sonda okna
-        if (f.off == committed && expected != committed) {
-            // Nadawca cofnął się do potwierdzonego offsetu (timeout/NAK) — zaczynamy blok od nowa.
-            blockBuf.reset(); expected = committed
+        val blockEnd = f.has(Flags.BLOCK_END)
+        if (f.payload.isEmpty() && f.flags == 0) return RxResult(ackNow()) // sonda okna 0
+        // Po LAST: zduplikowany koniec bloku (zgubiony końcowy ACK) → ponów ACK; resztę ignoruj.
+        if (finished) return RxResult(if (blockEnd) ackNow() else null)
+        if (f.off < expected) {
+            // Duplikat (np. po cofnięciu nadawcy) — bez NAK. Duplikat końca już zatwierdzonego
+            // bloku → ponów ACK (zgubiony ACK).
+            return RxResult(if (blockEnd && f.off + f.payload.size <= committed) ackNow() else null)
         }
-        if (f.off != expected) {
-            if (f.off > expected) return nak(nowMs)
-            return RxResult(null) // duplikat — odrzuć
-        }
+        if (f.off > expected) return nak(nowMs) // luka
+        nakPending = false
         blockBuf.write(f.payload)
         expected += f.payload.size
         if (blockBuf.size() > maxBlock) return nak(nowMs)
-        if (!f.has(Flags.BLOCK_END)) return RxResult(null)
+        if (f.has(Flags.LAST) && !blockEnd) return nak(nowMs) // LAST wymaga BLOCK_END|CRC
+        if (!blockEnd) return RxResult(null)
         val bytes = blockBuf.toByteArray()
-        if (!f.has(Flags.CRC) || f.crc != Crc.crc32(bytes)) return nak(nowMs, force = true)
+        if (!f.has(Flags.CRC) || f.crc != Crc.crc32(bytes)) {
+            badBlocks++
+            return nak(nowMs)
+        }
         blockBuf.reset()
         val start = committed
         if (bytes.isNotEmpty()) sink(start, bytes)
@@ -273,10 +318,15 @@ class StreamReceiver(
         return RxResult(ackNow(), finished)
     }
 
-    private fun nak(nowMs: Long, force: Boolean = false): RxResult {
+    /**
+     * Porzuć niepełny blok i poproś o nadanie od [committed]. Gdy poprzedni NAK jest jeszcze
+     * „w toku” (nadawca się nie cofnął) — powtórz najwcześniej po 500 ms.
+     */
+    private fun nak(nowMs: Long): RxResult {
         blockBuf.reset()
         expected = committed
-        if (!force && nowMs - lastNakAt < Proto.NAK_MIN_INTERVAL_MS) return RxResult(null)
+        if (nakPending && nowMs - lastNakAt < Proto.NAK_MIN_INTERVAL_MS) return RxResult(null)
+        nakPending = true
         lastNakAt = nowMs
         return RxResult(Frame.nak(chan, gen, committed))
     }

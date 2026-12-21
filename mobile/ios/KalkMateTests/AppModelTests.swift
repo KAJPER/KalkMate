@@ -61,4 +61,27 @@ final class AppModelTests: XCTestCase {
             XCTAssertEqual(specs(k), specs(v), "format: \(k)")
         }
     }
+
+    /// Odmiana liczebników (Localizable.stringsdict): PL one/few/many, EN one/other.
+    func testPluralForms() throws {
+        func fmt(_ lang: String, _ key: String, _ n: Int) throws -> String {
+            let path = try XCTUnwrap(Bundle(for: AppModel.self).path(forResource: lang, ofType: "lproj"))
+            let b = try XCTUnwrap(Bundle(path: path))
+            return String(format: b.localizedString(forKey: key, value: nil, table: nil), locale: Locale(identifier: lang), n)
+        }
+        let q = "Kalkulator ma %d zaległe zadania"
+        XCTAssertEqual(try fmt("pl", q, 1), "Kalkulator ma 1 zaległe zadanie")
+        XCTAssertEqual(try fmt("pl", q, 3), "Kalkulator ma 3 zaległe zadania")
+        XCTAssertEqual(try fmt("pl", q, 5), "Kalkulator ma 5 zaległych zadań")
+        XCTAssertEqual(try fmt("pl", q, 12), "Kalkulator ma 12 zaległych zadań")
+        XCTAssertEqual(try fmt("pl", q, 22), "Kalkulator ma 22 zaległe zadania")
+        XCTAssertEqual(try fmt("en", q, 1), "The calculator has 1 pending task")
+        XCTAssertEqual(try fmt("en", q, 2), "The calculator has 2 pending tasks")
+        let c = "%d znaków"
+        XCTAssertEqual(try fmt("pl", c, 1), "1 znak")
+        XCTAssertEqual(try fmt("pl", c, 4), "4 znaki")
+        XCTAssertEqual(try fmt("pl", c, 0), "0 znaków")
+        XCTAssertEqual(try fmt("pl", c, 111), "111 znaków")
+        XCTAssertEqual(try fmt("en", c, 1), "1 character")
+    }
 }

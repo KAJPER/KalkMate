@@ -96,7 +96,7 @@ class FramingTest {
             val wire = if (corrupt(n++, f)) Frame(f.type, f.flags, f.chan, f.seq, f.off, f.payload.copyOf().also { if (it.isNotEmpty()) it[0] = (it[0] + 1).toByte() }, f.crc) else f
             val res = rx.onData(Frame.decode(wire.encode()), now)
             res.reply?.let { reply ->
-                if (reply.type == FrameType.ACK) tx.onAck(reply.off, reply.ackWindow()) else tx.onNak(reply.off)
+                if (reply.type == FrameType.ACK) tx.onAck(reply.off, reply.ackWindow()) else tx.onNak(reply.off)?.let { error("RST $it") }
             }
         }
         assertTrue(rx.finished)

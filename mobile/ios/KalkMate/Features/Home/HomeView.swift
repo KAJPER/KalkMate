@@ -195,8 +195,9 @@ private struct QueueCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: L("Zadania w kolejce"), symbol: "tray.full")
-            Text(L("Kalkulator ma %d zaległe zadania (max %d). Możesz wysłać je teraz przez internet telefonu.",
-                   queue.count, queue.max))
+            // Odmiana „zadanie/zadania/zadań” w Localizable.stringsdict (jedna zmienna na wpis).
+            Text(L("Kalkulator ma %d zaległe zadania", queue.count) + " "
+                 + L("(max %d). Możesz wysłać je teraz przez internet telefonu.", queue.max))
                 .font(.callout)
                 .foregroundStyle(Color.kmMuted)
             if let error { ErrorBanner(message: error) }

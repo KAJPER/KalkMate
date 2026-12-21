@@ -628,10 +628,19 @@ public final class DemoCalculator {
             }
         case .nak:
             if var s = blobSenders[f.chan] {
-                s.handleNak(off: f.off, now: now)
-                blobSenders[f.chan] = s
+                if let rst = s.handleNak(off: f.off, now: now) {
+                    sendData(rst)   // errata p.10: RST po złym NAK / limicie
+                    blobSenders[f.chan] = nil
+                } else {
+                    blobSenders[f.chan] = s
+                }
             } else if let t = tuns[f.chan] {
-                t.sender.handleNak(off: f.off, now: now)
+                if let rst = t.sender.handleNak(off: f.off, now: now) {
+                    sendData(rst)
+                    tuns[f.chan] = nil
+                    t.done?.resume(returning: nil)
+                    t.done = nil
+                }
             }
             pumpBlobs()
         case .rst:

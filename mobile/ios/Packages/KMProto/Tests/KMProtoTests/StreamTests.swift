@@ -38,7 +38,10 @@ final class StreamTests: XCTestCase {
                 if let reply = r.reply {
                     let back = try! Frame.decode(reply.encoded())
                     if back.type == .ack { tx.handleAck(off: back.off, window: back.ackWindow!, now: now) }
-                    if back.type == .nak { tx.handleNak(off: back.off, now: now) }
+                    if back.type == .nak, tx.handleNak(off: back.off, now: now) != nil {
+                        XCTFail("RST po NAK: \(String(describing: tx.failure))")
+                        return (out, rounds)
+                    }
                 }
             }
         }
@@ -179,7 +182,8 @@ final class StreamTests: XCTestCase {
     }
 
     func testNakInMiddleOfBlock() {
-        // Odbiorca zgubił ramkę w środku bloku i wysłał NAK(expected) (6.5) — nadawca dośle resztę bloku.
+        // Errata p.10: luka w środku bloku → odbiorca porzuca niepełny blok i wysyła
+        // NAK(początek bloku); nadawca cofa się do tego offsetu i nadaje blok od nowa.
         var tx = StreamSender(chan: 1, gen: 1, window: 16384, block: 4096)
         let input = Data((0..<3000).map { UInt8($0 % 251) })
         tx.append(input)
@@ -189,8 +193,10 @@ final class StreamTests: XCTestCase {
         _ = rx.accept(frames[0], now: 0)
         let r = rx.accept(frames[2], now: 0) // ramka 1 zgubiona
         XCTAssertEqual(r.reply?.type, .nak)
-        XCTAssertEqual(r.reply?.off, 1000)
-        tx.handleNak(off: 1000, now: 0)
+        XCTAssertEqual(r.reply?.off, 0)
+        XCTAssertEqual(rx.expected, 0)
+        XCTAssertNil(tx.handleNak(off: 0, now: 0))
+        XCTAssertEqual(tx.sent, 0)
         var out = Data()
         for f in tx.nextFrames(maxPayload: 1000, now: 0) {
             let rr = rx.accept(f, now: 0)
@@ -199,6 +205,186 @@ final class StreamTests: XCTestCase {
         }
         XCTAssertEqual(out, input)
         XCTAssertTrue(tx.completed)
+    }
+
+    // MARK: Errata p.10 — jedna reguła NAK/wznawiania (FW/IOS/AND/SIM)
+
+    private func payload(_ size: Int) -> Data {
+        Data((0..<size).map { UInt8(truncatingIfNeeded: $0 &* 13 &+ 5) })
+    }
+
+    private func sender(_ d: Data, window: UInt32 = 16384) -> StreamSender {
+        var tx = StreamSender(chan: 1, gen: 1, window: window, block: 4096)
+        tx.append(d)
+        tx.finish()
+        return tx
+    }
+
+    private func corrupted(_ f: Frame) -> Frame {
+        var c = f
+        var p = c.payload
+        p[p.startIndex] ^= 0x5A
+        c.payload = p
+        return c
+    }
+
+    func testGapMidBlockSingleNakNoStorm() {
+        let d = payload(10_000)
+        var tx = sender(d)
+        var rx = StreamReceiver(chan: 1, gen: 1, window: 16384)
+        let fs = tx.nextFrames(maxPayload: 498, now: 0)
+        var out = Data()
+        for f in fs where f.off < 4096 {
+            let r = rx.accept(f, now: 0)
+            out.append(r.data)
+            if let a = r.reply { tx.handleAck(off: a.off, window: a.ackWindow!, now: 0) }
+        }
+        XCTAssertEqual(tx.acked, 4096)
+        let b1 = fs.filter { $0.off >= 4096 }
+        let replies = ([b1[0]] + b1.dropFirst(2)).compactMap { rx.accept($0, now: 0.01).reply }
+        XCTAssertEqual(replies.map { $0.type }, [.nak])
+        XCTAssertEqual(replies.first?.off, 4096)
+        XCTAssertNil(tx.handleNak(off: 4096, now: 0.01))
+        XCTAssertEqual(tx.sent, 4096)
+        XCTAssertEqual(tx.naks, 1)
+        var now: TimeInterval = 0.02
+        while !tx.completed && now < 10 {
+            for f in tx.nextFrames(maxPayload: 498, now: now) {
+                let r = rx.accept(f, now: now)
+                out.append(r.data)
+                if let a = r.reply { XCTAssertEqual(a.type, .ack); tx.handleAck(off: a.off, window: a.ackWindow!, now: now) }
+            }
+            now += 0.01
+        }
+        XCTAssertEqual(out, d)
+        XCTAssertEqual(tx.naks, 0)
+    }
+
+    func testCorruptBlockCrcNakBlockStart() {
+        let d = payload(9000)
+        var tx = sender(d)
+        var rx = StreamReceiver(chan: 1, gen: 1, window: 16384)
+        var out = Data()
+        var done = false
+        for f in tx.nextFrames(maxPayload: 498, now: 0) {
+            let wire = (!done && f.flags.contains(.blockEnd) && f.off >= 4096) ? corrupted(f) : f
+            if wire != f { done = true }
+            let r = rx.accept(wire, now: 0)
+            out.append(r.data)
+            if let a = r.reply {
+                if a.type == .nak { XCTAssertEqual(a.off, 4096); XCTAssertNil(tx.handleNak(off: a.off, now: 0)) }
+                else { tx.handleAck(off: a.off, window: a.ackWindow!, now: 0) }
+            }
+        }
+        XCTAssertEqual(rx.badBlocks, 1)
+        XCTAssertEqual(tx.sent, 4096)
+        for f in tx.nextFrames(maxPayload: 498, now: 1) {
+            let r = rx.accept(f, now: 1)
+            out.append(r.data)
+            if let a = r.reply { tx.handleAck(off: a.off, window: a.ackWindow!, now: 1) }
+        }
+        XCTAssertEqual(out, d)
+        XCTAssertTrue(tx.completed)
+    }
+
+    func testLostFinalAckReAckedOnLastDuplicate() {
+        var tx = sender(payload(5000))
+        var rx = StreamReceiver(chan: 1, gen: 1, window: 16384)
+        for f in tx.nextFrames(maxPayload: 498, now: 0) {
+            if let a = rx.accept(f, now: 0).reply, a.off == 4096 {
+                tx.handleAck(off: a.off, window: a.ackWindow!, now: 0) // ACK(5000) ginie
+            }
+        }
+        XCTAssertTrue(rx.finished)
+        XCTAssertFalse(tx.completed)
+        XCTAssertEqual(tx.tick(now: 2.5), .retransmit)
+        let again = tx.nextFrames(maxPayload: 498, now: 2.5)
+        XCTAssertEqual(again.first?.off, 4096)
+        XCTAssertTrue(again.last!.flags.contains(.last))
+        XCTAssertNil(rx.accept(again[0], now: 2.5).reply) // nie-BLOCK_END po zakończeniu: cisza
+        let a = rx.accept(again.last!, now: 2.5).reply
+        XCTAssertEqual(a?.type, .ack)
+        XCTAssertEqual(a?.off, 5000)
+        tx.handleAck(off: a!.off, window: a!.ackWindow!, now: 2.5)
+        XCTAssertTrue(tx.completed)
+    }
+
+    func testLostMidAckDuplicateBlockEndReAcked() {
+        var tx = sender(payload(8192), window: 4096)
+        var rx = StreamReceiver(chan: 1, gen: 1, window: 4096)
+        for f in tx.nextFrames(maxPayload: 498, now: 0) { _ = rx.accept(f, now: 0) } // ACK(4096) ginie
+        XCTAssertEqual(tx.tick(now: 2.5), .retransmit)
+        let replies = tx.nextFrames(maxPayload: 498, now: 2.5).compactMap { rx.accept($0, now: 2.5).reply }
+        XCTAssertEqual(replies.map { $0.type }, [.ack])
+        XCTAssertEqual(replies.first?.off, 4096)
+    }
+
+    func testPersistentCorruptionRstAfterNakLimit() {
+        var tx = sender(payload(6000))
+        var rx = StreamReceiver(chan: 1, gen: 1, window: 16384)
+        var rst: Frame?
+        var now: TimeInterval = 0
+        outer: for _ in 0..<100 {
+            now += 0.01
+            for f in tx.nextFrames(maxPayload: 498, now: now) {
+                let wire = (f.flags.contains(.blockEnd) && f.off < 4096) ? corrupted(f) : f
+                guard let reply = rx.accept(wire, now: now).reply else { continue }
+                if reply.type == .nak, let r = tx.handleNak(off: reply.off, now: now) { rst = r; break outer }
+                if reply.type == .ack { tx.handleAck(off: reply.off, window: reply.ackWindow!, now: now) }
+            }
+        }
+        XCTAssertEqual(rst?.type, .rst)
+        XCTAssertEqual(tx.failure, StreamFailure(err: "E_TIMEOUT", detail: "nak_limit"))
+        XCTAssertEqual(tx.naks, StreamSender.maxNaks)
+        let body = try? JSONValue.decode(rst!.payload)
+        XCTAssertEqual(body?["err"]?.stringValue, "E_TIMEOUT")
+        XCTAssertEqual(body?["detail"]?.stringValue, "nak_limit")
+        XCTAssertTrue(tx.nextFrames(maxPayload: 498, now: now + 1).isEmpty)
+        XCTAssertNil(tx.tick(now: now + 10))
+    }
+
+    func testDuplicatesIgnoredWithoutNak() {
+        let d = payload(3000)
+        var tx = sender(d)
+        var rx = StreamReceiver(chan: 1, gen: 1, window: 16384)
+        let fs = tx.nextFrames(maxPayload: 498, now: 0)
+        var out = Data()
+        var replies: [Frame] = []
+        for f in [fs[0], fs[0], fs[1], fs[0], fs[1]] + fs.dropFirst(2) {
+            let r = rx.accept(f, now: 0)
+            out.append(r.data)
+            if let a = r.reply { replies.append(a) }
+        }
+        XCTAssertEqual(replies.map { $0.type }, [.ack])
+        XCTAssertEqual(replies.first?.off, 3000)
+        XCTAssertEqual(out, d)
+    }
+
+    func testSenderNakOffsetRules() {
+        var tx = sender(payload(12_000))
+        _ = tx.nextFrames(maxPayload: 498, now: 0)
+        XCTAssertEqual(tx.sent, 12_000)
+        tx.handleAck(off: 4096, window: 16384, now: 0)
+        XCTAssertNil(tx.handleNak(off: 0, now: 0)) // spóźniony
+        XCTAssertEqual(tx.sent, 12_000)
+        XCTAssertEqual(tx.naks, 0)
+        XCTAssertNil(tx.handleNak(off: 8192, now: 0)) // niejawny ACK + cofnięcie
+        XCTAssertEqual(tx.acked, 8192)
+        XCTAssertEqual(tx.sent, 8192)
+        XCTAssertEqual(tx.naks, 1)
+        _ = tx.nextFrames(maxPayload: 498, now: 0)
+        XCTAssertEqual(tx.handleNak(off: 12_001, now: 0)?.type, .rst)
+        XCTAssertEqual(tx.failure, StreamFailure(err: "E_PROTO", detail: "nak"))
+    }
+
+    func testAckAfterTimeoutRewindAccepted() {
+        var tx = sender(payload(9000))
+        _ = tx.nextFrames(maxPayload: 498, now: 0)
+        XCTAssertEqual(tx.tick(now: 2.5), .retransmit)
+        XCTAssertEqual(tx.sent, 0)
+        tx.handleAck(off: 4096, window: 16384, now: 2.5)
+        XCTAssertEqual(tx.acked, 4096)
+        XCTAssertEqual(tx.sent, 4096)
     }
 
     // MARK: CTRL

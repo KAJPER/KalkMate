@@ -72,7 +72,12 @@
     <string name="channel_stable">stabilna</string>
     <string name="wifi_saved_n">zapisane: %1$d</string>
     <string name="account">Konto</string>
-    <string name="days_left">%1$d dni</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
     <string name="account_not_paired">niepołączone</string>
     <string name="queue">Zadania w kolejce</string>
     <string name="state_calc">tryb kalkulatora</string>
@@ -183,11 +188,16 @@
     <string name="history_hint">Kalkulator przechowuje 5 ostatnich rozwiązań. Aplikacja nie zapisuje ich w telefonie.</string>
     <string name="history_question">Zadanie</string>
     <string name="history_answer">Rozwiązanie</string>
-    <string name="notes_usage">%1$d/%2$d notatek · %3$d/%4$d KB</string>
+    <string name="notes_usage">Notatki: %1$d/%2$d · %3$d/%4$d KB</string>
     <string name="notes_synced">z kontem</string>
     <string name="notes_local">lokalnie</string>
     <string name="notes_empty">Brak notatek</string>
-    <string name="notes_chars">%1$d znaków</string>
+    <plurals name="notes_chars">
+        <item quantity="one">%1$d znak</item>
+        <item quantity="few">%1$d znaki</item>
+        <item quantity="many">%1$d znaków</item>
+        <item quantity="other">%1$d znaku</item>
+    </plurals>
     <string name="notes_new">Nowa notatka</string>
     <string name="notes_edit">Edycja notatki</string>
     <string name="notes_sync">Synchronizuj</string>

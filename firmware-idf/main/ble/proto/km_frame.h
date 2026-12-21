@@ -44,6 +44,7 @@ constexpr uint32_t kAckTimeoutMs = 2000;     // 6.5
 constexpr int kAckMaxTimeouts = 5;           // 6.5
 constexpr uint32_t kNakMinIntervalMs = 500;  // 6.5
 constexpr uint32_t kProbeIntervalMs = 2000;  // 6.5 (okno 0)
+constexpr int kNakMaxNoProgress = 8;         // errata p.10: limit kolejnych NAK bez postepu
 
 struct FrameHdr {
     uint8_t type = 0;

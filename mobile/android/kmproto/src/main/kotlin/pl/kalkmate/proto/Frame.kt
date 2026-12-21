@@ -45,6 +45,8 @@ object Proto {
     const val STREAM_ACK_TIMEOUT_MS = 2000L
     const val STREAM_MAX_TIMEOUTS = 5
     const val NAK_MIN_INTERVAL_MS = 500L
+    /** Errata p.10: tyle kolejnych NAK bez postępu → RST E_TIMEOUT {detail:"nak_limit"}. */
+    const val STREAM_MAX_NAKS = 8
     const val ZERO_WINDOW_PROBE_MS = 2000L
     const val CHAN_CTRL = 0
 
@@ -121,10 +123,11 @@ class Frame(
 
         fun nak(chan: Int, gen: Int, from: Long) = Frame(FrameType.NAK, 0, chan, gen, from, ByteArray(0))
 
-        fun rst(chan: Int, gen: Int, err: String, msg: String? = null): Frame {
+        fun rst(chan: Int, gen: Int, err: String, msg: String? = null, detail: String? = null): Frame {
             val json = buildString {
                 append("{\"err\":\"").append(err).append('"')
                 if (msg != null) append(",\"msg\":").append(Json.quote(msg))
+                if (detail != null) append(",\"detail\":").append(Json.quote(detail))
                 append('}')
             }
             return Frame(FrameType.RST, 0, chan, gen, 0, json.encodeToByteArray())

@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -127,7 +128,7 @@ fun NotesScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(n.t.ifEmpty { "—" }, color = Km.Text, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(stringResource(R.string.notes_chars, n.cLen), color = Km.Muted, style = MaterialTheme.typography.bodyMedium)
+                        Text(pluralStringResource(R.plurals.notes_chars, n.cLen, n.cLen), color = Km.Muted, style = MaterialTheme.typography.bodyMedium)
                     }
                     IconButton(onClick = { onDelete(n.idx) }) { Icon(Icons.Filled.Delete, stringResource(R.string.remove), tint = Km.Muted) }
                 }
@@ -172,7 +173,7 @@ fun TestsScreen(list: TestList?, onBack: () -> Unit, onOpen: (Int) -> Unit, onSy
         items(list.tests, key = { it.idx }) { t ->
             KmCard(onClick = { onOpen(t.idx) }) {
                 Text(t.t, color = Km.Text, style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.notes_chars, t.cLen), color = Km.Muted, style = MaterialTheme.typography.bodyMedium)
+                Text(pluralStringResource(R.plurals.notes_chars, t.cLen, t.cLen), color = Km.Muted, style = MaterialTheme.typography.bodyMedium)
             }
         }
         item { Para(stringResource(R.string.tests_hint)) }

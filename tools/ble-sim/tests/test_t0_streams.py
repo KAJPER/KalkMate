@@ -5,7 +5,7 @@ import random
 import pytest
 
 from kmproto import frame as fr
-from kmproto.stream import RxStream, StreamTiming, StreamTimeout, TxStream
+from kmproto.stream import RxStream, StreamFailed, StreamTiming, StreamTimeout, TxStream
 
 T = StreamTiming(ack_timeout=2.0, max_timeouts=5, nak_interval=0.5, probe_interval=2.0)
 
@@ -200,3 +200,136 @@ async def test_tunnel_flush_blocks_and_half_close():
     (a,) = await rx2.on_data(f, 0.0)
     tx2.on_ack(a.off, fr.ack_window(a))
     assert tx2.done and rx2.finished
+
+
+# --- errata p.10: jedna reguła NAK/wznawiania dla FW/IOS/AND/SIM -------------------
+
+def _blk(tx, n=None, mp=498, now=0.0):
+    out = []
+    while (n is None or len(out) < n) and (f := tx.next_frame(mp, now)) is not None:
+        out.append(f)
+    return out
+
+
+async def test_gap_mid_block_nak_block_start_no_storm():
+    """Luka w środku bloku: NAK(początek bloku), porzucony niepełny blok, ramki „w locie”
+    nie wywołują kolejnych NAK, po cofnięciu nadawcy transfer idzie dalej bez timeoutu."""
+    data = os.urandom(10000)
+    out = bytearray()
+    tx = TxStream(1, 1, window=16384, block=4096, data=data, eof=True, timing=T)
+    rx = RxStream(1, 1, window=16384, sink=out.extend, timing=T)
+    frames = _blk(tx)
+    # blok 0 (0..4096) przyjęty w całości
+    replies = []
+    for f in frames:
+        if f.off < 4096:
+            replies += await rx.on_data(f, 0.0)
+    assert [r.type for r in replies] == [fr.ACK] and replies[0].off == 4096
+    tx.on_ack(4096, 16384)
+    # w bloku 1 ginie druga ramka -> jeden NAK(4096), reszta bez odpowiedzi
+    b1 = [f for f in frames if f.off >= 4096]
+    naks = []
+    for f in [b1[0]] + b1[2:]:
+        naks += await rx.on_data(f, 0.01)
+    assert [(r.type, r.off) for r in naks] == [(fr.NAK, 4096)]
+    assert rx.expected == 4096
+    tx.on_nak(4096)
+    assert tx.sent == 4096 and tx.naks == 1
+    await pump(tx, rx, t0=0.02)
+    assert bytes(out) == data and tx.timeouts == 0 and tx.naks == 0
+
+
+async def test_corrupt_block_crc_then_recovers():
+    data = os.urandom(9000)
+    out = bytearray()
+    tx = TxStream(1, 1, window=16384, block=4096, data=data, eof=True, timing=T)
+    rx = RxStream(1, 1, window=16384, sink=out.extend, timing=T)
+    done = set()
+
+    def corrupt(f, i):
+        if f.flags & fr.BLOCK_END and f.off >= 4096 and not done:
+            done.add(1)
+            return True
+        return False
+    await pump(tx, rx, corrupt=corrupt)
+    assert bytes(out) == data and rx.bad_blocks == 1 and tx.timeouts == 0
+
+
+async def test_lost_final_ack_reacked_on_last_duplicate():
+    data = os.urandom(5000)
+    out = bytearray()
+    tx = TxStream(1, 1, window=16384, block=4096, data=data, eof=True, timing=T)
+    rx = RxStream(1, 1, window=16384, sink=out.extend, timing=T)
+    for f in _blk(tx):
+        for o in await rx.on_data(f, 0.0):
+            if o.off == 4096:
+                tx.on_ack(o.off, fr.ack_window(o))   # końcowy ACK(5000) ginie
+    assert rx.finished and not tx.done
+    tx.tick(2.0)                                       # timeout -> cofnięcie do 4096
+    again = _blk(tx, now=2.0)
+    assert again[0].off == 4096 and again[-1].flags & fr.LAST
+    assert await rx.on_data(again[0], 2.0) == []      # nie-BLOCK_END po zakończeniu: cisza
+    (a,) = await rx.on_data(again[-1], 2.0)           # duplikat LAST -> ponowny ACK
+    assert a.type == fr.ACK and a.off == 5000
+    tx.on_ack(a.off, fr.ack_window(a))
+    assert tx.done and bytes(out) == data
+
+
+async def test_lost_mid_ack_duplicate_block_end_reacked():
+    data = os.urandom(8192)
+    rx = RxStream(1, 1, window=4096, timing=T)
+    tx = TxStream(1, 1, window=4096, block=4096, data=data, eof=True, timing=T)
+    b0 = _blk(tx)
+    for f in b0:
+        await rx.on_data(f, 0.0)                     # ACK(4096) ginie
+    tx.tick(2.0)
+    again = _blk(tx, now=2.0)
+    replies = []
+    for f in again:
+        replies += await rx.on_data(f, 2.0)
+    assert [(r.type, r.off) for r in replies] == [(fr.ACK, 4096)]
+
+
+async def test_persistent_corruption_rst_after_nak_limit():
+    tx = TxStream(1, 1, window=16384, block=4096, data=os.urandom(6000), eof=True, timing=T)
+    rx = RxStream(1, 1, window=16384, timing=T)
+    with pytest.raises(StreamTimeout) as ei:
+        await pump(tx, rx, corrupt=lambda f, i: bool(f.flags & fr.BLOCK_END) and f.off < 4096)
+    assert ei.value.err == "E_TIMEOUT" and ei.value.fields == {"detail": "nak_limit"}
+    assert tx.failed == "E_TIMEOUT" and tx.naks == T.max_naks == 8 and tx.timeouts == 0
+
+
+async def test_duplicates_ignored_without_nak():
+    data = os.urandom(3000)
+    out = bytearray()
+    rx = RxStream(1, 1, window=16384, sink=out.extend, timing=T)
+    tx = TxStream(1, 1, window=16384, block=4096, data=data, eof=True, timing=T)
+    fs = _blk(tx)
+    replies = []
+    for f in [fs[0], fs[0], fs[1], fs[0], fs[1]] + fs[2:]:
+        replies += await rx.on_data(f, 0.0)
+    assert [(r.type, r.off) for r in replies] == [(fr.ACK, 3000)] and bytes(out) == data
+
+
+async def test_sender_nak_offset_rules():
+    tx = TxStream(1, 1, window=16384, block=4096, data=os.urandom(12000), eof=True, timing=T)
+    _blk(tx)
+    assert tx.sent == 12000
+    tx.on_ack(4096, 16384)
+    tx.on_nak(0)                                     # spóźniony (< acked) — ignoruj
+    assert tx.sent == 12000 and tx.naks == 0
+    tx.on_nak(8192)                                  # niejawny ACK(8192) + cofnięcie
+    assert tx.acked == 8192 and tx.sent == 8192 and tx.naks == 1
+    _blk(tx)
+    with pytest.raises(StreamFailed) as ei:
+        tx.on_nak(12001)                             # > najwyższego nadanego -> E_PROTO
+    assert ei.value.err == "E_PROTO" and tx.failed == "E_PROTO"
+
+
+async def test_ack_after_timeout_rewind_accepted():
+    tx = TxStream(1, 1, window=16384, block=4096, data=os.urandom(9000), eof=True, timing=T)
+    _blk(tx)
+    tx.tick(2.0)
+    assert tx.sent == 0
+    tx.on_ack(4096, 16384)                           # ACK sprzed cofnięcia — nadal ważny
+    assert tx.acked == 4096 and tx.sent == 4096 and tx.block_start == 4096

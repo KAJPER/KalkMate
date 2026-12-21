@@ -18,12 +18,26 @@ from .frame import (BLOCK_END, CRC, DATA, DEFAULT_BLOCK, LAST, Frame, ack_frame,
 class StreamTiming:
     ack_timeout: float = 2.0      # brak ACK -> cofnij do potwierdzonego
     max_timeouts: int = 5         # po 5 kolejnych -> RST E_TIMEOUT
-    nak_interval: float = 0.5     # NAK najwyżej raz na 500 ms
+    nak_interval: float = 0.5     # powtórny NAK (gdy poprzedni „w toku”) najwcześniej po 500 ms
     probe_interval: float = 2.0   # sonda przy oknie 0
+    max_naks: int = 8             # errata p.10: 8 kolejnych NAK bez postępu -> RST E_TIMEOUT
 
 
-class StreamTimeout(Exception):
-    pass
+class StreamFailed(Exception):
+    """Nadawca musi przerwać strumień: RST z `err` (i opcjonalnym `detail`)."""
+
+    def __init__(self, err: str, detail: str = ""):
+        super().__init__(err, detail)
+        self.err, self.detail = err, detail
+
+    @property
+    def fields(self) -> dict:
+        return {"detail": self.detail} if self.detail else {}
+
+
+class StreamTimeout(StreamFailed):
+    def __init__(self, detail: str = ""):
+        super().__init__("E_TIMEOUT", detail)
 
 
 class TxStream:
@@ -40,6 +54,7 @@ class TxStream:
         self._buf = bytearray(data[start:] if data is not None else b"")
         self.acked = start
         self.sent = start
+        self.hi = start                  # najwyższy nadany offset (końca ramki) — do walidacji ACK/NAK
         self.block_start = start
         self.eof = eof
         self.final_sent = False
@@ -48,6 +63,7 @@ class TxStream:
         self.last_tx: float | None = None
         self.last_probe = 0.0
         self.timeouts = 0
+        self.naks = 0                    # kolejne NAK bez postępu (errata p.10)
         self.final_acked_after_send = False
 
     # --- źródło danych ------------------------------------------------------
@@ -92,6 +108,7 @@ class TxStream:
                 self.final_sent = True
                 self.block_start = self.sent
                 self.last_tx = now
+                self.hi = max(self.hi, self.sent)
                 return Frame(DATA, flags, self.chan, self.gen, self.sent, b"", c)
             return None
         n = min(max_payload, self.block - (self.sent - self.block_start), allowed, avail)
@@ -112,6 +129,7 @@ class TxStream:
                 flags |= LAST
                 self.final_sent = True
         self.sent = end
+        self.hi = max(self.hi, end)
         if block_end:
             self.block_start = end
         self.last_tx = now
@@ -119,23 +137,46 @@ class TxStream:
 
     # --- reakcje na odbiorcę ----------------------------------------------------
     def on_ack(self, off: int, window: int) -> None:
-        if off < self.acked or off > self.sent:
+        if off < self.acked or off > self.hi:
             return  # spóźniony / niemożliwy ACK — ignoruj
+        self._advance(off)
+        self.window = window
+        if self.final_sent and self.acked == self.total and self.sent == self.total:
+            self.done = True
+
+    def _advance(self, off: int) -> None:
+        """Potwierdzone bajty do `off` (ACK albo niejawnie NAK, errata p.10)."""
         if off > self.acked:
             self.timeouts = 0
+            self.naks = 0
         self.acked = off
-        self.window = window
+        if self.block_start < off:
+            # ACK/NAK dla danych nadanych przed cofnięciem (timeout): odbiorca ma już
+            # bajty do `off` — bieżący blok zaczynamy od nowa od `off`.
+            self.sent = self.block_start = off
         # zwolnij potwierdzone bajty
         drop = self.acked - self._base
         if drop > 0:
             del self._buf[:drop]
             self._base = self.acked
-        if self.final_sent and self.acked == self.total and self.sent == self.total:
-            self.done = True
 
     def on_nak(self, off: int) -> None:
-        # NAK(x): x powinno równać się potwierdzonemu offsetowi; cofamy do początku
-        # niepotwierdzonych danych (granica bloku).
+        """NAK(x) wg erraty p.10: x < acked -> spóźniony, ignoruj; x > najwyższy nadany
+        offset -> błąd protokołu (StreamFailed E_PROTO); inaczej x = potwierdzone bajty
+        (niejawny ACK, okno bez zmian) i cofnięcie do x. `max_naks` kolejnych NAK bez
+        postępu -> StreamTimeout (RST E_TIMEOUT {detail:"nak_limit"})."""
+        if self.done or self.failed:
+            return
+        if off < self.acked:
+            return
+        if off > self.hi:
+            self.failed = "E_PROTO"
+            raise StreamFailed("E_PROTO", "nak")
+        self._advance(off)
+        self.naks += 1
+        if self.naks >= self.timing.max_naks:
+            self.failed = "E_TIMEOUT"
+            raise StreamTimeout("nak_limit")
         self.rewind()
 
     def rewind(self) -> None:
@@ -175,24 +216,33 @@ class RxStream:
         self.block_start = start
         self._block = bytearray()
         self.last_nak = -1e9
+        self.nak_pending = False
         self.finished = False
         self.bad_blocks = 0
         # wstrzykiwanie błędów (symulator)
         self.force_nak: Callable[[], bool] | None = None
 
     async def on_data(self, f: Frame, now: float) -> list[Frame]:
-        if self.finished:
-            # retransmisja po zgubionym ACK końcowym — potwierdź ponownie
-            return [ack_frame(self.chan, self.gen, self.expected, self.window)]
+        """Reguły odbiorcy wg erraty p.10 (kolejność sprawdzeń ma znaczenie)."""
         if len(f.payload) == 0 and f.flags == 0:
-            return [ack_frame(self.chan, self.gen, self.expected, self.window)]  # sonda okna 0
-        if f.off != self.expected:
-            if f.off > self.expected and now - self.last_nak >= self.timing.nak_interval:
-                self.last_nak = now
-                return [nak_frame(self.chan, self.gen, self.expected)]
+            return [self._ack()]  # sonda okna 0 -> bieżący ACK (także po zakończeniu)
+        if self.finished:
+            # Zduplikowany koniec bloku / LAST po zakończeniu (zgubiony końcowy ACK)
+            # -> ponów ACK; pozostałe ramki ignoruj.
+            return [self._ack()] if f.flags & BLOCK_END else []
+        if f.off < self.expected:
+            # Duplikat (np. ponowienie po cofnięciu nadawcy) — bez NAK. Duplikat ramki
+            # zamykającej już zatwierdzony blok -> ponów ACK (zgubiony ACK).
+            if f.flags & BLOCK_END and f.off + len(f.payload) <= self.block_start:
+                return [self._ack()]
             return []
+        if f.off > self.expected:
+            return self._nak(now)  # luka
+        self.nak_pending = False   # nadawca nadaje od oczekiwanego offsetu
         self._block += f.payload
         self.expected += len(f.payload)
+        if f.flags & LAST and not f.flags & BLOCK_END:
+            return self._nak(now)  # LAST wymaga BLOCK_END|CRC
         if not f.flags & BLOCK_END:
             return []
         ok = bool(f.flags & CRC) and f.crc == crc32(self._block)
@@ -200,10 +250,7 @@ class RxStream:
             ok = False
         if not ok:
             self.bad_blocks += 1
-            self.expected = self.block_start
-            self._block = bytearray()
-            self.last_nak = now
-            return [nak_frame(self.chan, self.gen, self.block_start)]
+            return self._nak(now)
         data = bytes(self._block)
         self._block = bytearray()
         if self.sink is not None and data:
@@ -213,4 +260,18 @@ class RxStream:
         self.block_start = self.expected
         if f.flags & LAST:
             self.finished = True
-        return [ack_frame(self.chan, self.gen, self.expected, self.window)]
+        return [self._ack()]
+
+    def _ack(self) -> Frame:
+        return ack_frame(self.chan, self.gen, self.block_start, self.window)
+
+    def _nak(self, now: float) -> list[Frame]:
+        """Porzuć niepełny blok i poproś o nadanie od potwierdzonego offsetu. Gdy NAK jest
+        już „w toku” (nadawca jeszcze się nie cofnął) — powtórz najwcześniej po nak_interval."""
+        self.expected = self.block_start
+        self._block = bytearray()
+        if self.nak_pending and now - self.last_nak < self.timing.nak_interval:
+            return []
+        self.nak_pending = True
+        self.last_nak = now
+        return [nak_frame(self.chan, self.gen, self.block_start)]

@@ -470,10 +470,21 @@ public final class KMSession {
                 closeTunnelIfDone(tun)
             }
         case .nak:
+            // Errata p.10: zły offset NAK albo limit NAK bez postępu → RST i zamknięcie.
             if let u = uploads[f.chan] {
-                u.sender.handleNak(off: f.off, now: t)
+                if let rst = u.sender.handleNak(off: f.off, now: t) {
+                    sendData(rst)
+                    uploads[f.chan] = nil
+                    u.continuation?.resume(throwing: KMError.frame(u.sender.failure?.err ?? "E_TIMEOUT"))
+                    u.continuation = nil
+                    return
+                }
             } else if let tun = tunnels[f.chan] {
-                tun.sender.handleNak(off: f.off, now: t)
+                if let rst = tun.sender.handleNak(off: f.off, now: t) {
+                    sendData(rst)
+                    closeTunnel(f.chan, error: tun.sender.failure?.err ?? "E_TIMEOUT", sendRst: false)
+                    return
+                }
             }
             pump()
         case .rst:

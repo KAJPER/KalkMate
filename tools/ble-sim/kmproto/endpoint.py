@@ -17,7 +17,7 @@ from . import frame as fr
 from .commands import COMMANDS, RpcError
 from .ctrl import (JsonDepthError, ReasmError, Reassembler, decode_json, encode_json,
                    err_frame, fragment)
-from .stream import RxStream, StreamTiming, StreamTimeout, TxStream
+from .stream import RxStream, StreamFailed, StreamTiming, TxStream
 
 log = logging.getLogger("kmproto")
 
@@ -356,7 +356,11 @@ class Endpoint:
                     if fut and not fut.done():
                         fut.set_result(True)
             else:
-                tx.on_nak(f.off)
+                try:
+                    tx.on_nak(f.off)
+                except StreamFailed as e:  # errata p.10: zły offset NAK / limit NAK
+                    await self.rst(ch, e.err, **e.fields)
+                    return
             self._wake.set()
         elif f.type == fr.RST:
             try:
@@ -428,8 +432,8 @@ class Endpoint:
                 for ch, tx in list(self.tx.items()):
                     try:
                         tx.tick(now)
-                    except StreamTimeout:
-                        await self.rst(ch, "E_TIMEOUT")
+                    except StreamFailed as e:
+                        await self.rst(ch, e.err, **e.fields)
                         continue
                     f = tx.next_frame(self.max_payload, now)
                     if f is not None:

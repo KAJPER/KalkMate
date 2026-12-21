@@ -21,8 +21,7 @@ void StreamRx::open(uint16_t chan, uint16_t gen, uint32_t startOff) {
     committed_ = startOff;
     expected_ = startOff;
     blockCrc_ = crc32Begin();
-    nakSent_ = false;
-    dupAckSent_ = false;
+    nakPending_ = false;
     finished_ = false;
 }
 
@@ -35,15 +34,15 @@ StreamAction StreamRx::currentAck(StreamSink& sink) const {
     return a;
 }
 
-// Porzuc czesciowy blok i popros o nadanie od potwierdzonego offsetu.
-// Uwaga: NAK niesie committed_ (poczatek bloku), bo nadawca przyjmuje NAK
-// tylko rowny potwierdzonemu offsetowi (6.5 „musi rownac sie potwierdzone").
+// Errata p.10: porzuc niepelny blok i popros o nadanie od potwierdzonego
+// offsetu (= poczatek biezacego bloku). Gdy poprzedni NAK jest jeszcze
+// „w toku" (nadawca sie nie cofnal) — powtorz najwczesniej po 500 ms.
 StreamAction StreamRx::nak(uint32_t nowMs) {
     expected_ = committed_;
     blockCrc_ = crc32Begin();
     StreamAction a;
-    if (nakSent_ && (uint32_t)(nowMs - lastNakMs_) < kNakMinIntervalMs) return a;
-    nakSent_ = true;
+    if (nakPending_ && (uint32_t)(nowMs - lastNakMs_) < kNakMinIntervalMs) return a;
+    nakPending_ = true;
     lastNakMs_ = nowMs;
     a.kind = StreamAction::Nak;
     a.off = committed_;
@@ -55,27 +54,24 @@ StreamAction StreamRx::onData(const FrameView& f, uint32_t nowMs, StreamSink& si
     const FrameHdr& h = f.h;
     if (h.type != T_DATA || h.chan != chan_) return none;
     if (h.seq != gen_) return none;   // stara generacja — bez odpowiedzi
-
-    // Sonda przy oknie 0: DATA len=0 bez flag -> biezacy ACK.
-    if (h.len == 0 && h.flags == 0) return currentAck(sink);
-    // Po LAST: retransmisja (zgubiony ACK koncowy) — potwierdz ponownie.
-    if (finished_) return currentAck(sink);
-
-    if (h.off != expected_) {
-        if (h.off > expected_) return nak(nowMs);
-        // Duplikat juz potwierdzonych danych (np. ponowienie po zgubionym ACK):
-        // przypomnij biezacy ACK, najwyzej raz na 500 ms.
-        if (h.off + h.len <= committed_ &&
-            (!dupAckSent_ || (uint32_t)(nowMs - lastDupAckMs_) >= kNakMinIntervalMs)) {
-            dupAckSent_ = true;
-            lastDupAckMs_ = nowMs;
-            return currentAck(sink);
-        }
-        return none;
-    }
-
     const bool blockEnd = (h.flags & F_BLOCK_END) != 0;
     const bool last = (h.flags & F_LAST) != 0;
+
+    // Sonda przy oknie 0: DATA len=0 bez flag -> biezacy ACK (takze po LAST).
+    if (h.len == 0 && h.flags == 0) return currentAck(sink);
+    // Po LAST: zduplikowany koniec bloku (zgubiony koncowy ACK) -> ponow ACK;
+    // pozostale ramki ignoruj.
+    if (finished_) return blockEnd ? currentAck(sink) : none;
+
+    if (h.off < expected_) {
+        // Duplikat (np. po cofnieciu nadawcy) — bez NAK. Duplikat ramki
+        // zamykajacej juz zatwierdzony blok -> ponow ACK (zgubiony ACK).
+        if (blockEnd && (uint64_t)h.off + h.len <= committed_) return currentAck(sink);
+        return none;
+    }
+    if (h.off > expected_) return nak(nowMs);   // luka
+
+    nakPending_ = false;   // nadawca nadaje od oczekiwanego offsetu
     const size_t inBlock = expected_ - committed_;
     if (inBlock + h.len > cap_) return nak(nowMs);   // blok wiekszy niz bufor
     if (last && !blockEnd) return nak(nowMs);        // LAST wymaga BLOCK_END|CRC
@@ -99,7 +95,6 @@ StreamAction StreamRx::onData(const FrameView& f, uint32_t nowMs, StreamSink& si
     }
     committed_ = expected_;
     blockCrc_ = crc32Begin();
-    nakSent_ = false;
     if (last) finished_ = true;
     return currentAck(sink);
 }
@@ -114,11 +109,15 @@ void StreamTx::open(uint16_t chan, uint16_t gen, uint32_t startOff, uint32_t win
     window_ = window;
     acked_ = startOff;
     sent_ = startOff;
+    hi_ = startOff;
     blockStart_ = startOff;
     crcState_ = crc32Begin();
     lastSent_ = false;
     done_ = false;
     timeouts_ = 0;
+    naks_ = 0;
+    failErr_ = nullptr;
+    failDetail_ = nullptr;
     probeSent_ = false;
     lastSendMs_ = 0;
 }
@@ -132,7 +131,7 @@ void StreamTx::rewind() {
 
 bool StreamTx::next(uint8_t* out, size_t cap, size_t maxPayload, uint32_t nowMs, StreamSource& src, size_t& outLen) {
     outLen = 0;
-    if (done_ || lastSent_ || maxPayload == 0) return false;
+    if (done_ || failErr_ || lastSent_ || maxPayload == 0) return false;
     const uint32_t avail = src.avail();
     const bool ended = src.ended();
     const uint32_t inFlight = sent_ - acked_;
@@ -152,6 +151,7 @@ bool StreamTx::next(uint8_t* out, size_t cap, size_t maxPayload, uint32_t nowMs,
         if (!outLen) return false;
         lastSent_ = true;
         lastOff_ = sent_;
+        if (sent_ > hi_) hi_ = sent_;
         lastSendMs_ = nowMs;
         return true;
     }
@@ -197,6 +197,7 @@ bool StreamTx::next(uint8_t* out, size_t cap, size_t maxPayload, uint32_t nowMs,
     outLen = encodeFrame(out, cap, h, payload, crc32End(crcState_));
     if (!outLen) return false;
     sent_ = end;
+    if (end > hi_) hi_ = end;
     if (blockEnd) {
         blockStart_ = end;
         crcState_ = crc32Begin();
@@ -209,27 +210,58 @@ bool StreamTx::next(uint8_t* out, size_t cap, size_t maxPayload, uint32_t nowMs,
     return true;
 }
 
-void StreamTx::onAck(uint32_t off, uint32_t window) {
-    if (off < acked_ || off > sent_) return;   // spoza zakresu — ignoruj
-    if (off > acked_) timeouts_ = 0;
+void StreamTx::advance(uint32_t off) {
+    if (off > acked_) {
+        timeouts_ = 0;
+        naks_ = 0;
+    }
     acked_ = off;
+    if (blockStart_ < off) {
+        // ACK/NAK dla danych nadanych przed cofnieciem (timeout): odbiorca ma juz
+        // bajty do off — biezacy blok zaczynamy od nowa od off.
+        sent_ = off;
+        blockStart_ = off;
+        crcState_ = crc32Begin();
+    }
+}
+
+void StreamTx::onAck(uint32_t off, uint32_t window) {
+    if (failErr_ || off < acked_ || off > hi_) return;   // spoza zakresu — ignoruj
+    advance(off);
     window_ = window;
     if (window_ > 0) probeSent_ = false;
     if (lastSent_ && acked_ == lastOff_) done_ = true;
 }
 
-void StreamTx::onNak(uint32_t off) {
-    if (off != acked_) return;   // 6.5: NAK musi rownac sie potwierdzonemu
+bool StreamTx::onNak(uint32_t off) {
+    if (done_ || failErr_) return !failErr_;
+    if (off < acked_) return true;   // spozniony NAK — ignoruj
+    if (off > hi_) {                 // nigdy nie nadalismy tych bajtow
+        failErr_ = "E_PROTO";
+        failDetail_ = "nak";
+        return false;
+    }
+    advance(off);                    // niejawny ACK(off), okno bez zmian
+    if (++naks_ >= kNakMaxNoProgress) {
+        failErr_ = "E_TIMEOUT";
+        failDetail_ = "nak_limit";
+        return false;
+    }
     rewind();
+    return true;
 }
 
 bool StreamTx::tick(uint32_t nowMs) {
+    if (failErr_) return false;
     if (done_) return true;
     const bool unacked = sent_ > acked_ || (lastSent_ && !done_);
     if (!unacked) return true;
     if ((uint32_t)(nowMs - lastSendMs_) < kAckTimeoutMs) return true;
     timeouts_++;
-    if (timeouts_ >= kAckMaxTimeouts) return false;
+    if (timeouts_ >= kAckMaxTimeouts) {
+        failErr_ = "E_TIMEOUT";
+        return false;
+    }
     rewind();
     // Pusta ramka LAST bez potwierdzenia: nadaj ja ponownie.
     if (lastSent_ && sent_ == lastOff_) lastSent_ = false;

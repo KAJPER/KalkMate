@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -133,7 +134,7 @@ private fun StatusHeader(s: DashState) {
             st.account?.let { a ->
                 InfoRow(
                     stringResource(R.string.account),
-                    if (a.paired) (a.email ?: "✓") + (a.daysLeft?.let { " · " + stringResource(R.string.days_left, it) } ?: "") else stringResource(R.string.account_not_paired),
+                    if (a.paired) (a.email ?: "✓") + (a.daysLeft?.let { " · " + pluralStringResource(R.plurals.days_left, it, it) } ?: "") else stringResource(R.string.account_not_paired),
                 )
             }
             if (st.queue.count > 0) InfoRow(stringResource(R.string.queue), "${st.queue.count}/${st.queue.max}", Km.Warn)

@@ -2,7 +2,8 @@
 // ========================================================================
 // ble/proto/km_stream.h — strumienie DATA/ACK/NAK/RST: bloki z CRC32,
 // okno kredytowe, NAK, ponowienia po 2 s, generacje (wznawianie OTA).
-// docs/ble-protocol.md rozdz. 6.5. Czyste C++ (testy hostowe).
+// docs/ble-protocol.md rozdz. 6.5 + errata p.10 (jedna regula NAK/wznawiania
+// dla FW/IOS/AND/SIM). Czyste C++ (testy hostowe).
 // ========================================================================
 #include <cstddef>
 #include <cstdint>
@@ -58,9 +59,7 @@ class StreamRx {
     uint32_t expected_ = 0;    // committed_ + bajty zbuforowane w bloku
     uint32_t blockCrc_ = 0;
     uint32_t lastNakMs_ = 0;
-    bool nakSent_ = false;
-    uint32_t lastDupAckMs_ = 0;
-    bool dupAckSent_ = false;
+    bool nakPending_ = false;  // NAK wyslany, nadawca jeszcze nie nadal od committed_
     bool finished_ = false;
 };
 
@@ -86,9 +85,13 @@ class StreamTx {
     // false = teraz nic (okno pelne / brak danych / koniec).
     bool next(uint8_t* out, size_t cap, size_t maxPayload, uint32_t nowMs, StreamSource& src, size_t& outLen);
     void onAck(uint32_t off, uint32_t window);
-    void onNak(uint32_t off);
+    // Errata p.10: off < acked -> ignoruj; off > najwyzszy nadany -> blad
+    // (E_PROTO {detail:"nak"}); inaczej niejawny ACK(off) i cofniecie do off.
+    // kNakMaxNoProgress kolejnych NAK bez postepu -> E_TIMEOUT {detail:"nak_limit"}.
+    // false = strumien przerwany: wyslij RST z failErr()/failDetail().
+    bool onNak(uint32_t off);
     // Timeout ACK (2 s): cofniecie do potwierdzonego. false = 5 kolejnych
-    // timeoutow -> nadawca wysyla RST E_TIMEOUT.
+    // timeoutow (albo wczesniejszy blad z onNak) -> RST z failErr().
     bool tick(uint32_t nowMs);
 
     bool done() const { return done_; }
@@ -98,15 +101,21 @@ class StreamTx {
     uint16_t chan() const { return chan_; }
     uint16_t gen() const { return gen_; }
     int timeouts() const { return timeouts_; }
+    int naks() const { return naks_; }
+    bool failed() const { return failErr_ != nullptr; }
+    const char* failErr() const { return failErr_; }         // "E_TIMEOUT" / "E_PROTO" / nullptr
+    const char* failDetail() const { return failDetail_; }   // "nak_limit" / "nak" / nullptr
 
  private:
     void rewind();
+    void advance(uint32_t off);
     uint16_t chan_ = 0;
     uint16_t gen_ = 0;
     uint32_t block_ = kBlock;
     uint32_t window_ = 0;
     uint32_t acked_ = 0;
     uint32_t sent_ = 0;
+    uint32_t hi_ = 0;          // najwyzszy nadany offset (koniec ramki) — walidacja ACK/NAK
     uint32_t blockStart_ = 0;
     uint32_t crcState_ = 0;
     uint32_t lastSendMs_ = 0;
@@ -116,6 +125,9 @@ class StreamTx {
     uint32_t lastOff_ = 0;     // offset konca strumienia (po LAST)
     bool done_ = false;
     int timeouts_ = 0;
+    int naks_ = 0;             // kolejne NAK bez postepu
+    const char* failErr_ = nullptr;
+    const char* failDetail_ = nullptr;
 };
 
 }  // namespace km
