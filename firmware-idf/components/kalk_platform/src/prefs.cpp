@@ -31,7 +31,10 @@ bool Preferences::begin(const char* name, bool readOnly, const char* partition_l
   }
   if (err) {
     // Np. NOT_FOUND przy readOnly gdy namespace jeszcze nie istnieje.
-    ESP_LOGE(TAG, "nvs_open failed: %s", esp_err_to_name(err));
+    // Namespace jeszcze nie istnieje (pierwszy start / po resecie) to stan
+    // oczekiwany, nie blad — nie zasmiecamy logu produkcyjnego.
+    if (readOnly && err == ESP_ERR_NVS_NOT_FOUND) ESP_LOGD(TAG, "nvs_open: %s (brak namespace)", name);
+    else ESP_LOGE(TAG, "nvs_open failed: %s", esp_err_to_name(err));
     return false;
   }
   _started = true;
