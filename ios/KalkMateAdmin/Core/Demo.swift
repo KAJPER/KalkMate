@@ -86,12 +86,6 @@ enum DemoBackend {
                 return json(["error": ""], 404)
             }
         }
-        // Stuby sekcji z plików `Demo+<Grupa>.swift` (rejestracja: `DemoRegistry.register`).
-        for key in DemoRegistry.handlers.keys.sorted() {
-            if let (status, value) = DemoRegistry.handlers[key]?(method, route, query, body, now) {
-                return json(value, status)
-            }
-        }
         return json([:], 404)
     }
 
@@ -434,20 +428,5 @@ final class DemoStubs: NSObject {
             }
         }
         return nil
-    }
-}
-
-/// Rejestr stubów demo dla sekcji z zakładki „Więcej” — każda grupa (Sales/Marketing/
-/// Customers/System) rejestruje swoją funkcję w pliku `Core/Demo+<Grupa>.swift`, np.
-/// `DemoRegistry.register("marketing", DemoBackend.marketing)` wywołane z `<Grupa>Sections`
-/// (przed pierwszym żądaniem ekranu). Funkcja zwraca `nil`, gdy ścieżka nie jest jej.
-enum DemoRegistry {
-    /// (metoda, ścieżka bez zapytania, parametry zapytania, treść, teraz) → (status, JSON) albo `nil`.
-    typealias Handler = @Sendable (String, String, [String: String], JSON?, Date) -> (Int, JSON)?
-
-    nonisolated(unsafe) static var handlers: [String: Handler] = [:]
-
-    static func register(_ group: String, _ handler: @escaping Handler) {
-        handlers[group] = handler
     }
 }
