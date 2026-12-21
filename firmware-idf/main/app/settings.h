@@ -25,9 +25,10 @@ struct KalkMateSettings {
     uint8_t wifiKeep;     // WiFi w uspieniu: 0=rozlacz, 1=15 min, 2=1 godz., 3=zawsze (power.h)
     uint8_t aiEffort;     // "Myslenie AI": 0=Auto (ustawienie serwera), 1=minimalne, 2=krotkie,
                           // 3=srednie, 4=dlugie — naglowek x-ai-effort (fw 2.2.9)
+    uint8_t otaBeta;      // kanal aktualizacji OTA: 0=Stabilny, 1=Beta (fw 2.4.0)
 };
 
-// Domyslne: {8, 1, 0, true, 4, "1111", KEY_MU(27), false, 0, 0, CAM_MODEL_AUTO, 1, 0}
+// Domyslne: {8, 1, 0, true, 4, "1111", KEY_MU(27), false, 0, 0, CAM_MODEL_AUTO, 1, 0, 0}
 // (definicja w app/settings.cpp).
 
 extern KalkMateSettings kalkSettings;

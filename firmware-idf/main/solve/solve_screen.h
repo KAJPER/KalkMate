@@ -10,3 +10,10 @@
 // Publiczna funkcja — glowny punkt wejscia
 // ---------------------------------------------------------------------------
 void showSolveScreen(U8G2 &display);
+
+// Laczenie z zapisana siecia WiFi ta sama sciezka co przy rozwiazywaniu zadania
+// (ekran postepu, C/CE = anuluj, komunikat bledu, rejestracja urzadzenia).
+// true = polaczono; false = brak sieci / blad / anulowano / panic.
+// Po pracy sieciowej wolac kalkWifiPsNormal() (powrot do modem sleep).
+bool kalkEnsureWifi(U8G2 &display);
+void kalkWifiPsNormal();

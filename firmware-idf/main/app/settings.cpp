@@ -8,8 +8,9 @@
 
 // Domyslne: jasnosc 8, english, szczegolowy, autoSleep ON, 4 min,
 //           kod "1111", panic = KEY_MU (27), obrot ekranu OFF,
-//           kamera: WB auto, jasnosc 0, model auto, WiFi w uspieniu 15 min
-KalkMateSettings kalkSettings = {8, 1, 0, true, 4, "1111", /*KEY_MU*/27, false, 0, 0, CAM_MODEL_AUTO, 1, 0};
+//           kamera: WB auto, jasnosc 0, model auto, WiFi w uspieniu 15 min,
+//           myslenie AI auto, kanal OTA stabilny
+KalkMateSettings kalkSettings = {8, 1, 0, true, 4, "1111", /*KEY_MU*/27, false, 0, 0, CAM_MODEL_AUTO, 1, 0, 0};
 
 // Zapis/odczyt ustawien w NVS (wszystkie razem).
 void kalkSaveSettings() {
@@ -26,6 +27,7 @@ void kalkSaveSettings() {
     prefs.putUChar("camModel",  kalkSettings.camModel);
     prefs.putUChar("wifiKeep",  kalkSettings.wifiKeep);
     prefs.putUChar("aiEffort",  kalkSettings.aiEffort);
+    prefs.putUChar("otaBeta",   kalkSettings.otaBeta);
     prefs.end();
 }
 
@@ -52,6 +54,8 @@ void kalkLoadSettings() {
     if (kalkSettings.wifiKeep > 3)      kalkSettings.wifiKeep = 1;
     kalkSettings.aiEffort     = prefs.getUChar("aiEffort",  0);
     if (kalkSettings.aiEffort > 4)      kalkSettings.aiEffort = 0;
+    kalkSettings.otaBeta      = prefs.getUChar("otaBeta",   0);
+    if (kalkSettings.otaBeta > 1)       kalkSettings.otaBeta = 0;
     prefs.end();
 }
 

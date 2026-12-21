@@ -14,9 +14,12 @@ struct OtaInfo {
     String notes;         // changelog / opis
     String sig;           // ECDSA P-256 base64 podpis SHA256(bin) (od v1.4.1)
     String error;         // pusty gdy OK, inaczej komunikat bledu
+    String channel;       // kanal zwrocony przez serwer: "stable" / "beta" (fw 2.4.0)
+    bool   downgrade;     // serwer proponuje powrot na nizsza wersje stabilna (fw 2.4.0)
 };
 
-OtaInfo otaCheck();
+// beta = true: kanal beta (ustawienie "Kanal aktualizacji", NVS kalkmate/otaBeta).
+OtaInfo otaCheck(bool beta = false);
 
 bool otaIsPendingValidation();
 

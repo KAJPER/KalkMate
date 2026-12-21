@@ -148,7 +148,7 @@ grudzień 2026) — **obie listy są identyczne** (namespace, klucz, typ). Typ =
 | `kalkmate` | `netcnt` | u8 | wifi_persist |
 | `kalkmate` | `bssid` (6 B) | blob | wifi_persist `wifiSaveBssidChannel` |
 | `kalkmate` | **`chan`** (kanał Wi-Fi) | **i32** (`putInt`) | wifi_persist `wifiSaveBssidChannel` / `wifiLoadBssidChannel` |
-| `kalkmate` | `bright`, `lang`, `solveMode`, `sleepMin`, `camWb`, `camModel`, `wifiKeep`, `aiEffort`, `camJpegMode`, `panic_key` | u8 | app/settings, settings_screen |
+| `kalkmate` | `bright`, `lang`, `solveMode`, `sleepMin`, `camWb`, `camModel`, `wifiKeep`, `aiEffort`, `otaBeta` (fw 2.4.0: 0=stabilny, 1=beta), `camJpegMode`, `panic_key` | u8 | app/settings, settings_screen |
 | `kalkmate` | `autoSleep`, `rotate180` | u8 (bool) | app/settings |
 | `kalkmate` | `camBright` | i8 (`putChar`) | app/settings |
 | `kalkid` | `dev_token` | str | wifi_persist |

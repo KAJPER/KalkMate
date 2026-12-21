@@ -379,5 +379,13 @@
  "AI writing...": "AI pise...",
  "PHOTO": "FOTO",
  "Hold still - taking photo...": "Nehybte sa - fotim...",
- "Hold still!": "Nehybte sa!"
+ "Hold still!": "Nehybte sa!",
+ "Channel: Beta": "Kanal: Beta",
+ "Channel: Stable": "Kanal: Stabilny",
+ "Beta versions may contain bugs.": "Beta verzie mozu mat chyby.",
+ "You can always go back to stable.": "Kedykolvek sa vratis na stabilnu.",
+ "< back  ^/v channel": "< spat  ^/v kanal",
+ "Back to stable: v%s": "Spat na stabilnu: v%s",
+ "C/CE cancel  ^/v channel": "C/CE zrusit  ^/v kanal",
+ "C/CE = cancel": "C/CE = zrusit"
 }

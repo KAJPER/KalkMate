@@ -30,6 +30,7 @@
 #include "net/remote_session.h"   // _editRemoteHelp
 #include "net/wifi_persist.h"
 #include "net/wifi_settings.h"    // showWifiSettings
+#include "solve/solve_screen.h"   // kalkEnsureWifi, kalkWifiPsNormal (Aktualizacja)
 #include "ui/about_screen.h"
 #include "ui/info_screen.h"
 #include "ui/panic.h"             // _panicRequested
@@ -394,7 +395,7 @@ static void _setItemValue(int id, char* buf, size_t n, bool* bar) {
             break;
         }
         case _SET_PANICKEY: snprintf(buf, n, "%s", kalkKeyLabel((KalkKey)kalkSettings.panicKey)); break;
-        case _SET_UPDATE:   snprintf(buf, n, "v%s", FW_VERSION); break;
+        case _SET_UPDATE:   snprintf(buf, n, kalkSettings.otaBeta ? "v%s beta" : "v%s", FW_VERSION); break;
     }
 }
 
@@ -1146,24 +1147,54 @@ static void _editPanicKey(U8G2 &d) {
 
 // ---------------------------------------------------------------------------
 // Edycja: Aktualizacje firmware (OTA)
-//   - Pokazuje aktualna wersje
-//   - Sprawdz: pyta serwer o najnowsza
+//   - Pokazuje aktualna wersje i kanal (Stabilny / Beta) w naglowku
+//   - ^/v: zmiana kanalu (wlaczenie bety z potwierdzeniem, NVS kalkmate/otaBeta);
+//     powrot na stabilny od razu sprawdza serwer, zeby zaproponowac downgrade
+//   - Sprawdz: laczy z WiFi (kalkEnsureWifi — jak przy zadaniu), pyta serwer
 //   - Zainstaluj: pobiera + flashuje + restart (postep rysuje otaInstall)
 // ---------------------------------------------------------------------------
+static const char* _setOtaChanName(bool beta) {
+    return beta ? T("Kanal: Beta", "Channel: Beta", "Kanal: Beta", "Kanal: Beta")
+                : T("Kanal: Stabilny", "Channel: Stable", "Kanal: Stabil", "Kanal: Stabilni");
+}
+
+// Potwierdzenie wlaczenia bety. true = OK, false = C/CE / < / panic.
+static bool _setConfirmBeta(U8G2 &d) {
+    // Dialog jak uiConfirm (tytul, 2 linie, przyciski C/CE | OK)
+    d.clearBuffer();
+    uiHeader(d, _setItemLabel(_SET_UPDATE), false);
+    d.setFont(UI_FONT);
+    _setIconLine(d, 28, UI_ICO_WARN, T("Wersje beta moga zawierac bledy.", "Beta versions may contain bugs.",
+                                       "Beta-Versionen koennen Fehler haben.", "Beta verze mohou obsahovat chyby."));
+    uiCenter(d, 40, T("Zawsze mozesz wrocic na stabilna.", "You can always go back to stable.",
+                      "Rueckkehr zu Stabil jederzeit moeglich.", "Vzdy se muzete vratit na stabilni."));
+    _frDrawButtons(d, 60, _setTxtCancel(), T("OK wlacz", "OK enable", "OK aktivieren", "OK zapnout"));
+    uiSendIfChanged(d);
+    (void)inputKeyConsume(KEY_CCE);   // stare zbocze C/CE nie moze od razu anulowac
+    while (true) {
+        if (_panicRequested) return false;
+        if (_setBtn(BTN_OK)) { _setWaitRelease(); return true; }
+        if (_setBtn(BTN_LEFT) || inputKeyConsume(KEY_CCE)) { _setWaitRelease(); return false; }
+        delay(20);
+    }
+}
+
 static void _editUpdate(U8G2 &d) {
     _setWaitRelease();
 
     enum { ST_IDLE, ST_CHECKING, ST_AVAILABLE, ST_NO_UPDATE, ST_ERROR };
     int state = ST_IDLE;
-    OtaInfo info;
+    OtaInfo info = OtaInfo();   // value-init: available/downgrade = false
     const char* okCheck = nullptr;
+    bool autoCheck = false;   // po przelaczeniu na stabilny: sprawdz od razu
 
     while (true) {
         if (_panicRequested) return;
         okCheck = T("OK sprawdz", "OK check", "OK pruefen", "OK zkontrolovat");
+        const char* backHint = T("< wstecz  ^/v kanal", "< back  ^/v channel", "< zurueck  ^/v Kanal", "< zpet  ^/v kanal");
         // Render
         d.clearBuffer();
-        uiHeader(d, _setItemLabel(_SET_UPDATE), true);
+        uiHeader(d, _setItemLabel(_SET_UPDATE), true, _setOtaChanName(kalkSettings.otaBeta != 0));
 
         char cur[40];
         snprintf(cur, sizeof(cur), T("Aktualna wersja: v%s", "Current version: v%s", "Aktuelle Version: v%s", "Aktualni verze: v%s"), FW_VERSION);
@@ -1177,18 +1208,28 @@ static void _editUpdate(U8G2 &d) {
                 uiCenter(d, 22, T("Firmware", "Firmware", "Firmware", "Firmware"));
                 d.setFont(UI_FONT_BIG);
                 uiCenter(d, 41, v);
-                uiFooter(d, _setTxtBack(), okCheck);
+                uiFooter(d, backHint, okCheck);
                 break;
             }
             case ST_AVAILABLE: {
-                char av[40];
-                snprintf(av, sizeof(av), T("Dostepna: v%s", "Available: v%s", "Verfuegbar: v%s", "Dostupna: v%s"),
-                         info.latestVersion.c_str());
+                char av[56];
+                if (info.downgrade) {
+                    snprintf(av, sizeof(av), T("Powrot do stabilnej: v%s", "Back to stable: v%s", "Zurueck zu Stabil: v%s", "Navrat na stabilni: v%s"),
+                             info.latestVersion.c_str());
+                } else {
+                    snprintf(av, sizeof(av), T("Dostepna: v%s", "Available: v%s", "Verfuegbar: v%s", "Dostupna: v%s"),
+                             info.latestVersion.c_str());
+                    if (info.channel == "beta") {
+                        const size_t n = strlen(av);
+                        snprintf(av + n, sizeof(av) - n, " (beta)");
+                    }
+                }
                 d.setFont(UI_FONT);
                 _setIconLine(d, 29, UI_ICO_CLOUD, av);
                 d.setFont(UI_FONT_SMALL);
                 uiCenter(d, 42, cur);
-                uiFooter(d, _setTxtCancel(), T("OK zainstaluj", "OK install", "OK installieren", "OK instalovat"));
+                uiFooter(d, T("C/CE anuluj  ^/v kanal", "C/CE cancel  ^/v channel", "C/CE abbrechen  ^/v Kanal", "C/CE zrusit  ^/v kanal"),
+                         T("OK zainstaluj", "OK install", "OK installieren", "OK instalovat"));
                 break;
             }
             case ST_NO_UPDATE:
@@ -1196,7 +1237,7 @@ static void _editUpdate(U8G2 &d) {
                 _setIconLine(d, 29, UI_ICO_CHECK, T("Masz najnowsza wersje :)", "You have the latest :)", "Du hast die neueste Version :)", "Mate nejnovejsi verzi :)"));
                 d.setFont(UI_FONT_SMALL);
                 uiCenter(d, 42, cur);
-                uiFooter(d, _setTxtBack(), okCheck);
+                uiFooter(d, backHint, okCheck);
                 break;
             case ST_ERROR: {
                 char eb[60];
@@ -1204,44 +1245,85 @@ static void _editUpdate(U8G2 &d) {
                 d.setFont(UI_FONT_SMALL);
                 _setIconLine(d, 29, UI_ICO_WARN, eb);
                 uiCenter(d, 42, cur);
-                uiFooter(d, _setTxtBack(), okCheck);
+                uiFooter(d, backHint, okCheck);
                 break;
             }
         }
         uiSendIfChanged(d);
 
         // Klawisze
-        if (inputKeyConsume(KEY_CCE)) {
-            _setWaitRelease();
-            return;
-        }
-        if (_setBtn(BTN_LEFT)) {
-            _setWaitRelease();
-            return;
-        }
-        if (_setBtn(BTN_OK)) {
-            _setWaitRelease();
-            if (state == ST_IDLE || state == ST_NO_UPDATE || state == ST_ERROR) {
-                // Sprawdz aktualizacje
-                state = ST_CHECKING;
-                _setBusy(d, _setItemLabel(_SET_UPDATE),
-                         T("Sprawdzam serwer...", "Checking server...", "Server wird geprueft...", "Kontroluji server..."));
-
-                info = otaCheck();
-                if (!info.error.isEmpty()) {
-                    state = ST_ERROR;
-                } else if (info.available) {
-                    state = ST_AVAILABLE;
-                } else {
-                    state = ST_NO_UPDATE;
-                }
-            } else if (state == ST_AVAILABLE) {
-                // Zainstaluj - przekaz sig dla weryfikacji ECDSA
-                otaInstall(d, info.url, info.sig);
-                // Po sukcesie restart, w przeciwnym wypadku zwraca false
-                state = ST_ERROR;
-                info.error = "Install failed";
+        if (!autoCheck) {
+            if (inputKeyConsume(KEY_CCE)) {
+                _setWaitRelease();
+                return;
             }
+            if (_setBtn(BTN_LEFT)) {
+                _setWaitRelease();
+                return;
+            }
+            if (_setBtn(BTN_UP) || _setBtn(BTN_DOWN)) {
+                _setWaitRelease();
+                const bool toBeta = (kalkSettings.otaBeta == 0);
+                if (toBeta && !_setConfirmBeta(d)) {
+                    if (_panicRequested) return;
+                    continue;   // anulowano — kanal bez zmian
+                }
+                kalkSettings.otaBeta = toBeta ? 1 : 0;
+                kalkSaveSettings();   // persist
+                // Poprzedni wynik dotyczyl starego kanalu
+                state = ST_IDLE;
+                info = OtaInfo();   // value-init: available/downgrade = false
+                autoCheck = !toBeta;   // na stabilny: od razu zaproponuj powrot
+                continue;
+            }
+        }
+        // OK czytany raz (_setBtn ma debounce — drugi odczyt zwrocilby false)
+        const bool okPressed = !autoCheck && _setBtn(BTN_OK);
+        const bool doCheck = autoCheck ||
+            (okPressed && (state == ST_IDLE || state == ST_NO_UPDATE || state == ST_ERROR));
+        const bool doInstall = okPressed && state == ST_AVAILABLE;
+        autoCheck = false;
+        if (doCheck) {
+            _setWaitRelease();
+            // Sprawdz aktualizacje — najpierw WiFi (ta sama sciezka co zadanie:
+            // zapisane sieci, cache BSSID, ekran postepu, C/CE = anuluj)
+            if (!kalkEnsureWifi(d)) {
+                if (_panicRequested) return;
+                _setWaitRelease();
+                info = OtaInfo();   // value-init: available/downgrade = false
+                info.error = T("Brak WiFi", "No WiFi", "Kein WLAN", "Neni WiFi");
+                state = ST_ERROR;
+                continue;
+            }
+            state = ST_CHECKING;
+            _setBusy(d, _setItemLabel(_SET_UPDATE),
+                     T("Sprawdzam serwer...", "Checking server...", "Server wird geprueft...", "Kontroluji server..."));
+
+            info = otaCheck(kalkSettings.otaBeta != 0);
+            kalkWifiPsNormal();   // odpowiedz odebrana — z powrotem modem sleep (jak po zadaniu)
+            if (!info.error.isEmpty()) {
+                state = ST_ERROR;
+            } else if (info.available) {
+                state = ST_AVAILABLE;
+            } else {
+                state = ST_NO_UPDATE;
+            }
+        } else if (doInstall) {
+            _setWaitRelease();
+            // Polaczenie moglo spasc od sprawdzenia — polacz ponownie
+            if (!kalkEnsureWifi(d)) {
+                if (_panicRequested) return;
+                _setWaitRelease();
+                state = ST_ERROR;
+                info.error = T("Brak WiFi", "No WiFi", "Kein WLAN", "Neni WiFi");
+                continue;
+            }
+            // Zainstaluj - przekaz sig dla weryfikacji ECDSA
+            otaInstall(d, info.url, info.sig);
+            // Po sukcesie restart, w przeciwnym wypadku zwraca false
+            kalkWifiPsNormal();
+            state = ST_ERROR;
+            info.error = "Install failed";
         }
 
         delay(20);

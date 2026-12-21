@@ -88,6 +88,8 @@ struct OtaInfo {
     String notes;         // changelog / opis
     String sig;           // ECDSA P-256 base64 podpis SHA256(bin) (od v1.4.1)
     String error;         // pusty gdy OK, inaczej komunikat bledu
+    String channel;       // kanal zwrocony przez serwer: "stable" / "beta" (fw 2.4.0)
+    bool   downgrade;     // serwer proponuje powrot na nizsza wersje stabilna (fw 2.4.0)
 };
 
 // ---------------------------------------------------------------------
@@ -142,16 +144,39 @@ static String _otaJsonField(const String& json, const char* key) {
 }
 
 // ---------------------------------------------------------------------
+//  Pole JSON typu bool: _otaJsonBool(resp, "downgrade") — true tylko dla
+//  literalu true (nie stringa "true"). Brak pola / false / null = false.
+//  Toleruje spacje wokol dwukropka.
+// ---------------------------------------------------------------------
+static bool _otaJsonBool(const String& json, const char* key) {
+    String pat = "\"";
+    pat += key;
+    pat += "\"";
+    int s = json.indexOf(pat);
+    if (s < 0) return false;
+    s += pat.length();
+    while (s < (int)json.length() && (json[s] == ' ' || json[s] == '\t')) s++;
+    if (s >= (int)json.length() || json[s] != ':') return false;
+    s++;
+    while (s < (int)json.length() && (json[s] == ' ' || json[s] == '\t')) s++;
+    return json.substring(s, s + 4) == "true";
+}
+
+// ---------------------------------------------------------------------
 //  otaCheck — pyta serwer o najnowsza wersje
 // ---------------------------------------------------------------------
 // Wersja z ostatniego otaCheck() — wylacznie do wyswietlenia "v1 > v2"
 // w naglowku ekranu instalacji (nie wplywa na logike OTA).
 static String _otaUiTarget;
 
-inline OtaInfo otaCheck() {
+// beta = true: kanal beta (ustawienie "Kanal aktualizacji", NVS kalkmate/otaBeta).
+// Kanal idzie w URL (&channel=stable|beta) i w naglowku x-fw-channel.
+inline OtaInfo otaCheck(bool beta = false) {
     OtaInfo info;
     info.available = false;
+    info.downgrade = false;
     info.latestVersion = "";
+    const char* chan = beta ? "beta" : "stable";
 
     if (WiFi.status() != WL_CONNECTED) {
         info.error = "Brak WiFi";
@@ -163,7 +188,7 @@ inline OtaInfo otaCheck() {
     client.setTimeout(30);
     HTTPClient http;
     http.setConnectTimeout(12000);    // domyslnie 5 s — za malo na slabym lacu
-    String url = String(_OTA_CHECK_ENDPOINT) + "?current=" + FW_VERSION;
+    String url = String(_OTA_CHECK_ENDPOINT) + "?current=" + FW_VERSION + "&channel=" + chan;
     http.begin(client, url);
     http.addHeader("x-api-key", KALK_API_KEY);
     {
@@ -176,6 +201,7 @@ inline OtaInfo otaCheck() {
     }
     http.addHeader("x-fw-version", FW_VERSION);
     http.addHeader("x-hw-variant", _OTA_HW_VARIANT);   // K4
+    http.addHeader("x-fw-channel", chan);
     {
         // Token urzadzenia — serwer zapisuje wtedy wersje firmware przy kazdym
         // sprawdzeniu (panel admina: Aktualizacje firmware). Odczyt wprost z NVS
@@ -209,13 +235,20 @@ inline OtaInfo otaCheck() {
     info.url           = _otaJsonField(body, "url");
     info.notes         = _otaJsonField(body, "notes");
     info.sig           = _otaJsonField(body, "sig");   // ECDSA P-256 base64, opcjonalne
+    info.channel       = _otaJsonField(body, "channel");
+    info.downgrade     = _otaJsonBool(body, "downgrade");   // JSON bool, nie string
 
     if (info.latestVersion.isEmpty()) {
         info.error = "Brak wersji w odp.";
         return info;
     }
 
-    info.available = (_otaVerCmp(info.latestVersion, FW_VERSION) > 0);
+    // Nowsza wersja albo (po zejsciu z bety) jawny downgrade do innej wersji
+    // stabilnej — instalacja ta sama sciezka otaInstall (podpis, bateria, rollback).
+    // Anti-rollback w eFuse nie jest uzywany, wiec nizsza wersja sie uruchomi.
+    info.available = (_otaVerCmp(info.latestVersion, FW_VERSION) > 0) ||
+                     (info.downgrade && _otaVerCmp(info.latestVersion, FW_VERSION) != 0);
+    if (!info.available) info.downgrade = false;
     return info;
 }
 

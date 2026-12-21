@@ -16,7 +16,7 @@
 
 // Wersja firmware — INKREMENTUJ przed kazdym buildem wgrywanym przez OTA
 // (CLAUDE.md). Porownywana z /firmware/latest w net/ota_update.
-#define FW_VERSION "2.3.8"
+#define FW_VERSION "2.4.0"
 
 // Klucz API NIE jest w plaintexcie binarki — dekodowany z XOR w runtime.
 // app/key_obfuscate.h jest w .gitignore; szablon: app/key_obfuscate.example.h.

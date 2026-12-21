@@ -408,6 +408,10 @@ static inline void _solPsNormal() {
 #endif
 }
 
+// Podpowiedz pod ekranem laczenia; nullptr = domyslna ("zadanie do kolejki").
+// Ustawiana przez kalkEnsureWifi (ekran Aktualizacja — tam nie ma kolejki).
+static const char* _solWifiCancelHint = nullptr;
+
 static bool _solEnsureWifiImpl(U8G2 &d);
 static bool _solEnsureWifi(U8G2 &d) {
     _solPsFast();
@@ -502,6 +506,7 @@ static bool _solEnsureWifiImpl(U8G2 &d) {
         if (lastFrame == 0 || millis() - lastFrame >= 150) {
             lastFrame = millis();
             _solDrawLoading(d, ln, frame++, UI_ICO_WIFI, nullptr,
+                _solWifiCancelHint ? _solWifiCancelHint :
                 _solT("C/CE = anuluj (zadanie do kolejki)", "C/CE = cancel (task to queue)", "C/CE = abbrechen (in Warteschlange)", "C/CE = zrusit (uloha do fronty)"));
         }
         delay(30);
@@ -511,6 +516,23 @@ static bool _solEnsureWifiImpl(U8G2 &d) {
     wifiApplyDnsFallback();      // zapasowy DNS (slot 1), DHCP nietkniete
     _solRegisterWithSpinner(d);  // zarejestruj device po pierwszym polaczeniu
     return !panicTriggered();
+}
+
+// Publiczne laczenie z WiFi dla innych ekranow (Ustawienia -> Aktualizacja):
+// ta sama sciezka co przy rozwiazywaniu zadania (zapisane sieci, cache BSSID,
+// ekran postepu, C/CE = anuluj, "Brak WiFi! Ustaw siec w menu.", rejestracja).
+// Po sukcesie WiFi zostaje polaczone z oszczedzaniem energii wylaczonym na
+// czas pracy sieciowej — po niej wolajacy wywoluje kalkWifiPsNormal()
+// (jak ekran zadania po odebraniu odpowiedzi). Dalej WiFi zyje wg wifiKeep.
+bool kalkEnsureWifi(U8G2 &d) {
+    _solWifiCancelHint = _solT("C/CE = anuluj", "C/CE = cancel", "C/CE = abbrechen", "C/CE = zrusit");
+    const bool ok = _solEnsureWifi(d);
+    _solWifiCancelHint = nullptr;
+    return ok;
+}
+
+void kalkWifiPsNormal() {
+    _solPsNormal();
 }
 
 // ---------------------------------------------------------------------------

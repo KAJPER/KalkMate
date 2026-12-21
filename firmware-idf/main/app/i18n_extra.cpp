@@ -9,7 +9,7 @@
 
 namespace {
 
-#define KALK_TR_EXTRA_N     380
+#define KALK_TR_EXTRA_N     388
 
 struct KalkTrExtraEntry {
     const char* en;
@@ -53,6 +53,8 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "< Spat", "< Atgal", "< Nazad", "< Atras", "< Voltar", "< Retour", "< Indietro", nullptr } },
     { "< back",
       { "< spat", "< atgal", "< nazad", "< atras", "< voltar", "< retour", "< indietro", nullptr } },
+    { "< back  ^/v channel",
+      { "< spat  ^/v kanal", "< atgal  ^/v kanalas", "< nazad  ^/v kanal", "< atras  ^/v canal", "< voltar  ^/v canal", "< retour  ^/v canal", "< indietro  ^/v canale", nullptr } },
     { "</> change",
       { "</> zmenit", "</> keisti", "</> zmianic", "</> cambiar", "</> mudar", "</> changer", "</> cambia", nullptr } },
     { "=== Areas ===",
@@ -115,10 +117,14 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Dostupna: v%s", "Yra nauja: v%s", "Dastupna: v%s", "Disponible: v%s", "Disponivel: v%s", "Disponible: v%s", "Disponibile: v%s", nullptr } },
     { "Avoid shadows on paper",
       { "Bez tienov na papieri", "Venkite seseliu ant popieriaus", "Bez cieniau na papiery", "Evita sombras en el papel", "Evite sombras no papel", "Evitez l'ombre sur la feuille", "Evita ombre sul foglio", nullptr } },
+    { "Back to stable: v%s",
+      { "Spat na stabilnu: v%s", "Grizti i stabilia: v%s", "Viarnucca da stabilnaj: v%s", "Volver a estable: v%s", "Voltar a estavel: v%s", "Retour a stable : v%s", "Torna a stabile: v%s", nullptr } },
     { "Battery",
       { "Bateria", "Baterija", "Bateryja", "Bateria", "Bateria", "Batterie", "Batteria", nullptr } },
     { "Battery too low for update",
       { "Malo baterie na aktualizaciu", "Per silpna baterija", "Nizki zarad dla abnaulennia", "Bateria baja para actualizar", "Bateria fraca para atualizar", "Batterie faible pour la MAJ", "Batteria bassa per aggiornare", nullptr } },
+    { "Beta versions may contain bugs.",
+      { "Beta verzie mozu mat chyby.", "Beta versijose gali buti klaidu.", "U beta-versijach mohuc byc pamylki.", "Las betas pueden tener errores.", "Versoes beta podem ter erros.", "Les betas peuvent avoir des bugs.", "Le beta possono avere errori.", nullptr } },
     { "Biology - descriptive",
       { "Biologia - opisne otazky", "Biologija - aprasomieji", "Bijalohija - apisalnyja", "Biologia - descriptiva", "Biologia - descritiva", "Biologie - descriptive", "Biologia - descrittiva", nullptr } },
     { "Bright",
@@ -127,6 +133,8 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Jas", "Ryskumas", "Jarkasc", "Brillo", "Brilho", "Luminosite", "Luminosita", nullptr } },
     { "Buy more at kalkmate.pl",
       { "Dokupte na kalkmate.pl", "Papildykite kalkmate.pl", "Dakupicie na kalkmate.pl", "Compra mas: kalkmate.pl", "Compre mais: kalkmate.pl", "Rachetez: kalkmate.pl", "Ricarica: kalkmate.pl", nullptr } },
+    { "C/CE = cancel",
+      { "C/CE = zrusit", "C/CE = atsaukti", "C/CE = skasavac", "C/CE = cancelar", "C/CE = cancelar", "C/CE = annuler", "C/CE = annulla", nullptr } },
     { "C/CE = cancel (task to queue)",
       { "C/CE = zrusit (uloha do fronty)", "C/CE = atsaukti (uzduotis i eile)", "C/CE = admiena (zadannie u carhu)", "C/CE = cancelar (a la cola)", "C/CE = cancelar (para fila)", "C/CE = annuler (mis en file)", "C/CE = annulla (in coda)", nullptr } },
     { "C/CE = exit",
@@ -137,6 +145,8 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "C/CE = preskocit (na 10 min)", "C/CE = praleisti (10 min)", "C/CE = prapuscic (na 10 chv)", "C/CE = omitir (10 min)", "C/CE = saltar (10 min)", "C/CE = passer (10 min)", "C/CE = salta (10 min)", nullptr } },
     { "C/CE cancel",
       { "C/CE zrusit", "C/CE atsaukti", "C/CE skasavac", "C/CE cancelar", "C/CE cancelar", "C/CE annuler", "C/CE annulla", nullptr } },
+    { "C/CE cancel  ^/v channel",
+      { "C/CE zrusit  ^/v kanal", "C/CE atsaukti  ^/v kanalas", "C/CE skasavac  ^/v kanal", "C/CE cancelar  ^/v canal", "C/CE cancelar  ^/v canal", "C/CE annuler  ^/v canal", "C/CE annulla  ^/v canale", nullptr } },
     { "C/CE exit",
       { "C/CE koniec", "C/CE iseiti", "C/CE vyjsci", "C/CE salir", "C/CE sair", "C/CE quitter", "C/CE esci", nullptr } },
     { "CHARGING",
@@ -159,6 +169,10 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Chyba snimky!", "Kadro klaida!", "Pamylka zdymka!", "Error de foto!", "Erro na foto!", "Erreur photo!", "Errore foto!", nullptr } },
     { "Capturing...",
       { "Fotim...", "Fotografuojama...", "Zdymaju...", "Capturando...", "A capturar...", "Capture...", "Acquisizione...", nullptr } },
+    { "Channel: Beta",
+      { "Kanal: Beta", "Kanalas: Beta", "Kanal: Beta", "Canal: Beta", "Canal: Beta", "Canal : Beta", "Canale: Beta", nullptr } },
+    { "Channel: Stable",
+      { "Kanal: Stabilny", "Kanalas: Stabilus", "Kanal: Stabilny", "Canal: Estable", "Canal: Estavel", "Canal : Stable", "Canale: Stabile", nullptr } },
     { "Check SSID and password.",
       { "Skontrolujte SSID a heslo.", "Tikrinkite SSID ir slapt.", "Praviercie SSID i parol.", "Revisa SSID y clave.", "Verifique SSID e senha.", "Verifiez SSID et cle WiFi.", "Controlla SSID e password.", nullptr } },
     { "Check password.",
@@ -727,6 +741,8 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "X% z Y:   X (%) =", "X% is Y:   X (%) =", "X% ad Y:   X (%) =", "X% de Y:   X (%) =", "X% de Y:   X (%) =", "X% de Y:   X (%) =", "X% di Y:   X (%) =", nullptr } },
     { "X% of Y:   Y =",
       { "X% z Y:   Y =", "X% is Y:   Y =", "X% ad Y:   Y =", "X% de Y:   Y =", "X% de Y:   Y =", "X% de Y:   Y =", "X% di Y:   Y =", nullptr } },
+    { "You can always go back to stable.",
+      { "Kedykolvek sa vratis na stabilnu.", "Visada gali grizti i stabilia.", "Zausiody mozna viarnucca da stabilnaj.", "Siempre puedes volver a estable.", "Pode sempre voltar a estavel.", "Retour a stable toujours possible.", "Puoi sempre tornare a stabile.", nullptr } },
     { "You have the latest :)",
       { "Mate najnovsiu verziu :)", "Turite naujausia :)", "U vas aposniaja versija :)", "Tienes la ultima version :)", "Tem a versao mais recente :)", "Version la plus recente :)", "Hai l'ultima versione :)", nullptr } },
     { "[1] Camera photo",

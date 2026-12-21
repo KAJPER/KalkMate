@@ -379,5 +379,13 @@
  "AI writing...": "IA escreve...",
  "PHOTO": "FOTO",
  "Hold still - taking photo...": "Nao se mexa - foto...",
- "Hold still!": "Nao se mexa!"
+ "Hold still!": "Nao se mexa!",
+ "Channel: Beta": "Canal: Beta",
+ "Channel: Stable": "Canal: Estavel",
+ "Beta versions may contain bugs.": "Versoes beta podem ter erros.",
+ "You can always go back to stable.": "Pode sempre voltar a estavel.",
+ "< back  ^/v channel": "< voltar  ^/v canal",
+ "Back to stable: v%s": "Voltar a estavel: v%s",
+ "C/CE cancel  ^/v channel": "C/CE cancelar  ^/v canal",
+ "C/CE = cancel": "C/CE = cancelar"
 }
