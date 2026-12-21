@@ -40,3 +40,4 @@ website/qr_code.png
 docs/*InPost*.pdf
 __pycache__/
 *.pyc
+p8_files
