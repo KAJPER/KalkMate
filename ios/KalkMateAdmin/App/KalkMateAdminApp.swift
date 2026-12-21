@@ -27,7 +27,7 @@ struct KalkMateAdminApp: App {
 
 /// Zakładki aplikacji.
 enum AppTab: Hashable {
-    case dashboard, fulfillment, orders, settings
+    case dashboard, fulfillment, orders, more, settings
 }
 
 /// Nawigacja globalna: wybrana zakładka i zamówienie otwarte z powiadomienia.

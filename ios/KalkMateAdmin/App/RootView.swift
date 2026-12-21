@@ -97,6 +97,9 @@ struct MainTabs: View {
             OrdersView()
                 .tabItem { Label("Zamówienia", systemImage: "list.bullet.rectangle") }
                 .tag(AppTab.orders)
+            MoreView()
+                .tabItem { Label("Więcej", systemImage: "square.grid.2x2") }
+                .tag(AppTab.more)
             SettingsView()
                 .tabItem { Label("Ustawienia", systemImage: "gearshape") }
                 .tag(AppTab.settings)
