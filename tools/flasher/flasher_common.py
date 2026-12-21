@@ -26,6 +26,16 @@
 #    * Timeouty na wszystkich wywolaniach esptool/espefuse/espsecure.
 #    * production_log.csv: wersja FW, SHA-256 obrazow, odcisk klucza,
 #      wynik startu i prowizjonowania (bez samego kodu).
+#
+#  2026-12-20 (fw 2.3.9):
+#    * Test kamery: w tym samym oknie prowizjonowania KALKPROV:CAMTEST ->
+#      jedno zdjecie produkcyjna sciezka firmware'u. Kamera FAIL = FAIL
+#      calego zadania (przed Release!). Stary firmware (bez CAMTEST) =
+#      tylko ostrzezenie. Kolumna camera_test na koncu production_log.csv.
+#    * PROD_REL na swiezym chipie: jedno zadanie robi wszystko, co PROD_DEV
+#      (klucz FE + SPI_BOOT_CRYPT_CNT, te same funkcje), a Release pali
+#      dopiero po poprawnym starcie, prowizjonowaniu i tescie kamery.
+#      PROD_REL zawsze czysci NVS + otadata (okno prowizjonowania = test kamery).
 # =====================================================================
 
 import csv
@@ -56,6 +66,16 @@ QUICK_TIMEOUT = 60             # s - read_mac / summary / erase_region
 PORT_TIMEOUT = 15.0            # s - od resetu do pojawienia sie portu USB
 BOOT_LOG_TIMEOUT = 15.0        # s - od otwarcia portu do pierwszej linii logu firmware'u
 PROV_RESPONSE_TIMEOUT = 8.0    # s - od wyslania komendy do odpowiedzi KALKPROV:
+# Test kamery (KALKPROV:CAMTEST, fw >= 2.3.9): od KALKPROV:CAM:START do wyniku.
+# Z kodu firmware'u: OV2640 ~2 s, OV5640 tryb 0 ~3-6 s, tryby awaryjne
+# (kazdy pusty tryb = init + 4 s czekania na klatke) do ~20-30 s, najgorzej
+# ~55 s (wszystkie 5 trybow). 90 s = zapas.
+CAM_TEST_TIMEOUT = 90.0
+# Po odpowiedzi na SETLANG (bez SETCODE) nowy firmware od razu odpowiada
+# KALKPROV:CAM:START - brak tego po tylu sekundach = firmware bez CAMTEST.
+CAM_START_GRACE = 3.0
+CAMTEST_MIN_FW = (2, 3, 9)     # pierwsza wersja firmware'u z KALKPROV:CAMTEST
+CAM_MIN_JPEG = 2048            # B - jak CAM_SELFTEST_MIN_JPEG w camera.h
 BLIND_SEND_AFTER = 4.0         # s - wyslij komende "na slepo", jesli nie widac logu
 
 MODES = ("DEV", "PROD_DEV", "PROD_REL")
@@ -66,6 +86,7 @@ LOG_HEADER = [
     "fw_version", "fw_version_in_image",
     "sha256_bootloader", "sha256_partitions", "sha256_firmware",
     "fe_key_sha256", "nvs_erased", "boot_check", "prov_result", "tool",
+    "camera_test",      # 2026-12 (fw 2.3.9) - nowe kolumny TYLKO na koncu
 ]
 LEGACY_LOG_HEADER = LOG_HEADER[:6]
 
@@ -613,50 +634,187 @@ LANG_NAMES = {"pl": "Polski", "en": "English", "de": "Deutsch", "cs": "Čeština
               "ko": "한국어 (Korean, UI EN)"}
 
 
+# ----------------------------------------------------------------------
+# Test kamery (KALKPROV:CAMTEST, fw >= 2.3.9)
+# ----------------------------------------------------------------------
+# Statusy wyniku testu kamery (dict "cam", pole "status"):
+#   OK          - zdjecie zrobione (KALKPROV:CAM:OK:<w>x<h>:<bajty>:<tryb>:<model>)
+#   FAIL        - firmware zglosil blad (KALKPROV:CAM:ERR:<powod>) / restart w trakcie
+#   TIMEOUT     - byl KALKPROV:CAM:START, wyniku brak w CAM_TEST_TIMEOUT
+#   NO_SUPPORT  - firmware odpowiedzial na SETLANG/SETCODE, ale nie na CAMTEST (stary)
+#   NO_RESPONSE / NO_WINDOW / NO_PORT / NO_BOOT - jak dla prowizjonowania
+#   NOT_RUN     - zadanie przerwane przed testem;  SKIPPED - test wylaczony
+CAM_FAIL_STATUSES = ("FAIL", "TIMEOUT")
+CAM_REASONS = {
+    "NOMCP": "brak MCP23017 (sterowanie zasilaniem kamery)",
+    "NOSENSOR": "kamera niewykryta (tasma FFC / zlacze / zasilanie kamery)",
+    "INIT": "blad inicjalizacji kamery",
+    "NOFRAME": "kamera nie oddaje klatek w zadnym trybie",
+    "BADJPEG": "uszkodzony JPEG",
+    "SMALL": "podejrzanie maly JPEG",
+    "NOMEM": "brak pamieci na zdjecie",
+    "RESTART": "urzadzenie zrestartowalo sie w trakcie testu (brownout?)",
+    "BADREPLY": "niezrozumiala odpowiedz firmware'u",
+}
+
+
+def parse_version(v):
+    """"2.3.9" -> (2, 3, 9); None gdy sie nie da."""
+    m = re.match(r"^\s*v?(\d+)\.(\d+)(?:\.(\d+))?", str(v or ""))
+    if not m:
+        return None
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
+
+
+def fw_supports_camtest(version):
+    """True/False wg wersji firmware'u; None gdy wersja nieznana."""
+    t = parse_version(version)
+    return None if t is None else t >= CAMTEST_MIN_FW
+
+
+def parse_cam_reply(line):
+    """Linia KALKPROV:CAM:... -> dict ze statusem (START | OK | FAIL).
+    OK sprawdzamy jeszcze raz po stronie PC (wymiary > 0, rozmiar >= CAM_MIN_JPEG)."""
+    body = line.strip()[len("KALKPROV:CAM:"):] if line.strip().startswith("KALKPROV:CAM:") else line.strip()
+    if body == "START":
+        return {"status": "START", "raw": body}
+    if body.startswith("OK:"):
+        parts = body.split(":")
+        try:
+            w, h = (int(x) for x in parts[1].lower().split("x", 1))
+            n = int(parts[2])
+        except (IndexError, ValueError):
+            return {"status": "FAIL", "reason": "BADREPLY", "raw": body[:60]}
+        mode = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None
+        model = parts[4][:20] if len(parts) > 4 else ""
+        r = {"status": "OK", "width": w, "height": h, "bytes": n, "mode": mode,
+             "model": model, "raw": body[:60]}
+        if w <= 0 or h <= 0:
+            r.update(status="FAIL", reason="BADJPEG")
+        elif n < CAM_MIN_JPEG:
+            r.update(status="FAIL", reason="SMALL")
+        return r
+    if body.startswith("ERR:"):
+        return {"status": "FAIL", "reason": body[4:][:40] or "?", "raw": body[:60]}
+    return {"status": "FAIL", "reason": "BADREPLY", "raw": body[:60]}
+
+
+def camera_summary(cam):
+    """Krotki opis do production_log.csv / zdarzen: "OK 2048x1536 312345B tryb0 OV5640",
+    "FAIL:NOFRAME:4", "NO_SUPPORT", "" (brak testu)."""
+    if not cam:
+        return ""
+    st = cam.get("status") or ""
+    if st == "OK":
+        s = f"OK {cam.get('width')}x{cam.get('height')} {cam.get('bytes')}B"
+        if cam.get("mode") is not None:
+            s += f" tryb{cam['mode']}"
+        if cam.get("model"):
+            s += f" {cam['model']}"
+        return s
+    if st == "FAIL":
+        return f"FAIL:{cam.get('reason') or '?'}"
+    return st
+
+
+def camera_verdict(cam, fw_version=None):
+    """Polityka testu kamery -> (werdykt, tekst):
+      "ok"   - zdjecie OK
+      "fail" - kamera nie robi zdjecia ALBO firmware >= 2.3.9 nie odpowiedzial (= FAIL zadania)
+      "warn" - brak testu, bo firmware go nie zna (stary) / wersja nieznana
+      "skip" - test nie byl zlecony"""
+    if not cam or cam.get("status") in (None, "SKIPPED"):
+        return "skip", "test kamery pominiety"
+    st = cam["status"]
+    if st == "OK":
+        kb = max(1, round((cam.get("bytes") or 0) / 1024))
+        extra = ", ".join(x for x in (
+            f"tryb {cam['mode']}" if cam.get("mode") not in (None, 0) else "",
+            cam.get("model") or "") if x)
+        return "ok", (f"Kamera: OK {cam.get('width')}x{cam.get('height')}, {kb} KB"
+                      + (f" ({extra})" if extra else ""))
+    if st in CAM_FAIL_STATUSES:
+        reason = cam.get("reason") or ("brak wyniku w %.0f s" % CAM_TEST_TIMEOUT if st == "TIMEOUT" else "?")
+        key = reason.split(":", 1)[0]
+        human = CAM_REASONS.get(key)
+        return "fail", (f"Kamera nie robi zdjecia ({reason}" + (f" - {human}" if human else "")
+                        + ") - NIE WYSYLAJ")
+    sup = fw_supports_camtest(fw_version)
+    if sup:
+        return "fail", (f"Brak wyniku testu kamery ({st}), a firmware v{fw_version} obsluguje "
+                        "KALKPROV:CAMTEST - kamera niesprawdzona, NIE WYSYLAJ")
+    return "warn", (f"brak testu kamery (stary firmware{' v' + fw_version if fw_version else ''}"
+                    f" bez KALKPROV:CAMTEST; {st})")
+
+
 def boot_check_and_provision(mac, code, log, port_hint=None,
                              port_timeout=PORT_TIMEOUT, boot_timeout=BOOT_LOG_TIMEOUT,
-                             max_dev_lines=80, lang=None):
+                             max_dev_lines=80, lang=None, camtest=False,
+                             cam_timeout=CAM_TEST_TIMEOUT):
     """Wolac ZARAZ po resecie urzadzenia (esptool --after hard_reset).
 
     Czeka na port USB (max port_timeout), otwiera go i czyta log firmware'u.
     Firmware uznajemy za uruchomiony po pierwszej linii jego logu (albo
-    odpowiedzi KALKPROV:). Gdy podano `code`, wysyla KALKPROV:SETCODE:<code>
-    zaraz po pierwszej linii z poczatku setup() - firmware buforuje RX, a
-    okno 3 s otwiera sie chwile pozniej.
+    odpowiedzi KALKPROV:). Gdy jest cos do wyslania (jezyk / test kamery /
+    kod AI), wysyla - JEDNYM zapisem, w tej kolejnosci - KALKPROV:SETLANG,
+    KALKPROV:CAMTEST, KALKPROV:SETCODE zaraz po pierwszej linii z poczatku
+    setup() - firmware buforuje RX, a okno 3 s otwiera sie chwile pozniej.
+    Firmware zamyka okno zaraz po udanym SETCODE, wiec SETCODE ostatni;
+    w trakcie testu kamery (do kilkudziesieciu s) SETCODE czeka w buforze RX
+    (firmware przedluza okno po kazdej komendzie).
 
     Zwraca dict: boot (bool), prov (OK | ERR:... | NO_RESPONSE | NO_WINDOW |
-    NO_PORT | NO_BOOT | SKIPPED), detail, fw_seen (wersja z "[FW] v..."), port.
+    NO_PORT | NO_BOOT | SKIPPED), cam (dict - patrz parse_cam_reply/statusy
+    wyzej - albo None, gdy camtest=False), detail, fw_seen, port.
     Kod AI nigdy nie trafia do logu.
     """
     if lang is not None and lang not in LANG_CODES:
         raise ValueError(f"nieznany jezyk {lang!r} (dozwolone: {', '.join(LANG_CODES)})")
-    want = bool(code or lang)   # cokolwiek do prowizjonowania (kod AI i/lub jezyk)
-    res = {"boot": False, "prov": "SKIPPED" if not want else None,
-           "lang": None, "detail": "", "fw_seen": None, "port": None}
+    want_prov = bool(code or lang)   # kod AI i/lub jezyk
+    want = want_prov or bool(camtest)
+    res = {"boot": False, "prov": "SKIPPED" if not want_prov else None,
+           "lang": None, "cam": None, "detail": "", "fw_seen": None, "port": None}
     t_reset = time.time()
     time.sleep(0.7)   # stara instancja portu znika po resecie USB
     ser = None
     t_open = None
     t_boot = None
     sent_at = None
+    deadline = None          # do kiedy czekamy na brakujace odpowiedzi
+    cam_started = False
     saw_banner = saw_late = dl_hint = warned_multi = False
     err_hint = None
     lines_logged = 0
     buf = b""
 
+    def _pending():
+        return (want_prov and res["prov"] is None) or (camtest and res["cam"] is None)
+
+    def _finish_pending(status):
+        if want_prov and res["prov"] is None:
+            res["prov"] = status
+        if camtest and res["cam"] is None:
+            res["cam"] = {"status": "TIMEOUT" if cam_started else status}
+
     def _send():
-        nonlocal sent_at
+        nonlocal sent_at, deadline
         try:
-            # Jezyk PRZED kodem: firmware zamyka okno zaraz po udanym SETCODE.
+            # Kolejnosc: jezyk, test kamery, kod (firmware zamyka okno zaraz po udanym SETCODE).
+            data = b""
             if lang:
-                ser.write(b"KALKPROV:SETLANG:" + lang.encode("ascii") + b"\n")
+                data += b"KALKPROV:SETLANG:" + lang.encode("ascii") + b"\n"
+            if camtest:
+                data += b"KALKPROV:CAMTEST\n"
             if code:
-                ser.write(b"KALKPROV:SETCODE:" + code.encode("ascii") + b"\n")
+                data += b"KALKPROV:SETCODE:" + code.encode("ascii") + b"\n"
+            ser.write(data)
             ser.flush()
             sent_at = time.time()
+            deadline = sent_at + PROV_RESPONSE_TIMEOUT
             what = " + ".join(x for x in (f"jezyka {lang}" if lang else "",
+                                          "testu kamery" if camtest else "",
                                           "kodu AI" if code else "") if x)
-            log(f"  [prov] wyslano komende ustawienia {what}", "cmd")
+            log(f"  [prov] wyslano komendy: {what}", "cmd")
         except (serial.SerialException, OSError) as e:
             log(f"  [prov] blad wysylania: {e}", "warn")
 
@@ -702,12 +860,16 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                     t_boot = now
                 if res["fw_seen"] or now > t_boot + 2.0:
                     break
-            if want and res["prov"] is not None:
+            if want and not _pending():
                 break
             if want and sent_at is None and now > t_open + BLIND_SEND_AFTER:
                 _send()
-            if want and sent_at is not None and now > sent_at + PROV_RESPONSE_TIMEOUT:
-                res["prov"] = "NO_WINDOW" if (saw_late and not saw_banner) else "NO_RESPONSE"
+            if want and sent_at is not None and deadline is not None and now > deadline:
+                if (camtest and res["cam"] is None and not cam_started
+                        and (res["lang"] is not None or res["prov"] not in (None, "SKIPPED"))):
+                    # firmware odpowiedzial na SETLANG/SETCODE, a na CAMTEST nie = nie zna komendy
+                    res["cam"] = {"status": "NO_SUPPORT"}
+                _finish_pending("NO_WINDOW" if (saw_late and not saw_banner) else "NO_RESPONSE")
                 break
 
             try:
@@ -729,9 +891,12 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                 line = raw.decode("utf-8", "replace").strip()
                 if not line:
                     continue
-                if lines_logged < max_dev_lines:
+                if lines_logged < max_dev_lines or line.startswith("KALKPROV:"):
                     log(f"  [dev] {redact_sensitive(line)}", "dev")
                     lines_logged += 1
+                if cam_started and res["cam"] is None and line.startswith("=== KalkMate startup"):
+                    # restart w trakcie testu kamery (brownout przy starcie kamery?)
+                    res["cam"] = {"status": "FAIL", "reason": "RESTART"}
                 if _BOOT_ERROR_RE.search(line):
                     err_hint = line[:120]
                 if _ROM_DOWNLOAD_RE.search(line):
@@ -747,7 +912,17 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                     saw_late = True
                 if _DEEP_SLEEP_RE.match(line):
                     res["detail"] = "urzadzenie przeszlo w deep sleep (niska bateria?)"
-                if line.startswith("KALKPROV:LANG:"):
+                if line.startswith("KALKPROV:CAM:"):
+                    res["boot"] = True
+                    c = parse_cam_reply(line)
+                    if c["status"] == "START":
+                        cam_started = True
+                        deadline = time.time() + cam_timeout
+                        log(f"  [kamera] test w toku (do {cam_timeout:.0f} s)...", "info")
+                    elif camtest and res["cam"] is None:
+                        res["cam"] = c
+                        deadline = time.time() + PROV_RESPONSE_TIMEOUT   # SETCODE z bufora RX
+                elif line.startswith("KALKPROV:LANG:"):
                     res["boot"] = True
                     res["lang"] = ("OK" if line == "KALKPROV:LANG:OK"
                                    else "LANG_" + line[len("KALKPROV:LANG:"):][:30])
@@ -755,6 +930,9 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                         res["prov"] = res["lang"]          # blad jezyka = FAIL
                     elif not code and res["prov"] is None:
                         res["prov"] = "OK"                 # tylko jezyk - gotowe
+                    if camtest and not code and res["cam"] is None and not cam_started:
+                        # nowy firmware wysle KALKPROV:CAM:START zaraz po tej linii
+                        deadline = time.time() + CAM_START_GRACE
                 elif line.startswith("KALKPROV:"):
                     res["boot"] = True
                     if code and res["prov"] is None:
@@ -762,11 +940,16 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                         # kod OK, ale jezyk wyslany i niepotwierdzony = FAIL
                         if res["prov"] == "OK" and lang and res["lang"] != "OK":
                             res["prov"] = res["lang"] or "LANG_NO_RESPONSE"
-                if want and res["prov"] is None and res["boot"]:
+                        if camtest and res["cam"] is None:
+                            # CAMTEST idzie PRZED SETCODE - odpowiedz na kod bez
+                            # KALKPROV:CAM:START = firmware nie zna CAMTEST
+                            res["cam"] = ({"status": "TIMEOUT"} if cam_started
+                                          else {"status": "NO_SUPPORT"})
+                if want and _pending() and res["boot"]:
                     if saw_late and not saw_banner:
-                        res["prov"] = "NO_WINDOW"     # okno minelo / flaga done juz w NVS
+                        _finish_pending("NO_WINDOW")     # okno minelo / flaga done juz w NVS
                     elif saw_late and saw_banner and sent_at is not None:
-                        res["prov"] = "NO_RESPONSE"   # okno minelo bez odpowiedzi
+                        _finish_pending("NO_RESPONSE")   # okno minelo bez odpowiedzi
                     elif sent_at is None and line.startswith(_EARLY_PREFIXES):
                         _send()
             if len(buf) > 4096:
@@ -778,8 +961,8 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
             except Exception:
                 pass
 
-    if want and res["prov"] is None:
-        res["prov"] = "NO_PORT" if t_open is None else ("NO_BOOT" if not res["boot"] else "NO_RESPONSE")
+    if want and _pending():
+        _finish_pending("NO_PORT" if t_open is None else ("NO_BOOT" if not res["boot"] else "NO_RESPONSE"))
     if not res["boot"]:
         if err_hint:
             res["detail"] += f"; ostatni blad z urzadzenia: {err_hint}"
@@ -887,7 +1070,7 @@ class EspTools:
 class FlashJob:
     def __init__(self, cfg, tools, mode, port, mac, log, code=None, wipe_nvs=True,
                  key_sha=None, project_root=None, keys_dir=None, tool_name="gui",
-                 status=None, lang=None):
+                 status=None, lang=None, camera_test=True):
         if mode not in MODES:
             raise ValueError(f"nieznany tryb {mode}")
         self.cfg, self.tools, self.mode, self.port, self.mac = cfg, tools, mode, port, mac
@@ -897,6 +1080,13 @@ class FlashJob:
         if lang is not None and lang not in LANG_CODES:
             raise ValueError(f"nieznany jezyk {lang!r}")
         self.lang = lang or None
+        self.camera_test = bool(camera_test)
+        if mode == "PROD_REL":
+            # Pakowanie do klienta: kamera ZAWSZE sprawdzona przed Release, a test
+            # (jak kod AI / jezyk) dziala tylko w oknie prowizjonowania = swiezy NVS.
+            # Czyszczenie kasuje token / WiFi / ustawienia z QC - akceptowane.
+            self.camera_test = True
+            self.wipe_nvs = True
 
     @property
     def wants_prov(self):
@@ -916,11 +1106,32 @@ class FlashResult:
         self.boot_check = ""
         self.prov = []
         self.efuse = None
+        self.camera = None       # dict wyniku testu kamery (patrz parse_cam_reply)
+        self.fe_setup = False    # w tym zadaniu palony klucz FE / SPI_BOOT_CRYPT_CNT
+        self.released = False    # w tym zadaniu spalony DIS_DOWNLOAD_MANUAL_ENCRYPT
+        self.cam_fw = None       # wersja firmware'u, wg ktorej oceniamy brak odpowiedzi na CAMTEST
 
     def prov_summary(self):
         if not self.job.wants_prov:
             return "SKIPPED"
         return "|".join(self.prov) if self.prov else "NOT_RUN"
+
+    def camera_status(self):
+        if not self.job.camera_test:
+            return {"status": "SKIPPED"}
+        return self.camera or {"status": "NOT_RUN"}
+
+    def camera_summary(self):
+        return camera_summary(self.camera_status())
+
+    def camera_payload(self):
+        """Dla zdarzenia job_done (flasher_worker): wynik + werdykt + tekst."""
+        cam = dict(self.camera_status())
+        verdict, text = camera_verdict(cam, self.cam_fw or (self.fw or {}).get("version"))
+        if cam.get("status") == "NOT_RUN":
+            verdict, text = "skip", "test kamery nie wykonany (zadanie przerwane wczesniej)"
+        cam.update(verdict=verdict, text=text, summary=camera_summary(cam))
+        return cam
 
     def log_row(self):
         fw = self.fw or {"files": {}}
@@ -940,15 +1151,23 @@ class FlashResult:
             "boot_check": self.boot_check,
             "prov_result": self.prov_summary(),
             "tool": self.job.tool_name,
+            "camera_test": self.camera_summary(),
         }
 
 
 def _boot_and_provision(job, r, attempt_label=""):
     log = job.log
-    res = boot_check_and_provision(job.mac, job.code, log, port_hint=job.port, lang=job.lang)
+    res = boot_check_and_provision(job.mac, job.code, log, port_hint=job.port, lang=job.lang,
+                                   camtest=job.camera_test)
     r.boot_check = "OK" if res["boot"] else "FAIL"
     if job.wants_prov:
         r.prov.append(res["prov"])
+    if job.camera_test:
+        r.camera = res.get("cam") or {"status": "NO_RESPONSE"}
+        r.cam_fw = (r.fw or {}).get("version") or res.get("fw_seen")
+        verdict, text = camera_verdict(r.camera, r.cam_fw)
+        log(f"  [kamera] {text}{attempt_label}",
+            {"ok": "ok", "fail": "err", "warn": "warn"}.get(verdict, "info"))
     fw_ver = (r.fw or {}).get("version")
     if res["fw_seen"]:
         log(f"  [start] firmware raportuje v{res['fw_seen']}", "info")
@@ -956,7 +1175,7 @@ def _boot_and_provision(job, r, attempt_label=""):
             if (r.fw or {}).get("in_image"):
                 raise RuntimeError(f"Urzadzenie raportuje v{res['fw_seen']}, a wgrywano "
                                    f"v{fw_ver} - wystartowal inny firmware niz wgrany (otadata "
-                                   "wskazuje app1 po OTA? w PROD_REL zaznacz czyszczenie NVS+otadata)")
+                                   "wskazuje app1 po OTA? zly obraz?)")
             log(f"  [!] Urzadzenie raportuje v{res['fw_seen']}, oczekiwano v{fw_ver}", "warn")
     if res["boot"]:
         log(f"  [start] OK - firmware wystartowal{attempt_label}", "ok")
@@ -1000,16 +1219,23 @@ def _run_job(job, r):
         raise RuntimeError(
             "Chip ma WLACZONE Flash Encryption - DEV wgralby niezaszyfrowany obraz i "
             "urzadzenie by nie wystartowalo. Odmawiam. Uzyj PROD_DEV (ten sam klucz FE).")
-    if mode == "PROD_REL" and not (st["key_burned"] and st["crypt_enabled"]):
-        raise RuntimeError(
-            "PROD_REL wymaga chipa po PROD_DEV (klucz FE spalony w BLOCK_KEY0 i "
-            f"szyfrowanie wlaczone). Ten chip: klucz={'TAK' if st['key_burned'] else 'NIE'}, "
-            f"szyfrowanie={'TAK' if st['crypt_enabled'] else 'NIE'}. Najpierw PROD_DEV + QC.")
-    if mode == "PROD_DEV" and st["crypt_enabled"] and not st["key_burned"]:
+    if prod and st["crypt_enabled"] and not st["key_burned"]:
         raise RuntimeError("Niespojny stan eFuse: szyfrowanie wlaczone, a BLOCK_KEY0 nie jest "
                            "read-protected - nie dotykam tego chipa.")
     if prod and st["key_burned"]:
         check_key_purposes(st, log)
+    # Wlaczenie Flash Encryption (klucz + SPI_BOOT_CRYPT_CNT): PROD_DEV zawsze
+    # (pomija to, co juz spalone), PROD_REL - gdy chip nie przeszedl PROD_DEV
+    # (swiezy albo przerwany PROD_DEV). Te same kroki/funkcje co PROD_DEV.
+    fe_setup = needs_fe_setup(mode, st)
+    r.fe_setup = fe_setup
+    if mode == "PROD_REL":
+        if fe_setup:
+            log("  PROD_REL na chipie bez Flash Encryption: jedno zadanie = kroki PROD_DEV "
+                "(klucz FE + SPI_BOOT_CRYPT_CNT) -> start + kod/jezyk + test kamery -> "
+                "dopiero wtedy RELEASE", "warn")
+        else:
+            log("  PROD_REL na chipie po PROD_DEV: klucz FE i szyfrowanie juz sa", "info")
 
     # --- 3. klucz + szyfrowanie obrazow ---
     if prod:
@@ -1039,7 +1265,7 @@ def _run_job(job, r):
         t.erase_ranges(port, ranges)
         r.nvs_erased = True
     else:
-        log("[3/6] NVS/otadata NIE czyszczone (PROD_REL bez zaznaczonej opcji)", "step")
+        log("[3/6] NVS/otadata NIE czyszczone (bez testu kamery i prowizjonowania)", "step")
 
     # --- 5. zapis ---
     r.step = "zapis"
@@ -1047,9 +1273,10 @@ def _run_job(job, r):
     log("[4/6] Zapis bootloader + partitions + firmware...", "step")
     t.write_flash(port, pairs, force=prod)
 
-    # --- 5b. PROD_DEV: eFuse (jak dotad: klucz + SPI_BOOT_CRYPT_CNT=1) ---
-    if mode == "PROD_DEV":
+    # --- 5b. PROD_DEV (i PROD_REL na swiezym chipie): eFuse klucz + SPI_BOOT_CRYPT_CNT=1 ---
+    if fe_setup:
         r.step = "efuse-burn"
+        job.status("FLASH ENCRYPTION (eFuse)...")
         if st["key_burned"]:
             log("  BLOCK_KEY0 juz spalony - pomijam burn_key (typ klucza sprawdzony, "
                 "zgodnosci tresci nie da sie zweryfikowac - weryfikuje ja start firmware'u)", "warn")
@@ -1060,18 +1287,21 @@ def _run_job(job, r):
         else:
             t.burn_efuse(port, "SPI_BOOT_CRYPT_CNT", "1", "espefuse-en")
 
-    # --- 6. reset + weryfikacja startu + kod AI (z jedna powtorka) ---
+    # --- 6. reset + weryfikacja startu + kod AI/jezyk + test kamery (z jedna powtorka) ---
     r.step = "start"
-    job.status("START / PROWIZJONOWANIE..." if job.wants_prov else "WERYFIKACJA STARTU...")
+    job.status("START / PROWIZJONOWANIE / KAMERA..." if (job.wants_prov or job.camera_test)
+               else "WERYFIKACJA STARTU...")
+    what = [x for x in ("kodu AI" if job.code else "", f"jezyka {job.lang}" if job.lang else "",
+                        "test kamery" if job.camera_test else "") if x]
     log("[5/6] Reset i weryfikacja startu firmware'u"
-        + ((" + prowizjonowanie" + (" kodu AI" if job.code else "") + (f" jezyka {job.lang}" if job.lang else "")) if job.wants_prov else "") + "...", "step")
+        + ((" + " + ", ".join(what)) if what else "") + "...", "step")
     t.reset(port, job.mac)
     res = _boot_and_provision(job, r)
-    ok = res["boot"] and (not job.wants_prov or res["prov"] == "OK")
+    ok, retry_wipe = _attempt_ok(job, r, res)
     if not ok:
         log("  [!] Automatyczna powtorka: reset urzadzenia i ponowna proba...", "warn")
         erase_port = res.get("port") or port
-        if job.wants_prov and res["prov"] in ("NO_RESPONSE", "NO_WINDOW") and job.wipe_nvs:
+        if retry_wipe and job.wipe_nvs:
             # Okno prowizjonowania moglo sie zamknac bez komendy (flaga done
             # zapisana) - czyscimy sam NVS, zeby otworzylo sie ponownie.
             nvs_only = nvs_otadata_ranges(cfg["partitions_bin"], include_otadata=False)
@@ -1079,12 +1309,18 @@ def _run_job(job, r):
             t.erase_ranges(erase_port, nvs_only)
         t.reset(erase_port, job.mac)
         res = _boot_and_provision(job, r, " (powtorka)")
-        ok = res["boot"] and (not job.wants_prov or res["prov"] == "OK")
     if not res["boot"]:
         raise RuntimeError(res["detail"] or "urzadzenie nie wystartowalo")
     if job.wants_prov and res["prov"] != "OK":
         raise RuntimeError(f"Prowizjonowanie (kod AI / jezyk) nieudane ({r.prov_summary()}) - "
                            "urzadzenie zostaloby z kodem 1111. NIE WYSYLAJ, powtorz flash.")
+    if job.camera_test:
+        r.step = "kamera"
+        verdict, text = camera_verdict(r.camera, r.cam_fw)
+        if verdict == "fail":
+            # PRZED Release: urzadzenie zostaje do przeflashowania (np. po wymianie kamery/tasmy)
+            raise RuntimeError(text + (" (Release NIE spalony - mozna przeflashowac)"
+                                       if mode == "PROD_REL" else ""))
 
     # --- 7. PROD_REL: zamkniecie (po udanym starcie - zly klucz nie przejdzie) ---
     if mode == "PROD_REL":
@@ -1095,6 +1331,7 @@ def _run_job(job, r):
             log("  DIS_DOWNLOAD_MANUAL_ENCRYPT juz spalony - pomijam", "info")
         else:
             t.burn_efuse(port, "DIS_DOWNLOAD_MANUAL_ENCRYPT", "1", "espefuse-release")
+            r.released = True
         r.step = "start-po-release"
         t.reset(port, job.mac)
         res2 = boot_check_and_provision(job.mac, None, log, port_hint=port)
@@ -1104,6 +1341,32 @@ def _run_job(job, r):
         log("  [start] OK po RELEASE", "ok")
     else:
         log("[6/6] (RELEASE tylko w PROD_REL)", "step")
+
+
+def needs_fe_setup(mode, st):
+    """Czy w tym zadaniu palic klucz FE / SPI_BOOT_CRYPT_CNT (kroki PROD_DEV).
+    PROD_DEV: zawsze (pomija juz spalone). PROD_REL: gdy chip nie ma kompletu
+    (klucz spalony + szyfrowanie wlaczone) - swiezy albo przerwany PROD_DEV."""
+    if mode == "PROD_DEV":
+        return True
+    if mode == "PROD_REL":
+        return not (st.get("key_burned") and st.get("crypt_enabled"))
+    return False
+
+
+def _attempt_ok(job, r, res):
+    """Wynik jednej proby startu -> (ok, czy przed powtorka czyscic NVS).
+    Kamera FAIL (firmware odpowiedzial bledem) NIE jest powtarzana - to sprzet;
+    brak odpowiedzi na CAMTEST na firmware, ktory go zna, - tak (okno?)."""
+    prov_ok = not job.wants_prov or res["prov"] == "OK"
+    cam_retry = False
+    if job.camera_test:
+        cam = r.camera or {}
+        cam_retry = (cam.get("status") in ("NO_RESPONSE", "NO_WINDOW")
+                     and fw_supports_camtest(r.cam_fw) is True)
+    ok = res["boot"] and prov_ok and not cam_retry
+    retry_wipe = (job.wants_prov and res["prov"] in ("NO_RESPONSE", "NO_WINDOW")) or cam_retry
+    return ok, retry_wipe
 
 
 def _tool_name(cmd):
@@ -1149,8 +1412,9 @@ def _ensure_log_header(path):
         rows = list(csv.reader(f))
     if rows and rows[0] == LOG_HEADER:
         return
-    if rows and rows[0] == LEGACY_LOG_HEADER:
-        # Migracja starego logu (6 kolumn): stare wiersze bez zmian, nowe kolumny puste.
+    if rows and len(rows[0]) >= len(LEGACY_LOG_HEADER) and rows[0] == LOG_HEADER[:len(rows[0])]:
+        # Migracja starszego logu (6 kolumn albo 16 - sprzed camera_test): stare
+        # wiersze bez zmian, nowe kolumny (zawsze dopisywane NA KONCU) puste.
         tmp = path + ".tmp"
         with open(tmp, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)

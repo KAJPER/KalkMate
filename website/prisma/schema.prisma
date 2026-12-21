@@ -10,7 +10,7 @@
 //   User.tokenBalance, User.aiModel, User.aiMode
 //   Device.deviceTokenHash, Device.promptMode, Device.failedPairs,
 //   Device.lockedUntil, Device.rentalUntil, Device.rentalLocked
-//   Order.personalizedCode, Order.personalizedName
+//   Order.personalizedCode, Order.personalizedName, Order.readyToShipAt
 //   Visit.landing, Visit.channel, Visit.source, Visit.medium, Visit.campaign
 //   EmailVerification.targetEmail
 // Tabele poza Prisma (CREATE TABLE IF NOT EXISTS w kodzie):

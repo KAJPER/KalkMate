@@ -78,6 +78,7 @@ extern uint8_t camGetModelPref();   // CAM_MODEL_* (ustawienie "Model kamery")
 static bool _camReady = false;
 static uint8_t _camDetected = CAM_MODEL_AUTO;   // ostatnio wykryty sensor (AUTO = jeszcze nie)
 static bool _camAfReady = false;                // firmware AF OV5640 wgrany po init
+static esp_err_t _camLastInitErr = ESP_OK;      // blad ostatniego nieudanego esp_camera_init (camSelfTest)
 
 // Sensor wykryty przy ostatnim esp_camera_init() (CAM_MODEL_AUTO = kamera
 // jeszcze nie byla wlaczona od startu).
@@ -704,6 +705,7 @@ inline bool camBegin() {
     unsigned long t0 = millis();
     esp_err_t err = esp_camera_init(&config);
     if (err != ESP_OK) {
+        _camLastInitErr = err;
         Serial.printf("[CAM] esp_camera_init failed: 0x%x\n", err);
         logEventf("CAM", "init UXGA failed 0x%x", err);
         _camPowerOff();
@@ -763,6 +765,7 @@ inline bool camBeginPreview() {
 
     esp_err_t err = esp_camera_init(&config);
     if (err != ESP_OK) {
+        _camLastInitErr = err;
         Serial.printf("[CAM] preview init failed: 0x%x\n", err);
         _camPowerOff();
         return false;
@@ -975,4 +978,99 @@ inline uint8_t* camCaptureBest(size_t* outLen, CamProgressFn progress = nullptr,
     if (!bestLen) { free(best); return nullptr; }
     *outLen = bestLen;
     return best;
+}
+
+// --- Test kamery na linii produkcyjnej (fw 2.3.9, KALKPROV:CAMTEST) -----
+// Wolany z okna prowizjonowania w setup() (main.cpp). Robi JEDNO zdjecie ta
+// sama sciezka co rozwiazywanie zadania — petla trybow awaryjnych jest KOPIA
+// petli z solve_screen.h (Faza 2, "fw 2.3.6"): camBegin -> camWarmup(3) ->
+// camCaptureBest -> przy braku klatek camJpegModeFallback() i od nowa. Przy
+// zmianie tamtej petli zmien tez te. Dzialajacy tryb zostaje w NVS (jak po
+// zwyklym zdjeciu), wiec u klienta pierwsze zdjecie od razu w dobrym trybie.
+// Przed petla — jak w produkcji — podglad (camBeginPreview + camEnd): to on
+// wykrywa sensor (_camDetected), od ktorego zalezy rozdzielczosc/PLL/AF.
+// Na koniec kamera wylaczona (camEnd -> PWDN HIGH). Do `reply` wpisuje
+// odpowiedz bez prefiksu "KALKPROV:CAM:":
+//   OK:<w>x<h>:<bajty>:<tryb>:<model>
+//   ERR:NOMCP | ERR:NOSENSOR | ERR:INIT:0x<hex> | ERR:NOFRAME:<tryb>
+//   ERR:BADJPEG:<bajty> | ERR:SMALL:<bajty> | ERR:NOMEM
+// Zwraca true = zdjecie OK.
+#define CAM_SELFTEST_MIN_JPEG 2048
+
+// Wymiary z markera SOF0/1/2 (FFC0/FFC1/FFC2). false = brak SOF / ucięty plik.
+static bool _camJpegDims(const uint8_t* b, size_t n, uint16_t* w, uint16_t* h) {
+    size_t i = 2;   // za SOI
+    while (i + 4 <= n) {
+        if (b[i] != 0xFF) return false;
+        uint8_t m = b[i + 1];
+        if (m == 0xFF) { i++; continue; }                  // wypelnienie
+        if (m == 0xD8 || m == 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }   // bez dlugosci
+        if (m == 0xD9 || m == 0xDA) return false;          // EOI / SOS przed SOF
+        const size_t len = ((size_t)b[i + 2] << 8) | b[i + 3];
+        if (len < 2) return false;
+        if (m == 0xC0 || m == 0xC1 || m == 0xC2) {
+            if (i + 9 > n) return false;
+            *h = (uint16_t)((b[i + 5] << 8) | b[i + 6]);
+            *w = (uint16_t)((b[i + 7] << 8) | b[i + 8]);
+            return *w > 0 && *h > 0;
+        }
+        i += 2 + len;
+    }
+    return false;
+}
+
+inline bool camSelfTest(char* reply, size_t n) {
+    if (!_inMcpReady) { snprintf(reply, n, "ERR:NOMCP"); return false; }
+    const unsigned long t0 = millis();
+    _camLastInitErr = ESP_OK;
+    // Wykrycie sensora jak w produkcji (podglad przed zdjeciem). Blad podgladu
+    // nie przerywa — solve_screen tez wtedy probuje od razu camBegin().
+    if (camBeginPreview()) camEnd();
+
+    size_t jpegLen = 0;
+    uint8_t* jpegBuf = nullptr;
+    for (int attempt = 0; attempt <= CAM_JPEG_MODE_MAX; attempt++) {
+        if (!camBegin()) {
+            const esp_err_t e = _camLastInitErr;
+            if (e == ESP_ERR_NOT_FOUND || e == ESP_ERR_NOT_SUPPORTED) snprintf(reply, n, "ERR:NOSENSOR");
+            else snprintf(reply, n, "ERR:INIT:0x%x", (unsigned)e);
+            return false;
+        }
+        const bool warmOk = camWarmup(3);
+        if (warmOk) {
+            jpegBuf = camCaptureBest(&jpegLen);
+            if (jpegBuf) break;
+        }
+        camEnd();
+        if (!camLastNoFrame() || !camJpegModeFallback()) break;
+    }
+    camEnd();   // kamera OFF (PWDN HIGH) — no-op, gdy juz wylaczona
+    const unsigned mode = camJpegMode();
+    if (!jpegBuf) {
+        // Brak bufora bez "brak klatek" = blad alokacji w PSRAM / kodera.
+        if (camLastNoFrame()) snprintf(reply, n, "ERR:NOFRAME:%u", mode);
+        else snprintf(reply, n, "ERR:NOMEM");
+        Serial.printf("[CAM] test: %s (%lu ms)\n", reply, millis() - t0);
+        return false;
+    }
+    uint16_t w = 0, h = 0;
+    bool ok = false;
+    if (jpegLen < CAM_SELFTEST_MIN_JPEG) {
+        snprintf(reply, n, "ERR:SMALL:%u", (unsigned)jpegLen);
+    } else {
+        bool eoi = false;
+        const size_t from = jpegLen > 32 ? jpegLen - 32 : 0;
+        for (size_t i = from; i + 1 < jpegLen; i++)
+            if (jpegBuf[i] == 0xFF && jpegBuf[i + 1] == 0xD9) { eoi = true; break; }
+        if (jpegBuf[0] != 0xFF || jpegBuf[1] != 0xD8 || !eoi || !_camJpegDims(jpegBuf, jpegLen, &w, &h)) {
+            snprintf(reply, n, "ERR:BADJPEG:%u", (unsigned)jpegLen);
+        } else {
+            snprintf(reply, n, "OK:%ux%u:%u:%u:%s", (unsigned)w, (unsigned)h, (unsigned)jpegLen, mode,
+                     camModelName(camDetectedModel()));
+            ok = true;
+        }
+    }
+    free(jpegBuf);
+    Serial.printf("[CAM] test: %s (%lu ms)\n", reply, millis() - t0);
+    return ok;
 }

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { ensureOrderPersonalizationColumns, readOrderUnits } from "@/lib/orderPersonalization";
 import { applyFulfillmentStatus, isFulfillmentStatus, FULFILLMENT_STATUSES } from "@/lib/orderFulfillment";
 import { syncOrderTracking, looksLikeInPostNumber } from "@/lib/inpostTracking";
+import { readReadyToShip, setReadyToShip } from "@/lib/orderReadyToShip";
 import { CHANNEL_LABELS, type Channel, getOrderAttribution } from "@/lib/attribution";
 
 const PAYMENT_STATUS: Record<string, string> = {
@@ -41,6 +42,7 @@ export async function GET(
       : [];
   const quantity = Math.max(1, Math.floor(Number(units?.quantity) || 1));
   const attr = await getOrderAttribution(id).catch(() => null);
+  const readyToShipAt = (await readReadyToShip([id]).catch(() => null))?.get(id) ?? null;
   const touch = (channel: string | null, source: string | null, campaign: string | null, landing: string | null, at: string | null) =>
     channel ? { channel: CHANNEL_LABELS[channel as Channel] || channel, source, campaign, landing, at } : null;
 
@@ -67,6 +69,8 @@ export async function GET(
       shipped_at: order.shippedAt ? order.shippedAt.toISOString() : null,
       tracking_number: order.trackingNumber || "",
       admin_notes: order.adminNotes || "",
+      // unix s albo null — „Zrobione — zostało wysłać" (lib/orderReadyToShip.ts).
+      ready_to_ship_at: readyToShipAt,
       furgonetka_package_id: order.furgonetkaPackageId || "",
       furgonetka_order_uuid: order.furgonetkaOrderUuid || "",
       furgonetka_status: order.furgonetkaStatus || "",
@@ -102,7 +106,7 @@ export async function PATCH(
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Nieprawidłowe dane" }, { status: 400 });
   }
-  const { fulfillment_status, tracking_number, notes, expected_fulfillment_status } = body as Record<string, unknown>;
+  const { fulfillment_status, tracking_number, notes, expected_fulfillment_status, ready_to_ship } = body as Record<string, unknown>;
 
   // K7: status tylko z allowlisty (lib/orderFulfillment.ts).
   const hasStatus = fulfillment_status !== undefined && fulfillment_status !== null && fulfillment_status !== "";
@@ -120,6 +124,10 @@ export async function PATCH(
   }
   if (notes !== undefined && notes !== null && typeof notes !== "string") {
     return NextResponse.json({ error: "Nieprawidłowe notatki" }, { status: 400 });
+  }
+  // „Zrobione — zostało wysłać": cicha flaga (bez maila i bez zmiany statusu).
+  if (ready_to_ship !== undefined && typeof ready_to_ship !== "boolean") {
+    return NextResponse.json({ error: "Nieprawidłowa flaga ready_to_ship (oczekiwano true/false)" }, { status: 400 });
   }
 
   const order = await prisma.order.findUnique({ where: { id } });
@@ -156,6 +164,15 @@ export async function PATCH(
     }
   }
 
+  // Po sprawdzeniu konfliktu (409 = nic nie zapisujemy). Samo { ready_to_ship }
+  // -> applyFulfillmentStatus powyzej to no-op (brak statusu/pol = brak zapisu i maila).
+  let readyToShipAt: number | null;
+  if (typeof ready_to_ship === "boolean") {
+    readyToShipAt = await setReadyToShip(id, ready_to_ship);
+  } else {
+    readyToShipAt = (await readReadyToShip([id]).catch(() => null))?.get(id) ?? null;
+  }
+
   const updated = await prisma.order.findUnique({ where: { id } });
-  return NextResponse.json({ order: updated, fulfillment: result, trackingSync });
+  return NextResponse.json({ order: updated, fulfillment: result, trackingSync, ready_to_ship_at: readyToShipAt });
 }

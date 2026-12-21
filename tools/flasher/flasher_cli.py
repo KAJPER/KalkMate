@@ -159,8 +159,12 @@ def flash_device(cfg, tools, port, client_code=None, flashed_macs=None, lang=Non
     if where != LOG_PATH:
         clog(f"[!] production_log.csv zablokowany — wpis zapisany w {where}", "warn")
     if r.ok:
+        cam = r.camera_payload()
         clog(f"=== SUKCES: {mac} (v{(r.fw or {}).get('version') or '?'}, start OK"
-             f"{', kod AI OK' if client_code else ''}{', jezyk ' + lang if lang else ''}) ===", "ok")
+             f"{', kod AI OK' if client_code else ''}{', jezyk ' + lang if lang else ''}"
+             f"{', kamera ' + cam['summary'] if cam.get('summary') else ''}) ===", "ok")
+        if cam.get("verdict") == "warn":
+            clog(f"[!] {cam['text']}", "warn")
         clog("[i] NVS wyczyszczony. Urzadzenie zwrocone od klienta? Panel admina -> "
              f"urzadzenie {mac} -> 'Reset tokenu'.", "warn")
     else:

@@ -47,8 +47,12 @@ Komendy (stdin):
   production_log {limit}       -> ostatnie wpisy production_log.csv
   preflight {mode, code, lang, wipe_rel}
                                -> odpowiedz {confirms: [...], port, mac, mode, wipe}
+                                  (wipe_rel ignorowany: kazdy tryb czysci NVS + otadata,
+                                  bo test kamery wymaga okna prowizjonowania)
   flash {mode, code, lang, wipe_rel, port, mac, confirmed: {kind: true | "tekst"}}
                                -> start zadania; dalej zdarzenia log/step/status, na koncu job_done
+                                  (job_done.camera = {status, verdict ok|fail|warn|skip, text,
+                                  summary, width, height, bytes, mode, model, reason})
   shutdown                     -> wyjscie (po zakonczeniu ewentualnego flashowania)
 """
 
@@ -140,7 +144,7 @@ def read_production_log(path, limit=50):
         rows = list(csv.DictReader(f))
     out["total"] = len(rows)
     keep = ("timestamp", "mac", "port", "mode", "result", "error", "fw_version",
-            "nvs_erased", "boot_check", "prov_result", "tool")
+            "nvs_erased", "boot_check", "prov_result", "tool", "camera_test")
     out["rows"] = [{k: (r.get(k) or "") for k in keep} for r in reversed(rows[-max(1, int(limit)):])]
     return out
 
@@ -474,7 +478,11 @@ class Worker:
         lang = a.get("lang") or None
         if lang is not None and lang not in fc.LANG_CODES:
             raise CommandError(f"Nieznany jezyk {lang!r}")
-        wipe = mode in ("DEV", "PROD_DEV") or bool(a.get("wipe_rel"))
+        # PROD_REL zawsze czysci NVS + otadata: test kamery (i kod AI / jezyk) dziala
+        # tylko w oknie prowizjonowania, ktore otwiera sie na swiezym NVS. Kasuje
+        # token / WiFi / ustawienia z QC (akceptowane przy pakowaniu). wipe_rel
+        # zostaje w protokole dla zgodnosci (ignorowany).
+        wipe = True
         confirms = []
 
         def need(kind, title, text, typed=None, danger=False):
@@ -489,14 +497,6 @@ class Worker:
             elif v is not True:
                 raise CommandError(f"Brak potwierdzenia „{title}”")
             return True
-
-        if mode == "PROD_REL" and (code or lang) and not wipe:
-            # Okno prowizjonowania (kod AI, jezyk) otwiera sie tylko na swiezym NVS —
-            # bez czyszczenia kod by sie nie wgral (= FAIL). Czyscimy automatycznie,
-            # bez pytania (wlasciciel: PROD_REL bez serii potwierdzen).
-            if confirmed is not None:
-                self.log("[i] PROD_REL z kodem AI/jezykiem: czyszcze NVS + otadata (okno prowizjonowania)", "info")
-            wipe = True
 
         fw = self.emit_firmware()
         if fw["missing"]:
@@ -529,9 +529,10 @@ class Worker:
                 self.emit_key()
                 raise CommandError(chk["msg"])
 
-        # PROD_REL: bez potwierdzen (wybor trybu w programatorze wystarcza) — eFuse
-        # i tak sprawdzane (chip musi byc po PROD_DEV + QC), Release palony dopiero
-        # po poprawnym starcie firmware'u. Zostaja tylko pytania o realne problemy
+        # PROD_REL: bez potwierdzen (wybor trybu w programatorze wystarcza). Dziala
+        # na swiezym chipie (najpierw kroki PROD_DEV: klucz FE + szyfrowanie) i na
+        # chipie po PROD_DEV; Release palony dopiero po poprawnym starcie firmware'u,
+        # kodzie AI / jezyku i tescie kamery. Zostaja tylko pytania o realne problemy
         # (ostrzezenia firmware'u, pierwsze przypiecie odcisku klucza).
         if mode == "PROD_DEV":
             need("prod_dev", "Flash Encryption (Development)",
@@ -580,7 +581,7 @@ class Worker:
         self._set_busy(True)
         self.emit_device()
         self.emit("job_started", mode=job.mode, port=job.port, mac=job.mac, code=bool(job.code),
-                  lang=job.lang, wipe=job.wipe_nvs)
+                  lang=job.lang, wipe=job.wipe_nvs, camera_test=job.camera_test)
         self.job_thread = threading.Thread(target=self._do_flash, args=(job,), daemon=False)
         self.job_thread.start()
         return {"mode": job.mode, "mac": job.mac, "port": job.port}
@@ -596,7 +597,8 @@ class Worker:
             self.log(f"=== FLASH START: {job.mac} na {job.port}, tryb={job.mode}"
                      f"{', kod AI: TAK' if job.code else ''}"
                      f"{', jezyk: ' + job.lang if job.lang else ''}"
-                     f"{', NVS+otadata: czyszczone' if job.wipe_nvs else ''} ===", "step")
+                     f"{', NVS+otadata: czyszczone' if job.wipe_nvs else ''}"
+                     f"{', test kamery' if job.camera_test else ''} ===", "step")
             r = fc.run_flash_job(job)
         except Exception as e:  # noqa: BLE001 - run_flash_job nie rzuca, ale na wszelki wypadek
             self.log(f"!!! BLAD: {e}", "err")
@@ -611,10 +613,14 @@ class Worker:
                 self.log(f"!!! NIE ZAPISANO wpisu w production_log.csv: {e}", "err")
             ok = r is not None and r.ok
             fw_ver = ((r.fw or {}).get("version") if r else None)
+            camera = r.camera_payload() if r is not None else None
             if ok:
                 self.log(f"=== FLASH SUKCES: {job.mac} (v{fw_ver or '?'}, start: OK"
                          f"{', kod AI: OK' if job.code else ''}"
-                         f"{', jezyk: ' + job.lang if job.lang else ''}) ===", "ok")
+                         f"{', jezyk: ' + job.lang if job.lang else ''}"
+                         f"{', kamera: ' + camera['summary'] if camera and camera.get('summary') else ''}) ===", "ok")
+                if camera and camera.get("verdict") == "warn":
+                    self.log(f"[!] {camera['text']}", "warn")
                 if r.nvs_erased:
                     self.log("[i] NVS wyczyszczony. Jesli to urzadzenie zwrocone od klienta / bylo juz "
                              f"sparowane: panel admina -> urzadzenie {job.mac} -> „Reset tokenu”.", "warn")
@@ -626,7 +632,10 @@ class Worker:
             else:
                 err = r.error if r is not None else "wyjatek flashera"
                 self.log(f"=== FLASH FAIL: {job.mac} — {err} ===", "err")
-                self.set_status("BLAD! — patrz log, NIE WYSYLAJ", "err")
+                if camera and camera.get("verdict") == "fail":
+                    self.set_status("KAMERA NIE ROBI ZDJECIA — NIE WYSYLAJ", "err")
+                else:
+                    self.set_status("BLAD! — patrz log, NIE WYSYLAJ", "err")
             with self.lock:
                 if self.current_port == job.port and self.current_mac == job.mac:
                     # Po sukcesie: kolejny flash dopiero po odlaczeniu (jak w GUI Tk).
@@ -637,7 +646,8 @@ class Worker:
             self.emit("job_done", ok=ok, error=("" if ok else (r.error if r else "wyjatek flashera")),
                       mac=job.mac, port=job.port, mode=job.mode, fw_version=fw_ver,
                       nvs_erased=bool(r and r.nvs_erased), code=bool(job.code), lang=job.lang,
-                      prov=(r.prov_summary() if r else ""), log_file=where, label_printed=label_ok)
+                      prov=(r.prov_summary() if r else ""), log_file=where, label_printed=label_ok,
+                      camera=camera, fe_setup=bool(r and r.fe_setup), released=bool(r and r.released))
             try:
                 self.emit("production_log", **read_production_log(self.h.log_path, 50))
             except Exception:  # noqa: BLE001

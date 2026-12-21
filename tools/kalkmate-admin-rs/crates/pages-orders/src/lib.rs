@@ -2,6 +2,7 @@
 //! API: GET /api/admin/orders, POST /api/admin/orders/labels,
 //! POST /api/admin/orders/{id}/basecourier, PATCH /api/admin/orders/{id}.
 
+pub mod cells;
 mod export;
 pub mod model;
 mod queue;
