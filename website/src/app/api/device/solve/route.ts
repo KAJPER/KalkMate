@@ -11,6 +11,8 @@ import {
   readTokenBalance,
 } from "@/lib/aiCost";
 import { MIN_TOKENS_FOR_AI } from "@/lib/tokenGrants";
+import { pushInBackground } from "@/lib/adminPush";
+import { notifyLowBalanceIfCrossed } from "@/lib/customerPush";
 import { rateLimit } from "@/lib/rate-limit";
 import { parseTransport, recordDeviceTransport, recordSolveTransport } from "@/lib/deviceTransport";
 import { checkRentalLock } from "@/lib/deviceRental";
@@ -1107,6 +1109,9 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
       console.warn(`[solve] usage.cost brak dla modelu ${modelToUse} — fallback na szacunek (tokens=${r.tokensUsed}, mult=${costMultiplier})`);
     }
     await settleTokens(ownerUserId, reserved, effectiveTokens);
+    // Push "kończą się tokeny" do aplikacji klienta, gdy to zadanie zeszlo ponizej progu
+    // (lib/customerPush.ts) — w tle, nie opoznia odpowiedzi dla kalkulatora.
+    pushInBackground(() => notifyLowBalanceIfCrossed(ownerUserId, effectiveTokens));
 
     // Zlicz zapytanie + log do DeviceSolve (fire-and-forget, nie blokuje odpowiedzi)
     if (device) {

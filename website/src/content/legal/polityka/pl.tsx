@@ -439,6 +439,16 @@ const doc: LegalDoc = {
               tokenów AI ani innych treści — pokazuje tylko saldo.
             </li>
             <li>
+              <B>Powiadomienia push (iOS, opcjonalne).</B> Jeśli po zalogowaniu zgodzisz się na powiadomienia, zapisujemy
+              na serwerze token powiadomień Apple (APNs) tego telefonu — powiązany z kontem i sesją aplikacji — oraz język
+              aplikacji i wybrane kategorie (zamówienia i przesyłki, tokeny AI, aktualizacje kalkulatora). Powiadomienia
+              wysyłamy przez usługę Apple Push Notification service; zawierają np. numer zamówienia, status przesyłki,
+              saldo tokenów albo wersję oprogramowania — nigdy treści zadań ani rozwiązań. Token usuwamy przy wylogowaniu,
+              usunięciu konta albo gdy Apple zgłosi, że jest nieaktualny. Kategorie wyłączysz w aplikacji (Konto →
+              Powiadomienia push), a wszystkie powiadomienia — w ustawieniach iOS. Podstawa prawna: art. 6 ust. 1 lit. b
+              RODO.
+            </li>
+            <li>
               <B>Uprawnienia.</B> Bluetooth (na Androidzie: „Urządzenia w pobliżu”; na Androidzie 11 i starszym system
               wymaga do wyszukiwania urządzeń Bluetooth także uprawnienia lokalizacji — aplikacja nie odczytuje Twojej
               lokalizacji), dostęp do internetu, powiadomienia (opcjonalnie — np. informacja, że kalkulator wysyła

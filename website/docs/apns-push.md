@@ -36,6 +36,7 @@ APNS_KEY_PATH=/home/ubuntu/kalkulator/secrets/AuthKey_ABC123DEFG.p8
 APNS_KEY_ID=ABC123DEFG
 APNS_TEAM_ID=TEAM123456
 APNS_BUNDLE_ID=pl.kalkmate.admin   # domyslnie pl.kalkmate.admin
+# APNS_CUSTOMER_BUNDLE_ID=pl.kalkmate.app  # aplikacja klienta (mobile/ios), domyslnie pl.kalkmate.app — ten sam klucz
 APNS_ENV=production                # sandbox | production (domyslne dla urzadzen bez wlasnego env)
 ```
 

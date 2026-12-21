@@ -446,6 +446,17 @@ const doc: LegalDoc = {
               uniquement votre solde.
             </li>
             <li>
+              <B>Notifications push (iOS, facultatives).</B> Si, après vous être connecté, vous autorisez les
+              notifications, nous enregistrons sur notre serveur le jeton de notifications Apple (APNs) de ce téléphone —
+              lié à votre compte et à la session de l’application — ainsi que la langue de l’application et les catégories
+              choisies (commandes et livraisons, tokens IA, mises à jour de la calculatrice). Les notifications sont
+              envoyées via Apple Push Notification service et contiennent par exemple le numéro de commande, le statut de
+              l’envoi, le solde de tokens ou la version du logiciel — jamais le contenu de vos exercices ni des solutions.
+              Nous supprimons le jeton lors de la déconnexion, de la suppression du compte ou lorsque Apple le signale
+              comme invalide. Vous pouvez désactiver des catégories dans l’application (Compte → Notifications push) et
+              toutes les notifications dans les Réglages iOS. Base juridique : art. 6, par. 1, point b) du RGPD.
+            </li>
+            <li>
               <B>Autorisations.</B> Bluetooth (sur Android : « Appareils à proximité » ; sur Android 11 et versions
               antérieures, le système exige aussi l’autorisation de localisation pour rechercher des appareils
               Bluetooth — l’application ne lit pas votre position), accès à internet, notifications (facultatif — p.

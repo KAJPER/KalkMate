@@ -432,6 +432,17 @@ const doc: LegalDoc = {
               Apple». La aplicación no vende tokens de IA ni ningún otro contenido: solo muestra el saldo.
             </li>
             <li>
+              <B>Notificaciones push (iOS, opcionales).</B> Si tras iniciar sesión permites las notificaciones, guardamos
+              en nuestro servidor el token de notificaciones de Apple (APNs) de este teléfono —vinculado a tu cuenta y a
+              la sesión de la aplicación—, junto con el idioma de la aplicación y las categorías elegidas (pedidos y
+              envíos, tokens de IA, actualizaciones de la calculadora). Las notificaciones se envían a través de Apple
+              Push Notification service y contienen, por ejemplo, el número de pedido, el estado del envío, el saldo de
+              tokens o la versión del software, nunca el contenido de tus ejercicios ni de las soluciones. Eliminamos el
+              token al cerrar sesión, al eliminar la cuenta o cuando Apple indica que ya no es válido. Puedes desactivar
+              categorías en la aplicación (Cuenta → Notificaciones push) y todas las notificaciones en los Ajustes de iOS.
+              Base jurídica: art. 6.1.b) RGPD.
+            </li>
+            <li>
               <B>Permisos.</B> Bluetooth (en Android: «Dispositivos cercanos»; en Android 11 y versiones anteriores el
               sistema exige también el permiso de ubicación para buscar dispositivos Bluetooth, aunque la aplicación
               no lee su ubicación), acceso a internet, notificaciones (opcional; p. ej., que la calculadora está

@@ -15,6 +15,7 @@ import { sendReviewRequests, type ReviewRequestResult } from "@/lib/reviews";
 import { maybeRunDailyClaritySnapshot } from "@/lib/clarity";
 import { runFwUpdateNotices, type FwNoticeResult } from "@/lib/fwUpdateNotice";
 import { notifyStuckOrders, type NotifyResult } from "@/lib/adminPush";
+import { notifyFirmwareAvailable, type FirmwarePushResult } from "@/lib/customerPush";
 
 // GET /api/cron/tracking — wolane co godzine z crona na serwerze
 // (/home/ubuntu/kalkulator/tracking-cron.sh) z naglowkiem x-cron-secret.
@@ -206,9 +207,20 @@ export async function GET(req: NextRequest) {
       errors.push(`stuckPush: ${(e as Error).message}`);
     }
 
+    // Push "nowa wersja oprogramowania" do aplikacji klienta (lib/customerPush.ts) —
+    // raz na (konto, wersja stabilna), tylko 10:00–20:00 Warszawa.
+    let firmwarePush: FirmwarePushResult | null = null;
+    try {
+      firmwarePush = await notifyFirmwareAvailable();
+    } catch (e) {
+      console.error("[cron/tracking] firmware push failed:", e);
+      errors.push(`firmwarePush: ${(e as Error).message}`);
+    }
+
     const summary = {
       ok: true,
       stuckPush,
+      firmwarePush,
       supportChatsPurged,
       rentalPickups,
       rentalReminders,

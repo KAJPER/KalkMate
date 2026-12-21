@@ -10,6 +10,8 @@ import { autoEnqueueOrderReceipt } from "@/lib/fiscal";
 import { sendMail } from "@/lib/mailer";
 import { rentalPaidEmail, RENTAL_EMAIL_SUBJECTS } from "@/lib/email-templates";
 import { isGiftCardP24Session, settleGiftCardP24 } from "@/lib/giftCards";
+import { pushInBackground } from "@/lib/adminPush";
+import { notifyTokensCredited } from "@/lib/customerPush";
 
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
@@ -91,6 +93,8 @@ export async function POST(request: NextRequest) {
     const credited = await markTokenPurchasePaidAndCredit(tokenPurchase);
     if (credited) {
       console.log(`[P24 WEBHOOK] ✅ Token purchase paid: +${tokenPurchase.tokens} tokenow dla user ${tokenPurchase.userId}`);
+      // Push do aplikacji klienta (lib/customerPush.ts) — w tle, blad nie wplywa na webhook.
+      pushInBackground(() => notifyTokensCredited(tokenPurchase.userId, tokenPurchase.tokens, tokenPurchase.id));
     } else {
       console.log("[P24 WEBHOOK] Token purchase already processed (race):", tokenPurchase.id);
     }

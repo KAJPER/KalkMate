@@ -418,6 +418,16 @@ const doc: LegalDoc = {
               Inhalte — sie zeigt nur das Guthaben an.
             </li>
             <li>
+              <B>Push-Benachrichtigungen (iOS, optional).</B> Wenn Du nach der Anmeldung Benachrichtigungen erlaubst,
+              speichern wir auf unserem Server das Apple-Push-Token (APNs) dieses Telefons — verknüpft mit Deinem Konto
+              und der App-Sitzung — sowie die App-Sprache und die gewählten Kategorien (Bestellungen und Versand,
+              KI-Tokens, Rechner-Updates). Benachrichtigungen versenden wir über den Apple Push Notification Service; sie
+              enthalten z. B. Bestellnummer, Sendungsstatus, Token-Guthaben oder Softwareversion — niemals Inhalte Deiner
+              Aufgaben oder Lösungen. Das Token löschen wir bei Abmeldung, Kontolöschung oder wenn Apple es als ungültig
+              meldet. Kategorien schaltest Du in der App ab (Konto → Push-Benachrichtigungen), alle Benachrichtigungen in
+              den iOS-Einstellungen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+            </li>
+            <li>
               <B>Berechtigungen.</B> Bluetooth (unter Android: „Geräte in der Nähe“; unter Android 11 und älter
               verlangt das System für die Suche nach Bluetooth-Geräten zusätzlich die Standortberechtigung — die App
               liest Ihren Standort nicht aus), Internetzugriff, Benachrichtigungen (optional — z. B. dass der Rechner

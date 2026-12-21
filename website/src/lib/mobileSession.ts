@@ -195,18 +195,38 @@ export async function refreshMobileSession(refreshToken: unknown): Promise<Refre
   return { ok: true, tokens: tokensPayload(access, refresh) }
 }
 
+// Telefony do powiadomien push (lib/customerPush.ts) sa powiazane z sesja —
+// wylogowanie usuwa je od razu. Tabela moze jeszcze nie istniec (best effort).
+async function dropPushDevices(where: { sessionIds?: string[]; userId?: string }): Promise<void> {
+  try {
+    for (const id of where.sessionIds ?? []) {
+      await prisma.$executeRaw`DELETE FROM "CustomerPushDevice" WHERE "sessionId" = ${id}`
+    }
+    if (where.userId) await prisma.$executeRaw`DELETE FROM "CustomerPushDevice" WHERE "userId" = ${where.userId}`
+  } catch {
+    // brak tabeli CustomerPushDevice = nikt jeszcze nie rejestrowal telefonu
+  }
+}
+
 /** Wylogowanie jednej sesji (po access albo refresh tokenie). */
 export async function revokeMobileSession(by: { sessionId?: string; refreshToken?: unknown }): Promise<void> {
   await ensureMobileSessionTable()
+  const ids: string[] = []
   if (by.sessionId) {
+    ids.push(by.sessionId)
     await prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "id" = ${by.sessionId}`
   }
   if (typeof by.refreshToken === "string" && TOKEN_RE.test(by.refreshToken)) {
-    await prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "refreshHash" = ${sha(by.refreshToken)}`
+    const h = sha(by.refreshToken)
+    const rows = await prisma.$queryRaw<{ id: string }[]>`SELECT "id" FROM "MobileSession" WHERE "refreshHash" = ${h}`
+    ids.push(...rows.map((r) => r.id))
+    await prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "refreshHash" = ${h}`
   }
+  await dropPushDevices({ sessionIds: ids })
 }
 
 export async function revokeAllMobileSessions(userId: string): Promise<void> {
   await ensureMobileSessionTable()
   await prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "userId" = ${userId}`
+  await dropPushDevices({ userId })
 }

@@ -13,6 +13,8 @@ import {
 import { cancelOpenFiscalJobsForOrder } from "@/lib/fiscal";
 import { carrierEmailFields } from "@/lib/carriers";
 import { reverseAffiliateCommission, restoreAffiliateCommission } from "@/lib/affiliates";
+import { pushInBackground } from "@/lib/adminPush";
+import { notifyCustomerOrderStatus } from "@/lib/customerPush";
 
 // Kolejnosc: unfulfilled -> in_progress ("W realizacji") -> packing ("Pakujemy",
 // ustawiane automatycznie po wygenerowaniu etykiety — ensureLabelEmail /
@@ -164,6 +166,13 @@ export async function applyFulfillmentStatus(
   }
   if (statusChanged && newStatus === "cancelled") {
     await cancelOpenFiscalJobsForOrder(orderId, "Zamówienie anulowane (zwrot) — paragon wstrzymany");
+  }
+
+  // Push do aplikacji klienta: wyslane / dostarczone / czeka w Paczkomacie
+  // (lib/customerPush.ts) — w tle, idempotentnie; nie wplywa na zmiane statusu ani maila.
+  if (statusChanged && (newStatus === "shipped" || newStatus === "fulfilled")) {
+    const s = newStatus;
+    pushInBackground(() => notifyCustomerOrderStatus(orderId, s));
   }
 
   let emailSent = false;

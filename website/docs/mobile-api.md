@@ -79,15 +79,55 @@ Wszystkie odpowiedzi mają `Cache-Control: no-store`.
 | GET | `/api/mobile/notifications` | `{marketing, marketingConsentedAt, affiliateSummaries}` (`null` = nie partner) |
 | POST | `/api/mobile/notifications` | `{marketing?: bool, affiliateSummaries?: bool}` |
 
+## Powiadomienia push (Bearer) — `src/lib/customerPush.ts`
+
+Aplikacja iOS prosi o zgodę na powiadomienia **dopiero po zalogowaniu** (albo przyciskiem w
+Konto → Powiadomienia push), potem rejestruje token APNs przy każdym starcie z sesją.
+
+| Metoda | Ścieżka | Body | Odpowiedź / uwagi |
+|---|---|---|---|
+| POST | `/api/mobile/push/device` | `{token, env?: "sandbox"\|"production", bundle?, lang?: "pl"\|"en", prefs?}` | `{ok, configured, device: {token, env, lang, prefs, createdAt, lastSeenAt}}`. Token = hex z APNs (64–200 znaków). Telefon wiązany z **sesją** aplikacji (`MobileSession.id`). Bez `prefs` zostają dotychczasowe ustawienia; ten sam token na innym koncie przechodzi na nie z ustawieniami domyślnymi |
+| DELETE | `/api/mobile/push/device` | `{token}` albo `?token=` | `{ok, removed}` — aplikacja woła przed wylogowaniem |
+| GET | `/api/mobile/push/prefs?token=` | — | `{ok, configured, registered, categories: ["orders","tokens","firmware"], prefs: {orders, tokens, firmware}}` |
+| PUT | `/api/mobile/push/prefs` | `{token?, prefs: {orders?, tokens?, firmware?}}` | `{ok, prefs}`; z tokenem — ten telefon (404 `not_registered`, gdy nie jest na koncie), bez — wszystkie telefony konta |
+| POST | `/api/mobile/push/test` | `{token}` | `{ok, sent, failed, removed, skipped?}` — testowe powiadomienie na ten telefon (5 / 15 min) |
+
+Wysyłka tylko na telefony z **ważną sesją** (wiersz `MobileSession`, zgodny `sessionVersion`,
+refresh nie wygasł): wylogowanie (`/auth/logout`) i usunięcie konta kasują telefony od razu, zmiana
+hasła wstrzymuje wysyłkę. Odpowiedź APNs 410 / `BadDeviceToken` / `DeviceTokenNotForTopic` usuwa token.
+Każde zdarzenie wysyłane najwyżej raz (tabela `CustomerPushEvent`, klucz `userId:typ:refKey`).
+Teksty po polsku albo angielsku wg języka aplikacji (`lang`), bez niego wg `UserLanguage` konta.
+
+Payload: `aps.alert {title, body}`, `aps.thread-id` = kategoria, `type`, `category`, `screen`
+(`order` / `tokens` / `firmware`) i np. `orderId`, `version`. Kliknięcie: `order` → szczegóły
+zamówienia, `tokens` → Tokeny AI, `firmware` → Aktualizacja kalkulatora.
+
+| Kategoria | `type` | Kiedy (hook) |
+|---|---|---|
+| `orders` | `order_paid` | opłacenie: `settleP24OrderPayment` (`lib/paymentReminders.ts`), webhook Stripe |
+| `orders` | `order_shipped` | `applyFulfillmentStatus` → `shipped` (panel admina, śledzenie InPost / Base Courier); z przewoźnikiem i numerem |
+| `orders` | `order_pickup_ready` / `order_delivered` | `applyFulfillmentStatus` → `fulfilled` (Paczkomat: InPost `ready_to_pickup`/`delivered`; kurier: dostarczone) |
+| `tokens` | `tokens_credited` | doładowanie tokenów (webhooki P24 i Stripe, raz na płatność) |
+| `tokens` | `tokens_low` | saldo spadło poniżej 32 000 (≈10 zadań) po rozwiązaniu zadania (`/api/device/solve`), najwyżej raz dziennie |
+| `firmware` | `firmware_available` | cron `/api/cron/tracking`: kalkulator na kanale stabilnym starszy niż `FIRMWARE_LATEST_VERSION`, widziany w 180 dniach; raz na wersję, 10:00–20:00 (Warszawa) |
+
+Zamówienie należy do konta przez `Order.userId` albo ten sam e-mail (jak `/api/mobile/orders`).
+Błąd wysyłki nigdy nie psuje płatności/webhooka/crona (`pushInBackground`).
+
 ## Konfiguracja serwera (env)
 
 | Zmienna | Wymagana | Opis |
 |---|---|---|
 | `APPLE_CLIENT_IDS` | nie | dozwolone `aud` tokenów Apple, po przecinku; domyślnie `pl.kalkmate.app` |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | zalecane | klucz „Sign in with Apple” (.p8, PEM; `\n` dozwolone) — odwołanie tokenów Apple przy usuwaniu konta |
+| `APNS_KEY` albo `APNS_KEY_PATH`, `APNS_KEY_ID`, `APNS_TEAM_ID` | do pushy | ten sam klucz APNs (.p8) co aplikacja admina — klucz jest per zespół (`docs/apns-push.md`); bez nich powiadomienia są wyłączone, reszta działa |
+| `APNS_CUSTOMER_BUNDLE_ID` | nie | `apns-topic` aplikacji klienta, domyślnie `pl.kalkmate.app` (admin: `APNS_BUNDLE_ID`, domyślnie `pl.kalkmate.admin`) |
+| `APNS_ENV` | nie | domyślne środowisko dla telefonów, które go nie podały (aplikacja wysyła `env`: Debug = `sandbox`, TestFlight/App Store = `production`) |
+
+W Apple Developer App ID `pl.kalkmate.app` musi mieć włączoną capability **Push Notifications**.
 
 Serwer musi mieć wyjście HTTPS do `appleid.apple.com` (JWKS, opcjonalnie token/revoke).
 
 ## Testy
 
-`cd website && TMPDIR=/home/user/.tmpx npx vitest run tests/mobile-*.test.ts`
+`cd website && TMPDIR=/home/user/.tmpx npx vitest run tests/mobile-*.test.ts tests/customer-push.test.ts`

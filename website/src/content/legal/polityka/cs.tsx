@@ -404,6 +404,15 @@ const doc: LegalDoc = {
               obsah — zobrazuje pouze zůstatek.
             </li>
             <li>
+              <B>Push oznámení (iOS, volitelné).</B> Pokud po přihlášení povolíte oznámení, uložíme na serveru token
+              oznámení Apple (APNs) tohoto telefonu — propojený s účtem a relací aplikace — a také jazyk aplikace a
+              zvolené kategorie (objednávky a zásilky, AI tokeny, aktualizace kalkulačky). Oznámení posíláme přes službu
+              Apple Push Notification service; obsahují např. číslo objednávky, stav zásilky, zůstatek tokenů nebo verzi
+              softwaru — nikdy obsah úloh ani řešení. Token smažeme při odhlášení, smazání účtu nebo když jej Apple označí
+              za neplatný. Kategorie vypnete v aplikaci (Účet → Push oznámení), všechna oznámení v nastavení iOS. Právní
+              základ: čl. 6 odst. 1 písm. b) GDPR.
+            </li>
+            <li>
               <B>Oprávnění.</B> Bluetooth (v Androidu: „Zařízení v okolí“; v Androidu 11 a starším systém k
               vyhledávání zařízení Bluetooth vyžaduje také oprávnění k poloze — aplikace vaši polohu nečte), přístup k
               internetu, oznámení (volitelně — např. informace, že kalkulačka odesílá úlohu přes telefon) a běh na

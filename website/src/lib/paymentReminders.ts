@@ -34,6 +34,7 @@ import { alertAdmin, appendOrderAdminNote, formatMinor, shippingCentsForCountry 
 import { getOrderUnitCents, getProductCents } from "@/lib/shopPrice";
 import { accrueAffiliateCommission } from "@/lib/affiliates";
 import { notifyOrderPaid, pushInBackground } from "@/lib/adminPush";
+import { notifyCustomerOrderPaid } from "@/lib/customerPush";
 import { giveConsent } from "@/lib/newsletter";
 import { GUEST_NEWSLETTER_NOTE } from "@/lib/guestOrders";
 import { paymentReminderCouponEmail, paymentReminderCouponSubject } from "@/lib/email-templates/payments";
@@ -317,6 +318,8 @@ export async function settleP24OrderPayment(p: {
   // Push do aplikacji admina (order_paid / payment_recovered) — w tle, idempotentnie
   // (lib/adminPush.ts); blad pusha nie wplywa na rozliczenie platnosci.
   pushInBackground(() => notifyOrderPaid(order.id));
+  // Push do aplikacji klienta (lib/customerPush.ts) — "Płatność przyjęta", raz na zamówienie.
+  pushInBackground(() => notifyCustomerOrderPaid(order.id));
 
   // Gosc zaznaczyl newsletter (znacznik z create-transaction) — zgoda po oplaceniu.
   if (order.adminNotes?.includes(GUEST_NEWSLETTER_NOTE)) {

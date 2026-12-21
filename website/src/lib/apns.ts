@@ -8,7 +8,10 @@
 //                    "\n" w jednej linii zamieniamy na nowe linie
 //   APNS_KEY_ID    — Key ID (10 znakow) z Apple Developer
 //   APNS_TEAM_ID   — Team ID (10 znakow)
-//   APNS_BUNDLE_ID — bundle id aplikacji (apns-topic), domyslnie pl.kalkmate.admin
+//   APNS_BUNDLE_ID — bundle id aplikacji admina (apns-topic), domyslnie pl.kalkmate.admin
+//   APNS_CUSTOMER_BUNDLE_ID — bundle id aplikacji klienta (mobile/ios), domyslnie
+//                    pl.kalkmate.app (lib/customerPush.ts). Klucz .p8 jest per zespol,
+//                    wiec ten sam klucz obsluguje obie aplikacje — topic per wysylka.
 //   APNS_ENV       — production | sandbox: domyslne srodowisko dla urzadzen,
 //                    ktore nie podaly swojego (aplikacja z Xcode = sandbox,
 //                    TestFlight / App Store = production)
@@ -17,7 +20,7 @@
 // — strona dziala normalnie, po prostu nie ma pushy.
 //
 // Ten modul nie zna bazy: wynik `shouldDeleteToken` mowi wywolujacemu
-// (lib/adminPush.ts), ze token jest martwy i trzeba go usunac.
+// (lib/adminPush.ts, lib/customerPush.ts), ze token jest martwy i trzeba go usunac.
 
 import http2 from "node:http2";
 import fs from "node:fs";
@@ -89,6 +92,11 @@ function loadConfig(): ApnsConfig | null {
     defaultEnv: normalizeApnsEnv((process.env.APNS_ENV || "").trim().toLowerCase(), "production"),
   };
   return _config;
+}
+
+/** Bundle id aplikacji klienta (mobile/ios) — apns-topic dla lib/customerPush.ts. */
+export function apnsCustomerBundleId(): string {
+  return (process.env.APNS_CUSTOMER_BUNDLE_ID || "pl.kalkmate.app").trim();
 }
 
 /** Czy APNs jest skonfigurowane (komplet env + poprawny klucz). */
@@ -174,7 +182,7 @@ export function isDeadTokenResponse(status: number, reason: string | undefined):
 export async function sendApns(
   deviceToken: string,
   payload: ApnsPayload,
-  opts: { env?: ApnsEnv; collapseId?: string; expirationSec?: number } = {}
+  opts: { env?: ApnsEnv; collapseId?: string; expirationSec?: number; topic?: string } = {}
 ): Promise<ApnsSendResult> {
   const cfg = loadConfig();
   if (!cfg) return { ok: false, status: 0, reason: "not_configured", shouldDeleteToken: false };
@@ -185,7 +193,7 @@ export async function sendApns(
     ":method": "POST",
     ":path": `/3/device/${deviceToken.toLowerCase()}`,
     authorization: `bearer ${providerToken(cfg)}`,
-    "apns-topic": cfg.bundleId,
+    "apns-topic": opts.topic || cfg.bundleId,
     "apns-push-type": "alert",
     "apns-priority": "10",
     "content-type": "application/json",

@@ -248,6 +248,9 @@ export async function deleteUserAccount(userId: string): Promise<{ ok: boolean; 
   await bestEffort("AffiliateCode", () => detachAffiliateUser(userId))
   // Sesje aplikacji mobilnej (tokeny Bearer) — od razu niewazne.
   await bestEffort("MobileSession", () => prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "userId" = ${userId}`)
+  // Telefony do powiadomien push aplikacji (lib/customerPush.ts) + klucze wyslanych zdarzen.
+  await bestEffort("CustomerPushDevice", () => prisma.$executeRaw`DELETE FROM "CustomerPushDevice" WHERE "userId" = ${userId}`)
+  await bestEffort("CustomerPushEvent", () => prisma.$executeRaw`DELETE FROM "CustomerPushEvent" WHERE "userId" = ${userId}`)
   // Sign in with Apple: odwolanie tokenow u Apple (wymog App Store przy
   // usuwaniu konta) — PRZED skasowaniem wiersza Account z refresh_token.
   await bestEffort("AppleRevoke", () => revokeAppleTokensForUser(userId))

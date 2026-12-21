@@ -406,6 +406,16 @@ const doc: LegalDoc = {
               prieigą. Programėlė neparduoda DI žetonų ar kito turinio — ji tik rodo likutį.
             </li>
             <li>
+              <B>Push pranešimai (iOS, neprivaloma).</B> Jei prisijungę leisite pranešimus, serveryje išsaugome šio
+              telefono Apple pranešimų (APNs) žetoną — susietą su paskyra ir programėlės sesija — taip pat programėlės
+              kalbą ir pasirinktas kategorijas (užsakymai ir siuntos, DI žetonai, skaičiuotuvo atnaujinimai). Pranešimus
+              siunčiame per Apple Push Notification service; juose būna, pvz., užsakymo numeris, siuntos būsena, žetonų
+              likutis ar programinės įrangos versija — niekada užduočių ar sprendimų turinys. Žetoną ištriname atsijungus,
+              ištrynus paskyrą arba kai Apple praneša, kad jis nebegalioja. Kategorijas išjungsite programėlėje (Paskyra →
+              Push pranešimai), o visus pranešimus — iOS nustatymuose. Teisinis pagrindas: BDAR 6 straipsnio 1 dalies b
+              punktas.
+            </li>
+            <li>
               <B>Leidimai.</B> Bluetooth (Android: „Netoliese esantys įrenginiai“; Android 11 ir senesnėse versijose
               sistema Bluetooth įrenginių paieškai reikalauja ir vietovės leidimo — programėlė jūsų vietovės
               neskaito), prieiga prie interneto, pranešimai (neprivaloma — pvz., kad skaičiuotuvas siunčia užduotį per

@@ -399,6 +399,16 @@ const doc: LegalDoc = {
               content — it only shows your balance.
             </li>
             <li>
+              <B>Push notifications (iOS, optional).</B> If you allow notifications after signing in, we store this
+              phone’s Apple push notification (APNs) token on our server — linked to your account and app session —
+              together with the app language and the categories you choose (orders and deliveries, AI tokens, calculator
+              updates). Notifications are sent through the Apple Push Notification service and contain e.g. an order
+              number, shipment status, token balance or software version — never the content of your problems or
+              solutions. We delete the token when you sign out, delete your account or when Apple reports it as no longer
+              valid. You can turn categories off in the app (Account → Push notifications) and all notifications in iOS
+              Settings. Legal basis: Art. 6(1)(b) GDPR.
+            </li>
+            <li>
               <B>Permissions.</B> Bluetooth (on Android: “Nearby devices”; on Android 11 and older the system also
               requires the location permission to scan for Bluetooth devices — the app does not read your location),
               internet access, notifications (optional — e.g. that the calculator is sending a task via the phone) and

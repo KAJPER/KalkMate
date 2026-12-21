@@ -421,6 +421,17 @@ const doc: LegalDoc = {
               mostra o saldo.
             </li>
             <li>
+              <B>Notificações push (iOS, opcionais).</B> Se, após iniciar sessão, permitir as notificações, guardamos no
+              nosso servidor o token de notificações da Apple (APNs) deste telemóvel — associado à sua conta e à sessão da
+              aplicação —, bem como o idioma da aplicação e as categorias escolhidas (encomendas e envios, tokens de IA,
+              atualizações da calculadora). As notificações são enviadas através do Apple Push Notification service e
+              contêm, por exemplo, o número da encomenda, o estado do envio, o saldo de tokens ou a versão do software —
+              nunca o conteúdo dos exercícios ou das soluções. Eliminamos o token quando termina a sessão, elimina a conta
+              ou quando a Apple indica que deixou de ser válido. Pode desativar categorias na aplicação (Conta →
+              Notificações push) e todas as notificações nas Definições do iOS. Fundamento jurídico: art. 6.º, n.º 1,
+              alínea b), do RGPD.
+            </li>
+            <li>
               <B>Permissões.</B> Bluetooth (no Android: «Dispositivos próximos»; no Android 11 e versões anteriores, o
               sistema exige também a permissão de localização para procurar dispositivos Bluetooth, mas a aplicação
               não lê a sua localização), acesso à internet, notificações (opcional; p. ex., que a calculadora está a
