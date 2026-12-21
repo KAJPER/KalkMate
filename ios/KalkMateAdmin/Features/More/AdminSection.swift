@@ -78,7 +78,100 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    /// Klucz sekcji uprawnień (admin-permissions.ts) — sprawdza i ewentualnie
-    /// poprawia agent grupy System (filtrowanie listy dla moderatorów).
-    var permission: String { rawValue }
+    /// Klucz sekcji uprawnień moderatora (website/src/lib/admin-permissions.ts,
+    /// `ADMIN_SECTIONS`); `nil` = sekcja tylko dla właściciela (jej API nie ma
+    /// wpisu w `API_RULES`, więc moderator i tak dostałby 403).
+    var permission: String? {
+        switch self {
+        case .rentals, .coupons, .affiliates, .inventory, .licenses,
+             .analytics, .newsletter, .reviews,
+             .users, .mailbox, .support, .assistant,
+             .devices, .captures, .backups:
+            return rawValue
+        case .mailmaster: return "mailbox" // PAGE_ALIASES: /admin/pocztamaster → mailbox
+        case .fwUpdate: return "fw-update"
+        case .shop, .blog, .mailing, .moderators: return nil
+        }
+    }
+
+    /// Tylko właściciel panelu (oznaczane na liście „Więcej”).
+    var ownerOnly: Bool { permission == nil }
+
+    /// Czy zalogowana osoba widzi sekcję.
+    func visible(to identity: AdminIdentity) -> Bool {
+        if identity.owner { return true }
+        guard let p = permission else { return false }
+        return identity.permissions.contains(p)
+    }
+
+    /// Tryb demo: `-demoScreen <rawValue>` albo `<rawValue>-<podekran>` (np. `devices-szczegoly`)
+    /// otwiera zakładkę „Więcej” z tą sekcją. Podekran obsługuje sama sekcja (`DemoMode.screen`).
+    static var demoSection: AdminSection? {
+        guard DemoMode.isOn else { return nil }
+        let screen = DemoMode.screen
+        if let exact = allCases.first(where: { $0.rawValue.lowercased() == screen }) { return exact }
+        return allCases
+            .filter { screen.hasPrefix($0.rawValue.lowercased() + "-") }
+            .max { $0.rawValue.count < $1.rawValue.count }
+    }
+
+    /// Podekran z `-demoScreen <rawValue>-<podekran>` (np. `szczegoly`), gdy otwarto tę sekcję.
+    var demoSubscreen: String? {
+        guard AdminSection.demoSection == self else { return nil }
+        let screen = DemoMode.screen
+        let prefix = rawValue.lowercased() + "-"
+        return screen.hasPrefix(prefix) ? String(screen.dropFirst(prefix.count)) : nil
+    }
+}
+
+/// Kto jest zalogowany — `GET /api/admin/me`: właściciel `{owner: true}`,
+/// moderator `{owner: false, username, permissions: [...]}`.
+struct AdminIdentity: JSONModel, Equatable {
+    var owner: Bool
+    var username: String
+    var permissions: [String]
+
+    static let ownerDefault = AdminIdentity(owner: true, username: "", permissions: [])
+
+    init(owner: Bool, username: String, permissions: [String]) {
+        self.owner = owner
+        self.username = username
+        self.permissions = permissions
+    }
+
+    init(json: JSON) {
+        owner = json["owner"].bool ?? false
+        username = json["username"].string ?? ""
+        permissions = json["permissions"].array.compactMap(\.string)
+    }
+}
+
+/// Wspólny stan tożsamości (MoreView ładuje; sekcje mogą czytać np. `owner`
+/// do ukrycia akcji tylko dla właściciela).
+@MainActor
+@Observable
+final class AdminIdentityStore {
+    static let shared = AdminIdentityStore()
+
+    /// `nil` = jeszcze nie wczytano.
+    var identity: AdminIdentity?
+    var error: String?
+
+    var isOwner: Bool { identity?.owner ?? false }
+
+    func load(_ api: APIClient) async {
+        do {
+            identity = AdminIdentity(json: try await api.get("/api/admin/me"))
+            error = nil
+        } catch is CancellationError {
+        } catch {
+            // Starszy serwer bez /me: zgadnij z rodzaju logowania (API i tak pilnuje dostępu).
+            if identity == nil {
+                identity = api.isModerator
+                    ? AdminIdentity(owner: false, username: "", permissions: AdminSection.allCases.compactMap(\.permission))
+                    : .ownerDefault
+            }
+            self.error = APIError.describe(error)
+        }
+    }
 }

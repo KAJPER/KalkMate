@@ -48,7 +48,10 @@ final class AppRouter {
             tab = .fulfillment
             presentedOrder = OrderRef(id: DemoMode.detailOrderId)
             demoScrollToFulfilment = demoScreen == "szczegoly-realizacja"
-        default: tab = .dashboard
+        case "wiecej": tab = .more
+        default:
+            // `-demoScreen <rawValue sekcji>[-<podekran>]` — zakładka „Więcej” + sekcja (MoreView).
+            tab = AdminSection.demoSection != nil ? .more : .dashboard
         }
     }
 }

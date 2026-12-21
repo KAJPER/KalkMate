@@ -1,23 +1,99 @@
 import SwiftUI
 
 /// Zakładka „Więcej” — lista wszystkich sekcji panelu pogrupowana jak w adminie desktop.
+///
+/// Uprawnienia: `GET /api/admin/me` — właściciel widzi wszystko, moderator tylko
+/// sekcje ze swoich `permissions` (website/src/lib/admin-permissions.ts). Sekcje
+/// tylko dla właściciela są oznaczone kłódką. To wygoda — prawdziwa ochrona jest w API.
 struct MoreView: View {
+    @Environment(APIClient.self) private var api
+    @State private var store = AdminIdentityStore.shared
+    @State private var query = ""
+    @State private var path: [AdminSection] = AdminSection.demoSection.map { [$0] } ?? []
+
+    private var identity: AdminIdentity? { store.identity }
+
+    private var visibleSections: [AdminSection] {
+        guard let identity else { return [] }
+        let needle = query.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        return AdminSection.allCases.filter { s in
+            guard s.visible(to: identity) else { return false }
+            if needle.isEmpty { return true }
+            let hay = "\(s.title) \(s.group.rawValue) \(s.rawValue)"
+                .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            return hay.contains(needle)
+        }
+    }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
+                if let identity, !identity.owner {
+                    Section {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(identity.username.isEmpty ? "Moderator" : "Moderator: \(identity.username)")
+                                    .font(.subheadline.weight(.semibold))
+                                Text("Widzisz tylko sekcje przydzielone przez właściciela panelu.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "person.badge.shield.checkmark").foregroundStyle(Color.accentColor)
+                        }
+                    }
+                }
+                if let err = store.error, identity == nil || api.isModerator {
+                    Section {
+                        ErrorBanner(message: err) { Task { await store.load(api) } }
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                }
+                let sections = visibleSections
                 ForEach(AdminSection.Group.allCases, id: \.self) { group in
-                    Section(group.rawValue) {
-                        ForEach(AdminSection.allCases.filter { $0.group == group }) { s in
-                            NavigationLink(value: s) {
-                                Label(s.title, systemImage: s.symbol)
+                    let items = sections.filter { $0.group == group }
+                    if !items.isEmpty {
+                        Section(group.rawValue) {
+                            ForEach(items) { s in
+                                NavigationLink(value: s) {
+                                    row(s)
+                                }
                             }
                         }
                     }
                 }
             }
+            .overlay {
+                if identity == nil && store.error == nil {
+                    ProgressView("Sprawdzam uprawnienia…")
+                } else if identity != nil && visibleSections.isEmpty {
+                    if query.isEmpty {
+                        ContentUnavailableView("Brak sekcji", systemImage: "lock",
+                                               description: Text("Twoje konto nie ma dostępu do żadnej sekcji z tej listy."))
+                    } else {
+                        ContentUnavailableView.search(text: query)
+                    }
+                }
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Szukaj sekcji")
             .navigationTitle("Więcej")
             .navigationDestination(for: AdminSection.self) { s in
                 AdminSectionDestination(section: s)
+            }
+            .refreshable { await store.load(api) }
+            .task { await store.load(api) }
+        }
+    }
+
+    private func row(_ s: AdminSection) -> some View {
+        HStack {
+            Label(s.title, systemImage: s.symbol)
+            Spacer()
+            if s.ownerOnly {
+                Image(systemName: "lock.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Tylko właściciel")
             }
         }
     }
