@@ -2213,6 +2213,9 @@ static void _solRunPhotoMode(U8G2 &d) {
     // camJpegModeFallback) — tryb zapamietany na nastepne zdjecia.
     size_t jpegLen = 0;
     uint8_t* jpegBuf = nullptr;
+#ifdef KALK_CAM_TEST_MODES
+    _camQValid = false;
+#endif
     for (int attempt = 0; attempt <= CAM_JPEG_MODE_MAX; attempt++) {
         if (!camBegin()) {
             _solDrawError(d, _solT("Init kamery!", "Camera init!", "Kamera-Init!", "Init kamery!"), "esp_camera_init");
@@ -2244,6 +2247,23 @@ static void _solRunPhotoMode(U8G2 &d) {
         camEnd();
         if (!camLastNoFrame() || !camJpegModeFallback()) break;
     }
+#ifdef KALK_CAM_TEST_MODES
+    {   // wersja testowa: wynik trybu na ekranie (OK = dalej), nastepne zdjecie = nastepny tryb
+        camEnd();
+        char l0[24], l1[48], l2[64];
+        snprintf(l0, sizeof(l0), "TEST KAMERY %d/%d", _camTestStep + 1, CAM_TEST_STEPS);
+        camTestReport(jpegBuf, jpegLen, l1, sizeof(l1), l2, sizeof(l2));
+        _solDrawNotice(d, l0, false, UI_ICO_CAMERA, l1, l2, nullptr, nullptr, "OK = dalej", 0x06);
+        d.sendBuffer();
+        _solWaitRelease();
+        const unsigned long tw = millis();
+        while (millis() - tw < 20000 && !_solBtn(BTN_OK) && !panicTriggered()) delay(20);
+        _solWaitRelease();
+        camTestNext();
+        _solCamFrozen = false;
+        if (panicTriggered()) { free(jpegBuf); return; }
+    }
+#endif
     if (!jpegBuf) {
         camEnd();
         _solDrawError(d, _solT("Blad zdjecia!", "Capture error!", "Fotofehler!", "Chyba snimku!"), "");

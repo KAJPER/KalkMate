@@ -11,7 +11,8 @@
 #    5. OPCJONALNIE wypala Flash Encryption eFuse (NIEODWRACALNE)
 #    6. Resetuje i WERYFIKUJE start firmware'u (log z portu USB), wgrywa
 #       kod AI klienta (KALKPROV) i robi TEST KAMERY (jedno zdjecie,
-#       fw >= 2.3.9) — kazdy blad = FAIL
+#       fw >= 2.3.9; kamera ma widziec oswietlona, zadrukowana kartke) —
+#       kazdy blad, takze zle zdjecie (pasy, czarne...) = FAIL
 #    7. Loguje wynik do production_log.csv (wersja FW, SHA-256 obrazow,
 #       odcisk klucza FE, wynik startu/prowizjonowania — bez samego kodu)
 #
@@ -331,7 +332,8 @@ class FlasherApp:
             bg=BG, fg="#FA0", font=("Arial", 8),
             text=("Kazdy tryb (takze PROD_REL) ZAWSZE czysci NVS + otadata przed zapisem (token "
                   "urzadzenia, WiFi, kod AI, historia, powiazanie z kontem) — test kamery i kod AI "
-                  "dzialaja tylko w oknie prowizjonowania na swiezym NVS. Reflash urzadzenia ZWROCONEGO od "
+                  "dzialaja tylko w oknie prowizjonowania na swiezym NVS. Na czas testu " + fc.CAM_AIM_HINT
+                  + " (czarne / puste zdjecie = FAIL). Reflash urzadzenia ZWROCONEGO od "
                   "klienta: po flashu kliknij w panelu admina „Reset tokenu” dla tego MAC, "
                   "inaczej serwer odrzuci nowy token urzadzenia.")
         ).pack(fill=tk.X, padx=10, pady=(1, 4))
@@ -847,6 +849,7 @@ class FlasherApp:
                     f"BEDZIE NA ZAWSZE zablokowane (eFuses).\n\n"
                     "Swiezy chip: najpierw klucz FE + szyfrowanie (jak PROD_DEV), w tym samym zadaniu.\n"
                     "Release palony dopiero PO poprawnym starcie firmware'u, kodzie AI i tescie kamery.\n"
+                    f"Test kamery: {fc.CAM_AIM_HINT}.\n"
                     "NVS + otadata czyszczone (token / WiFi z QC).\n\n"
                     "Czy NA PEWNO pakujesz to do wysylki klientowi?"):
                 return
@@ -904,11 +907,15 @@ class FlasherApp:
                 if nl and self.cfg.get("label_print_after_flash") and self.cfg.get("label_printer_port"):
                     self._print_label(job.mac, (r.fw or {}).get("version"))
                 self.log("")
-                self.set_status("SUKCES — odlacz urzadzenie", "#0F0")
+                if cam.get("verdict") == "warn":
+                    self.set_status("SUKCES, ale SPRAWDZ KAMERE — patrz log", "#FA0")
+                else:
+                    self.set_status("SUKCES — odlacz urzadzenie", "#0F0")
             else:
                 err = r.error if r is not None else "wyjatek flashera"
                 self.log(f"=== FLASH FAIL: {job.mac} — {err} ===\n", "#F44")
-                self.set_status("BLAD! — patrz log, NIE WYSYLAJ", "#F00")
+                cam = r.camera_payload() if r is not None else None
+                self.set_status(fc.camera_fail_headline(cam) or "BLAD! — patrz log, NIE WYSYLAJ", "#F00")
             self.busy = False
             if r is None or not r.ok:
                 self.ui(self._enable_flash_if_device)

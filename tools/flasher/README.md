@@ -10,6 +10,7 @@ Narzędzie GUI do flashowania kalkulatorów na linii produkcyjnej.
 4. Flashuje bootloader + partitions + firmware
 5. **Opcjonalnie** wypala Flash Encryption eFuse (chroni firmware przed extractem)
 6. Resetuje i weryfikuje start firmware'u (log z portu USB, max ~15 s); wgrywa kod AI klienta (`KALKPROV`) z jedną automatyczną powtórką — wszystko poza `KALKPROV:OK` = FAIL
+   oraz robi **test kamery** (`KALKPROV:CAMTEST`, patrz niżej) — błąd kamery = FAIL, a w PROD_REL Release NIE jest palony
 7. Loguje wszystko do `production_log.csv`
 
 Logika jest w `flasher_common.py` (wspólna dla GUI i CLI). CLI (`flasher_cli.py`) obsługuje **tylko DEV** — Flash Encryption wyłącznie przez GUI.
@@ -83,6 +84,28 @@ Reflash urządzenia zwróconego od klienta: NVS (token urządzenia) jest czyszcz
 3. Każda płytka: USB → FLASH → eFuse wypalony → testy QC → odłącz
 4. Płytki ktore przeszły QC: ponownie podłącz, wybierz **PROD_REL** → permanent lock
 
+### Test kamery
+
+W każdym trybie, zaraz po starcie firmware'u, urządzenie robi jedno zdjęcie. **Skieruj kamerę na dobrze
+oświetloną, zadrukowaną kartkę** — firmware ocenia treść zdjęcia, nie tylko to, że powstał plik JPEG
+(egzemplarz z martwą matrycą oddawał poprawny JPEG z samymi pionowymi pasami).
+
+| Wynik | Co znaczy | Co zrobić |
+|---|---|---|
+| **OK** | zdjęcie ocenione, bez zastrzeżeń (tryb awaryjny 1–2 jest tylko wspomniany) | — |
+| **OK z UWAGĄ** (zadanie przechodzi) | `W=NOFOCUS` brak ostrości, `W=COLOR` zafarb, `W=DARK` ciemno, tryb awaryjny 3–4, albo firmware nie ocenia treści zdjęcia (brak pola `Q1`) / nie zna testu (sprzed 2.3.9) | obejrzyj zdjęcie, zanim wyślesz |
+| `STRIPES`, `ROWS` | pionowe / poziome pasy — matryca nie oddaje obrazu | moduł kamery, taśma FFC, zasilanie analogowe 2,8 V |
+| `BLACK` | czarne — zakryty obiektyw albo martwa matryca | odsłoń obiektyw, oświetl kartkę, powtórz |
+| `WHITE` | całe białe / prześwietlone | odwróć od lampy, powtórz |
+| `FLAT` | jednolity obraz bez szczegółów | skieruj na kartkę z drukiem, powtórz; gdy wraca — kamera |
+| `DATALINE:Dn` | linia danych stale 0/1 | przerwa / zwarcie na taśmie lub złączu FFC |
+| `DATASHORT:Da-Db` | linie danych zwarte ze sobą | mostek cyny na złączu FFC |
+| `DECODE`, `BADJPEG`, `SMALL` | uszkodzony JPEG | taśma / złącze FFC, moduł kamery |
+| `NOSENSOR`, `INIT`, `NOFRAME`, `NOMCP`, `NOMEM` | kamera nie robi zdjęcia | taśma, zasilanie, moduł kamery |
+
+Każdy kod błędu (`KALKPROV:CAM:ERR:<KOD>`) = FAIL, **nie wysyłaj**. W PROD_REL test jest przed Release, więc
+urządzenie można po naprawie przeflashować.
+
 ### Klucz Flash Encryption
 
 - **Nigdy nie generowany automatycznie.** Nowy klucz (= nowa seria) tylko jawnie: przycisk „Wygeneruj nowy klucz FE…” w GUI (z potwierdzeniem)
@@ -98,10 +121,10 @@ Reflash urządzenia zwróconego od klienta: NVS (token urządzenia) jest czyszcz
 ```
 timestamp, mac, port, mode, result, error, fw_version, fw_version_in_image,
 sha256_bootloader, sha256_partitions, sha256_firmware, fe_key_sha256,
-nvs_erased, boot_check, prov_result, tool
+nvs_erased, boot_check, prov_result, tool, camera_test
 ```
 
-Otwórz w Excelu — lista wszystkich sflashowanych urządzeń z timestampem. Stary log (6 kolumn) jest automatycznie migrowany do nowego nagłówka. `prov_result` to wynik prowizjonowania (np. `OK`, `ERR:BADCODE|OK`, `NO_WINDOW`) — **bez samego kodu**. Gdy plik jest otwarty w Excelu, wpis trafia do `production_log_PENDING.csv`.
+Otwórz w Excelu — lista wszystkich sflashowanych urządzeń z timestampem. Stary log (6 kolumn) jest automatycznie migrowany do nowego nagłówka. `prov_result` to wynik prowizjonowania (np. `OK`, `ERR:BADCODE|OK`, `NO_WINDOW`) — **bez samego kodu**. `camera_test` to wynik testu kamery: `OK 2048x1536 312345B tryb0 OV5640`, przy ostrzeżeniach z końcówką ` W=NOFOCUS,DARK`, błąd jako `FAIL:STRIPES:…`. Gdy plik jest otwarty w Excelu, wpis trafia do `production_log_PENDING.csv`.
 
 ## Troubleshooting
 

@@ -45,6 +45,13 @@ SET_LOOP_TASK_STACK_SIZE(24 * 1024);
 
 // Wersja firmware — INKREMENTUJ przed kazdym buildem ktory chcesz wgrac OTA
 #define FW_VERSION "2.4.0"
+#ifdef KALK_CAM_TEST_MODES
+// env esp32s3-camtest — NIE na OTA, NIE do klienta. Osobna nazwa, bo deploy.ps1
+// podmienia kazde "#define FW_VERSION".
+#define KALK_TEST_VERSION "2.4.0-test"
+#undef FW_VERSION
+#define FW_VERSION KALK_TEST_VERSION
+#endif
 
 // ============== KOLEJNOSC INCLUDE'OW JEST WAZNA ==============
 // input.h MUSI być przed UI files — definiuje BTN_xx jako wirtualne ID
@@ -553,7 +560,8 @@ void setup() {
     //   ESP32 odp:  KALKPROV:CAM:START od razu, potem jedna linia:
     //               KALKPROV:CAM:OK:<w>x<h>:<bajty JPEG>:<tryb>:<model>
     //               albo KALKPROV:CAM:ERR:NOMCP|NOSENSOR|INIT:0x..|NOFRAME:<tryb>|
-    //                                     BADJPEG:<bajty>|SMALL:<bajty>|NOMEM
+    //                                     BADJPEG:<bajty>|SMALL:<bajty>|NOMEM|DECODE|STRIPES|ROWS|
+    //                                     BLACK|WHITE|FLAT|DATALINE|DATASHORT (camera.h)
     //   Test kamery = jedno zdjecie produkcyjna sciezka (camSelfTest, camera.h),
     //   trwa od ~2 s do kilkudziesieciu s (tryby awaryjne). Flasher wysyla
     //   SETLANG, CAMTEST i SETCODE jednym zapisem — SETCODE czeka w buforze RX.
@@ -623,7 +631,7 @@ void setup() {
                             // Test kamery (fw 2.3.9). Nie zmienia provGotCmd ani flagi done.
                             Serial.println("KALKPROV:CAM:START");
                             Serial.flush();
-                            char camReply[64];
+                            char camReply[96];
                             camSelfTest(camReply, sizeof(camReply));
                             Serial.printf("KALKPROV:CAM:%s\n", camReply);
                             provT0 = millis();   // SETCODE czeka w buforze RX — okno jeszcze 3 s

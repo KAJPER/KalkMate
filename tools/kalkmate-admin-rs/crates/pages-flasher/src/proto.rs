@@ -197,14 +197,28 @@ pub struct CameraResult {
     pub bytes: Option<u64>,
     pub mode: Option<u32>,
     pub model: Option<String>,
+    /// Kody ostrzeżeń z analizy obrazu (NOFOCUS, COLOR, DARK); opisane już w `text`.
+    pub warnings: Vec<String>,
+}
+
+/// Tekst silnika bez wiodącego „Kamera: ” / „Kamera ” i z małej litery — dokleja się
+/// po własnym prefiksie, więc słowo nie może się powtórzyć.
+fn camera_text_body(text: &str) -> String {
+    let t = text.strip_prefix("Kamera: ").or_else(|| text.strip_prefix("Kamera ")).unwrap_or(text);
+    // „OK …” i inne skróty zostają wielkimi literami.
+    let mut it = t.chars();
+    match (it.next(), it.clone().next()) {
+        (Some(a), Some(b)) if a.is_uppercase() && b.is_lowercase() => a.to_lowercase().chain(it).collect(),
+        _ => t.to_string(),
+    }
 }
 
 /// Jak pokazać wynik testu kamery: `(ton, tekst)`; `None` = nic do pokazania.
 pub fn camera_display(c: &CameraResult) -> Option<(CamTone, String)> {
     match c.verdict.as_str() {
         "ok" => Some((CamTone::Ok, c.text.clone())),
-        "fail" => Some((CamTone::Fail, format!("Kamera: BRAK ZDJĘCIA — {}", c.text))),
-        "warn" => Some((CamTone::Warn, format!("Kamera: {}", c.text))),
+        "fail" => Some((CamTone::Fail, format!("Kamera: FAIL — {}", camera_text_body(&c.text)))),
+        "warn" => Some((CamTone::Warn, format!("Kamera: {}", camera_text_body(&c.text)))),
         _ => None,
     }
 }
@@ -214,11 +228,23 @@ pub fn camera_log_tone(v: &str) -> Option<CamTone> {
     if v.is_empty() || v == "SKIPPED" || v == "NOT_RUN" {
         None
     } else if v.starts_with("OK") {
-        Some(CamTone::Ok)
+        // Ostrzeżenia z analizy obrazu albo tryb awaryjny 3–5 = ktoś ma obejrzeć zdjęcie.
+        let look = v.split_whitespace().any(|t| t.starts_with("W=") || t == "tryb3" || t == "tryb4" || t == "tryb5");
+        Some(if look { CamTone::Warn } else { CamTone::Ok })
     } else if v.starts_with("FAIL") || v == "TIMEOUT" {
         Some(CamTone::Fail)
     } else {
         Some(CamTone::Warn)
+    }
+}
+
+/// Napis na odznace w dzienniku produkcji (pełna wartość jest w podpowiedzi).
+pub fn camera_log_label(v: &str, tone: CamTone) -> &'static str {
+    match tone {
+        CamTone::Ok => "OK",
+        CamTone::Fail => "FAIL",
+        CamTone::Warn if v.starts_with("OK") => "OK, sprawdź",
+        CamTone::Warn => "brak testu",
     }
 }
 
@@ -253,7 +279,7 @@ pub struct LogRow {
     pub boot_check: String,
     pub prov_result: String,
     pub tool: String,
-    /// Wynik testu kamery („OK 2048x1536 312345B tryb0 OV5640”, „FAIL:NOFRAME:4”, „NO_SUPPORT”…);
+    /// Wynik testu kamery („OK 2048x1536 312345B tryb0 OV5640[ W=NOFOCUS]”, „FAIL:NOFRAME:4”, „NO_SUPPORT”…);
     /// pusty w starszych wpisach.
     pub camera_test: String,
 }
@@ -358,6 +384,32 @@ mod tests {
     }
 
     #[test]
+    fn camera_display_does_not_repeat_words() {
+        let show = |verdict: &str, text: &str| {
+            camera_display(&CameraResult { verdict: verdict.into(), text: text.into(), ..Default::default() }).unwrap()
+        };
+        // zdjęcie jest, ale złe — nie „brak zdjęcia”
+        assert_eq!(
+            show("fail", "Zdjecie w pionowe pasy (STRIPES:0.97) - matryca. NIE WYSYLAJ"),
+            (CamTone::Fail, "Kamera: FAIL — zdjecie w pionowe pasy (STRIPES:0.97) - matryca. NIE WYSYLAJ".into())
+        );
+        assert_eq!(
+            show("warn", "Kamera: OK 2048x1536, 305 KB (OV5640) - UWAGA: x"),
+            (CamTone::Warn, "Kamera: OK 2048x1536, 305 KB (OV5640) - UWAGA: x".into())
+        );
+        assert_eq!(show("warn", "brak testu kamery (stary firmware)").1, "Kamera: brak testu kamery (stary firmware)");
+        assert_eq!(show("fail", "").1, "Kamera: FAIL — ");
+    }
+
+    #[test]
+    fn parses_camera_warnings() {
+        let line = r#"{"ev":"job_done","ok":true,"camera":{"status":"OK","verdict":"warn","text":"Kamera: OK 2048x1536 - UWAGA: y","analysed":true,"mean":120,"contrast":40,"warnings":["NOFOCUS","DARK"]}}"#;
+        let Event::JobDone(j) = parse_line(line).unwrap() else { panic!() };
+        assert!(j.ok);
+        assert_eq!(j.camera.unwrap().warnings, ["NOFOCUS", "DARK"]);
+    }
+
+    #[test]
     fn parses_camera_result() {
         let line = r#"{"ev":"job_done","ok":true,"error":"","mac":"AA","port":"COM7","mode":"PROD_REL","fw_version":"2.3.9","nvs_erased":true,"camera":{"status":"OK","verdict":"ok","text":"Kamera: OK 2048x1536, 305 KB (OV5640)","summary":"OK 2048x1536 312345B tryb0 OV5640","width":2048,"height":1536,"bytes":312345,"mode":0,"model":"OV5640","raw":"OK:2048x1536:312345:0:OV5640"},"fe_setup":true,"released":true}"#;
         let Event::JobDone(j) = parse_line(line).unwrap() else { panic!() };
@@ -370,7 +422,7 @@ mod tests {
         let Event::JobDone(j) = parse_line(line).unwrap() else { panic!() };
         let (tone, text) = camera_display(j.camera.as_ref().unwrap()).unwrap();
         assert_eq!(tone, CamTone::Fail);
-        assert!(text.starts_with("Kamera: BRAK ZDJĘCIA"));
+        assert_eq!(text, "Kamera: FAIL — nie robi zdjecia (NOSENSOR)");
         assert!(!j.released);
 
         // starszy silnik: bez pola camera
@@ -383,6 +435,16 @@ mod tests {
         assert_eq!(camera_log_tone("FAIL:NOFRAME:4"), Some(CamTone::Fail));
         assert_eq!(camera_log_tone("TIMEOUT"), Some(CamTone::Fail));
         assert_eq!(camera_log_tone("NO_SUPPORT"), Some(CamTone::Warn));
+        assert_eq!(camera_log_tone("OK 2048x1536 312345B tryb2 OV5640"), Some(CamTone::Ok));
+        assert_eq!(camera_log_tone("OK 2048x1536 312345B tryb3 OV5640"), Some(CamTone::Warn));
+        assert_eq!(camera_log_tone("OK 1600x1200 99999B tryb4 OV5640"), Some(CamTone::Warn));
+        assert_eq!(camera_log_tone("OK 1024x768 99999B tryb5 OV5640"), Some(CamTone::Warn));
+        assert_eq!(camera_log_tone("OK 2048x1536 312345B tryb0 OV5640 W=NOFOCUS,DARK"), Some(CamTone::Warn));
+        assert_eq!(camera_log_tone("FAIL:STRIPES:0.97"), Some(CamTone::Fail));
+        assert_eq!(camera_log_label("OK 2048x1536 312345B tryb0 OV5640", CamTone::Ok), "OK");
+        assert_eq!(camera_log_label("OK 2048x1536 312345B tryb3 OV5640", CamTone::Warn), "OK, sprawdź");
+        assert_eq!(camera_log_label("NO_SUPPORT", CamTone::Warn), "brak testu");
+        assert_eq!(camera_log_label("FAIL:STRIPES:0.97", CamTone::Fail), "FAIL");
         assert_eq!(camera_log_tone(""), None);
         assert_eq!(camera_log_tone("SKIPPED"), None);
         let Event::ProductionLog(l) = parse_line(r#"{"ev":"production_log","rows":[{"mac":"AA","camera_test":"FAIL:NOSENSOR"},{"mac":"BB"}]}"#).unwrap() else { panic!() };

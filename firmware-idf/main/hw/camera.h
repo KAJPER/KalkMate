@@ -12,7 +12,7 @@
 #define CAM_MODEL_OV5640  2
 
 // Tryb JPEG awaryjny (0..CAM_JPEG_MODE_MAX), zapisywany w NVS "kalkmate"/"camJpegMode".
-#define CAM_JPEG_MODE_MAX 4
+#define CAM_JPEG_MODE_MAX 5
 
 typedef bool (*CamProgressFn)(uint32_t elapsedMs);
 

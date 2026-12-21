@@ -457,6 +457,45 @@ class FlashPlanTests(WorkerTestBase):
         self.assertEqual(self.last("status")["text"], "KAMERA NIE ROBI ZDJECIA — NIE WYSYLAJ")
         self.assertEqual(self.last("production_log")["rows"][0]["camera_test"], "FAIL:NOSENSOR")
 
+    def run_camera_job(self, cam, error=""):
+        self.connect_device()
+        self.make_firmware("2.4.1")
+
+        def fake_run(job):
+            r = _ok_result(job)
+            r.camera = fc.parse_cam_reply(cam) if isinstance(cam, str) else cam
+            r.ok, r.error = not error, error
+            return r
+
+        with mock.patch.object(fc, "run_flash_job", side_effect=fake_run), \
+                mock.patch.object(threading, "Thread", _InlineThread):
+            self.assertTrue(self.cmd("flash", mode="DEV", confirmed={})["ok"])
+        return self.last("job_done")
+
+    def test_flash_bad_picture_status(self):
+        done = self.run_camera_job("KALKPROV:CAM:ERR:STRIPES:0.97", error="[kamera] Zdjecie w pionowe pasy")
+        self.assertFalse(done["ok"])
+        self.assertEqual(done["camera"]["verdict"], "fail")
+        self.assertEqual(self.last("status"), {"ev": "status", "tone": "err",
+                                               "text": "KAMERA: PASY ZAMIAST ZDJECIA — NIE WYSYLAJ"})
+        self.assertEqual(self.last("production_log")["rows"][0]["camera_test"], "FAIL:STRIPES:0.97")
+
+    def test_flash_camera_warning_is_success_but_visible(self):
+        done = self.run_camera_job("KALKPROV:CAM:OK:2048x1536:312345:0:OV5640:Q1:W=NOFOCUS,DARK")
+        self.assertTrue(done["ok"])
+        self.assertEqual(done["camera"]["verdict"], "warn")
+        self.assertEqual(done["camera"]["warnings"], ["NOFOCUS", "DARK"])
+        self.assertEqual(self.last("status"), {"ev": "status", "tone": "warn",
+                                               "text": "SUKCES, ale SPRAWDZ KAMERE — patrz log"})
+        self.assertTrue([e for e in self.events("log") if e["level"] == "warn" and "autofocus" in e["text"]])
+        self.assertEqual(self.last("device")["state"], "done")
+        self.assertEqual(self.last("production_log")["rows"][0]["camera_test"],
+                         "OK 2048x1536 312345B tryb0 OV5640 W=NOFOCUS,DARK")
+
+    def test_no_boot_is_not_blamed_on_camera(self):
+        self.run_camera_job({"status": "NO_BOOT"}, error="[start] urzadzenie nie wystartowalo")
+        self.assertEqual(self.last("status")["text"], "BLAD! — patrz log, NIE WYSYLAJ")
+
     def test_busy_blocks_mutating(self):
         self.w.busy = True
         for name in ("set_config", "set_firmware_dir", "generate_key", "preflight", "flash"):
@@ -571,7 +610,7 @@ def _ok_result(job):
     r.fw = fc.firmware_info(job.cfg, None)
     r.nvs_erased = job.wipe_nvs
     r.boot_check = "OK"
-    r.camera = fc.parse_cam_reply("KALKPROV:CAM:OK:2048x1536:312345:0:OV5640")
+    r.camera = fc.parse_cam_reply("KALKPROV:CAM:OK:2048x1536:312345:0:OV5640:Q1:M128:C45")
     return r
 
 

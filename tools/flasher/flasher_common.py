@@ -36,6 +36,13 @@
 #      (klucz FE + SPI_BOOT_CRYPT_CNT, te same funkcje), a Release pali
 #      dopiero po poprawnym starcie, prowizjonowaniu i tescie kamery.
 #      PROD_REL zawsze czysci NVS + otadata (okno prowizjonowania = test kamery).
+#
+#  2026-12-21:
+#    * Test kamery ocenia TRESC zdjecia: egzemplarz z martwa matryca dal
+#      poprawny JPEG z samymi pionowymi pasami i przeszedlby do Release.
+#      Firmware z analiza obrazu dopisuje do OK pole Q1 (+ M/C/W=...) i zglasza
+#      ERR:STRIPES/ROWS/BLACK/WHITE/FLAT/DATALINE/DATASHORT/DECODE = FAIL przed
+#      Release. OK bez Q1 / z ostrzezeniami W= / w trybie 3-4 = "warn".
 # =====================================================================
 
 import csv
@@ -76,6 +83,10 @@ CAM_TEST_TIMEOUT = 90.0
 CAM_START_GRACE = 3.0
 CAMTEST_MIN_FW = (2, 3, 9)     # pierwsza wersja firmware'u z KALKPROV:CAMTEST
 CAM_MIN_JPEG = 2048            # B - jak CAM_SELFTEST_MIN_JPEG w camera.h
+CAM_RISKY_MODE = 3             # od tego trybu awaryjnego (3-4) zdjecie trzeba obejrzec
+CAM_RAW_MAX = 200              # znaki - cala linia odpowiedzi kamery (z polami Q1/M/C/W=...)
+CAM_REASON_MAX = 120           # znaki - kod bledu + szczegoly analizy obrazu
+CAM_AIM_HINT = "skieruj kamere na dobrze oswietlona, zadrukowana kartke"
 # Komendy wysylamy OD RAZU po otwarciu portu (bylo: 4 s "na slepo", gdy nie widac logu).
 # Pierwsze linie logu po resecie czesto gina, zanim PC otworzy port, a okno
 # prowizjonowania (3 s w fw <= 2.3.8, 6 s od 2.3.9) zamykalo sie przed wysylka ->
@@ -224,6 +235,13 @@ def _is_under(path, root):
     p = os.path.normcase(os.path.abspath(path))
     r = os.path.normcase(os.path.abspath(root))
     return p == r or p.startswith(r.rstrip("\\/") + os.sep)
+
+
+def is_test_firmware(path):
+    """True = obraz testowy (env esp32s3-camtest, wersja "X.Y.Z-test" w binarce).
+    Sprawdzany sam obraz, nie fw_version.txt - ten moze nie istniec."""
+    with open(path, "rb") as f:
+        return re.search(rb"\x00\d+\.\d+\.\d+-test\x00", f.read()) is not None
 
 
 def firmware_info(cfg, project_root=None):
@@ -648,7 +666,10 @@ LANG_NAMES = {"pl": "Polski", "en": "English", "de": "Deutsch", "cs": "Čeština
 # Test kamery (KALKPROV:CAMTEST, fw >= 2.3.9)
 # ----------------------------------------------------------------------
 # Statusy wyniku testu kamery (dict "cam", pole "status"):
-#   OK          - zdjecie zrobione (KALKPROV:CAM:OK:<w>x<h>:<bajty>:<tryb>:<model>)
+#   OK          - zdjecie zrobione (KALKPROV:CAM:OK:<w>x<h>:<bajty>:<tryb>:<model>[:<pole>...])
+#                 Dodatkowe pola (kolejnosc dowolna, nieznane ignorujemy):
+#                   Q1 = firmware ocenil tresc zdjecia; M<n> jasnosc, C<n> kontrast (0-255);
+#                   W=<KOD>[,<KOD>...] ostrzezenia (CAM_WARNINGS)
 #   FAIL        - firmware zglosil blad (KALKPROV:CAM:ERR:<powod>) / restart w trakcie
 #   TIMEOUT     - byl KALKPROV:CAM:START, wyniku brak w CAM_TEST_TIMEOUT
 #   NO_SUPPORT  - firmware odpowiedzial na SETLANG/SETCODE, ale nie na CAMTEST (stary)
@@ -665,6 +686,45 @@ CAM_REASONS = {
     "NOMEM": "brak pamieci na zdjecie",
     "RESTART": "urzadzenie zrestartowalo sie w trakcie testu (brownout?)",
     "BADREPLY": "niezrozumiala odpowiedz firmware'u",
+}
+# Zdjecie JEST, ale zle (analiza obrazu w firmware) - "nie robi zdjecia" byloby
+# nieprawda. Kod -> (co widac, co zrobic, krotki status na ekran programatora).
+CAM_IMAGE_REASONS = {
+    "STRIPES": ("Zdjecie w pionowe pasy",
+                "matryca nie oddaje obrazu: sprawdz modul kamery, tasme FFC i zasilanie analogowe 2,8 V",
+                "KAMERA: PASY ZAMIAST ZDJECIA"),
+    "ROWS": ("Zdjecie w poziome pasy",
+             "matryca nie oddaje obrazu: sprawdz modul kamery, tasme FFC i zasilanie analogowe 2,8 V",
+             "KAMERA: PASY ZAMIAST ZDJECIA"),
+    "BLACK": ("Zdjecie jest czarne",
+              "zakryty obiektyw albo martwa matryca: odslon obiektyw, skieruj kamere na cos dobrze "
+              "oswietlonego i powtorz programowanie; jesli znow bedzie czarne - wymien kamere",
+              "KAMERA: CZARNE ZDJECIE, POWTORZ"),
+    "WHITE": ("Zdjecie jest cale biale (przeswietlone)",
+              "odwroc kamere od lampy / okna i powtorz programowanie; jesli znow bedzie biale - "
+              "wymien kamere",
+              "KAMERA: BIALE ZDJECIE, POWTORZ"),
+    "FLAT": ("Zdjecie jest jednolite, bez zadnych szczegolow",
+             "skieruj kamere na zadrukowana, oswietlona kartke i powtorz programowanie; jesli sie "
+             "powtorzy - wina kamery, wymien ja",
+             "KAMERA: PUSTE ZDJECIE, POWTORZ"),
+    "DATALINE": ("Uszkodzona linia danych kamery",
+                 "linia stale 0 albo 1: przerwa lub zwarcie na tasmie / zlaczu FFC; popraw "
+                 "polaczenie i powtorz programowanie",
+                 "KAMERA: USZKODZONE POLACZENIE"),
+    "DATASHORT": ("Zwarte linie danych kamery",
+                  "mostek cyny na zlaczu FFC; usun zwarcie i powtorz programowanie",
+                  "KAMERA: USZKODZONE POLACZENIE"),
+    "DECODE": ("Zdjecie z kamery jest uszkodzone",
+               "JPEG nie daje sie rozkodowac: sprawdz tasme / zlacze FFC i modul kamery, powtorz "
+               "programowanie",
+               "KAMERA: USZKODZONE ZDJECIE"),
+}
+# Ostrzezenia z pola W= przy OK (zadanie przechodzi, werdykt "warn").
+CAM_WARNINGS = {
+    "NOFOCUS": "autofocus nie zlapal ostrosci (sprawdz, czy zdjecie jest ostre)",
+    "COLOR": "silny zafarb albo brak jednej skladowej koloru (sprawdz kolory zdjecia)",
+    "DARK": "zdjecie bardzo ciemne (za malo swiatla albo czesciowo zakryty obiektyw)",
 }
 
 
@@ -684,7 +744,8 @@ def fw_supports_camtest(version):
 
 def parse_cam_reply(line):
     """Linia KALKPROV:CAM:... -> dict ze statusem (START | OK | FAIL).
-    OK sprawdzamy jeszcze raz po stronie PC (wymiary > 0, rozmiar >= CAM_MIN_JPEG)."""
+    OK sprawdzamy jeszcze raz po stronie PC (wymiary > 0, rozmiar >= CAM_MIN_JPEG).
+    Pola za modelem (Q1, M, C, W=) - patrz opis statusow wyzej; nieznane sa ignorowane."""
     body = line.strip()[len("KALKPROV:CAM:"):] if line.strip().startswith("KALKPROV:CAM:") else line.strip()
     if body == "START":
         return {"status": "START", "raw": body}
@@ -694,24 +755,37 @@ def parse_cam_reply(line):
             w, h = (int(x) for x in parts[1].lower().split("x", 1))
             n = int(parts[2])
         except (IndexError, ValueError):
-            return {"status": "FAIL", "reason": "BADREPLY", "raw": body[:60]}
+            return {"status": "FAIL", "reason": "BADREPLY", "raw": body[:CAM_RAW_MAX]}
         mode = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None
         model = parts[4][:20] if len(parts) > 4 else ""
         r = {"status": "OK", "width": w, "height": h, "bytes": n, "mode": mode,
-             "model": model, "raw": body[:60]}
+             "model": model, "analysed": False, "mean": None, "contrast": None, "warnings": [],
+             "raw": body[:CAM_RAW_MAX]}
+        for f in (x.strip() for x in parts[5:]):
+            if f == "Q1":
+                r["analysed"] = True
+            elif re.fullmatch(r"M\d{1,3}", f):
+                r["mean"] = int(f[1:])
+            elif re.fullmatch(r"C\d{1,3}", f):
+                r["contrast"] = int(f[1:])
+            elif f.startswith("W="):
+                for code in f[2:].split(","):
+                    code = code.strip()[:20]
+                    if code and code not in r["warnings"]:
+                        r["warnings"].append(code)
         if w <= 0 or h <= 0:
             r.update(status="FAIL", reason="BADJPEG")
         elif n < CAM_MIN_JPEG:
             r.update(status="FAIL", reason="SMALL")
         return r
     if body.startswith("ERR:"):
-        return {"status": "FAIL", "reason": body[4:][:40] or "?", "raw": body[:60]}
-    return {"status": "FAIL", "reason": "BADREPLY", "raw": body[:60]}
+        return {"status": "FAIL", "reason": body[4:][:CAM_REASON_MAX] or "?", "raw": body[:CAM_RAW_MAX]}
+    return {"status": "FAIL", "reason": "BADREPLY", "raw": body[:CAM_RAW_MAX]}
 
 
 def camera_summary(cam):
-    """Krotki opis do production_log.csv / zdarzen: "OK 2048x1536 312345B tryb0 OV5640",
-    "FAIL:NOFRAME:4", "NO_SUPPORT", "" (brak testu)."""
+    """Krotki opis do production_log.csv / zdarzen: "OK 2048x1536 312345B tryb0 OV5640"
+    (+ " W=NOFOCUS,DARK" przy ostrzezeniach), "FAIL:NOFRAME:4", "NO_SUPPORT", "" (brak testu)."""
     if not cam:
         return ""
     st = cam.get("status") or ""
@@ -721,32 +795,69 @@ def camera_summary(cam):
             s += f" tryb{cam['mode']}"
         if cam.get("model"):
             s += f" {cam['model']}"
+        if cam.get("warnings"):
+            s += " W=" + ",".join(cam["warnings"])
         return s
     if st == "FAIL":
         return f"FAIL:{cam.get('reason') or '?'}"
     return st
 
 
+def _camera_fail_code(cam):
+    return (cam.get("reason") or "").split(":", 1)[0]
+
+
+def camera_fail_headline(cam):
+    """Krotki status na ekran programatora (duze litery), gdy zawinila kamera; None =
+    wynik kamery nie jest przyczyna (np. brak startu - firmware nie odpowiedzial)."""
+    if not cam or cam.get("status") not in CAM_FAIL_STATUSES:
+        return None
+    code = _camera_fail_code(cam)
+    if code in CAM_IMAGE_REASONS:
+        return CAM_IMAGE_REASONS[code][2] + " — NIE WYSYLAJ"
+    if code and code not in CAM_REASONS:
+        return "TEST KAMERY NIEUDANY — NIE WYSYLAJ"     # kod z nowszego firmware'u
+    return "KAMERA NIE ROBI ZDJECIA — NIE WYSYLAJ"
+
+
 def camera_verdict(cam, fw_version=None):
     """Polityka testu kamery -> (werdykt, tekst):
-      "ok"   - zdjecie OK
-      "fail" - kamera nie robi zdjecia ALBO firmware >= 2.3.9 nie odpowiedzial (= FAIL zadania)
-      "warn" - brak testu, bo firmware go nie zna (stary) / wersja nieznana
+      "ok"   - zdjecie OK, tresc oceniona przez firmware (Q1), bez ostrzezen, tryb 0-2
+      "fail" - kamera nie robi zdjecia / zdjecie jest zle (pasy, czarne...) ALBO firmware
+               >= 2.3.9 nie odpowiedzial (= FAIL zadania, w PROD_REL bez Release)
+      "warn" - zadanie przechodzi, ale czlowiek ma obejrzec zdjecie: ostrzezenia W=, tryb
+               awaryjny 3-4, firmware bez oceny tresci zdjecia (brak Q1); albo brak testu,
+               bo firmware go nie zna (stary) / wersja nieznana
       "skip" - test nie byl zlecony"""
     if not cam or cam.get("status") in (None, "SKIPPED"):
         return "skip", "test kamery pominiety"
     st = cam["status"]
     if st == "OK":
         kb = max(1, round((cam.get("bytes") or 0) / 1024))
+        mode = cam.get("mode") or 0
         extra = ", ".join(x for x in (
-            f"tryb {cam['mode']}" if cam.get("mode") not in (None, 0) else "",
+            f"tryb awaryjny {mode}" if 0 < mode < CAM_RISKY_MODE else "",
             cam.get("model") or "") if x)
-        return "ok", (f"Kamera: OK {cam.get('width')}x{cam.get('height')}, {kb} KB"
-                      + (f" ({extra})" if extra else ""))
+        text = (f"Kamera: OK {cam.get('width')}x{cam.get('height')}, {kb} KB"
+                + (f" ({extra})" if extra else ""))
+        warns = [CAM_WARNINGS.get(w, f"nieznane ostrzezenie {w}") for w in cam.get("warnings") or []]
+        if mode >= CAM_RISKY_MODE:
+            warns.append(f"tryb awaryjny {mode} - obejrzyj zdjecie zanim wyslesz")
+        if not cam.get("analysed"):
+            warns.append("ten firmware nie ocenia tresci zdjecia (moga byc same pasy) - "
+                         "obejrzyj zdjecie zanim wyslesz")
+        if warns:
+            return "warn", text + " - UWAGA: " + "; ".join(warns)
+        return "ok", text
     if st in CAM_FAIL_STATUSES:
         reason = cam.get("reason") or ("brak wyniku w %.0f s" % CAM_TEST_TIMEOUT if st == "TIMEOUT" else "?")
-        key = reason.split(":", 1)[0]
+        key = _camera_fail_code(cam)
+        if key in CAM_IMAGE_REASONS:
+            what, todo, _ = CAM_IMAGE_REASONS[key]
+            return "fail", f"{what} ({reason}) - {todo}. NIE WYSYLAJ"
         human = CAM_REASONS.get(key)
+        if st == "FAIL" and not human:
+            return "fail", f"Test kamery nieudany (nieznany blad {reason}) - NIE WYSYLAJ"
         return "fail", (f"Kamera nie robi zdjecia ({reason}" + (f" - {human}" if human else "")
                         + ") - NIE WYSYLAJ")
     sup = fw_supports_camtest(fw_version)
@@ -945,7 +1056,7 @@ def boot_check_and_provision(mac, code, log, port_hint=None,
                     if c["status"] == "START":
                         cam_started = True
                         deadline = time.time() + cam_timeout
-                        log(f"  [kamera] test w toku (do {cam_timeout:.0f} s)...", "info")
+                        log(f"  [kamera] test w toku (do {cam_timeout:.0f} s) - {CAM_AIM_HINT}", "info")
                     elif camtest and res["cam"] is None:
                         res["cam"] = c
                         deadline = time.time() + PROV_RESPONSE_TIMEOUT   # SETCODE z bufora RX
@@ -1231,6 +1342,14 @@ def _run_job(job, r):
         f"firmware.bin SHA-256 {short_hash(fw['files']['firmware']['sha256'])}", "info")
     for w in fw["warnings"]:
         log(f"  [!] {w}", "warn")
+    if is_test_firmware(fw["files"]["firmware"]["path"]):
+        if mode == "PROD_REL":
+            raise RuntimeError(
+                "To jest firmware TESTOWY (kamera w wymuszonych trybach) - nie nadaje sie do "
+                "wysylki, a po Release nie da sie go podmienic przez USB. Odmawiam. Wybierz "
+                "zwykly firmware w \"Zmien folder\" albo usun folder testowy i uruchom program "
+                "ponownie. Do testu uzyj DEV.")
+        log("  [!] Firmware TESTOWY - tylko do testu kamery, NIE WYSYLAC do klienta", "warn")
 
     # --- 2. stan eFuse ---
     r.step = "efuse"
