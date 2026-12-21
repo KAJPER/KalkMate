@@ -45,6 +45,13 @@ SET_LOOP_TASK_STACK_SIZE(24 * 1024);
 
 // Wersja firmware — INKREMENTUJ przed kazdym buildem ktory chcesz wgrac OTA
 #define FW_VERSION "2.4.0"
+#ifdef KALK_CAM_TEST_MODES
+// env esp32s3-camtest — NIE na OTA, NIE do klienta. Osobna nazwa, bo deploy.ps1
+// podmienia kazde "#define FW_VERSION".
+#define KALK_TEST_VERSION "2.4.0-test"
+#undef FW_VERSION
+#define FW_VERSION KALK_TEST_VERSION
+#endif
 
 // ============== KOLEJNOSC INCLUDE'OW JEST WAZNA ==============
 // input.h MUSI być przed UI files — definiuje BTN_xx jako wirtualne ID
@@ -553,13 +560,14 @@ void setup() {
     //   ESP32 odp:  KALKPROV:CAM:START od razu, potem jedna linia:
     //               KALKPROV:CAM:OK:<w>x<h>:<bajty JPEG>:<tryb>:<model>
     //               albo KALKPROV:CAM:ERR:NOMCP|NOSENSOR|INIT:0x..|NOFRAME:<tryb>|
-    //                                     BADJPEG:<bajty>|SMALL:<bajty>|NOMEM
+    //                                     BADJPEG:<bajty>|SMALL:<bajty>|NOMEM|DECODE|STRIPES|ROWS|
+    //                                     BLACK|WHITE|FLAT|DATALINE|DATASHORT (camera.h)
     //   Test kamery = jedno zdjecie produkcyjna sciezka (camSelfTest, camera.h),
     //   trwa od ~2 s do kilkudziesieciu s (tryby awaryjne). Flasher wysyla
     //   SETLANG, CAMTEST i SETCODE jednym zapisem — SETCODE czeka w buforze RX.
-    // Okno: 3 s od startu; kazda rozpoznana komenda (SETLANG, CAMTEST, bledny
-    // SETCODE) przedluza je do 3 s OD ZAKONCZENIA jej obslugi. Bez PC (u
-    // klienta) nic sie nie zmienia — 3 s i koniec.
+    // Okno: 6 s od startu; kazda rozpoznana komenda (SETLANG, CAMTEST, bledny
+    // SETCODE) przedluza je do 6 s OD ZAKONCZENIA jej obslugi. Bez PC (u
+    // klienta) okna w ogole nie ma — flaga done jest juz w NVS.
     // Gate na fladze "done" w NVS ("kalkprov") — dziala TYLKO przy
     // pierwszym boocie po flashu (swiezy NVS). Dla kazdego kolejnego bootu
     // (czyli realnie caly czas u klienta) ten blok jest pomijany calkowicie,
@@ -574,8 +582,12 @@ void setup() {
         Preferences provPrefs;
         provPrefs.begin("kalkprov", false);
         if (!provPrefs.getBool("done", false)) {
-            Serial.println("[PROV] Pierwszy boot — okno 3s na KALKPROV:SETCODE/SETLANG/CAMTEST");
-            const unsigned long kProvWindowMs = 3000;
+            // 6 s (bylo 3 s): pierwsze linie logu po resecie czesto gina, zanim PC otworzy port
+            // USB, a flasher potrzebuje chwili na wykrycie portu — przy 3 s zdarzalo sie, ze
+            // komendy dochodzily po zamknieciu okna (kod zostawal 1111). Dotyczy TYLKO
+            // pierwszego bootu po flashu (u klienta flaga done jest juz w NVS).
+            Serial.println("[PROV] Pierwszy boot — okno 6s na KALKPROV:SETCODE/SETLANG/CAMTEST");
+            const unsigned long kProvWindowMs = 6000;
             unsigned long provT0 = millis();   // start okna / koniec ostatniej komendy
             String provLine = "";
             bool provGotCmd = false;   // przyszla jakakolwiek komenda SETCODE
@@ -619,7 +631,7 @@ void setup() {
                             // Test kamery (fw 2.3.9). Nie zmienia provGotCmd ani flagi done.
                             Serial.println("KALKPROV:CAM:START");
                             Serial.flush();
-                            char camReply[64];
+                            char camReply[96];
                             camSelfTest(camReply, sizeof(camReply));
                             Serial.printf("KALKPROV:CAM:%s\n", camReply);
                             provT0 = millis();   // SETCODE czeka w buforze RX — okno jeszcze 3 s
@@ -660,6 +672,7 @@ void setup() {
         }
         provPrefs.end();
     }
+    serialPingEnable();   // KALKPING -> KALKPONG:<wersja> (input.h) — dopiero po oknie KALKPROV
 
     BOOT_MARK("prov");
     // Kod AI + klawisz panic (reszta ustawien wczytana przed pierwsza klatka)

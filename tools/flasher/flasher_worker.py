@@ -52,7 +52,9 @@ Komendy (stdin):
   flash {mode, code, lang, wipe_rel, port, mac, confirmed: {kind: true | "tekst"}}
                                -> start zadania; dalej zdarzenia log/step/status, na koncu job_done
                                   (job_done.camera = {status, verdict ok|fail|warn|skip, text,
-                                  summary, width, height, bytes, mode, model, reason})
+                                  summary, width, height, bytes, mode, model, reason,
+                                  analysed, mean, contrast, warnings}); verdict "warn" =
+                                  zadanie OK, ale status koncowy ma ton "warn"
   shutdown                     -> wyjscie (po zakonczeniu ewentualnego flashowania)
 """
 
@@ -628,14 +630,14 @@ class Worker:
                         and self.cfg.get("label_printer_port")):
                     label_ok, _ = self.print_label(job.mac, fw_ver)
                 self.emit("step", index=6, total=6, text="Gotowe")
-                self.set_status("SUKCES — odlacz urzadzenie", "ok")
+                if camera and camera.get("verdict") == "warn":
+                    self.set_status("SUKCES, ale SPRAWDZ KAMERE — patrz log", "warn")
+                else:
+                    self.set_status("SUKCES — odlacz urzadzenie", "ok")
             else:
                 err = r.error if r is not None else "wyjatek flashera"
                 self.log(f"=== FLASH FAIL: {job.mac} — {err} ===", "err")
-                if camera and camera.get("verdict") == "fail":
-                    self.set_status("KAMERA NIE ROBI ZDJECIA — NIE WYSYLAJ", "err")
-                else:
-                    self.set_status("BLAD! — patrz log, NIE WYSYLAJ", "err")
+                self.set_status(fc.camera_fail_headline(camera) or "BLAD! — patrz log, NIE WYSYLAJ", "err")
             with self.lock:
                 if self.current_port == job.port and self.current_mac == job.mac:
                     # Po sukcesie: kolejny flash dopiero po odlaczeniu (jak w GUI Tk).

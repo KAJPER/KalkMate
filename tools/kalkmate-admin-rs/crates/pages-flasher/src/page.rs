@@ -54,7 +54,7 @@ impl Mode {
         match self {
             Mode::Dev => "Prototypy i testy. Bez szyfrowania; odmawia na chipie z włączonym Flash Encryption.",
             Mode::ProdDev => "Linia montażowa: szyfrowanie w trybie Development — można jeszcze przeflashować podczas QC.",
-            Mode::ProdRel => "PERMANENTNIE blokuje urządzenie (eFuse), przy pakowaniu do klienta. Świeży chip: w jednym przebiegu klucz FE + szyfrowanie (jak PROD_DEV), start, kod/język i test kamery — Release dopiero po ich powodzeniu. Chip po PROD_DEV też działa.",
+            Mode::ProdRel => "PERMANENTNIE blokuje urządzenie (eFuse), przy pakowaniu do klienta. Świeży chip: w jednym przebiegu klucz FE + szyfrowanie (jak PROD_DEV), start, kod/język i test kamery (skieruj ją na oświetloną, zadrukowaną kartkę) — Release dopiero po ich powodzeniu. Chip po PROD_DEV też działa.",
         }
     }
 
@@ -568,6 +568,7 @@ impl FlasherPage {
         let (tone, icon) = match self.status.1.as_str() {
             "ok" => (Tone::Success, icons::CHECK_CIRCLE),
             "err" => (Tone::Danger, icons::WARNING_OCTAGON),
+            "warn" => (Tone::Warning, icons::WARNING_OCTAGON),
             "busy" => (Tone::Info, icons::LIGHTNING),
             "info" => (Tone::Accent, icons::PLUGS_CONNECTED),
             _ => (Tone::Neutral, icons::PLUG),
@@ -645,7 +646,7 @@ impl FlasherPage {
                 } else {
                     ui::callout(ui, Tone::Danger, &format!("BŁĄD — NIE WYSYŁAJ. {}", r.error));
                     if r.mode == "PROD_REL" && !r.released {
-                        ui::faint(ui, "Release NIE został spalony — urządzenie można przeflashować (np. po wymianie kamery / taśmy).");
+                        ui::faint(ui, "Release NIE został spalony — urządzenie można przeflashować (np. po wymianie kamery / taśmy albo poprawieniu kadru).");
                     }
                 }
                 if let Some((tone, text)) = r.camera.as_ref().and_then(proto::camera_display) {
@@ -735,10 +736,11 @@ impl FlasherPage {
                 self.wipe_rel = true;
                 let mut always = true;
                 ui.add_enabled(false, egui::Checkbox::new(&mut always, "NVS + otadata czyszczone zawsze + test kamery (jedno zdjęcie)"));
+                ui::faint(ui, "Na czas testu skieruj kamerę na dobrze oświetloną, zadrukowaną kartkę — firmware ocenia treść zdjęcia.");
                 ui::callout(
                     ui,
                     Tone::Warning,
-                    "Każdy tryb (także PROD_REL) ZAWSZE czyści NVS + otadata (token urządzenia, WiFi z QC, kod AI, historia, powiązanie z kontem) — test kamery i kod AI działają tylko na świeżym NVS. Kamera bez zdjęcia = FAIL (w PROD_REL przed Release). Reflash urządzenia ZWRÓCONEGO od klienta / zarejestrowanego w QC: po programowaniu kliknij „Reset tokenu” dla tego MAC w Urządzeniach, inaczej serwer odrzuci nowy token.",
+                    "Każdy tryb (także PROD_REL) ZAWSZE czyści NVS + otadata (token urządzenia, WiFi z QC, kod AI, historia, powiązanie z kontem) — test kamery i kod AI działają tylko na świeżym NVS. Brak zdjęcia albo złe zdjęcie (pasy, czarne, puste) = FAIL (w PROD_REL przed Release). Reflash urządzenia ZWRÓCONEGO od klienta / zarejestrowanego w QC: po programowaniu kliknij „Reset tokenu” dla tego MAC w Urządzeniach, inaczej serwer odrzuci nowy token.",
                 );
                 ui.add_space(4.0);
                 if let Some(api) = self.api.clone()
@@ -1147,12 +1149,7 @@ impl FlasherPage {
                             });
                             row.col(|ui| match proto::camera_log_tone(&r.camera_test) {
                                 Some(t) => {
-                                    let txt = match t {
-                                        proto::CamTone::Ok => "OK",
-                                        proto::CamTone::Fail => "BRAK",
-                                        proto::CamTone::Warn => "brak testu",
-                                    };
-                                    ui::badge(ui, txt, cam_tone(t)).on_hover_text(&r.camera_test);
+                                    ui::badge(ui, proto::camera_log_label(&r.camera_test, t), cam_tone(t)).on_hover_text(&r.camera_test);
                                 }
                                 None => {
                                     ui.label(RichText::new("—").color(p.text_faint));
@@ -1450,6 +1447,7 @@ fn status_text(raw: &str) -> String {
         "WERYFIKACJA STARTU..." => "Weryfikacja startu firmware…",
         "RELEASE (eFuse)..." => "Release — palenie eFuse…",
         "SUKCES — odlacz urzadzenie" => "Sukces — odłącz urządzenie",
+        "SUKCES, ale SPRAWDZ KAMERE — patrz log" => "Sukces, ale sprawdź kamerę przed wysyłką",
         "BLAD! — patrz log, NIE WYSYLAJ" => "Błąd! Patrz log — NIE WYSYŁAJ",
         "BLAD KLUCZA FE!" => "Błąd klucza Flash Encryption!",
         other => return other.to_string(),
@@ -1468,6 +1466,7 @@ mod tests {
     #[test]
     fn status_texts() {
         assert_eq!(status_text("FLASHUJE..."), "Programuję…");
+        assert_eq!(status_text("SUKCES, ale SPRAWDZ KAMERE — patrz log"), "Sukces, ale sprawdź kamerę przed wysyłką");
         assert_eq!(status_text("nieznany"), "nieznany");
     }
 

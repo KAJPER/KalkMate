@@ -633,7 +633,8 @@ void appSetup() {
     //   ESP32 odp:  KALKPROV:CAM:START od razu, potem jedna linia:
     //               KALKPROV:CAM:OK:<w>x<h>:<bajty JPEG>:<tryb>:<model>
     //               albo KALKPROV:CAM:ERR:NOMCP|NOSENSOR|INIT:0x..|NOFRAME:<tryb>|
-    //                                     BADJPEG:<bajty>|SMALL:<bajty>|NOMEM
+    //                                     BADJPEG:<bajty>|SMALL:<bajty>|NOMEM|DECODE|STRIPES|ROWS|
+    //                                     BLACK|WHITE|FLAT|DATALINE|DATASHORT (camera.h)
     //   Test kamery = jedno zdjecie produkcyjna sciezka (camSelfTest, camera.h),
     //   trwa od ~2 s do kilkudziesieciu s (tryby awaryjne). Flasher wysyla
     //   SETLANG, CAMTEST i SETCODE jednym zapisem — SETCODE czeka w buforze RX.
@@ -699,7 +700,7 @@ void appSetup() {
                             // Test kamery (fw 2.3.9). Nie zmienia provGotCmd ani flagi done.
                             Serial.println("KALKPROV:CAM:START");
                             Serial.flush();
-                            char camReply[64];
+                            char camReply[96];
                             camSelfTest(camReply, sizeof(camReply));
                             Serial.printf("KALKPROV:CAM:%s\n", camReply);
                             provT0 = millis();   // SETCODE czeka w buforze RX — okno jeszcze 3 s

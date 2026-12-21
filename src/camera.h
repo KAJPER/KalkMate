@@ -36,6 +36,7 @@
 
 #include <Arduino.h>
 #include <esp_camera.h>
+#include "cam_quality.h"       // ocena tresci zdjecia (pasy, czarne, ...)
 #include <img_converters.h>   // fmt2jpg — tryb awaryjny 3 (JPEG kodowany na ESP32-S3)
 #include <driver/ledc.h>
 #include <driver/gpio.h>
@@ -214,15 +215,24 @@ static bool _camAfFocusOnce() {
 #ifndef KALK_CAM_FOCUS_HANDOFF
 #define KALK_CAM_FOCUS_HANDOFF 1
 #endif
+static uint8_t camJpegMode();              // nizej: tryby awaryjne zdjecia
 static int16_t _camFocusPos = -1;          // pozycja VCM z podgladu (-1 = brak)
+static int16_t _camFocusKeep = -1;         // kopia na powtorke w trybie awaryjnym (camJpegModeFallback)
 static bool    _camFocusHandoffUsed = false;   // zdjecie dostalo pozycje z podgladu
 
 inline void camSaveFocus() {
-    _camFocusPos = -1;
+    _camFocusPos = _camFocusKeep = -1;
 #if KALK_CAM_FOCUS_HANDOFF
     if (!_camReady || !_camAfReady) return;
     sensor_t* s = esp_camera_sensor_get();
     if (!s || s->id.PID != OV5640_PID) return;
+    // Tryby surowe (3+) sa za wolne na pelny AF przy zdjeciu (krok co klatke,
+    // zawsze timeout 5 s) — tam poczekaj na ostrosc jeszcze w podgladzie.
+    const bool slowMode = camJpegMode() >= 3;
+    if (slowMode) {
+        const unsigned long tf = millis();
+        while (millis() - tf < 2500 && s->get_reg(s, _CAM_AF_FW_STATUS, 0xff) != _CAM_AF_ST_FOCUSED) delay(20);
+    }
     const int hi = s->get_reg(s, 0x3603, 0xff);
     const int lo = s->get_reg(s, 0x3602, 0xff);
     if (hi < 0 || lo < 0) return;
@@ -235,7 +245,8 @@ inline void camSaveFocus() {
     const bool focused = st == _CAM_AF_ST_FOCUSED;
     Serial.printf("[CAM] ostrosc z podgladu: VCM=%d (0x3603=0x%02x 0x3602=0x%02x) AF=0x%02x%s\n",
                   pos, hi, lo, st, focused ? "" : " — jeszcze szuka, zdjecie z pelnym AF");
-    if (pos > 0 && focused) _camFocusPos = (int16_t)pos;
+    if (pos > 0 && (focused || slowMode)) _camFocusPos = (int16_t)pos;
+    if (pos > 0) _camFocusKeep = (int16_t)pos;   // awaryjnie lepsza pozycja przyblizona niz zadna
 #endif
 }
 
@@ -281,6 +292,7 @@ static bool _camApplyFocusHandoff(sensor_t* s) {
 #define KALK_CAM_AWB_HANDOFF 1
 #endif
 static uint16_t _camAwb[3] = {0, 0, 0};   // R, G, B z podgladu (0 = brak)
+static uint16_t _camAwbKeep[3] = {0, 0, 0};
 
 static bool _camReadGain3(sensor_t* s, int base, uint16_t out[3]) {
     for (int i = 0; i < 3; i++) {
@@ -354,6 +366,7 @@ struct _CamAecState {
     bool     binning;
 };
 static _CamAecState _camAec = {false, 0, 0, 0, 0, false};
+static _CamAecState _camAecKeep = {false, 0, 0, 0, 0, false};
 static bool _camAecHandoffUsed = false;
 
 static int _camR(sensor_t* s, int reg) { return s->get_reg(s, reg, 0xff); }
@@ -378,7 +391,7 @@ static double _camSysclkRel(sensor_t* s) {
 }
 
 inline void camSaveAec() {
-    _camAec.valid = false;
+    _camAec.valid = _camAecKeep.valid = false;
 #if KALK_CAM_AEC_HANDOFF
     if (!_camReady) return;
     sensor_t* s = esp_camera_sensor_get();
@@ -397,6 +410,7 @@ inline void camSaveAec() {
                   (unsigned long)_camAec.lines, _camAec.gain16, (unsigned long)_camAec.hts,
                   _camAec.sysclk, (int)_camAec.binning);
     _camAec.valid = _camAec.lines > 0 && _camAec.gain16 >= 16 && _camAec.hts > 0 && _camAec.sysclk > 0;
+    _camAecKeep = _camAec;
 #endif
 }
 
@@ -467,6 +481,7 @@ static void _camApplyAecHandoff(sensor_t* s) {
 
 inline void camSaveAwb() {
     _camAwb[0] = _camAwb[1] = _camAwb[2] = 0;
+    _camAwbKeep[0] = _camAwbKeep[1] = _camAwbKeep[2] = 0;
 #if KALK_CAM_AWB_HANDOFF
     if (!_camReady || camGetWbMode() != 0) return;
     sensor_t* s = esp_camera_sensor_get();
@@ -478,7 +493,7 @@ inline void camSaveAwb() {
                   cur[0], cur[1], cur[2], man[0], man[1], man[2]);
     const uint16_t* g = (okCur && _camGainsPlausible(cur)) ? cur
                       : (okMan && _camGainsPlausible(man)) ? man : nullptr;
-    if (g) { _camAwb[0] = g[0]; _camAwb[1] = g[1]; _camAwb[2] = g[2]; }
+    if (g) for (int i = 0; i < 3; i++) _camAwb[i] = _camAwbKeep[i] = g[i];
 #endif
 }
 
@@ -517,13 +532,49 @@ static void _camApplyAwbHandoff(sensor_t* s) {
 //       JPEG kodowany programowo na ESP32-S3 — dla modulow, ktorych sprzetowy
 //       JPEG w ogole nie dziala (log 2026-12-19: tryby 0-2 bez klatek, a
 //       podglad — surowy obraz — dziala; ok. 3 na kilkanascie kamer),
-//   4 = to samo w odcieniach szarosci (1 B/px) — gdy kolor 2 MP nie przejdzie.
+//   4 = to samo w odcieniach szarosci (1 B/px) — gdy kolor 2 MP nie przejdzie,
+//   5 = (fw 2.4.0) XGA 1024x768 w szarosci: ten sam odczyt matrycy (binning)
+//       i zegar co podglad — skoro podglad dziala, to i to powinno.
+// fw 2.4.0: tryby 3-5 maja wlasny zegar (_camRawPll). Sterownik dla surowego
+// obrazu > HVGA ustawia PLL pod XCLK 20 MHz; przy naszych 10 MHz matryca szla
+// na 5 MHz (podglad: 20): w trybie 3 linia 3200 B nie miescila sie w czasie
+// linii (brak klatek), w trybie 4 klatka trwala ~1.1 s i u klienta (90DA725129F8,
+// 2026-12-21, podglad dobry) wychodzily same pionowe pasy.
 // Dzialajacy tryb zapisywany w NVS ("kalkmate"/"camJpegMode") — nastepne
-// zdjecia od razu w nim, bez straconych sekund.
-#define CAM_JPEG_MODE_MAX 4
+// zdjecia od razu w nim, bez straconych sekund. Razem z wersja firmware
+// ("camJpegFw"): po aktualizacji probujemy znowu od trybu 0, zeby urzadzenie
+// nie zostalo na zawsze w gorszym trybie.
+#define CAM_JPEG_MODE_MAX 5
 #define CAM_GRAY_JPEG_QUALITY 85   // fmt2jpg: 0-100, wiecej = lepiej
 static int8_t _camJpegMode = -1;     // -1 = jeszcze nie wczytany
 static bool   _camNoFrame = false;   // ostatnia rozgrzewka/seria: brak klatek
+// Ocena tresci ostatniego zdjecia (cam_quality.h). valid = policzona.
+static CamQResult _camQ;
+static bool       _camQValid = false;
+static uint8_t    _camQRgb[3] = {0, 0, 0};
+static uint8_t    _camAfState = 0;   // ostatni pojedynczy AF: 0 = nie bylo, 1 = ostro, 2 = nie zlapal
+
+// --- Wersja testowa (env esp32s3-camtest, -DKALK_CAM_TEST_MODES) --------
+// Wymusza tryby zdjecia, zeby sprawdzic tryby awaryjne na sprawnej kamerze.
+// Kolejne zdjecia ida po kolei wg _camTestSeq; 0x2N = tryb N z zegarem w
+// wariancie B (_camRawClk).
+// Nic nie zapisuje w NVS i nie przechodzi samo do innego trybu.
+#ifdef KALK_CAM_TEST_MODES
+static constexpr bool _camTestBuild = true;
+static const uint8_t _camTestSeq[] = {3, 4, 5, 0x23, 0x24, 0x25, 0};
+#define CAM_TEST_STEPS ((int)sizeof(_camTestSeq))
+static uint8_t _camTestStep = 0;
+static uint8_t _camTestForced = _camTestSeq[0];
+static uint8_t camTestVariant() { return (_camTestForced & 0x20) ? 1 : 0; }
+inline void camTestNext() {
+    _camTestStep = (uint8_t)((_camTestStep + 1) % CAM_TEST_STEPS);
+    _camTestForced = _camTestSeq[_camTestStep];
+}
+static uint8_t camJpegMode() { return _camTestForced & 0x0f; }
+static bool camJpegModeFallback() { return false; }
+#else
+static constexpr bool _camTestBuild = false;
+static uint8_t camTestVariant() { return 0; }
 
 static uint8_t camJpegMode() {
     if (_camJpegMode < 0) {
@@ -531,7 +582,9 @@ static uint8_t camJpegMode() {
         _camJpegMode = 0;
         if (p.begin("kalkmate", true)) {
             const uint8_t m = p.getUChar("camJpegMode", 0);
-            _camJpegMode = m > CAM_JPEG_MODE_MAX ? 0 : m;
+            char fw[16] = "";
+            if (m && p.isKey("camJpegFw")) p.getString("camJpegFw", fw, sizeof(fw));
+            _camJpegMode = (m > CAM_JPEG_MODE_MAX || strcmp(fw, FW_VERSION) != 0) ? 0 : m;
             p.end();
         }
     }
@@ -544,11 +597,21 @@ static bool camJpegModeFallback() {
     if (m >= CAM_JPEG_MODE_MAX) return false;
     _camJpegMode = (int8_t)(m + 1);
     Preferences p;
-    if (p.begin("kalkmate", false)) { p.putUChar("camJpegMode", (uint8_t)_camJpegMode); p.end(); }
+    if (p.begin("kalkmate", false)) {
+        p.putUChar("camJpegMode", (uint8_t)_camJpegMode);
+        p.putString("camJpegFw", FW_VERSION);
+        p.end();
+    }
+    // Ostrosc/balans/ekspozycja z podgladu sa jednorazowe i zuzyla je nieudana
+    // proba — ten sam kadr, wiec przywroc je na powtorke.
+    if (_camFocusKeep > 0) _camFocusPos = _camFocusKeep;
+    _camAec = _camAecKeep;
+    for (int i = 0; i < 3; i++) _camAwb[i] = _camAwbKeep[i];
     Serial.printf("[CAM] brak klatek JPEG w trybie %u -> tryb %d\n", (unsigned)m, (int)_camJpegMode);
     logEventf("CAM", "jpeg no frames mode %u -> %d", (unsigned)m, (int)_camJpegMode);
     return true;
 }
+#endif   // KALK_CAM_TEST_MODES
 
 inline bool camLastNoFrame() { return _camNoFrame; }
 
@@ -607,6 +670,37 @@ static void _camFillCommonConfig(camera_config_t& config) {
     // w sensorze (camBegin), a zegar na FFC zostaje 10 MHz.
     config.xclk_freq_hz  = 10000000;
     config.fb_location   = CAMERA_FB_IN_PSRAM; // PSRAM (8MB) dla buforow
+}
+
+// Zegar sensora OV5640 dla surowego obrazu (tryby 3-5), XCLK 10 MHz.
+// SYSCLK 20 MHz = DOKLADNIE zegar podgladu (mnoznik 20, sys_div 1, pre_div 1),
+// zmieniony tylko PCLK i dlugosc linii (HTS). Linia matrycy = HTS / SYSCLK musi
+// pomiescic wszystkie bajty linii / PCLK (kolor 2 B/px, szary 1 B/px).
+// UWAGA na sys_div > 1: set_pll zapisuje sys_div PRZED mnoznikiem. Startujemy
+// z PLL sterownika 10/2, wiec sys_div 5-10 zwalnial matryce na chwile do
+// 0.5-1 MHz, dalsze zapisy I2C przepadaly i kamera nie dawala zadnej klatki
+// (test 2026-12-21, 90DA725129E8). Stary zegar sterownika (5 MHz) dawal na tej
+// samej sprawnej kamerze pionowe pasy — jak u klienta (90DA725129F8).
+struct _CamRawClk { uint8_t mult, pclkDiv; uint16_t hts; };   // hts 0 = ze sterownika
+static const _CamRawClk _camRawClk[2][3] = {
+    // A: PCLK 10 MHz           tryb 3 (3200 B)  tryb 4 (1600 B)  tryb 5 (1024 B)
+    { {20, 4, 7000}, {20, 4, 3800}, {20, 4, 0} },
+    // B (tylko wersja testowa): 3 = SYSCLK 12, PCLK 12, HTS < 4096; 4-5 = PCLK 13.3
+    { {12, 2, 3800}, {20, 3, 0},    {20, 3, 0} },
+};
+static void _camRawPll(sensor_t* s, uint8_t mode, uint8_t variant = 0) {
+    if (!s || !s->set_pll || mode < 3 || mode > 5) return;
+    const _CamRawClk& c = _camRawClk[variant ? 1 : 0][mode - 3];
+    // (bypass, mnoznik, sys_div, root_2x, pre_div, pclk_root, pclk_manual, pclk_div)
+    s->set_pll(s, 0, c.mult, 1, 0, 1, 1, 1, c.pclkDiv);
+    if (c.hts) {
+        s->set_reg(s, 0x380C, 0xff, c.hts >> 8);
+        s->set_reg(s, 0x380D, 0xff, c.hts & 0xff);
+    }
+    Serial.printf("[CAM] zegar tryb %u%c: PLL %02x %02x %02x %02x PCLK/%d HTS=%d\n", (unsigned)mode, variant ? 'B' : 'A',
+                  s->get_reg(s, 0x3034, 0xff), s->get_reg(s, 0x3035, 0xff), s->get_reg(s, 0x3036, 0xff),
+                  s->get_reg(s, 0x3037, 0xff), s->get_reg(s, 0x3824, 0xff),
+                  (s->get_reg(s, 0x380C, 0xff) << 8) | s->get_reg(s, 0x380D, 0xff));
 }
 
 // Wspolne ustawienia sensora (AEC/AGC/AWB + orientacja 180°). Wywolac po
@@ -686,7 +780,8 @@ inline bool camBegin() {
         // (~300-500KB) miesci sie w buforze kamery (w*h/5 = 629KB), kolejce
         // offline (SPIFFS) i limicie serwera (6MB). Jakosc 12 zamiast 10, zeby
         // gesta kartka nie przepelnila bufora. Tryb awaryjny 2: UXGA.
-        config.frame_size   = camJpegMode() >= 2 ? FRAMESIZE_UXGA : FRAMESIZE_QXGA;   // tryby 3-4: UXGA surowy
+        config.frame_size   = camJpegMode() >= 5 ? FRAMESIZE_XGA                      // tryb 5: jak podglad (binning)
+                            : camJpegMode() >= 2 ? FRAMESIZE_UXGA : FRAMESIZE_QXGA;   // tryby 3-4: UXGA surowy
         config.jpeg_quality = 12;
     } else {
         // UXGA 1600x1200 - max rozdzielczosc OV2640 (2MP). Dla matury wazne
@@ -726,6 +821,7 @@ inline bool camBegin() {
         // Tryb awaryjny >= 1: zostaje PLL sterownika (wolniejszy, ale pewniejszy).
         sensor_t* s = esp_camera_sensor_get();
         if (s && camJpegMode() == 0) s->set_pll(s, 0, 200, 4, 0, 1, 2, 1, 4);
+        if (rawMode) _camRawPll(s, camJpegMode(), camTestVariant());
     }
     _camAfSetup(false);   // OV5640: firmware AF; ostrzenie w camWarmup()
     _camApplyFocusHandoff(esp_camera_sensor_get());   // ostrosc z podgladu (jesli byla)
@@ -735,7 +831,7 @@ inline bool camBegin() {
     _camReady = true;
     Serial.printf("[CAM] OK %s/%s %s (AEC/AGC/AWB enabled, tryb %u, %lu ms)\n",
                   camJpegMode() >= 4 ? "GRAY" : rawMode ? "YUV" : "JPEG",
-                  (ov5640 && camJpegMode() < 2) ? "QXGA" : "UXGA", camModelName(_camDetected),
+                  (ov5640 && camJpegMode() < 2) ? "QXGA" : (ov5640 && camJpegMode() >= 5) ? "XGA" : "UXGA", camModelName(_camDetected),
                   (unsigned)camJpegMode(), millis() - t0);
     return true;
 }
@@ -842,6 +938,7 @@ inline bool camWarmup(int frames = 5, CamProgressFn progress = nullptr) {
     int got = 0;
     bool aborted = false;
     _camNoFrame = false;
+    _camAfState = 0;
     while (true) {
         camera_fb_t* fb = esp_camera_fb_get();
         if (!fb) {
@@ -869,6 +966,7 @@ inline bool camWarmup(int frames = 5, CamProgressFn progress = nullptr) {
         const int vh = s->get_reg(s, 0x3603, 0xff), vl = s->get_reg(s, 0x3602, 0xff);
         Serial.printf("[CAM] AF %s (status 0x%02x, VCM=%d)\n", st == _CAM_AF_ST_FOCUSED ? "focused" : "NOT FOCUSED", st,
                       ((vh & 0x3f) << 4) | ((vl >> 4) & 0x0f));
+        _camAfState = st == _CAM_AF_ST_FOCUSED ? 1 : 2;
         if (st != _CAM_AF_ST_FOCUSED) logEventf("CAM", "AF nofocus %lums st=0x%02x", millis() - t0, st);
         _camDiscard(1);   // ta klatka mogla sie naswietlac, gdy soczewka jeszcze jechala
     }
@@ -898,6 +996,78 @@ inline camera_fb_t* camCapture() {
 #ifndef KALK_CAM_BURST
 #define KALK_CAM_BURST 3
 #endif
+// --- Ocena tresci zdjecia (cam_quality.h, fw 2.4.0) ---------------------
+// Surowa klatka (szarosc albo YUYV) -> jasnosc pomniejszona 4x -> ocena.
+static bool _camQFromRaw(const camera_fb_t* fb) {
+    _camQValid = false;
+    const int bpp = fb->format == PIXFORMAT_YUV422 ? 2 : 1;   // YUYV: Y w parzystych bajtach
+    const int w = fb->width / 4, h = fb->height / 4;
+    if (w < 16 || h < 16 || fb->len < (size_t)fb->width * fb->height * bpp) return false;
+    uint8_t* y = (uint8_t*)ps_malloc((size_t)w * h);
+    if (!y) return false;
+    const size_t stride = (size_t)fb->width * bpp;
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++) {
+            uint32_t sum = 0;
+            for (int b = 0; b < 4; b++) {
+                const uint8_t* p = fb->buf + (size_t)(j * 4 + b) * stride + (size_t)i * 4 * bpp;
+                sum += p[0] + p[bpp] + p[2 * bpp] + p[3 * bpp];
+            }
+            y[(size_t)j * w + i] = (uint8_t)(sum >> 4);
+        }
+    camQualityAnalyze(y, w, h, &_camQ);
+    free(y);
+    _camQRgb[0] = _camQRgb[1] = _camQRgb[2] = _camQ.mean;     // bez oceny koloru
+    _camQValid = true;
+    return true;
+}
+
+// Dekoder JPEG z ROM (esp_jpg_decode) z pomniejszeniem 4x -> jasnosc.
+struct _CamQJpg { const uint8_t* src; size_t len; uint8_t* out; int w, h; uint64_t rgb[3]; };
+static size_t _camQRead(void* arg, size_t index, uint8_t* buf, size_t len) {
+    _CamQJpg* j = (_CamQJpg*)arg;
+    if (index >= j->len) return 0;
+    if (len > j->len - index) len = j->len - index;
+    if (buf) memcpy(buf, j->src + index, len);
+    return len;
+}
+static bool _camQWrite(void* arg, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint8_t* data) {
+    _CamQJpg* j = (_CamQJpg*)arg;
+    if (!data) return true;                    // poczatek / koniec obrazu
+    for (int yy = 0; yy < h; yy++)
+        for (int xx = 0; xx < w; xx++, data += 3) {
+            if (x + xx >= j->w || y + yy >= j->h) continue;
+            j->out[(size_t)(y + yy) * j->w + x + xx] = (uint8_t)((data[0] * 77 + data[1] * 150 + data[2] * 29) >> 8);
+            for (int q = 0; q < 3; q++) j->rgb[q] += data[q];
+        }
+    return true;
+}
+static bool _camQDecode(const uint8_t* jpg, size_t len, uint8_t* out, int w, int h, uint64_t rgb[3]) {
+    _CamQJpg j = { jpg, len, out, w, h, {0, 0, 0} };
+    if (esp_jpg_decode(len, JPG_SCALE_4X, _camQRead, _camQWrite, &j) != ESP_OK) return false;
+    for (int q = 0; q < 3; q++) rgb[q] = j.rgb[q];
+    return true;
+}
+
+// JPEG z sensora -> ocena. false = nie daje sie rozkodowac / brak pamieci.
+static bool _camQFromJpeg(const uint8_t* jpg, size_t len, int fullW, int fullH) {
+    _camQValid = false;
+    const int w = fullW / 4, h = fullH / 4;
+    if (w < 16 || h < 16) return false;
+    uint8_t* y = (uint8_t*)ps_malloc((size_t)w * h);
+    if (!y) return false;
+    memset(y, 0, (size_t)w * h);
+    uint64_t rgb[3] = {0, 0, 0};
+    const bool ok = _camQDecode(jpg, len, y, w, h, rgb);
+    if (ok) {
+        camQualityAnalyze(y, w, h, &_camQ);
+        for (int q = 0; q < 3; q++) _camQRgb[q] = (uint8_t)(rgb[q] / ((uint32_t)w * h));
+        _camQValid = true;
+    }
+    free(y);
+    return ok;
+}
+
 // Wyjscie programowego kodera JPEG (tryb awaryjny 3) do bufora w PSRAM.
 struct _CamJpgOut { uint8_t* buf; size_t len, cap; bool ovf; };
 static size_t _camJpgWrite(void* arg, size_t index, const void* data, size_t len) {
@@ -921,10 +1091,20 @@ inline uint8_t* camCaptureBest(size_t* outLen, CamProgressFn progress = nullptr,
     const unsigned long t0 = millis();
     _camNoFrame = false;
     if (camJpegMode() >= 3) {
-        // Tryby awaryjne 3-4: surowa klatka (kolor YUV422 / szarosc) -> JPEG na ESP32-S3.
+        // Tryby awaryjne 3-5: surowa klatka (kolor YUV422 / szarosc) -> JPEG na ESP32-S3.
         // Jedna klatka (kodowanie ~1-2 s; seria trwalaby za dlugo).
         camera_fb_t* fb = esp_camera_fb_get();
         if (!fb) { _camNoFrame = true; return nullptr; }
+        // Same pionowe pasy = matryca w tym trybie nie oddaje obrazu. Traktuj jak
+        // brak klatki (nastepny tryb), zamiast wysylac smieci i zuzywac tokeny.
+        if (_camQFromRaw(fb) && _camQ.verdict == CQ_STRIPES && !_camTestBuild) {   // test: pokaz pasy
+            Serial.printf("[CAM] tryb %u: pionowe pasy (%u%%, sila %.1f) — odrzucam\n",
+                          (unsigned)camJpegMode(), _camQ.colPct, (double)_camQ.colAmp);
+            logEventf("CAM", "stripes %u%% mode %u", _camQ.colPct, (unsigned)camJpegMode());
+            esp_camera_fb_return(fb);
+            _camNoFrame = true;
+            return nullptr;
+        }
         // fmt2jpg ma staly bufor 128 KB i po cichu UCINA wiekszy wynik (uszkodzony
         // JPEG) — wlasny bufor w PSRAM przez fmt2jpg_cb, przepelnienie = blad.
         _CamJpgOut o;
@@ -991,9 +1171,13 @@ inline uint8_t* camCaptureBest(size_t* outLen, CamProgressFn progress = nullptr,
 // wykrywa sensor (_camDetected), od ktorego zalezy rozdzielczosc/PLL/AF.
 // Na koniec kamera wylaczona (camEnd -> PWDN HIGH). Do `reply` wpisuje
 // odpowiedz bez prefiksu "KALKPROV:CAM:":
-//   OK:<w>x<h>:<bajty>:<tryb>:<model>
+//   OK:<w>x<h>:<bajty>:<tryb>:<model>:Q1:M<jasnosc>:C<kontrast>[:W=NOFOCUS,COLOR,DARK]
+//      (Q1 = tresc zdjecia oceniona, cam_quality.h; W = ostrzezenia)
 //   ERR:NOMCP | ERR:NOSENSOR | ERR:INIT:0x<hex> | ERR:NOFRAME:<tryb>
-//   ERR:BADJPEG:<bajty> | ERR:SMALL:<bajty> | ERR:NOMEM
+//   ERR:BADJPEG:<bajty> | ERR:SMALL:<bajty> | ERR:NOMEM | ERR:DECODE
+//   ERR:STRIPES:<%>:<tryb> | ERR:ROWS:<%>:<tryb> (pasy) | ERR:BLACK:<jasnosc>
+//   ERR:WHITE:<jasnosc> | ERR:FLAT:<kontrast>
+//   ERR:DATALINE:D<n> | ERR:DATASHORT:D<a>-D<b> (linie danych, z podgladu)
 // Zwraca true = zdjecie OK.
 #define CAM_SELFTEST_MIN_JPEG 2048
 
@@ -1019,13 +1203,84 @@ static bool _camJpegDims(const uint8_t* b, size_t n, uint16_t* w, uint16_t* h) {
     return false;
 }
 
+#ifdef KALK_CAM_TEST_MODES
+// Opis wyniku jednego zdjecia testowego: l1 = tryb + werdykt, l2 = liczby.
+// Wypisuje tez na Serial (log programatora) i do logu zdarzen (serwer).
+inline void camTestReport(const uint8_t* jpg, size_t len, char* l1, size_t n1, char* l2, size_t n2) {
+    static const char* const V[] = {"OK", "PIONOWE PASY", "POZIOME PASY", "CZARNE", "BIALE", "PUSTE"};
+    static_assert(CQ_OK == 0 && CQ_STRIPES == 1 && CQ_ROWS == 2 && CQ_BLACK == 3 && CQ_WHITE == 4 && CQ_FLAT == 5, "cam_quality.h");
+    const unsigned mode = camJpegMode();
+    uint16_t w = 0, h = 0;
+    const bool dims = jpg && _camJpegDims(jpg, len, &w, &h);
+    if (dims && mode < 3) _camQFromJpeg(jpg, len, w, h);
+    const char* v = !jpg ? (camLastNoFrame() ? "BRAK KLATEK" : "BLAD JPEG")
+                  : !dims || !_camQValid ? "BLAD DEKODOWANIA" : V[(int)_camQ.verdict];
+    snprintf(l1, n1, "Tryb %u%s: %s", mode, camTestVariant() ? "B" : "", v);
+    if (jpg && _camQValid)
+        snprintf(l2, n2, "%ux%u %uKB pasy %u%%/%.1f jasn %u", (unsigned)w, (unsigned)h, (unsigned)(len / 1024),
+                 _camQ.colPct, (double)_camQ.colAmp, _camQ.mean);
+    else snprintf(l2, n2, "-");
+    const char* af = _camAfState == 1 ? "AF ok" : _camAfState == 2 ? "AF nie zlapal" : "z podgladu";
+    Serial.printf("[CAM] TEST %s | %s | ostrosc: %s\n", l1, l2, af);
+    logEventf("CAM", "TEST %s | %s", l1, l2);
+}
+
+// Wszystkie wymuszone tryby po kolei (bez trybu 0 — ten robi zwykly test nizej).
+// Kazdy jak w produkcji: podglad -> ostrosc/balans/ekspozycja -> zdjecie.
+static void _camTestAll(unsigned long budgetMs) {
+    const unsigned long t0 = millis();
+    for (int i = 0; i < CAM_TEST_STEPS; i++) {
+        if (_camTestSeq[i] == 0) continue;
+        _camTestForced = _camTestSeq[i];
+        if (millis() - t0 > budgetMs) {   // programator czeka na wynik 90 s
+            Serial.printf("[CAM] TEST Tryb %u%s: POMINIETY (brak czasu)\n", (unsigned)camJpegMode(), camTestVariant() ? "B" : "");
+            continue;
+        }
+        if (camBeginPreview()) {
+            _camDiscard(8);   // ekspozycja i AF podgladu
+            camSaveFocus(); camSaveAwb(); camSaveAec();
+            camEnd();
+        }
+        _camQValid = false;
+        size_t len = 0;
+        uint8_t* jpg = nullptr;
+        if (!camBegin()) {
+            Serial.printf("[CAM] TEST Tryb %u: BLAD INIT 0x%x\n", (unsigned)camJpegMode(), (unsigned)_camLastInitErr);
+            continue;
+        }
+        if (camWarmup(3)) jpg = camCaptureBest(&len);
+        camEnd();
+        char a[48], b[64];
+        camTestReport(jpg, len, a, sizeof(a), b, sizeof(b));
+        free(jpg);
+    }
+}
+#endif
+
 inline bool camSelfTest(char* reply, size_t n) {
     if (!_inMcpReady) { snprintf(reply, n, "ERR:NOMCP"); return false; }
+#ifdef KALK_CAM_TEST_MODES
+    _camTestAll(55000);
+    _camTestForced = 0;   // dalej zwykly test w trybie 0
+    struct _Restore { ~_Restore() { _camTestForced = _camTestSeq[_camTestStep]; } } _restore;
+#endif
     const unsigned long t0 = millis();
     _camLastInitErr = ESP_OK;
     // Wykrycie sensora jak w produkcji (podglad przed zdjeciem). Blad podgladu
     // nie przerywa — solve_screen tez wtedy probuje od razu camBegin().
-    if (camBeginPreview()) camEnd();
+    // Przy okazji surowa klatka podgladu (bez JPEG) — widac na niej przerwe
+    // albo zwarcie linii danych D0-D7.
+    int dl = 0, dlA = 0, dlB = 0;
+    if (camBeginPreview()) {
+        _camDiscard(4);   // ekspozycja
+        camera_fb_t* fb = esp_camera_fb_get();
+        if (fb) {
+            dl = camQualityDataLines(fb->buf, fb->len, &dlA, &dlB);
+            esp_camera_fb_return(fb);
+        }
+        camEnd();
+    }
+    _camQValid = false;
 
     size_t jpegLen = 0;
     uint8_t* jpegBuf = nullptr;
@@ -1046,9 +1301,19 @@ inline bool camSelfTest(char* reply, size_t n) {
     }
     camEnd();   // kamera OFF (PWDN HIGH) — no-op, gdy juz wylaczona
     const unsigned mode = camJpegMode();
+    // Linie danych: sprzetowy JPEG (tryby 0-2) bez bledow = linie sa dobre.
+    if (dl && (!jpegBuf || mode >= 3)) {
+        free(jpegBuf);
+        if (dl == 1) snprintf(reply, n, "ERR:DATALINE:D%d", dlA);
+        else         snprintf(reply, n, "ERR:DATASHORT:D%d-D%d", dlA, dlB);
+        Serial.printf("[CAM] test: %s (%lu ms)\n", reply, millis() - t0);
+        return false;
+    }
     if (!jpegBuf) {
         // Brak bufora bez "brak klatek" = blad alokacji w PSRAM / kodera.
-        if (camLastNoFrame()) snprintf(reply, n, "ERR:NOFRAME:%u", mode);
+        if (camLastNoFrame() && _camQValid && _camQ.verdict == CQ_STRIPES)
+            snprintf(reply, n, "ERR:STRIPES:%u:%u", _camQ.colPct, mode);
+        else if (camLastNoFrame()) snprintf(reply, n, "ERR:NOFRAME:%u", mode);
         else snprintf(reply, n, "ERR:NOMEM");
         Serial.printf("[CAM] test: %s (%lu ms)\n", reply, millis() - t0);
         return false;
@@ -1065,9 +1330,29 @@ inline bool camSelfTest(char* reply, size_t n) {
         if (jpegBuf[0] != 0xFF || jpegBuf[1] != 0xD8 || !eoi || !_camJpegDims(jpegBuf, jpegLen, &w, &h)) {
             snprintf(reply, n, "ERR:BADJPEG:%u", (unsigned)jpegLen);
         } else {
-            snprintf(reply, n, "OK:%ux%u:%u:%u:%s", (unsigned)w, (unsigned)h, (unsigned)jpegLen, mode,
-                     camModelName(camDetectedModel()));
-            ok = true;
+            // Tresc: tryby 3-5 ocenione z surowej klatki w camCaptureBest (JPEG w
+            // szarosci nie rozkoduje sie w ROM), tryby 0-2 z gotowego JPEG.
+            if (mode < 3) _camQFromJpeg(jpegBuf, jpegLen, w, h);
+            if (_camQValid)
+                Serial.printf("[CAM] obraz: jasnosc %u, kontrast %u, kolumny %u%%/%.1f, wiersze %u%%/%.1f, RGB %u/%u/%u\n",
+                              _camQ.mean, _camQ.contrast, _camQ.colPct, (double)_camQ.colAmp, _camQ.rowPct,
+                              (double)_camQ.rowAmp, _camQRgb[0], _camQRgb[1], _camQRgb[2]);
+            if (!_camQValid)                         snprintf(reply, n, "ERR:DECODE");
+            else if (_camQ.verdict == CQ_STRIPES)    snprintf(reply, n, "ERR:STRIPES:%u:%u", _camQ.colPct, mode);
+            else if (_camQ.verdict == CQ_ROWS)       snprintf(reply, n, "ERR:ROWS:%u:%u", _camQ.rowPct, mode);
+            else if (_camQ.verdict == CQ_BLACK)      snprintf(reply, n, "ERR:BLACK:%u", _camQ.mean);
+            else if (_camQ.verdict == CQ_WHITE)      snprintf(reply, n, "ERR:WHITE:%u", _camQ.mean);
+            else if (_camQ.verdict == CQ_FLAT)       snprintf(reply, n, "ERR:FLAT:%u", _camQ.contrast);
+            else {
+                char warn[32] = "";
+                if (_camAfState == 2) strlcat(warn, ",NOFOCUS", sizeof(warn));
+                if (camQualityColorCast(_camQRgb[0], _camQRgb[1], _camQRgb[2])) strlcat(warn, ",COLOR", sizeof(warn));
+                if (_camQ.mean < CQ_DARK_MEAN) strlcat(warn, ",DARK", sizeof(warn));
+                snprintf(reply, n, "OK:%ux%u:%u:%u:%s:Q1:M%u:C%u%s%s", (unsigned)w, (unsigned)h, (unsigned)jpegLen, mode,
+                         camModelName(camDetectedModel()), _camQ.mean, _camQ.contrast, warn[0] ? ":W=" : "",
+                         warn[0] ? warn + 1 : "");
+                ok = true;
+            }
         }
     }
     free(jpegBuf);

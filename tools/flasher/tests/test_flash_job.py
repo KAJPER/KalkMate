@@ -24,7 +24,20 @@ import flasher_common as fc  # noqa: E402
 
 MAC = "68EE8F6056A4"
 _real_sleep = time.sleep
-CAM_OK = "KALKPROV:CAM:OK:2048x1536:312345:0:OV5640"
+# Firmware z analiza obrazu (Q1); CAM_OK_NOQ1 = 2.3.9/2.4.0 - sam JPEG, bez oceny tresci.
+CAM_OK_NOQ1 = "KALKPROV:CAM:OK:2048x1536:312345:0:OV5640"
+CAM_OK = CAM_OK_NOQ1 + ":Q1:M128:C45"
+# Bledy tresci zdjecia / linii danych: (odpowiedz, poczatek tekstu, fragment instrukcji)
+CAM_IMAGE_ERRORS = (
+    ("STRIPES:v=0.97/h=0.02", "Zdjecie w pionowe pasy", "2,8 V"),
+    ("ROWS:h=0.95", "Zdjecie w poziome pasy", "2,8 V"),
+    ("BLACK:3", "Zdjecie jest czarne", "odslon obiektyw"),
+    ("WHITE:252", "Zdjecie jest cale biale (przeswietlone)", "odwroc kamere od lampy"),
+    ("FLAT:2", "Zdjecie jest jednolite, bez zadnych szczegolow", "zadrukowana, oswietlona kartke"),
+    ("DATALINE:D3", "Uszkodzona linia danych kamery", "zlaczu FFC"),
+    ("DATASHORT:D2-D3", "Zwarte linie danych kamery", "mostek cyny"),
+    ("DECODE", "Zdjecie z kamery jest uszkodzone", "nie daje sie rozkodowac"),
+)
 
 
 def _partitions_bin():
@@ -50,8 +63,98 @@ class CamReplyTests(unittest.TestCase):
         v, text = fc.camera_verdict(c, "2.3.9")
         self.assertEqual(v, "ok")
         self.assertEqual(text, "Kamera: OK 2048x1536, 305 KB (OV5640)")
-        c = fc.parse_cam_reply("KALKPROV:CAM:OK:1600x1200:98765:3:OV5640")
-        self.assertIn("tryb 3", fc.camera_verdict(c)[1])
+        self.assertEqual((c["analysed"], c["mean"], c["contrast"], c["warnings"]), (True, 128, 45, []))
+
+    def test_fallback_modes(self):
+        def verdict(mode):
+            c = fc.parse_cam_reply(f"KALKPROV:CAM:OK:1600x1200:98765:{mode}:OV5640:Q1")
+            self.assertEqual(fc.camera_summary(c), f"OK 1600x1200 98765B tryb{mode} OV5640")
+            return fc.camera_verdict(c, "2.4.1")
+        self.assertEqual(verdict(0), ("ok", "Kamera: OK 1600x1200, 96 KB (OV5640)"))
+        for m in (1, 2):
+            self.assertEqual(verdict(m), ("ok", f"Kamera: OK 1600x1200, 96 KB (tryb awaryjny {m}, OV5640)"))
+        for m in (3, 4):
+            v, text = verdict(m)
+            self.assertEqual(v, "warn")
+            self.assertIn(f"tryb awaryjny {m} - obejrzyj zdjecie zanim wyslesz", text)
+
+    def test_ok_without_q1_is_warning(self):
+        c = fc.parse_cam_reply(CAM_OK_NOQ1)
+        self.assertFalse(c["analysed"])
+        for ver in ("2.3.9", "2.4.0", None):
+            v, text = fc.camera_verdict(c, ver)
+            self.assertEqual(v, "warn", ver)
+            self.assertIn("nie ocenia tresci zdjecia", text)
+        self.assertEqual(fc.camera_summary(c), "OK 2048x1536 312345B tryb0 OV5640")
+
+    def test_warnings(self):
+        for code, frag in (("NOFOCUS", "autofocus"), ("COLOR", "zafarb"), ("DARK", "bardzo ciemne")):
+            c = fc.parse_cam_reply(f"{CAM_OK}:W={code}")
+            self.assertEqual(c["warnings"], [code])
+            v, text = fc.camera_verdict(c, "2.4.1")
+            self.assertEqual(v, "warn", code)
+            self.assertIn("UWAGA: ", text)
+            self.assertIn(frag, text)
+            self.assertNotIn("nie ocenia tresci", text)
+            self.assertEqual(fc.camera_summary(c), f"OK 2048x1536 312345B tryb0 OV5640 W={code}")
+        c = fc.parse_cam_reply(f"{CAM_OK}:W=NOFOCUS,COLOR,DARK")
+        self.assertEqual(fc.camera_summary(c), "OK 2048x1536 312345B tryb0 OV5640 W=NOFOCUS,COLOR,DARK")
+        text = fc.camera_verdict(c)[1]
+        for frag in ("autofocus", "zafarb", "bardzo ciemne"):
+            self.assertIn(frag, text)
+        # nieznany kod ostrzezenia nie moze zginac po cichu
+        v, text = fc.camera_verdict(fc.parse_cam_reply(f"{CAM_OK}:W=NOWY"))
+        self.assertEqual(v, "warn")
+        self.assertIn("NOWY", text)
+
+    def test_extra_fields_any_order_unknown_ignored(self):
+        c = fc.parse_cam_reply(CAM_OK_NOQ1 + ":X9:C200:W=DARK:foo=1:M7:Q1:Mabc::C")
+        self.assertEqual((c["model"], c["analysed"], c["mean"], c["contrast"], c["warnings"]),
+                         ("OV5640", True, 7, 200, ["DARK"]))
+        self.assertEqual(fc.camera_verdict(fc.parse_cam_reply(CAM_OK + ":X9:foo=1:W="))[0], "ok")
+
+    def test_image_errors(self):
+        for err, start, hint in CAM_IMAGE_ERRORS:
+            with self.subTest(err):
+                c = fc.parse_cam_reply("KALKPROV:CAM:ERR:" + err)
+                self.assertEqual((c["status"], c["reason"]), ("FAIL", err))
+                v, text = fc.camera_verdict(c, "2.4.1")
+                self.assertEqual(v, "fail")
+                self.assertTrue(text.startswith(f"{start} ({err})"), text)
+                self.assertIn(hint, text)
+                self.assertTrue(text.endswith("NIE WYSYLAJ"), text)
+                self.assertNotIn("nie robi zdjecia", text)
+                self.assertEqual(fc.camera_summary(c), "FAIL:" + err)
+                head = fc.camera_fail_headline(c)
+                self.assertTrue(head.endswith("NIE WYSYLAJ"), head)
+                self.assertNotIn("NIE ROBI ZDJECIA", head)
+        for code in ("BLACK", "WHITE", "FLAT"):
+            text = fc.camera_verdict(fc.parse_cam_reply(f"KALKPROV:CAM:ERR:{code}:1"))[1]
+            self.assertIn("powtorz", text)
+        # kod, ktorego ten programator nie zna = tez FAIL, bez zgadywania przyczyny
+        v, text = fc.camera_verdict(fc.parse_cam_reply("KALKPROV:CAM:ERR:NOWYKOD:1"))
+        self.assertEqual(v, "fail")
+        self.assertIn("nieznany blad NOWYKOD:1", text)
+        self.assertEqual(fc.camera_fail_headline({"status": "FAIL", "reason": "NOWYKOD:1"}),
+                         "TEST KAMERY NIEUDANY — NIE WYSYLAJ")
+        self.assertIn("NIE WYSYLAJ", text)
+
+    def test_long_lines_not_truncated(self):
+        details = "STRIPES:" + "v=0.97," * 14 + "end"          # > 100 znakow
+        c = fc.parse_cam_reply("KALKPROV:CAM:ERR:" + details)
+        self.assertEqual(c["reason"], details)
+        self.assertEqual(c["raw"], "ERR:" + details)
+        line = CAM_OK + ":" + ":".join(f"X{i}=123" for i in range(12)) + ":W=NOFOCUS,COLOR,DARK"
+        c = fc.parse_cam_reply(line)
+        self.assertEqual("KALKPROV:CAM:" + c["raw"], line)
+        self.assertEqual(c["warnings"], ["NOFOCUS", "COLOR", "DARK"])
+
+    def test_headline_only_when_camera_is_the_cause(self):
+        self.assertEqual(fc.camera_fail_headline({"status": "FAIL", "reason": "NOSENSOR"}),
+                         "KAMERA NIE ROBI ZDJECIA — NIE WYSYLAJ")
+        self.assertEqual(fc.camera_fail_headline({"status": "TIMEOUT"}), "KAMERA NIE ROBI ZDJECIA — NIE WYSYLAJ")
+        for cam in (None, {"status": "OK"}, {"status": "NO_BOOT"}, {"status": "NOT_RUN"}):
+            self.assertIsNone(fc.camera_fail_headline(cam))
 
     def test_ok_without_optional_fields(self):
         c = fc.parse_cam_reply("KALKPROV:CAM:OK:1600x1200:200000")
@@ -230,6 +333,76 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(res["cam"]["status"], "TIMEOUT")
         self.assertEqual(fc.camera_verdict(res["cam"], "2.3.9")[0], "fail")
 
+    def test_lost_boot_log_still_provisions_inside_window(self):
+        """Regresja (PROD_REL 80456B8392B8): linie z poczatku setup() zginely, zanim PC
+        otworzyl port; urzadzenie milczy w oknie, a po jego zamknieciu drukuje [CFG].
+        Komendy musza pojsc od razu po otwarciu portu, nie po 4 s „na slepo”."""
+        class WindowedSerial(FakeSerial):
+            def __init__(self, window):
+                super().__init__([], new_fw)
+                self.t0 = time.time()
+                self.window = window
+
+            def read(self, n):
+                if not self.rx and not self.written and time.time() - self.t0 > self.window:
+                    self.rx.append(b"[CFG] bright=8 lang=1\n")   # okno minelo bez komend
+                return super().read(n)
+
+            def write(self, data):
+                if time.time() - self.t0 > self.window:
+                    self.written += data      # po oknie firmware juz nie slucha
+                    return len(data)
+                return super().write(data)
+
+        ser = WindowedSerial(window=1.0)
+        res, _ = self.run_session(ser, code="1234", lang="pl", camtest=True)
+        self.assertEqual(res["prov"], "OK")
+        self.assertEqual(res["cam"]["status"], "OK")
+        self.assertEqual(ser.written.count(b"KALKPROV:SETCODE:"), 1, "bez zbednej powtorki")
+
+    def test_resend_once_when_first_batch_lost(self):
+        class DeafFirst(FakeSerial):
+            writes = 0
+
+            def write(self, data):
+                self.writes += 1
+                if self.writes == 1:
+                    self.written += data      # pierwsza paczka zgubiona
+                    return len(data)
+                return super().write(data)
+
+        ser = DeafFirst([], new_fw)
+        res, _ = self.run_session(ser, code="1234")
+        self.assertEqual(res["prov"], "OK")
+        self.assertEqual(ser.writes, 2)
+
+    def test_silent_boot_confirmed_by_ping(self):
+        """Regresja (PROD_REL 80456B8392B8, start po Release): caly log startu zginal przed
+        otwarciem portu, potem cisza. Programator pyta KALKPING -> KALKPONG:<wersja>."""
+        def fw(data):
+            return ["KALKPONG:2.3.9"] if b"KALKPING\n" in data else []
+        ser = FakeSerial([], fw)
+        t0 = time.time()
+        res, _ = self.run_session(ser)
+        self.assertTrue(res["boot"])
+        self.assertEqual(res["fw_seen"], "2.3.9")
+        self.assertTrue(ser.written.startswith(b"KALKPING\n"))
+        self.assertLess(time.time() - t0, 4.0)
+
+    def test_no_ping_when_log_visible(self):
+        ser = FakeSerial(BOOT, lambda d: [])
+        res, _ = self.run_session(ser)
+        self.assertTrue(res["boot"])
+        self.assertEqual(res["fw_seen"], "2.3.9")
+        self.assertEqual(ser.written, b"")
+
+    def test_silent_old_fw_still_fails_after_timeout(self):
+        ser = FakeSerial([], lambda d: [])
+        res, _ = self.run_session(ser, boot_timeout=2.5)
+        self.assertFalse(res["boot"])
+        self.assertIn("brak logu", res["detail"])
+        self.assertGreaterEqual(ser.written.count(b"KALKPING\n"), 1)
+
     def test_without_camtest_unchanged(self):
         ser = FakeSerial(BOOT, new_fw)
         res, _ = self.run_session(ser, code="1234", lang="en")
@@ -369,6 +542,22 @@ class JobTests(unittest.TestCase):
         self.assertIn("erase:9000+7000", calls)
         self.assertTrue(seen[0]["camtest"])
 
+    # --- firmware testowy (esp32s3-camtest): PROD_REL odmawia przed dotknieciem chipa ---
+    def test_test_firmware_refused_for_prod_rel(self):
+        self.make_fw("2.4.0-test")
+        os.remove(os.path.join(self.tmp, "fw_version.txt"))   # wykrycie z samego obrazu
+        for state in (FRESH, AFTER_PROD_DEV):
+            r, calls, _ = self.run_job("PROD_REL", state, [])
+            self.assertFalse(r.ok)
+            self.assertIn("TESTOWY", r.error)
+            self.assertEqual(calls, [])
+
+    def test_test_firmware_allowed_for_dev(self):
+        self.make_fw("2.4.0-test")
+        r, _, _ = self.run_job("DEV", FRESH, [boot_res()])
+        self.assertTrue(r.ok, r.error)
+        self.assertTrue(any("NIE WYSYLAC" in m for _, m in self.logs))
+
     # --- kamera FAIL = brak Release, urzadzenie do przeflashowania ---
     def test_prod_rel_camera_fail_blocks_release(self):
         r, calls, _ = self.run_job("PROD_REL", FRESH, [boot_res(cam="KALKPROV:CAM:ERR:NOFRAME:4")])
@@ -381,6 +570,47 @@ class JobTests(unittest.TestCase):
         self.assertFalse(r.released)
         self.assertEqual(r.log_row()["camera_test"], "FAIL:NOFRAME:4")
         self.assertEqual(r.log_row()["result"], "FAIL")
+
+    def test_bad_picture_blocks_release_in_every_state(self):
+        for err, start, _ in CAM_IMAGE_ERRORS:
+            for state in (FRESH, AFTER_PROD_DEV):
+                with self.subTest(err=err, fresh=state is FRESH):
+                    r, calls, _ = self.run_job("PROD_REL", state, [boot_res(cam="KALKPROV:CAM:ERR:" + err)])
+                    self.assertFalse(r.ok)
+                    self.assertTrue(r.error.startswith(f"[kamera] {start} ({err})"), r.error)
+                    self.assertIn("NIE WYSYLAJ", r.error)
+                    self.assertIn("Release NIE spalony", r.error)
+                    self.assertNotIn("burn:DIS_DOWNLOAD_MANUAL_ENCRYPT", calls)
+                    self.assertEqual(calls.count("reset"), 1)
+                    self.assertFalse(r.released)
+                    self.assertEqual(r.log_row()["camera_test"], "FAIL:" + err)
+                    self.assertEqual(r.log_row()["result"], "FAIL")
+
+    def test_bad_picture_fails_dev_and_prod_dev(self):
+        for mode in ("DEV", "PROD_DEV"):
+            for err, start, _ in CAM_IMAGE_ERRORS:
+                with self.subTest(mode=mode, err=err):
+                    r, _, _ = self.run_job(mode, FRESH, [boot_res(cam="KALKPROV:CAM:ERR:" + err)])
+                    self.assertFalse(r.ok)
+                    self.assertIn(start, r.error)
+
+    def test_camera_warnings_pass_job(self):
+        for cam, frag, summary in (
+                (CAM_OK + ":W=NOFOCUS,DARK", "autofocus", "OK 2048x1536 312345B tryb0 OV5640 W=NOFOCUS,DARK"),
+                (CAM_OK_NOQ1, "nie ocenia tresci", "OK 2048x1536 312345B tryb0 OV5640"),
+                ("KALKPROV:CAM:OK:1600x1200:98765:4:OV5640:Q1", "tryb awaryjny 4",
+                 "OK 1600x1200 98765B tryb4 OV5640")):
+            with self.subTest(cam):
+                self.logs.clear()
+                r, calls, _ = self.run_job("PROD_REL", FRESH, [boot_res(cam=cam),
+                                                               boot_res(prov="SKIPPED", cam=None)])
+                self.assertTrue(r.ok, r.error)
+                self.assertEqual(calls.count("reset"), 2)      # bez powtorki proby
+                self.assertIn("burn:DIS_DOWNLOAD_MANUAL_ENCRYPT", calls)
+                self.assertEqual(r.camera_payload()["verdict"], "warn")
+                self.assertTrue(any(lv == "warn" and frag in m for lv, m in self.logs), self.logs)
+                self.assertEqual(r.log_row()["camera_test"], summary)
+                self.assertEqual(r.log_row()["result"], "OK")
 
     def test_prod_rel_camera_timeout_blocks_release(self):
         r, calls, _ = self.run_job("PROD_REL", AFTER_PROD_DEV, [boot_res(cam={"status": "TIMEOUT"})])
@@ -486,6 +716,14 @@ class LogMigrationTests(unittest.TestCase):
     def test_header_ends_with_camera_test(self):
         self.assertEqual(fc.LOG_HEADER[-1], "camera_test")
         self.assertEqual(fc.LOG_HEADER[:6], fc.LEGACY_LOG_HEADER)
+
+    def test_comma_in_warnings_survives_csv(self):
+        cam = fc.camera_summary(fc.parse_cam_reply(CAM_OK + ":W=NOFOCUS,COLOR,DARK"))
+        fc.append_production_log(self.path, {"mac": "BB", "result": "OK", "tool": "gui", "camera_test": cam})
+        with open(self.path, newline="", encoding="utf-8") as f:
+            rows = list(csv.reader(f))
+        self.assertEqual(len(rows[1]), len(fc.LOG_HEADER))
+        self.assertEqual(rows[1][-1], "OK 2048x1536 312345B tryb0 OV5640 W=NOFOCUS,COLOR,DARK")
 
     def test_migrates_16_column_log(self):
         old_header = fc.LOG_HEADER[:16]
