@@ -34,15 +34,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "esp_heap_caps.h"
 
 namespace {
-
-// TODO(platform): kalk/core.h nie ma ps_malloc — lokalny odpowiednik Arduino
-// (esp32-hal-psram.c: NULL bez PSRAM, inaczej heap_caps_malloc SPIRAM|8BIT).
-void* _m2dPsMalloc(size_t size) {
-    return heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-}
 
 #define _M2D_NODES_MAX   12000
 #define _M2D_ITEMS_MAX   16000
@@ -92,10 +85,10 @@ static _M2D _m2d = {nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, false};
 
 static bool _m2dAlloc() {
     if (_m2d.ok) return true;
-    _m2d.nodes = (_MNode*)_m2dPsMalloc(sizeof(_MNode) * _M2D_NODES_MAX);
-    _m2d.items = (_MItem*)_m2dPsMalloc(sizeof(_MItem) * _M2D_ITEMS_MAX);
-    _m2d.rows  = (_MRow*) _m2dPsMalloc(sizeof(_MRow)  * _M2D_ROWS_MAX);
-    _m2d.arena = (char*)  _m2dPsMalloc(_M2D_ARENA);
+    _m2d.nodes = (_MNode*)ps_malloc(sizeof(_MNode) * _M2D_NODES_MAX);
+    _m2d.items = (_MItem*)ps_malloc(sizeof(_MItem) * _M2D_ITEMS_MAX);
+    _m2d.rows  = (_MRow*) ps_malloc(sizeof(_MRow)  * _M2D_ROWS_MAX);
+    _m2d.arena = (char*)  ps_malloc(_M2D_ARENA);
     _m2d.ok = _m2d.nodes && _m2d.items && _m2d.rows && _m2d.arena;
     if (!_m2d.ok) {
         free(_m2d.nodes); free(_m2d.items); free(_m2d.rows); free(_m2d.arena);

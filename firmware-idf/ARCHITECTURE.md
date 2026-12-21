@@ -12,6 +12,7 @@ firmware-idf/
 ├── components/kalk_platform/   warstwa „Arduino-like” na IDF (String, Preferences, SPIFFS,
 │                                Wire, MCP23017, U8G2, WiFi, HTTP, Update) — osobne agenty
 ├── components/u8g2/            biblioteka C u8g2
+├── components/qrcode/          ricmoo/QRCode 0.0.1 (MIT) — QR z Device ID
 └── main/
     ├── main.cpp                app_main() — docelowo: kalkPlatformInit(); appStart();
     ├── CMakeLists.txt          GLOB_RECURSE *.cpp (nie edytować przy porcie)

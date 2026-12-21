@@ -12,6 +12,7 @@
 #include <cstring>
 #include <cstdio>
 #include <cstdarg>
+#include <cctype>
 #include <string>
 #include <type_traits>
 
@@ -40,6 +41,25 @@ uint32_t analogReadMilliVolts(int pin);
 // dwoch argumentow tego samego typu dawal referencje do parametru (wisząca).
 template <class A, class B> constexpr std::common_type_t<A, B> min(A a, B b) { return a < b ? a : b; }
 template <class A, class B> constexpr std::common_type_t<A, B> max(A a, B b) { return a > b ? a : b; }
+// WCharacter.h
+inline bool isDigit(int c) { return isdigit(c) != 0; }
+
+// ---- PSRAM (esp32-hal-psram.c) -------------------------------------------------------
+// heap_caps_malloc(SPIRAM | 8BIT); bez PSRAM zwraca nullptr (jak Arduino).
+void* ps_malloc(size_t size);
+
+// ---- zegar CPU (esp32-hal-cpu.c) -------------------------------------------------------
+uint32_t getCpuFrequencyMhz();
+// Jak Arduino na ESP32-S3: rtc_clk_cpu_freq_set_config_fast; APB = 80 MHz dla
+// 80/160/240 MHz, wiec bez callbackow APB. false dla nieobslugiwanej czestotliwosci.
+bool setCpuFrequencyMhz(uint32_t cpu_freq_mhz);
+
+// ---- czas z sieci (esp32-hal-time.c) ---------------------------------------------------
+// SNTP w trybie poll (serwery 0..2) + TZ z offsetow jak setTimeZone() Arduino
+// (configTime(0, 0, ...) -> "UTC0DST0").
+void configTime(long gmtOffset_sec, int daylightOffset_sec, const char* server1,
+                const char* server2 = nullptr, const char* server3 = nullptr);
+
 template <class T, class L, class H> constexpr T constrain(T x, L lo, H hi) { return x < lo ? lo : (x > hi ? hi : x); }
 
 // ---- String (podzbior API Arduino na std::string) -------------------------------
@@ -72,6 +92,8 @@ class String {
   int indexOf(const char* s, unsigned from = 0) const;
   int indexOf(const String& s, unsigned from = 0) const { return indexOf(s.c_str(), from); }
   int lastIndexOf(char c) const;
+  // Arduino: szukanie wstecz od fromIndex WLACZNIE; -1 gdy fromIndex >= length().
+  int lastIndexOf(char c, unsigned fromIndex) const;
   int lastIndexOf(const char* s) const;
   int lastIndexOf(const String& s) const { return lastIndexOf(s.c_str()); }
   String substring(unsigned from) const;

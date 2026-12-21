@@ -16,7 +16,7 @@
 #include "hw/input.h"
 #include "hw/power.h"             // powerCheckSleep / powerSetInhibit
 #include "net/device_account.h"
-#include "net/qrcode.h"           // ricmoo/QRCode (prywatna kopia — TODO(platform))
+#include "qrcode.h"               // ricmoo/QRCode (components/qrcode)
 #include "net/wifi_persist.h"
 #include "ui/panic.h"
 #include "ui/settings_screen.h"   // _setBtn

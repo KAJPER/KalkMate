@@ -7,31 +7,12 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "esp_heap_caps.h"
 
 #include "app/i18n_extra.h"
 #include "app/settings.h"
 #include "data/kalk_translit.h"
 
 namespace {
-
-// TODO(platform): brak ps_malloc w kalk/core.h — odpowiednik Arduino
-// (esp32-hal-psram.c): heap_caps_malloc(SPIRAM | 8BIT); bez PSRAM zwraca nullptr.
-void* ps_malloc(size_t size) {
-    return heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-}
-
-// TODO(platform): brak String::lastIndexOf(char, fromIndex) w kalk/core.h —
-// semantyka Arduino (WString.cpp): szukanie wstecz od fromIndex wlacznie,
-// -1 gdy fromIndex >= length() albo brak znaku.
-int _strLastIndexOf(const String& s, char c, unsigned fromIndex) {
-    if (fromIndex >= s.length()) return -1;
-    const char* b = s.c_str();
-    for (int i = (int)fromIndex; i >= 0; i--) {
-        if (b[i] == c) return i;
-    }
-    return -1;
-}
 
 // =====================================================================
 //  JSON-aware helpery (notes + tests). Wszystkie pomijaja zawartosc
@@ -381,7 +362,7 @@ void _kalkWrapLines(const String& text, int maxCols, std::vector<String>& lines)
         content = nl >= 0 ? content.substring(nl + 1) : "";
         while ((int)chunk.length() > maxCols) {
             int breakPos = maxCols;
-            int spacePos = _strLastIndexOf(chunk, ' ', (unsigned)maxCols);
+            int spacePos = chunk.lastIndexOf(' ', maxCols);
             if (spacePos > maxCols * 3 / 4) breakPos = spacePos;
             lines.push_back(chunk.substring(0, breakPos));
             chunk = chunk.substring(breakPos);

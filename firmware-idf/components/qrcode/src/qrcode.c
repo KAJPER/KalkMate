@@ -1,8 +1,3 @@
-// net/qrcode.c — prywatna kopia biblioteki ricmoo/QRCode 0.0.1 (MIT, tresc 1:1).
-// TODO(platform): przeniesc do components/, jesli inny modul tez bedzie potrzebowal QR.
-// Kod biblioteki bez zmian — tylko wyciszenie ostrzezen (#pragma mark, x < 0 na uint8_t).
-#pragma GCC diagnostic ignored "-Wunknown-pragmas"
-#pragma GCC diagnostic ignored "-Wtype-limits"
 /**
  * The MIT License (MIT)
  *

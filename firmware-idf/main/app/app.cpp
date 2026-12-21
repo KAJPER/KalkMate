@@ -11,7 +11,6 @@
 //   "C/CE"       -> BTN_BACK
 #include "app/app.h"
 
-#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -19,7 +18,6 @@
 
 #include "esp_log.h"
 #include "esp_sleep.h"
-#include "esp_sntp.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
@@ -82,27 +80,6 @@ static_assert(OLED_PIN_MOSI == KALK_OLED_PIN_MOSI && OLED_PIN_SCK == KALK_OLED_P
 static_assert(KALK_BOOST_EN_PIN == _PWR_BOOST_EN_PIN, "power.h: _PWR_BOOST_EN_PIN != KALK_BOOST_EN_PIN");
 
 namespace {
-
-// TODO(platform): brak isDigit() w kalk/core.h — jak WCharacter.h Arduino.
-inline bool isDigit(int c) { return isdigit(c) != 0; }
-
-// TODO(platform): brak configTime() w platformie — odpowiednik Arduino
-// configTime(0, 0, server1, server2) (cores/esp32/esp32-hal-time.c): SNTP
-// w trybie poll z serwerami 0/1(/2 = brak) i TZ z offsetow 0/0 = "UTC0DST0".
-// UWAGA: sdkconfig ma CONFIG_LWIP_SNTP_MAX_SERVERS=1 — wtedy drugi serwer
-// (time.google.com) jest ignorowany przez lwIP (indeks >= MAX).
-void _configTimeUtc(const char* server1, const char* server2) {
-    if (esp_sntp_enabled()) {
-        esp_sntp_stop();
-    }
-    esp_sntp_setoperatingmode(ESP_SNTP_OPMODE_POLL);
-    esp_sntp_setservername(0, server1);
-    esp_sntp_setservername(1, server2);
-    esp_sntp_setservername(2, nullptr);
-    esp_sntp_init();
-    setenv("TZ", "UTC0DST0", 1);
-    tzset();
-}
 
 // === Menu ===
 // Ekran glowny po wpisaniu kodu: 4 pozycje z ikonami (jak w telefonie).
@@ -378,7 +355,7 @@ bool _timeSynced = false;
 void _timeSyncLoop() {
     if (_timeSynced) return;
     if (WiFi.status() != WL_CONNECTED) return;
-    _configTimeUtc("pool.ntp.org", "time.google.com");
+    configTime(0, 0, "pool.ntp.org", "time.google.com");
     _timeSynced = true;
     Serial.println("[TIME] NTP sync odpalony po polaczeniu WiFi");
 }

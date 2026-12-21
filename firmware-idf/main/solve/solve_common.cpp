@@ -18,15 +18,6 @@
 #include "ui/panic.h"
 #include "ui/ui_kit.h"
 
-#include "esp_heap_caps.h"
-
-namespace {
-// TODO(platform): brak ps_malloc w kalk/core.h — odpowiednik z rdzenia Arduino
-// (esp32-hal-psram.c): heap_caps_malloc(SPIRAM | 8BIT), NULL bez PSRAM.
-void* _solPsMalloc(size_t size) {
-    return heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-}
-}  // namespace
 
 // UTF-8 -> ASCII dla fontow 6x10/5x7 (drawStr — nie maja diakrytykow ani
 // cyrylicy): podglad historii, komunikaty bledow. Wspolna tabela z notatkami
@@ -637,7 +628,7 @@ static _SolBufs* _solBufs = nullptr;
 
 _SolBufs* _solGetBufs() {
     if (!_solBufs) {
-        _solBufs = (_SolBufs*)_solPsMalloc(sizeof(_SolBufs));
+        _solBufs = (_SolBufs*)ps_malloc(sizeof(_SolBufs));
         if (!_solBufs) _solBufs = (_SolBufs*)malloc(sizeof(_SolBufs));
         if (_solBufs) Serial.printf("[SOL] bufory rozwiazania: %u B\n", (unsigned)sizeof(_SolBufs));
         else          Serial.println("[SOL] BLAD: brak pamieci na bufory rozwiazania");

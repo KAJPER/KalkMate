@@ -138,15 +138,30 @@ Ustaw `PROJECT_VER` = `FW_VERSION` (inaczej `esp_app_desc.version` = hash gita).
 dochodzą `kalkhist` (`HIST_NS`), `kalkmap` (`_KALK_MAP_NS`), `kalkoq` (`_OQ_NS`).
 Typy wg `Preferences` Arduino: UChar=u8, Char=i8, Int=i32, UInt=u32, Bool=**u8**, String=str, Bytes=blob.
 
-| Namespace | Klucze (typ) |
-|---|---|
-| `kalkmate` | `wifi_ssid`, `wifi_pass`, `license`, `dev_token` (kopia), `ai_code`, `bssid_ssid` (str); `n1_s`…`n8_s`, `n1_p`…`n8_p` (str); `netcnt`, `panic_key`, `bright`, `lang`, `solveMode`, `sleepMin`, `camWb`, `camModel`, `wifiKeep`, `aiEffort`, `camJpegMode` (u8); `camBright` (i8); `bssid` (blob 6 B) |
-| `kalkid` | `dev_token` (str), `unpair` (bool=u8) |
-| `kalkprov` | `done` (bool=u8) |
-| `ota_rb` | `boot_cnt` (i32), `pending` (bool=u8) |
-| `kalkhist` | `v`, `count`, `head` (u8); v1: `q<n>`, `a<n>` (str), `t<n>` (u32) |
-| `kalkmap` | `v1` (blob) |
-| `kalkoq` | `v`, `gen`, `count` (u8); `t<n>`, `a<n>` (u8); `q<n>`, `r<n>` (str); `a0` (u8) |
+Tabela wygenerowana skryptem z wywołań `put*/get*` w `../src` i w `main/` (przegląd wierności,
+grudzień 2026) — **obie listy są identyczne** (namespace, klucz, typ). Typ = typ wpisu NVS.
+
+| Namespace | Klucz | Typ | Gdzie |
+|---|---|---|---|
+| `kalkmate` | `wifi_ssid`, `wifi_pass`, `license`, `dev_token` (stara kopia, tylko odczyt+migracja), `ai_code`, `bssid_ssid` | str | wifi_persist, app |
+| `kalkmate` | `n0_s`…`n7_s`, `n0_p`…`n7_p` (lista sieci; `n0` = ostatnio użyta) | str | wifi_persist |
+| `kalkmate` | `netcnt` | u8 | wifi_persist |
+| `kalkmate` | `bssid` (6 B) | blob | wifi_persist `wifiSaveBssidChannel` |
+| `kalkmate` | **`chan`** (kanał Wi-Fi) | **i32** (`putInt`) | wifi_persist `wifiSaveBssidChannel` / `wifiLoadBssidChannel` |
+| `kalkmate` | `bright`, `lang`, `solveMode`, `sleepMin`, `camWb`, `camModel`, `wifiKeep`, `aiEffort`, `camJpegMode`, `panic_key` | u8 | app/settings, settings_screen |
+| `kalkmate` | `autoSleep`, `rotate180` | u8 (bool) | app/settings |
+| `kalkmate` | `camBright` | i8 (`putChar`) | app/settings |
+| `kalkid` | `dev_token` | str | wifi_persist |
+| `kalkid` | `unpair` | u8 (bool) | wifi_persist, factory_reset |
+| `kalkprov` | `done` | u8 (bool) | app (provisioning) |
+| `ota_rb` | `boot_cnt` | i32 | ota_update |
+| `ota_rb` | `pending` | u8 (bool) | ota_update |
+| `kalkhist` | `v`, `count`, `head` | u8 | history |
+| `kalkhist` | `q<n>`, `a<n>` (format v1) | str | history |
+| `kalkhist` | `t<n>` | u32 | history |
+| `kalkmap` | `v1` (mapa klawiszy) | blob | input |
+| `kalkoq` | `v`, `gen`, `count`, `t<n>`, `a<n>` | u8 | offline_queue |
+| `kalkoq` | `q<n>`, `r<n>` (ścieżki SPIFFS) | str | offline_queue |
 
 Sprawdzić po OTA: Wi-Fi łączy się bez ponownej konfiguracji, kod AI działa, `x-device-token`
 akceptowany (brak 401), historia/kolejka offline widoczne, język i jasność zachowane,
@@ -178,9 +193,45 @@ Kolejność egzemplarzy: **DEV z USB** → **PROD_REL właściciela** → **klie
 Partycja app: 0x640000 = 6 553 600 B (6.25 MB).
 * obecny build `firmware-idf` (szkielet main): 208 256 B (3.2 %)
 * test linkowania (Update + esp32-camera + mbedTLS ECDSA): 373 760 B (5.7 %)
+* pełny firmware (wszystkie moduły, przegląd wierności 12.2026): `firmware.bin` 1 407 984 B (21.5 % partycji)
 
 Pełny firmware dojdzie do rzędu buildu Arduino (~1.5–2 MB) — duży zapas. Utrzymuj < 50 % partycji,
 żeby pobieranie OTA na słabym Wi-Fi mieściło się w limicie 10 min z `ota_update.h`.
+
+## 9. Semantyka platformy — świadome decyzje (przegląd wierności)
+
+Rdzeń Arduino produkcji: `platform = espressif32` bez wersji → zainstalowany
+`framework-arduinoespressif32` **4.40000.0** (Arduino-ESP32 4.x, lib-builder IDF 6.1.1).
+Warstwa `kalk_platform` odwzorowuje TĘ wersję.
+
+* **`client.setTimeout(n)`** (`WiFiClient(Secure)`) — w Arduino 4.x to `Stream::setTimeout` w **ms**
+  (w 2.x był to `WiFiClient::setTimeout` w sekundach; komentarz w `device_account` pochodzi z 2.x).
+  Platforma: też ms (`_streamTimeout`). Efekt końcowy identyczny jak na produkcji: `HTTPClient`
+  po `connect()` i tak nadpisuje go `_tcpTimeout` (`http.setTimeout`, ms, `uint16_t` — wartości
+  > 65535 obcinane tak samo), a limit połączenia to `setConnectTimeout` (ms; to samo `_timeout`
+  jest SO_RCV/SNDTIMEO). Handshake TLS 120 s jak `ssl_client`.
+* **`WiFi.hostByName`** — Arduino 4.x zwraca 1 przy sukcesie, a przy porażce **kod błędu
+  `lwip_getaddrinfo` (≠ 0)**, więc `if (WiFi.hostByName(...))` w `wifiEnsureDns` jest prawdziwe
+  także przy błędzie DNS (strategie 8.8.8.8/brama nigdy nie ruszały). Platforma celowo zwraca
+  **1/0** (semantyka Arduino 2.x/3.x, dla której ten kod napisano — logi „strategia N NIEUDANA”
+  w komentarzach `wifi_persist` pochodzą z takiego rdzenia). Skutek na IDF: przy awarii DNS
+  `wifiEnsureDns` próbuje kolejnych serwerów DNS (każda strategia to timeout lwIP, przerywalne `abortFlag`) i zwraca
+  false zamiast „sukcesu” z adresem 0.0.0.0. TODO(hw): hotspot bez DNS — czas do komunikatu błędu.
+* **`delay(ms)`** — `vTaskDelay(pdMS_TO_TICKS(ms))`, `CONFIG_FREERTOS_HZ=1000` → identycznie jak
+  Arduino (`vTaskDelay(ms / portTICK_PERIOD_MS)`); `delay(0)` = yield w obu.
+* **Brownout** — sdkconfig jak w Arduino (`ESP_BROWNOUT_DET=y`, poziom 7, przerwanie); `appSetup()`
+  tak samo jak `setup()` wyłącza detektor `WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0)` po starcie.
+  Okno od resetu do `appSetup()` chronione jak w Arduino. Bez zmian w sdkconfig.
+* **`configTime(0, 0, "pool.ntp.org", "time.google.com")`** — `kalk/core.h` (jak `esp32-hal-time.c`):
+  SNTP poll, serwery 0..2, `TZ=UTC0DST0`. `LWIP_SNTP_MAX_SERVERS=3` w obu (drugi serwer działa).
+  Różnica techniczna: Arduino ma `LWIP_TCPIP_CORE_LOCKING=y`, IDF tutaj `n` — `esp_sntp_*`
+  wykonuje wywołania przez wątek tcpip (kolejka FIFO), więc kolejność jest ta sama.
+* **`ps_malloc`, `isDigit`, `String::lastIndexOf(char, from)`, `get/setCpuFrequencyMhz`** — jedna
+  implementacja w `kalk/core.h` + `src/arduino_misc.cpp` (wcześniej 5 lokalnych kopii w `main/`;
+  kopia w `camera` używała `MALLOC_CAP_SPIRAM` bez `8BIT` — ujednolicone z Arduino).
+  `setCpuFrequencyMhz` odrzuca jak Arduino nie-całkowite dzielniki XTAL; APB przy 80/240 MHz = 80 MHz,
+  więc callbacki APB Arduino nic nie zmieniały.
+* **QRCode** — `components/qrcode` = ricmoo/QRCode 0.0.1 1:1 (MIT, `LICENSE`).
 
 ## TODO(hw)
 

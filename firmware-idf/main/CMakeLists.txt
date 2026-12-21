@@ -12,7 +12,7 @@ file(GLOB_RECURSE KALK_APP_SRCS
 idf_component_register(
   SRCS ${KALK_APP_SRCS}
   INCLUDE_DIRS "."
-  REQUIRES kalk_platform u8g2
+  REQUIRES kalk_platform u8g2 qrcode
            esp_system esp_hw_support esp_rom esp_timer heap log freertos
            nvs_flash spiffs esp_wifi esp_netif esp_event esp_http_client esp-tls
            app_update esp_partition mbedtls esp_psram

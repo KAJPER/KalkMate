@@ -1,6 +1,3 @@
-// net/qrcode.h — prywatna kopia biblioteki ricmoo/QRCode 0.0.1 (MIT, tresc 1:1).
-// TODO(platform): w ../src byla to biblioteka z lib_deps; firmware-idf jej nie ma.
-// Uzywa tylko net/account_screen.cpp (QR z Device ID).
 /**
  * The MIT License (MIT)
  *

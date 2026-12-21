@@ -46,14 +46,6 @@
 #include "freertos/task.h"
 #include "lwip/sockets.h"     // shutdown() — przerwanie polaczenia TLS przy panic (fw 2.2.0)
 
-namespace {
-// TODO(platform): brak ps_malloc w kalk/core.h — odpowiednik z rdzenia Arduino
-// (esp32-hal-psram.c): heap_caps_malloc(SPIRAM | 8BIT), NULL bez PSRAM.
-void* _solPsMalloc(size_t size) {
-    return heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-}
-}  // namespace
-
 // Device ID = MAC ESP32 (12 hex znakow, np. "68FE71E43B94"). Stabilny —
 // kazdy ESP32 ma fabrycznie inny MAC, niezmienny przez calos zycia chipu.
 static String _solDeviceId() {
@@ -988,7 +980,7 @@ static _SolSendRes _solSendJpeg(U8G2 &d, const uint8_t* jpegBuf, size_t jpegLen,
     const size_t hdrLen  = sizeof(_mpHdr) - 1;
     const size_t ftrLen  = sizeof(_mpFtr) - 1;
     size_t bodySize = hdrLen + jpegLen + ftrLen;
-    uint8_t* bodyBuf = (uint8_t*)_solPsMalloc(bodySize);
+    uint8_t* bodyBuf = (uint8_t*)ps_malloc(bodySize);
     if (!bodyBuf) {
         _SolSendRes r;
         r.kind = _SOL_RES_RETRY;
@@ -1809,7 +1801,7 @@ static void _solProcessQueue(U8G2 &d) {
             // Wczytaj JPEG z SPIFFS do PSRAM, wyslij, zwolnij
             File f = SPIFFS.open(task.path.c_str(), "r");
             size_t sz = f ? f.size() : 0;
-            uint8_t* buf = sz ? (uint8_t*)_solPsMalloc(sz) : nullptr;
+            uint8_t* buf = sz ? (uint8_t*)ps_malloc(sz) : nullptr;
             if (sz > 0 && !buf) {
                 // Brak pamieci to nie wina pozycji — zostaw ja na pozniej
                 f.close();

@@ -12,7 +12,6 @@
 #include <cstring>
 #include <vector>
 
-#include "esp_heap_caps.h"
 #include "esp_mac.h"
 
 #include "app/config.h"
@@ -43,12 +42,6 @@
 #define _TESTS_TOTAL_MS       45000          // twardy limit calego pobierania
 
 namespace {
-
-// TODO(platform): brak ps_malloc w kalk/core.h — odpowiednik Arduino
-// (esp32-hal-psram.c): heap_caps_malloc(SPIRAM | 8BIT); bez PSRAM zwraca nullptr.
-void* ps_malloc(size_t size) {
-    return heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-}
 
 struct TestEntry {
     String title;

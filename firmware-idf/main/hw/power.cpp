@@ -15,29 +15,6 @@
 #include "kalk/wifi.h"
 
 #include "esp_sleep.h"
-#include "soc/rtc.h"
-
-// TODO(platform): getCpuFrequencyMhz/setCpuFrequencyMhz nie ma w kalk/core.h —
-// lokalny odpowiednik esp32-hal-cpu.c (Arduino 3.x) dla ESP32-S3: bez
-// CONFIG_PM_ENABLE, systick z SYSTIMER (nie zalezy od CPU), APB zostaje 80 MHz
-// dla 80/160/240 MHz (PLL), wiec nie trzeba rtc_clk_apb_freq_update ani
-// przeliczania dzielnika ticka (TARGET_HAS_XTENSA_TICK = tylko ESP32/S2).
-static uint32_t getCpuFrequencyMhz() {
-    rtc_cpu_freq_config_t conf;
-    rtc_clk_cpu_freq_get_config(&conf);
-    return conf.freq_mhz;
-}
-
-static bool setCpuFrequencyMhz(uint32_t cpu_freq_mhz) {
-    rtc_cpu_freq_config_t conf, cconf;
-    rtc_clk_cpu_freq_get_config(&cconf);
-    if (cconf.freq_mhz == cpu_freq_mhz) return true;
-    if (!rtc_clk_cpu_freq_mhz_to_config(cpu_freq_mhz, &conf)) return false;
-    // TODO(hw): sprawdzic na plytce, ze UART/USB-JTAG, I2C (Wire) i WiFi w modem
-    // sleep dzialaja po zejsciu na 80 MHz (Arduino robilo to samo wywolanie).
-    rtc_clk_cpu_freq_set_config_fast(&conf);
-    return true;
-}
 
 static bool     _powerInhibit    = false;
 U8G2*    _powerU8g2       = nullptr;

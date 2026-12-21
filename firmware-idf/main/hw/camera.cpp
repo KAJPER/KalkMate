@@ -19,11 +19,7 @@
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "esp_camera.h"
-#include "esp_heap_caps.h"
 #include "img_converters.h"   // fmt2jpg_cb — tryb awaryjny 3 (JPEG kodowany na ESP32-S3)
-
-// TODO(platform): ps_malloc nie ma w kalk/core.h — jak w Arduino (esp32-hal-psram.c).
-static void* ps_malloc(size_t size) { return heap_caps_malloc(size, MALLOC_CAP_SPIRAM); }
 
 // PCB v4 (ESP32-S3) — wg schematu
 #define CAM_PIN_VSYNC      5
