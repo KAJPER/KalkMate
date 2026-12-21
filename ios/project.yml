@@ -1,0 +1,78 @@
+# XcodeGen: `brew install xcodegen && cd ios && xcodegen` → KalkMateAdmin.xcodeproj
+# (projekt Xcode jest generowany — nie commitujemy go, źródłem prawdy jest ten plik).
+name: KalkMateAdmin
+options:
+  bundleIdPrefix: pl.kalkmate
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: pl
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Sprawdzanie współbieżności jak w Swift 6 (ostrzeżenia, nie błędy).
+    SWIFT_STRICT_CONCURRENCY: complete
+    # Wpisz tu swój Team ID z developer.apple.com → Membership (np. AB12CD34EF)
+    # albo wybierz zespół w Xcode: target → Signing & Capabilities.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  KalkMateAdmin:
+    type: application
+    platform: iOS
+    sources:
+      - path: KalkMateAdmin
+    entitlements:
+      path: KalkMateAdmin/KalkMateAdmin.entitlements
+      properties:
+        # Xcode przy eksporcie do App Store/TestFlight sam zamienia na "production".
+        aps-environment: development
+    info:
+      path: KalkMateAdmin/Info.plist
+      properties:
+        CFBundleDisplayName: KalkMate Admin
+        CFBundleDevelopmentRegion: pl
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSFaceIDUsageDescription: Face ID chroni dostęp do panelu administratora KalkMate.
+        UIBackgroundModes:
+          - remote-notification
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.kalkmate.admin
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_PREVIEWS: YES
+  KalkMateAdminTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: KalkMateAdminTests
+    dependencies:
+      - target: KalkMateAdmin
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.kalkmate.admin.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  KalkMateAdmin:
+    build:
+      targets:
+        KalkMateAdmin: all
+        KalkMateAdminTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - KalkMateAdminTests
+    archive:
+      config: Release

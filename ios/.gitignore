@@ -1,0 +1,12 @@
+# Generowane przez XcodeGen (źródłem prawdy jest project.yml)
+*.xcodeproj/
+*.xcworkspace/
+KalkMateAdmin/Info.plist
+KalkMateAdmin/KalkMateAdmin.entitlements
+
+# Xcode
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+.DS_Store
