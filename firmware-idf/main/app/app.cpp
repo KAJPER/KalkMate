@@ -36,6 +36,7 @@
 #include "data/tests.h"
 #include "hw/battery.h"
 #include "hw/camera.h"
+#include "hw/cam_photos.h"
 #include "hw/input.h"
 #include "hw/power.h"
 #include "net/device_account.h"
@@ -632,6 +633,8 @@ void appSetup() {
     //               albo KALKPROV:CAM:ERR:NOMCP|NOSENSOR|INIT:0x..|NOFRAME:<tryb>|
     //                                     BADJPEG:<bajty>|SMALL:<bajty>|NOMEM|DECODE|STRIPES|ROWS|
     //                                     BLACK|WHITE|FLAT|DATALINE|DATASHORT (camera.h)
+    //   PC wysyla:  KALKPROV:IMG:LIST / GET / END   (fw 2.4.0; po tescie kamery) — pobranie
+    //               zdjec z testu kablem, opis w cam_photos.h
     //   Test kamery = jedno zdjecie produkcyjna sciezka (camSelfTest, camera.h),
     //   trwa od ~2 s do kilkudziesieciu s (tryby awaryjne). Flasher wysyla
     //   SETLANG, CAMTEST i SETCODE jednym zapisem — SETCODE czeka w buforze RX.
@@ -659,8 +662,11 @@ void appSetup() {
             bool provGotCmd = false;   // przyszla jakakolwiek komenda SETCODE
             bool provOk     = false;   // kod zapisany w NVS
             bool provBad    = false;   // bledna komenda SETLANG (okno zostaje na nastepny boot)
-            while (!provOk && millis() - provT0 < kProvWindowMs) {   // odporne na przepelnienie millis()
-                while (!provOk && Serial.available()) {
+            // Po udanym SETCODE okno trwa jeszcze chwile, gdy sa zdjecia z testu kamery
+            // do pobrania (cam_photos.h) — do KALKPROV:IMG:END albo 2.5 s ciszy.
+            while (millis() - provT0 < (provOk ? 2500UL : kProvWindowMs)   // odporne na przepelnienie millis()
+                   && (!provOk || camPhotosCount() > 0)) {
+                while (Serial.available()) {
                     char c = (char)Serial.read();
                     if (c == '\n') {
                         provLine.trim();
@@ -701,7 +707,9 @@ void appSetup() {
                             camSelfTest(camReply, sizeof(camReply));
                             Serial.printf("KALKPROV:CAM:%s\n", camReply);
                             provT0 = millis();   // SETCODE czeka w buforze RX — okno jeszcze 3 s
-                        } else if (provLine.startsWith(kProvPrefix)) {
+                        } else if (camPhotosHandle(provLine.c_str())) {
+                            provT0 = millis();   // KALKPROV:IMG:* — zdjecia z testu kamery
+                        } else if (!provOk && provLine.startsWith(kProvPrefix)) {
                             provGotCmd = true;
                             String code = provLine.substring(kProvPrefixLen);
                             code.trim();
@@ -717,6 +725,7 @@ void appSetup() {
                                 provT0 = millis();
                             } else {
                                 provOk = true;
+                                provT0 = millis();
                                 Serial.println("KALKPROV:OK");
                                 Serial.println("[PROV] Kod AI ustawiony");   // bez wartosci (M9)
                             }
@@ -728,6 +737,7 @@ void appSetup() {
                 }
                 delay(5);
             }
+            camPhotosFree();
             if (!provBad && (provOk || !provGotCmd)) {
                 if (!provPrefs.putBool("done", true)) {
                     Serial.println("[PROV] BLAD zapisu flagi done");

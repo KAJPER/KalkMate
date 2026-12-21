@@ -199,6 +199,19 @@ pub struct CameraResult {
     pub model: Option<String>,
     /// Kody ostrzeżeń z analizy obrazu (NOFOCUS, COLOR, DARK); opisane już w `text`.
     pub warnings: Vec<String>,
+    /// Zdjęcia z testu pobrane kablem (ścieżki JPG na tym komputerze).
+    pub photos: Vec<String>,
+    /// Wynik analizy każdego zdjęcia na komputerze (photo_check.py).
+    pub photo_checks: Vec<PhotoCheck>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct PhotoCheck {
+    pub path: String,
+    /// OK | DECODE | STRIPES | ROWS | BLACK | WHITE | FLAT
+    pub verdict: String,
+    pub text: String,
 }
 
 /// Tekst silnika bez wiodącego „Kamera: ” / „Kamera ” i z małej litery — dokleja się

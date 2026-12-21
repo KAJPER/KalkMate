@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHash, timingSafeEqual } from "crypto";
+import { acquireCronLock, cronSecretMatches } from "@/lib/cronRun";
 import { syncAllPendingOrders } from "@/lib/inpostTracking";
 import { syncAllPendingBaseCourierOrders } from "@/lib/basecourierTracking";
 import { cancelStaleUnpaidOrders, STALE_DAYS } from "@/lib/orderCleanup";
@@ -33,42 +33,23 @@ import { notifyStuckOrders, type NotifyResult } from "@/lib/adminPush";
 // (/trackings/ -> 404) i nigdy nie zmieniala statusu zamowienia. Teraz:
 // tabela Order + src/lib/inpostTracking.ts + wspolna logika maili z panelu.
 
-const CRON_SECRET = process.env.CRON_SECRET || "";
-
-// Porownanie w stalym czasie (hash wyrownuje dlugosci, wiec timingSafeEqual
-// nie rzuca i nie zdradza dlugosci sekretu).
-function secretMatches(given: string | null): boolean {
-  if (!CRON_SECRET || !given) return false;
-  const a = createHash("sha256").update(given).digest();
-  const b = createHash("sha256").update(CRON_SECRET).digest();
-  return timingSafeEqual(a, b);
-}
-
-// Prosty mutex w pamieci procesu: cron co godzine, ale sledzenie + backup
-// potrafia trwac dlugo (InPost/Base Courier) — drugie uruchomienie w trakcie
-// pierwszego wyslaloby np. podwojne przypomnienia. Zabezpieczenie przed
-// "wiecznym" zamkiem: po LOCK_MAX_MS zamek uznajemy za porzucony.
-const LOCK_MAX_MS = 30 * 60_000;
-let runningSince: number | null = null;
+// Samo sledzenie przesylek chodzi dodatkowo co 15 min: /api/cron/shipments.
+// Wspolny zamek (lib/cronRun.ts) — oba crony nigdy nie ida naraz.
 
 export async function GET(req: NextRequest) {
   // Fail-secure: brak skonfigurowanego sekretu = brak dostepu. Tylko naglowek
   // (nie URL param) — sekrety w URL trafiaja do logow nginx.
-  if (!secretMatches(req.headers.get("x-cron-secret"))) {
+  if (!cronSecretMatches(req.headers.get("x-cron-secret"))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (runningSince !== null && Date.now() - runningSince < LOCK_MAX_MS) {
+  const lock = acquireCronLock("cron/tracking");
+  if ("busySince" in lock) {
     return NextResponse.json(
-      { ok: false, error: "Poprzednie uruchomienie crona jeszcze trwa", runningSince: new Date(runningSince).toISOString() },
+      { ok: false, error: "Poprzednie uruchomienie crona jeszcze trwa", runningSince: lock.busySince },
       { status: 409 }
     );
   }
-  if (runningSince !== null) {
-    console.warn(`[cron/tracking] zamek z ${new Date(runningSince).toISOString()} wyglada na porzucony — uruchamiam mimo to`);
-  }
-  const myRun = Date.now();
-  runningSince = myRun;
 
   // Kazdy krok osobno: wyjatek jednego nie pomija pozostalych.
   const errors: string[] = [];
@@ -283,6 +264,6 @@ export async function GET(req: NextRequest) {
     console.error("[cron/tracking]", e);
     return NextResponse.json({ error: (e as Error).message, errors }, { status: 500 });
   } finally {
-    if (runningSince === myRun) runningSince = null;
+    lock.release();
   }
 }

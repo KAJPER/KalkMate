@@ -53,7 +53,10 @@ Komendy (stdin):
                                -> start zadania; dalej zdarzenia log/step/status, na koncu job_done
                                   (job_done.camera = {status, verdict ok|fail|warn|skip, text,
                                   summary, width, height, bytes, mode, model, reason,
-                                  analysed, mean, contrast, warnings}); verdict "warn" =
+                                  analysed, mean, contrast, warnings,
+                                  photos [sciezki JPG pobranych kablem],
+                                  photo_checks [{path, mode, verdict, text}] -
+                                  analiza na komputerze}); verdict "warn" =
                                   zadanie OK, ale status koncowy ma ton "warn"
   shutdown                     -> wyjscie (po zakonczeniu ewentualnego flashowania)
 """
@@ -579,6 +582,7 @@ class Worker:
                           code=plan["code"], lang=plan["lang"], wipe_nvs=plan["wipe"],
                           key_sha=plan["key_sha"], project_root=self.h.project_root,
                           keys_dir=self.h.keys_dir, tool_name="admin",
+                          photos_dir=os.path.join(self.h.data_dir, "zdjecia"),
                           status=lambda text: self.set_status(text, "busy"))
         self._set_busy(True)
         self.emit_device()

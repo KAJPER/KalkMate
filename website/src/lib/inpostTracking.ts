@@ -112,6 +112,19 @@ const SHIPPED_STATUSES = new Set([
   "redirect_to_box",
   "stack_in_box_machine",
   "stack_in_customer_service_point",
+  // Nadana w PaczkoPunkcie i zabrana przez kuriera — jesli cron nie trafil na
+  // wczesniejsze "dispatched_by_sender_to_pok" (status trwa czasem < 1 h),
+  // zamowienie zostawalo na "Pakujemy" do kolejnego skanu (2026-12-21).
+  "taken_by_courier_from_pok",
+  // Pozostale statusy "paczka juz w sieci InPost" z oficjalnej listy /v1/statuses.
+  "out_for_delivery_to_address",
+  "pickup_reminder_sent_address",
+  "ready_to_pickup_from_pok",
+  "ready_to_pickup_from_pok_registered",
+  "readdressed",
+  "delay_in_delivery",
+  "unstack_from_customer_service_point",
+  "unstack_from_box_machine",
 ]);
 
 const FULFILLED_STATUSES = new Set([

@@ -33,7 +33,8 @@ function mapBaseCourierStatus(ev: BcTrackingEvent): FulfillmentStatus | "return"
   if (/DELIVERED/.test(code)) return "fulfilled";
   // Zamowiony/umowiony podjazd = kurier jeszcze NIE odebral paczki.
   if (/PICKUP_(ORDER|SCHEDUL|REQUEST|BOOK)/.test(code)) return null;
-  if (/TRANSIT|PICKUP|PICKED_UP|COLLECT|DISPATCH|COURIER|SORT|SENT/.test(code)) return "shipped";
+  // CARRIERONWAY = "Wydanie do doreczenia za granica" (DPD Export, kod z zywych danych).
+  if (/TRANSIT|PICKUP|PICKED_UP|COLLECT|DISPATCH|COURIER|CARRIERONWAY|SORT|SENT/.test(code)) return "shipped";
   // Kod nieznany (np. UPS przez Base Courier: paczka nadana w UPS Access Point
   // — 2026-12-19 zamowienie stalo na "Pakujemy", choc paczka byla juz w punkcie)
   // — probujemy po OPISIE zdarzenia. Tylko sygnal "nadana/w drodze" (nigdy

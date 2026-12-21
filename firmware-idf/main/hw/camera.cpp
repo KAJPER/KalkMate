@@ -8,6 +8,7 @@
 
 #include "app/settings.h"     // camGetWbMode / camGetBrightness / camGetModelPref
 #include "app/config.h"        // FW_VERSION
+#include "hw/cam_photos.h"     // zdjecia z testu do pobrania kablem
 #include "hw/cam_quality.h"    // ocena tresci zdjecia (kopia ../src/cam_quality.h)
 #include "jpeg_decoder.h"      // esp_jpeg — zaleznosc esp32-camera
 #include "data/event_log.h"   // logEvent* — bufor zdarzen wysylany do serwera
@@ -627,22 +628,19 @@ static void _camFillCommonConfig(camera_config_t& config) {
 // (test 2026-12-21, 90DA725129E8). Stary zegar sterownika (5 MHz) dawal na tej
 // samej sprawnej kamerze pionowe pasy — jak u klienta (90DA725129F8).
 struct _CamRawClk { uint8_t mult, pclkDiv; uint16_t hts; };   // hts 0 = ze sterownika
-static const _CamRawClk _camRawClk[2][3] = {
-    // A: PCLK 10 MHz           tryb 3 (3200 B)  tryb 4 (1600 B)  tryb 5 (1024 B)
-    { {20, 4, 7000}, {20, 4, 3800}, {20, 4, 0} },
-    // B (tylko wersja testowa): 3 = SYSCLK 12, PCLK 12, HTS < 4096; 4-5 = PCLK 13.3
-    { {12, 2, 3800}, {20, 3, 0},    {20, 3, 0} },
-};
-static void _camRawPll(sensor_t* s, uint8_t mode, uint8_t variant = 0) {
+// PCLK 10 MHz. Sprawdzone na OV5640 2026-12-21 (90DA725129E8): bez pasow.
+//   tryb 3: 350 us >= 3200 B = 320 us;  4: 190 >= 160 us;  5: 132 >= 102 us
+static const _CamRawClk _camRawClk[3] = { {20, 4, 7000}, {20, 4, 3800}, {20, 4, 0} };
+static void _camRawPll(sensor_t* s, uint8_t mode) {
     if (!s || !s->set_pll || mode < 3 || mode > 5) return;
-    const _CamRawClk& c = _camRawClk[variant ? 1 : 0][mode - 3];
+    const _CamRawClk& c = _camRawClk[mode - 3];
     // (bypass, mnoznik, sys_div, root_2x, pre_div, pclk_root, pclk_manual, pclk_div)
     s->set_pll(s, 0, c.mult, 1, 0, 1, 1, 1, c.pclkDiv);
     if (c.hts) {
         s->set_reg(s, 0x380C, 0xff, c.hts >> 8);
         s->set_reg(s, 0x380D, 0xff, c.hts & 0xff);
     }
-    Serial.printf("[CAM] zegar tryb %u%c: PLL %02x %02x %02x %02x PCLK/%d HTS=%d\n", (unsigned)mode, variant ? 'B' : 'A',
+    Serial.printf("[CAM] zegar tryb %u: PLL %02x %02x %02x %02x PCLK/%d HTS=%d\n", (unsigned)mode,
                   s->get_reg(s, 0x3034, 0xff), s->get_reg(s, 0x3035, 0xff), s->get_reg(s, 0x3036, 0xff),
                   s->get_reg(s, 0x3037, 0xff), s->get_reg(s, 0x3824, 0xff),
                   (s->get_reg(s, 0x380C, 0xff) << 8) | s->get_reg(s, 0x380D, 0xff));
@@ -1187,7 +1185,7 @@ bool camSelfTest(char* reply, size_t n) {
     const unsigned mode = camJpegMode();
     // Linie danych: sprzetowy JPEG (tryby 0-2) bez bledow = linie sa dobre.
     if (dl && (!jpegBuf || mode >= 3)) {
-        free(jpegBuf);
+        camPhotosKeep((uint8_t)mode, jpegBuf, jpegLen);
         if (dl == 1) snprintf(reply, n, "ERR:DATALINE:D%d", dlA);
         else         snprintf(reply, n, "ERR:DATASHORT:D%d-D%d", dlA, dlB);
         Serial.printf("[CAM] test: %s (%lu ms)\n", reply, millis() - t0);
@@ -1239,7 +1237,7 @@ bool camSelfTest(char* reply, size_t n) {
             }
         }
     }
-    free(jpegBuf);
+    camPhotosKeep((uint8_t)mode, jpegBuf, jpegLen);   // do pobrania kablem (cam_photos.h)
     Serial.printf("[CAM] test: %s (%lu ms)\n", reply, millis() - t0);
     return ok;
 }

@@ -2384,6 +2384,7 @@ version = "2.0.0"
 dependencies = [
  "chrono",
  "egui_extras",
+ "image",
  "kalkmate-core",
  "kalkmate-pages-orders",
  "rfd",
