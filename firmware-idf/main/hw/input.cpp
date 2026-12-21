@@ -2,6 +2,8 @@
 // Port 1:1 z src/input.h (opis klawiatury i mapowania — tam i w hw/input.h).
 #include "hw/input.h"
 
+#include "app/config.h"             // FW_VERSION (KALKPONG)
+
 #include "net/remote_session.h"   // remoteHeartbeatTick() — Zdalna pomoc z inputScan()
 #include "ble/ble.h"               // bleUiPump() — krotkie akcje UI zlecone przez telefon (fw 3.0.0)
 
@@ -499,9 +501,37 @@ static bool _inRawHasGhostRisk(const bool raw[100]) {
     return false;
 }
 
+// Ping z programatora (fw 2.3.9): linia "KALKPING" -> odpowiedz "KALKPONG:<wersja>".
+// Od fw 2.2.0 caly log startu leci w ~1.5 s, zanim PC zacznie czytac port, a potem
+// jest cisza — programator nie mial jak potwierdzic startu (np. po Release).
+// Wlaczane dopiero PO oknie prowizjonowania (app.cpp: serialPingEnable()), zeby
+// nie zjadac komend KALKPROV:*. Odpowiada tylko wersja — nic wrazliwego.
+static bool _serPingOn = false;
+void serialPingEnable() { _serPingOn = true; }
+static void _serialPingPoll() {
+    if (!_serPingOn) return;
+    static char line[12];
+    static uint8_t n = 0;          // 0xFF = za dluga linia, ignoruj do '\n'
+    int budget = 64;               // nie blokuj petli, gdy ktos zasypie UART
+    while (budget-- > 0 && Serial.available() > 0) {
+        char c = (char)Serial.read();
+        if (c == '\n' || c == '\r') {
+            if (n == 8 && memcmp(line, "KALKPING", 8) == 0) {
+                Serial.printf("KALKPONG:%s\n", FW_VERSION);
+            }
+            n = 0;
+        } else if (n < sizeof(line)) {
+            line[n++] = c;
+        } else {
+            n = 0xFF;
+        }
+    }
+}
+
 // Pełny skan + debounce. Wywoływać często z loop() (max raz na 30 ms).
 // Gdy MCP23017 nie odpowiadal przy starcie — co ~1 s proba ponownego wykrycia.
 void inputScan() {
+    _serialPingPoll();
     if (!_inMcpReady) { _inMcpRetry(); return; }
     uint32_t now = millis();
     if (now - _inLastScan < _IN_SCAN_INTERVAL_MS) return;

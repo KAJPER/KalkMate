@@ -57,3 +57,17 @@ uint8_t* camCaptureBest(size_t* outLen, CamProgressFn progress = nullptr, bool* 
 // Test kamery na linii produkcyjnej (fw 2.3.9, KALKPROV:CAMTEST) — jedno zdjecie
 // produkcyjna sciezka; odpowiedz bez prefiksu "KALKPROV:CAM:" w `reply`.
 bool camSelfTest(char* reply, size_t n);
+
+#ifdef KALK_CAM_TEST_MODES
+// Wersja testowa (env esp32s3-idf-camtest; src/camera.h KALK_CAM_TEST_MODES):
+// kolejne zdjecia w wymuszonych trybach (sekwencja _camTestSeq w camera.cpp).
+#define CAM_TEST_STEPS 7
+// Nastepne zdjecie = nastepny tryb z sekwencji.
+void camTestNext();
+// Biezacy krok sekwencji (0..CAM_TEST_STEPS-1) — src: _camTestStep.
+int camTestStep();
+// Uniewaznia ocene tresci ostatniego zdjecia — src: _camQValid = false.
+void camTestClearQ();
+// Opis wyniku zdjecia testowego: l1 = tryb + werdykt, l2 = liczby (+ Serial, log zdarzen).
+void camTestReport(const uint8_t* jpg, size_t len, char* l1, size_t n1, char* l2, size_t n2);
+#endif
