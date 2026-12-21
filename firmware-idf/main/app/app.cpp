@@ -35,6 +35,7 @@
 #include "data/notes.h"
 #include "data/tests.h"
 #include "hw/battery.h"
+#include "hw/camera.h"
 #include "hw/input.h"
 #include "hw/power.h"
 #include "net/device_account.h"
@@ -625,6 +626,17 @@ void appSetup() {
     //   ESP32 odp:  KALKPROV:LANG:OK  albo  KALKPROV:LANG:ERR:BADLANG / KALKPROV:LANG:ERR:NVS
     //   (osobny prefiks LANG:, zeby flasher nie wzial odpowiedzi jezyka za
     //   odpowiedz na kod)
+    //   PC wysyla:  KALKPROV:CAMTEST   (fw 2.3.9; opcjonalnie, PRZED SETCODE)
+    //   ESP32 odp:  KALKPROV:CAM:START od razu, potem jedna linia:
+    //               KALKPROV:CAM:OK:<w>x<h>:<bajty JPEG>:<tryb>:<model>
+    //               albo KALKPROV:CAM:ERR:NOMCP|NOSENSOR|INIT:0x..|NOFRAME:<tryb>|
+    //                                     BADJPEG:<bajty>|SMALL:<bajty>|NOMEM
+    //   Test kamery = jedno zdjecie produkcyjna sciezka (camSelfTest, camera.h),
+    //   trwa od ~2 s do kilkudziesieciu s (tryby awaryjne). Flasher wysyla
+    //   SETLANG, CAMTEST i SETCODE jednym zapisem — SETCODE czeka w buforze RX.
+    // Okno: 3 s od startu; kazda rozpoznana komenda (SETLANG, CAMTEST, bledny
+    // SETCODE) przedluza je do 3 s OD ZAKONCZENIA jej obslugi. Bez PC (u
+    // klienta) nic sie nie zmienia — 3 s i koniec.
     // Gate na fladze "done" w NVS ("kalkprov") — dziala TYLKO przy
     // pierwszym boocie po flashu (swiezy NVS). Dla kazdego kolejnego bootu
     // (czyli realnie caly czas u klienta) ten blok jest pomijany calkowicie,
@@ -639,13 +651,14 @@ void appSetup() {
         Preferences provPrefs;
         provPrefs.begin("kalkprov", false);
         if (!provPrefs.getBool("done", false)) {
-            Serial.println("[PROV] Pierwszy boot — okno 3s na KALKPROV:SETCODE:XXXX");
-            unsigned long provT0 = millis();
+            Serial.println("[PROV] Pierwszy boot — okno 3s na KALKPROV:SETCODE/SETLANG/CAMTEST");
+            const unsigned long kProvWindowMs = 3000;
+            unsigned long provT0 = millis();   // start okna / koniec ostatniej komendy
             String provLine = "";
             bool provGotCmd = false;   // przyszla jakakolwiek komenda SETCODE
             bool provOk     = false;   // kod zapisany w NVS
             bool provBad    = false;   // bledna komenda SETLANG (okno zostaje na nastepny boot)
-            while (!provOk && millis() - provT0 < 3000) {
+            while (!provOk && millis() - provT0 < kProvWindowMs) {   // odporne na przepelnienie millis()
                 while (!provOk && Serial.available()) {
                     char c = (char)Serial.read();
                     if (c == '\n') {
@@ -678,6 +691,15 @@ void appSetup() {
                                     Serial.println("KALKPROV:LANG:ERR:NVS");
                                 }
                             }
+                            provT0 = millis();   // przedluz okno na kolejne komendy
+                        } else if (provLine == "KALKPROV:CAMTEST") {
+                            // Test kamery (fw 2.3.9). Nie zmienia provGotCmd ani flagi done.
+                            Serial.println("KALKPROV:CAM:START");
+                            Serial.flush();
+                            char camReply[64];
+                            camSelfTest(camReply, sizeof(camReply));
+                            Serial.printf("KALKPROV:CAM:%s\n", camReply);
+                            provT0 = millis();   // SETCODE czeka w buforze RX — okno jeszcze 3 s
                         } else if (provLine.startsWith(kProvPrefix)) {
                             provGotCmd = true;
                             String code = provLine.substring(kProvPrefixLen);
@@ -688,8 +710,10 @@ void appSetup() {
                             }
                             if (!ok) {
                                 Serial.println("KALKPROV:ERR:BADCODE");
+                                provT0 = millis();
                             } else if (!saveAiCode(code.c_str())) {
                                 Serial.println("KALKPROV:ERR:NVS");
+                                provT0 = millis();
                             } else {
                                 provOk = true;
                                 Serial.println("KALKPROV:OK");

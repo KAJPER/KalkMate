@@ -53,3 +53,7 @@ bool camWarmup(int frames = 5, CamProgressFn progress = nullptr);
 camera_fb_t* camCapture();
 
 uint8_t* camCaptureBest(size_t* outLen, CamProgressFn progress = nullptr, bool* aborted = nullptr);
+
+// Test kamery na linii produkcyjnej (fw 2.3.9, KALKPROV:CAMTEST) — jedno zdjecie
+// produkcyjna sciezka; odpowiedz bez prefiksu "KALKPROV:CAM:" w `reply`.
+bool camSelfTest(char* reply, size_t n);
