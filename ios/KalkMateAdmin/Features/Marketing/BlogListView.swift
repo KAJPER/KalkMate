@@ -143,18 +143,40 @@ struct BlogPostRow: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(post.title.isEmpty ? "(bez tytułu)" : post.title).font(.body.weight(.semibold)).lineLimit(2)
             Text("/blog/\(post.slug)").font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1)
-            HStack(spacing: 6) {
-                StatusBadge(text: post.statusBadge.0, tone: post.statusBadge.1)
-                Text("\(Fmt.int(post.wordCount)) słów").font(.caption2).foregroundStyle(.secondary)
-                if !post.tags.isEmpty {
-                    Text(post.tags.prefix(3).joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            // Odznaka, liczba słów i data zawsze w całości; tagi zajmują resztę miejsca i skracają się
+            // (idealna szerokość 0 — nie wpływają na wybór układu). Przy dużym Dynamic Type — zawijanie.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    badge
+                    words
+                    tags.frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    date
                 }
-                Spacer()
-                Text(post.isPublished ? Fmt.date(post.publishedAt) : Fmt.relative(post.updatedAt))
-                    .font(.caption2).foregroundStyle(.secondary)
+                FlowLayout(spacing: 6) {
+                    badge
+                    words
+                    date
+                }
             }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+
+    private var badge: some View {
+        StatusBadge(text: post.statusBadge.0, tone: post.statusBadge.1).fixedSize()
+    }
+
+    private var words: some View {
+        Text("\(Fmt.int(post.wordCount))\(Fmt.nbsp)słów").font(.caption2).foregroundStyle(.secondary).fixedSize()
+    }
+
+    private var tags: some View {
+        Text(post.tags.prefix(3).joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+    }
+
+    private var date: some View {
+        Text(post.isPublished ? Fmt.date(post.publishedAt) : Fmt.relative(post.updatedAt))
+            .font(.caption2).foregroundStyle(.secondary).fixedSize()
     }
 }

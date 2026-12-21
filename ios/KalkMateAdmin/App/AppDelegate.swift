@@ -34,18 +34,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler([.banner, .list, .sound, .badge])
     }
 
-    /// Kliknięcie w powiadomienie → otwórz zamówienie (`orderId` w payloadzie).
+    /// Kliknięcie w powiadomienie → otwórz zamówienie (`orderId` w payloadzie) albo rozmowę
+    /// z „Czatu klientów” (`type: "support_message"`, `chatId`).
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let info = response.notification.request.content.userInfo
+        let chatId = PushManager.supportChatId(from: info)
         let orderId = PushManager.orderId(from: info)
         let view = PushManager.view(from: info)
         Task { @MainActor in
+            // Czat klienta: `RootView` przełącza na „Więcej”, `MoreView` wchodzi w sekcję
+            // „Czat klientów”, a `SupportChatsView` otwiera rozmowę (patrz `PushRouting+Support.swift`).
+            if let chatId {
+                SupportDeepLink.shared.open(chatId: chatId)
             // Konkretne zamówienie ma pierwszeństwo; `view: "to_ship"` → Realizacja.
-            if let orderId {
+            } else if let orderId {
                 PushManager.shared.pendingOrderId = orderId
             } else if let view {
                 PushManager.shared.pendingView = view

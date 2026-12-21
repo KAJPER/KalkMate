@@ -75,13 +75,11 @@ struct FulfillmentView: View {
                     summaryTiles
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
-                    Picker("Filtr", selection: $filter) {
-                        ForEach(QueueFilter.allCases) { f in
-                            Text("\(f.label) \(f == .all ? orders.count : count(f))").tag(f)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                    // Kapsułki jak w Zamówieniach (segmenty ucinały etykiety przy większym tekście).
+                    FilterChips(selection: $filter, chips: QueueFilter.allCases.map { f in
+                        FilterChip(value: f, label: f.label, count: f == .all ? orders.count : count(f))
+                    })
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                     .listRowBackground(Color.clear)
                 }
 

@@ -209,18 +209,21 @@ struct CouponRow: View {
             HStack {
                 Text(coupon.code).font(.subheadline.monospaced().weight(.semibold)).lineLimit(1)
                 Text(coupon.describe).font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor)
-                Spacer()
-                StatusBadge(coupon.statusBadge(now: now))
+                Spacer(minLength: 4)
+                StatusBadge(coupon.statusBadge(now: now)).fixedSize()
             }
-            HStack(spacing: 10) {
+            // Każda informacja w całości („do 31.05.2027”, „11 349,00 zł”) — gdy brakuje miejsca,
+            // przechodzi do następnej linii zamiast łamać się w środku.
+            FlowLayout(spacing: 10, lineSpacing: 2) {
                 Label(coupon.usesText, systemImage: "person.2")
                 if let e = coupon.expiresAt {
-                    Label("do \(Fmt.date(JSONDate.parse(e), tz: Fmt.warsaw))", systemImage: "calendar")
+                    Label("do\(Fmt.nbsp)\(Fmt.date(JSONDate.parse(e), tz: Fmt.warsaw))", systemImage: "calendar")
                 }
                 if let s = coupon.stats, s.paid > 0 {
                     Label(s.revenueText, systemImage: "banknote")
                 }
             }
+            .lineLimit(1)
             .font(.caption)
             .foregroundStyle(.secondary)
             if let email = coupon.email {

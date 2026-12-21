@@ -147,7 +147,7 @@ struct RentalDetailView: View {
                                 if up != v { deviceInput = up }
                             }
                         Button(r.deviceId == nil ? "Przypisz" : "Zmień") { askAssign(r) }
-                            .buttonStyle(.borderedProminent)
+                            .accentProminentButton()
                             .disabled(busy || deviceInput.isEmpty)
                     }
                 }

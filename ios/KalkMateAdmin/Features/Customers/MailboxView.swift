@@ -102,26 +102,9 @@ struct MailboxView: View {
     }
 
     private var folderChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(MailFolder.allCases) { f in
-                    let selected = f == folder
-                    Button {
-                        folder = f
-                    } label: {
-                        Label(f.label, systemImage: f.symbol)
-                            .font(.subheadline.weight(selected ? .semibold : .regular))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(selected ? Color.accentColor.opacity(0.22) : Color(.secondarySystemGroupedBackground),
-                                        in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-            .padding(.vertical, 6)
-        }
+        FilterChips(selection: $folder, chips: MailFolder.allCases.map {
+            FilterChip(value: $0, label: $0.label, symbol: $0.symbol)
+        })
     }
 
     private func load() async {

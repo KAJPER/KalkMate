@@ -139,7 +139,7 @@ struct ShopView: View {
                 }
                 HStack {
                     Button("Zapisz cenę") { confirmPrice = true }
-                        .buttonStyle(.borderedProminent)
+                        .accentProminentButton()
                         .disabled(!priceChanged || priceValidation != nil || savingPrice)
                     if priceChanged {
                         Button("Przywróć") { fillPrice(p) }.buttonStyle(.bordered)

@@ -128,8 +128,9 @@ struct AffiliatesView: View {
                         Text("Odbiorca: \(p.holder)").font(.caption).foregroundStyle(.secondary)
                     }
                     HStack {
-                        Button("Wypłacone", systemImage: "checkmark") { askPaid(p) }
-                            .buttonStyle(.borderedProminent)
+                        // Po przelewie w banku — potwierdzenie mówi, że to tylko oznaczenie wypłaty.
+                        Button("Wypłać", systemImage: "checkmark") { askPaid(p) }
+                            .accentProminentButton()
                         Button("Odrzuć", systemImage: "xmark", role: .destructive) { askReject(p) }
                             .buttonStyle(.bordered)
                         if busyKey == p.id { ProgressView() }
@@ -309,7 +310,7 @@ struct AffiliatesView: View {
     private func askPaid(_ p: Sales.Payout) {
         confirm = SalesConfirm(title: "Oznaczyć jako wypłacone?",
                                message: "\(Fmt.money(p.amount, "pln")) dla \(p.who). Zrób to po wysłaniu przelewu — klient dostanie maila z potwierdzeniem.",
-                               confirm: "Wypłacone") {
+                               confirm: "Oznacz jako wypłacone") {
             patch(p.id, "/api/admin/affiliates?payout=\(enc(p.id))", ["status": "paid"]) { r in
                 (r["mailed"].bool ?? false) ? "Wypłata oznaczona — mail wysłany." : "Wypłata oznaczona (mail NIE wyszedł)."
             }

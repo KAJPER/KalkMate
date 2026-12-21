@@ -5,12 +5,10 @@ import Observation
 /// website/src/lib/adminPush.ts — payload `{type: "support_message", chatId}`) do rozmowy
 /// w „Czacie klientów”.
 ///
-/// Ekran `SupportChatsView` sam otwiera rozmowę z `pendingChatId`, gdy jest widoczny albo gdy
-/// zostanie otwarty. Do pełnego działania z zamkniętej sekcji trzeba jeszcze (poza plikami grupy
-/// Klienci) w `AppDelegate.userNotificationCenter(_:didReceive:)` ustawić
-/// `SupportDeepLink.shared.open(chatId:)` dla `PushManager.supportChatId(from:)`, a w `RootView`
-/// po zmianie `SupportDeepLink.shared.pendingChatId` przełączyć na zakładkę „Więcej”
-/// i wejść w sekcję `.support`.
+/// Przepływ: `AppDelegate.userNotificationCenter(_:didReceive:)` → `open(chatId:)` →
+/// `RootView.openPending()` przełącza na zakładkę „Więcej” (także dopiero po zalogowaniu)
+/// → `MoreView.openSupportDeepLink()` ustawia stos na sekcję `.support` → `SupportChatsView`
+/// otwiera rozmowę i czyści link (`take()`).
 @MainActor
 @Observable
 final class SupportDeepLink {

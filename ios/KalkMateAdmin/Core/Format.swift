@@ -106,10 +106,10 @@ enum Fmt {
         let secs = Int(now.timeIntervalSince(d))
         switch secs {
         case ..<60: return "przed chwilą"
-        case ..<3600: return "\(secs / 60) min temu"
-        case ..<86_400: return "\(secs / 3600) godz. temu"
+        case ..<3600: return "\(secs / 60)\(nbsp)min temu"
+        case ..<86_400: return "\(secs / 3600)\(nbsp)godz. temu"
         case ..<172_800: return "wczoraj"
-        case ..<(30 * 86_400): return "\(secs / 86_400) dni temu"
+        case ..<(30 * 86_400): return "\(secs / 86_400)\(nbsp)dni temu"
         default: return date(d, tz: tz)
         }
     }
@@ -119,16 +119,16 @@ enum Fmt {
     static let hour = 3600
     static let day = 24 * 3600
 
-    /// „2 dni 5 h”, „5 h 12 min”, „35 min”.
+    /// „2 dni 5 h”, „5 h 12 min”, „35 min” (liczba i jednostka spięte spacją nierozdzielającą).
     static func waitText(seconds: Int) -> String {
         let s = max(0, seconds)
         let d = s / day, h = (s % day) / hour, m = (s % hour) / 60
         if d > 0 {
             let unit = d == 1 ? "dzień" : "dni"
-            return h > 0 ? "\(d) \(unit) \(h) h" : "\(d) \(unit)"
+            return h > 0 ? "\(d)\(nbsp)\(unit) \(h)\(nbsp)h" : "\(d)\(nbsp)\(unit)"
         }
-        if h > 0 { return "\(h) h \(m) min" }
-        return "\(m) min"
+        if h > 0 { return "\(h)\(nbsp)h \(m)\(nbsp)min" }
+        return "\(m)\(nbsp)min"
     }
 
     /// < 24 h normalny, 1–3 dni ostrzeżenie, > 3 dni czerwony.
@@ -138,11 +138,12 @@ enum Fmt {
         return .danger
     }
 
-    /// „1 zamówienie”, „3 zamówienia”, „5 zamówień”.
+    /// „1 zamówienie”, „3 zamówienia”, „5 zamówień” (spacja nierozdzielająca — liczba
+    /// nigdy nie zostaje sama na końcu linii).
     static func plural(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
         let n10 = n % 10, n100 = n % 100
-        if n == 1 { return "\(n) \(one)" }
-        if (2...4).contains(n10) && !(12...14).contains(n100) { return "\(n) \(few)" }
-        return "\(n) \(many)"
+        if n == 1 { return "\(n)\(nbsp)\(one)" }
+        if (2...4).contains(n10) && !(12...14).contains(n100) { return "\(n)\(nbsp)\(few)" }
+        return "\(n)\(nbsp)\(many)"
     }
 }

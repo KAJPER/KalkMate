@@ -46,7 +46,7 @@ struct BlogEditorView: View {
                 } description: {
                     Text(loadError)
                 } actions: {
-                    Button("Ponów") { Task { await load() } }.buttonStyle(.borderedProminent)
+                    Button("Ponów") { Task { await load() } }.accentProminentButton()
                 }
             } else if loading && post.id.isEmpty {
                 ProgressView("Wczytuję wpis…")

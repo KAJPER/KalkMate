@@ -161,7 +161,7 @@ final class DecodingTests: XCTestCase {
         XCTAssertEqual(s.queue.oldestDays, 4)
         XCTAssertEqual(s.queue.oldest.map(\.orderNumber), ["KM-1", "KM-2"])
         XCTAssertEqual(s.queue.oldest.last?.fulfillmentStatus, "in_progress")
-        XCTAssertEqual(s.oldestText, "4 dni")
+        XCTAssertEqual(s.oldestText, "4\u{00A0}dni")
         XCTAssertEqual(s.oldestTone, .danger)
         XCTAssertEqual(s.unpaid, 5)
         XCTAssertEqual(s.pushConfigured, true)

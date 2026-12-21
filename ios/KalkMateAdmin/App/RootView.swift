@@ -7,6 +7,7 @@ struct RootView: View {
     @Environment(AppRouter.self) private var router
     @Environment(AppLock.self) private var lock
     @Environment(\.scenePhase) private var scenePhase
+    @State private var supportLink = SupportDeepLink.shared
 
     var body: some View {
         @Bindable var router = router
@@ -64,6 +65,7 @@ struct RootView: View {
         }
         .onChange(of: push.pendingOrderId) { _, _ in openPending() }
         .onChange(of: push.pendingView) { _, _ in openPending() }
+        .onChange(of: supportLink.pendingChatId) { _, _ in openPending() }
         .onAppear { openPending() }
     }
 
@@ -78,6 +80,12 @@ struct RootView: View {
             push.pendingView = nil
             router.presentedOrder = nil
             router.tab = view == "to_ship" ? .fulfillment : .orders
+        }
+        // Rozmowa z czatu: tylko przełączenie zakładki — `pendingChatId` zostaje, bo czytają je
+        // `MoreView` (wejście w sekcję `.support`) i `SupportChatsView` (otwarcie rozmowy, `take()`).
+        if supportLink.pendingChatId != nil {
+            router.presentedOrder = nil
+            router.tab = .more
         }
     }
 }
@@ -137,7 +145,7 @@ struct LockScreen: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(Color.brandLime)
-                    .foregroundStyle(Color.brandBackground)
+                    .foregroundStyle(Color.brandBackground) // ciemny tekst na limonce
                     .disabled(lock.authenticating)
                 }
             }

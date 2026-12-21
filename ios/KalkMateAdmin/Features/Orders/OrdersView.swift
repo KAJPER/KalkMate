@@ -86,31 +86,9 @@ struct OrdersView: View {
     }
 
     private var viewChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(OrderView.allCases) { v in
-                    let selected = v == view
-                    Button {
-                        view = v
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(v.label)
-                            if let n = counts?.count(for: v) {
-                                Text(Fmt.int(n)).foregroundStyle(selected ? Color.primary.opacity(0.7) : Color.secondary)
-                            }
-                        }
-                        .font(.subheadline.weight(selected ? .semibold : .regular))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(selected ? Color.accentColor.opacity(0.22) : Color(.secondarySystemGroupedBackground),
-                                    in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-            .padding(.vertical, 6)
-        }
+        FilterChips(selection: $view, chips: OrderView.allCases.map {
+            FilterChip(value: $0, label: $0.label, count: counts?.count(for: $0))
+        })
     }
 
     private func reload() async {

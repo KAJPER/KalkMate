@@ -102,7 +102,7 @@ struct DeviceDetailView: View {
     private func content(_ d: SysDevice) -> some View {
         let now = Date()
         Section {
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8) {
                 StatusBadge(text: d.isActive(now: now) ? "Aktywne teraz" : "Nieaktywne",
                             tone: d.isActive(now: now) ? .success : .neutral,
                             symbol: d.isActive(now: now) ? "dot.radiowaves.left.and.right" : nil)

@@ -476,9 +476,13 @@ private struct TrafficSections: View {
     }
 
     private var todayText: String {
-        if report.yesterdayViews <= 0 { return "\(Fmt.int(report.todayUnique)) unikalnych · wczoraj brak danych" }
+        // Spacje nierozdzielające: „wczoraj 318 ▲” przenosi się do nowej linii w całości
+        // (wcześniej sama strzałka lądowała w osobnej linii).
+        let nb = Fmt.nbsp
+        let unique = "\(Fmt.int(report.todayUnique))\(nb)unikalnych"
+        if report.yesterdayViews <= 0 { return "\(unique) · wczoraj\(nb)brak\(nb)danych" }
         let arrow = report.todayViews > report.yesterdayViews ? "▲" : "▼"
-        return "\(Fmt.int(report.todayUnique)) unikalnych · wczoraj \(Fmt.int(report.yesterdayViews)) \(arrow)"
+        return "\(unique) · \(arrow)\(nb)wczoraj\(nb)\(Fmt.int(report.yesterdayViews))"
     }
 
     private var devicesText: String {
@@ -629,7 +633,7 @@ private struct UTMBuilderCard: View {
                                 UIPasteboard.general.string = link
                                 toast = ToastMessage(text: "Skopiowano link z UTM")
                             } label: { Label("Kopiuj link", systemImage: "doc.on.doc") }
-                                .buttonStyle(.borderedProminent)
+                                .accentProminentButton()
                             ShareLink(item: link) { Label("Udostępnij", systemImage: "square.and.arrow.up") }
                                 .buttonStyle(.bordered)
                         }

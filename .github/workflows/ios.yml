@@ -120,7 +120,8 @@ jobs:
             devices devices-szczegoly devices-ble fwUpdate captures captures-podglad backups moderators; do
             SHOT_WAIT=6 shoot dark "$screen"
           done
-          for screen in devices fwUpdate; do
+          # Jasny motyw: ekrany z przyciskami w kolorze akcentu (kontrast tekstu) i paskami filtrów.
+          for screen in devices fwUpdate mailbox-wiadomosc mailmaster affiliates coupons users; do
             SHOT_WAIT=6 shoot light "$screen"
           done
           ls -la shots

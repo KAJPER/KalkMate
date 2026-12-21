@@ -101,7 +101,11 @@ struct MoreView: View {
     /// samą sekcją, chyba że to już jest jedyny ekran na stosie (wtedy czat obsłuży link sam).
     private func openSupportDeepLink() {
         guard supportLink.pendingChatId != nil else { return }
-        if let identity, !AdminSection.support.visible(to: identity) { return }
+        // Moderator bez uprawnienia do czatu — link porzucamy (inaczej wisiałby do następnego razu).
+        if let identity, !AdminSection.support.visible(to: identity) {
+            _ = supportLink.take()
+            return
+        }
         if path.count == 1 && supportOnTop { return }
         var p = NavigationPath()
         p.append(AdminSection.support)

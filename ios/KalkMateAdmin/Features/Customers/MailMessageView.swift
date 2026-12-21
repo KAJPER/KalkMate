@@ -67,13 +67,13 @@ struct MailMessageView: View {
                     Text(m.subject).font(.headline).textSelection(.enabled)
                     Text(Fmt.dateTime(m.date)).font(.caption).foregroundStyle(.secondary)
                 }
-                InfoRow(label: "Od", value: m.from?.full ?? "(brak nadawcy)", copyable: true)
+                MailAddressRow(label: "Od", addresses: m.from.map { [$0] } ?? [], empty: "(brak nadawcy)")
                 if let r = m.replyTo, r.address != m.from?.address {
-                    InfoRow(label: "Odpowiedź do", value: r.full, copyable: true)
+                    MailAddressRow(label: "Odpowiedź do", addresses: [r])
                 }
-                InfoRow(label: "Do", value: m.to.map(\.full).joined(separator: ", "))
+                MailAddressRow(label: "Do", addresses: m.to)
                 if !m.cc.isEmpty {
-                    InfoRow(label: "DW", value: m.cc.map(\.full).joined(separator: ", "))
+                    MailAddressRow(label: "DW", addresses: m.cc)
                 }
             }
 
@@ -177,9 +177,12 @@ struct MailMessageView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
             }
-            .buttonStyle(.borderedProminent)
+            .accentProminentButton()
             .padding(.horizontal)
-            .padding(.bottom, 6)
+            .padding(.vertical, 8)
+            // Pasek z tłem — lista nie prześwituje pod przyciskiem, a `safeAreaInset`
+            // dokłada odstęp, więc ostatni wiersz (zamówienia) da się przewinąć nad przycisk.
+            .background(.bar)
             .disabled(m.customer == nil)
         }
         .refreshable { await load() }
@@ -274,6 +277,42 @@ struct MailHTMLView: UIViewRepresentable {
                 await UIApplication.shared.open(url)
             }
             return .cancel
+        }
+    }
+}
+
+/// Wiersz nagłówka maila („Od”, „Do”…): etykieta nad adresami, każdy adres jako
+/// nazwa + adres pod spodem, wyrównane do lewej (czytelne też przy dużym Dynamic Type).
+private struct MailAddressRow: View {
+    let label: String
+    let addresses: [MailAddress]
+    var empty = "—"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.caption).foregroundStyle(.secondary)
+            if addresses.isEmpty {
+                Text(empty).foregroundStyle(.secondary)
+            }
+            ForEach(addresses, id: \.self) { a in
+                VStack(alignment: .leading, spacing: 1) {
+                    if !a.name.isEmpty {
+                        Text(a.name).font(.body.weight(.medium))
+                    }
+                    Text(a.address).font(a.name.isEmpty ? .body : .subheadline)
+                        .foregroundStyle(a.name.isEmpty ? .primary : .secondary)
+                }
+                .textSelection(.enabled)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .contextMenu {
+            if !addresses.isEmpty {
+                Button("Kopiuj adres", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = addresses.map(\.address).joined(separator: ", ")
+                }
+            }
         }
     }
 }

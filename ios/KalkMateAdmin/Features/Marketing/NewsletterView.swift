@@ -223,7 +223,7 @@ private struct CampaignRow: View {
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
             }
-            HStack(spacing: 6) {
+            FlowLayout(spacing: 6) {
                 StatusBadge(text: c.badge.0, tone: c.badge.1)
                 Text(Fmt.dateTime(c.createdAt)).font(.caption).foregroundStyle(.secondary)
             }

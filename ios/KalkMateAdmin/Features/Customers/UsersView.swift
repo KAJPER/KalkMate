@@ -161,18 +161,24 @@ struct UserRow: View {
                     .foregroundStyle(user.tokenBalance > 0 ? Color.green : Color.secondary)
             }
             Text(user.email).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-            HStack(spacing: 6) {
-                if user.ordersCount > 0 {
-                    StatusBadge(text: Fmt.plural(user.ordersCount, "zamówienie", "zamówienia", "zamówień"), tone: .info, symbol: "shippingbox")
+            // Krótkie etykiety + zawijanie: odznaki nigdy się nie ucinają, data zostaje po prawej.
+            HStack(alignment: .center, spacing: 6) {
+                FlowLayout(spacing: 6) {
+                    if user.ordersCount > 0 {
+                        StatusBadge(text: "\(user.ordersCount)\(Fmt.nbsp)zam.", tone: .info, symbol: "shippingbox",
+                                    spoken: Fmt.plural(user.ordersCount, "zamówienie", "zamówienia", "zamówień"))
+                    }
+                    if user.tokenPurchaseCount > 0 {
+                        StatusBadge(text: "\(user.tokenPurchaseCount)×\(Fmt.nbsp)doład.", tone: .success, symbol: "sparkles",
+                                    spoken: Fmt.plural(user.tokenPurchaseCount, "doładowanie", "doładowania", "doładowań"))
+                    }
+                    if user.licensesUsed > 0 {
+                        StatusBadge(text: "\(user.licensesUsed)\(Fmt.nbsp)lic.", tone: .accent, symbol: "key",
+                                    spoken: Fmt.plural(user.licensesUsed, "licencja", "licencje", "licencji"))
+                    }
                 }
-                if user.tokenPurchaseCount > 0 {
-                    StatusBadge(text: "\(user.tokenPurchaseCount)× doładowanie", tone: .success, symbol: "sparkles")
-                }
-                if user.licensesUsed > 0 {
-                    StatusBadge(text: "\(user.licensesUsed) lic.", tone: .accent, symbol: "key")
-                }
-                Spacer()
-                Text(Fmt.date(user.createdAt)).font(.caption).foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Text(Fmt.date(user.createdAt)).font(.caption).foregroundStyle(.secondary).fixedSize()
             }
         }
         .padding(.vertical, 2)

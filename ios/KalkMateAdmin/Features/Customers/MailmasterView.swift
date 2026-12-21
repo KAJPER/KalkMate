@@ -14,6 +14,7 @@ struct MailmasterView: View {
     @State private var editOpen = false
     @State private var instruction = ""
     @FocusState private var draftFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let swipe: CGFloat = 110
 
@@ -154,7 +155,7 @@ struct MailmasterView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
-        HStack(spacing: 6) {
+        FlowLayout(spacing: 6) {
             if !card.languageLabel.isEmpty { StatusBadge(text: card.languageLabel, tone: .info, symbol: "globe") }
             if !card.needsReply { StatusBadge(text: "Nie wymaga odpowiedzi", tone: .neutral) }
             if !card.orders.isEmpty {
@@ -182,12 +183,14 @@ struct MailmasterView: View {
         }
 
         ForEach(card.orders, id: \.orderNumber) { o in
-            HStack(spacing: 6) {
-                Text(o.orderNumber).font(.caption.monospaced().weight(.semibold))
-                StatusBadge.payment(o.status == "paid" ? "succeeded" : o.status)
-                if !o.fulfillmentStatus.isEmpty { StatusBadge.fulfillment(o.fulfillmentStatus) }
-                Spacer()
-                Text(Fmt.date(o.createdAt)).font(.caption2).foregroundStyle(.secondary)
+            HStack(alignment: .center, spacing: 6) {
+                FlowLayout(spacing: 6) {
+                    Text(o.orderNumber).font(.caption.monospaced().weight(.semibold))
+                    StatusBadge.payment(o.status == "paid" ? "succeeded" : o.status)
+                    if !o.fulfillmentStatus.isEmpty { StatusBadge.fulfillment(o.fulfillmentStatus) }
+                }
+                Spacer(minLength: 4)
+                Text(Fmt.date(o.createdAt)).font(.caption2).foregroundStyle(.secondary).fixedSize()
             }
         }
 
@@ -222,7 +225,7 @@ struct MailmasterView: View {
                         let t = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
                         Task { await model.regenerate(item, instruction: t.isEmpty ? nil : t) }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .accentProminentButton()
                     Button("Nowy szkic") { Task { await model.regenerate(item, instruction: nil) } }
                         .buttonStyle(.bordered)
                     if model.regenerating { ProgressView().padding(.leading, 4) }
@@ -231,25 +234,30 @@ struct MailmasterView: View {
             }
         }
 
-        HStack(spacing: 10) {
+        // Przy dużym Dynamic Type przyciski jeden pod drugim (pełne etykiety),
+        // normalnie w rzędzie — etykieta sama przechodzi na „ikona nad tekstem” / „sama ikona”.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        layout {
             Button {
                 model.act(.skip)
             } label: {
-                Label("Pomiń", systemImage: "forward.fill").frame(maxWidth: .infinity)
+                AdaptiveLabel(title: "Pomiń", systemImage: "forward.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
             .tint(.orange)
             Button {
                 editOpen.toggle()
             } label: {
-                Label("Zmień", systemImage: "wand.and.stars").frame(maxWidth: .infinity)
+                AdaptiveLabel(title: "Zmień", systemImage: "wand.and.stars").frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
             Button {
                 draftFocused = false
                 model.act(.send)
             } label: {
-                Label("Wyślij", systemImage: "paperplane.fill").frame(maxWidth: .infinity)
+                AdaptiveLabel(title: "Wyślij", systemImage: "paperplane.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.green)
@@ -277,7 +285,7 @@ struct MailmasterView: View {
                     Text("\(Int(left.rounded(.up))) s").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 Button("Cofnij") { model.undoPending() }
-                    .buttonStyle(.borderedProminent)
+                    .accentProminentButton()
             }
             .padding(12)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))

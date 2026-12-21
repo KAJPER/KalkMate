@@ -2,47 +2,19 @@ import SwiftUI
 
 // Wspólne drobiazgi ekranów grupy „Sprzedaż” (tylko dla tego katalogu).
 
-// MARK: - Filtry-kapsułki (jak w Zamówieniach)
+// MARK: - Filtry-kapsułki (wspólne `FilterChips`, jak w Zamówieniach)
 
-struct SalesChip<Value: Hashable>: Identifiable {
-    var id: Value { value }
-    var value: Value
-    var label: String
-    var count: Int?
-}
+typealias SalesChip<Value: Hashable> = FilterChip<Value>
 
+/// Wiersz listy z paskiem filtrów (bez tła i wcięć wiersza).
 struct SalesChips<Value: Hashable>: View {
     @Binding var selection: Value
     let chips: [SalesChip<Value>]
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(chips) { chip in
-                    let selected = chip.value == selection
-                    Button {
-                        selection = chip.value
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(chip.label)
-                            if let n = chip.count {
-                                Text(Fmt.int(n)).foregroundStyle(selected ? Color.primary.opacity(0.7) : Color.secondary)
-                            }
-                        }
-                        .font(.subheadline.weight(selected ? .semibold : .regular))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(selected ? Color.accentColor.opacity(0.22) : Color(.secondarySystemGroupedBackground),
-                                    in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-            .padding(.vertical, 6)
-        }
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.clear)
+        FilterChips(selection: $selection, chips: chips)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+            .listRowBackground(Color.clear)
     }
 }
 

@@ -34,12 +34,12 @@ final class FormattingTests: XCTestCase {
 
     func testWaitText() {
         // Te same przypadki co `wait_text_formats` w Rust.
-        XCTAssertEqual(Fmt.waitText(seconds: 35 * 60), "35 min")
-        XCTAssertEqual(Fmt.waitText(seconds: 5 * Fmt.hour + 12 * 60), "5 h 12 min")
-        XCTAssertEqual(Fmt.waitText(seconds: Fmt.day + 3 * Fmt.hour), "1 dzień 3 h")
-        XCTAssertEqual(Fmt.waitText(seconds: 2 * Fmt.day + 5 * Fmt.hour + 59), "2 dni 5 h")
-        XCTAssertEqual(Fmt.waitText(seconds: 3 * Fmt.day), "3 dni")
-        XCTAssertEqual(Fmt.waitText(seconds: -10), "0 min")
+        XCTAssertEqual(Fmt.waitText(seconds: 35 * 60), "35\u{00A0}min")
+        XCTAssertEqual(Fmt.waitText(seconds: 5 * Fmt.hour + 12 * 60), "5\u{00A0}h 12\u{00A0}min")
+        XCTAssertEqual(Fmt.waitText(seconds: Fmt.day + 3 * Fmt.hour), "1\u{00A0}dzień 3\u{00A0}h")
+        XCTAssertEqual(Fmt.waitText(seconds: 2 * Fmt.day + 5 * Fmt.hour + 59), "2\u{00A0}dni 5\u{00A0}h")
+        XCTAssertEqual(Fmt.waitText(seconds: 3 * Fmt.day), "3\u{00A0}dni")
+        XCTAssertEqual(Fmt.waitText(seconds: -10), "0\u{00A0}min")
     }
 
     func testWaitTone() {
@@ -63,19 +63,19 @@ final class FormattingTests: XCTestCase {
     func testRelative() {
         let now = Date(timeIntervalSince1970: 1797858300)
         XCTAssertEqual(Fmt.relative(now.addingTimeInterval(-30), now: now), "przed chwilą")
-        XCTAssertEqual(Fmt.relative(now.addingTimeInterval(-5 * 60), now: now), "5 min temu")
-        XCTAssertEqual(Fmt.relative(now.addingTimeInterval(-3 * 3600), now: now), "3 godz. temu")
+        XCTAssertEqual(Fmt.relative(now.addingTimeInterval(-5 * 60), now: now), "5\u{00A0}min temu")
+        XCTAssertEqual(Fmt.relative(now.addingTimeInterval(-3 * 3600), now: now), "3\u{00A0}godz. temu")
         XCTAssertEqual(Fmt.relative(now.addingTimeInterval(-30 * 3600), now: now), "wczoraj")
-        XCTAssertEqual(Fmt.relative(now.addingTimeInterval(-4 * 86_400), now: now), "4 dni temu")
+        XCTAssertEqual(Fmt.relative(now.addingTimeInterval(-4 * 86_400), now: now), "4\u{00A0}dni temu")
     }
 
     func testPlural() {
-        XCTAssertEqual(Fmt.plural(1, "zamówienie", "zamówienia", "zamówień"), "1 zamówienie")
-        XCTAssertEqual(Fmt.plural(3, "zamówienie", "zamówienia", "zamówień"), "3 zamówienia")
-        XCTAssertEqual(Fmt.plural(5, "zamówienie", "zamówienia", "zamówień"), "5 zamówień")
-        XCTAssertEqual(Fmt.plural(12, "zamówienie", "zamówienia", "zamówień"), "12 zamówień")
-        XCTAssertEqual(Fmt.plural(22, "zamówienie", "zamówienia", "zamówień"), "22 zamówienia")
-        XCTAssertEqual(Fmt.plural(0, "zamówienie", "zamówienia", "zamówień"), "0 zamówień")
+        XCTAssertEqual(Fmt.plural(1, "zamówienie", "zamówienia", "zamówień"), "1\u{00A0}zamówienie")
+        XCTAssertEqual(Fmt.plural(3, "zamówienie", "zamówienia", "zamówień"), "3\u{00A0}zamówienia")
+        XCTAssertEqual(Fmt.plural(5, "zamówienie", "zamówienia", "zamówień"), "5\u{00A0}zamówień")
+        XCTAssertEqual(Fmt.plural(12, "zamówienie", "zamówienia", "zamówień"), "12\u{00A0}zamówień")
+        XCTAssertEqual(Fmt.plural(22, "zamówienie", "zamówienia", "zamówień"), "22\u{00A0}zamówienia")
+        XCTAssertEqual(Fmt.plural(0, "zamówienie", "zamówienia", "zamówień"), "0\u{00A0}zamówień")
     }
 
     func testDateParsing() {
