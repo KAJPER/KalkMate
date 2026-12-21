@@ -24,16 +24,20 @@ jobs:
       run:
         working-directory: mobile/android
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: android-actions/setup-android@v3
+      # Runner ma preinstalowane Android SDK (ANDROID_HOME); AGP doinstaluje Platform 37.2 po akceptacji licencji.
+      - name: Android SDK — licencje
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
 
       - name: Build, testy jednostkowe (kmproto + app), lint
         run: ./gradlew --no-daemon assembleDebug testDebugUnitTest :kmproto:test lint
@@ -49,7 +53,7 @@ jobs:
 
       - name: Raporty testów
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: mobile-android-reports
           path: |
@@ -57,12 +61,12 @@ jobs:
             mobile/android/app/build/reports
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: mobile-android-debug-apk
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: mobile-android-screenshots
           path: mobile/android/app/build/outputs/roborazzi/*.png
