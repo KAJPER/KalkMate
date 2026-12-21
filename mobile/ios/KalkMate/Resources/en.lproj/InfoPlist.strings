@@ -1,0 +1,3 @@
+"NSBluetoothAlwaysUsageDescription" = "KalkMate connects to your calculator to send tasks over your phone's internet connection, change its settings and update its software.";
+"NSFaceIDUsageDescription" = "Face ID protects the saved AI code of your calculator.";
+"CFBundleDisplayName" = "KalkMate";

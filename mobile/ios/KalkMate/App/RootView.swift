@@ -1,0 +1,109 @@
+import KMProto
+import SwiftUI
+
+/// Ekrany w stosie nawigacji.
+enum Route: Hashable {
+    case wifi
+    case security
+    case bonds
+    case bluetooth
+    case update
+    case devices
+    case privacy
+    case history(Int)
+    case note(Int?)
+    case test(Int)
+    case relay
+}
+
+enum MainTab: Hashable { case home, notebook, settings }
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+    let switchDemo: (Bool) -> Void
+
+    var body: some View {
+        @Bindable var model = model
+        Group {
+            if model.devices.isEmpty {
+                WelcomeView(switchDemo: switchDemo)
+            } else {
+                MainTabs(switchDemo: switchDemo)
+            }
+        }
+        .background(Color.kmBackground.ignoresSafeArea())
+        .sheet(isPresented: Binding(get: { model.pairing != nil }, set: { if !$0 { model.endPairing() } })) {
+            PairingView()
+        }
+        .sheet(isPresented: $model.showUnlock) {
+            UnlockView()
+        }
+    }
+}
+
+struct MainTabs: View {
+    @Environment(AppModel.self) private var model
+    let switchDemo: (Bool) -> Void
+    @State private var tab: MainTab = .home
+    @State private var homePath: [Route] = []
+    @State private var notebookPath: [Route] = []
+    @State private var settingsPath: [Route] = []
+
+    var body: some View {
+        TabView(selection: $tab) {
+            NavigationStack(path: $homePath) {
+                HomeView().navigationDestination(for: Route.self, destination: destination)
+            }
+            .tabItem { Label("Kalkulator", systemImage: "candybarphone") }
+            .tag(MainTab.home)
+
+            NavigationStack(path: $notebookPath) {
+                NotebookView().navigationDestination(for: Route.self, destination: destination)
+            }
+            .tabItem { Label("Zeszyt", systemImage: "book.closed") }
+            .tag(MainTab.notebook)
+
+            NavigationStack(path: $settingsPath) {
+                SettingsView(switchDemo: switchDemo).navigationDestination(for: Route.self, destination: destination)
+            }
+            .tabItem { Label("Ustawienia", systemImage: "gearshape") }
+            .tag(MainTab.settings)
+        }
+        .onAppear(perform: applyDemoScreen)
+    }
+
+    @ViewBuilder
+    private func destination(_ r: Route) -> some View {
+        switch r {
+        case .wifi: WifiView()
+        case .security: SecurityView()
+        case .bonds: BondsView()
+        case .bluetooth: BluetoothView()
+        case .update: UpdateView()
+        case .devices: DevicesView()
+        case .privacy: PrivacyView()
+        case .history(let i): HistoryDetailView(idx: i)
+        case .note(let i): NoteEditorView(idx: i)
+        case .test(let i): TestDetailView(idx: i)
+        case .relay: RelayView()
+        }
+    }
+
+    /// `-demoScreen <nazwa>` — ekran startowy do zrzutów (CI).
+    private func applyDemoScreen() {
+        switch model.demoScreen {
+        case "internet": homePath = [.relay]
+        case "aktualizacja": homePath = [.update]
+        case "zeszyt", "notatki", "sprawdziany": tab = .notebook
+        case "wpis": tab = .notebook; notebookPath = [.history(0)]
+        case "notatka": tab = .notebook; notebookPath = [.note(1)]
+        case "ustawienia": tab = .settings
+        case "wifi": tab = .settings; settingsPath = [.wifi]
+        case "bezpieczenstwo": tab = .settings; settingsPath = [.security]
+        case "telefony": tab = .settings; settingsPath = [.bonds]
+        case "bluetooth": tab = .settings; settingsPath = [.bluetooth]
+        case "odblokuj": model.showUnlock = true
+        default: break
+        }
+    }
+}
