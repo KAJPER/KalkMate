@@ -35,7 +35,9 @@ open KalkMate.xcodeproj
 
 - **Symulator** nie ma Bluetooth — uruchom w trybie demo: *Product → Scheme → Edit Scheme → Run →
   Arguments* dodaj `-demo` (opcjonalnie `-demoScreen kalkulator|internet|zeszyt|wpis|notatki|notatka|ustawienia|wifi|bezpieczenstwo|bluetooth|telefony|aktualizacja|odblokuj|powitanie|parowanie`,
-  konto: `konto|konto-logowanie|zamowienia|zamowienie|kalkulatory-konta|tokeny|historia-konta|rozwiazanie|notatki-konta|polec|partner|powiadomienia|powiadomienia-push|profil`).
+  kroki i warianty: `parowanie-szukanie|parowanie-kod|parowanie-ok|aktualizacja-postep|kalkulator-dol|ustawienia-dol`,
+  konto: `konto|konto-logowanie|konto-logowanie-wypelnione|konto-rejestracja|zamowienia|zamowienie|kalkulatory-konta|tokeny|historia-konta|rozwiazanie|notatki-konta|polec|partner|powiadomienia|powiadomienia-push|profil|profil-usun`).
+  Wygląd: tryb jasny/ciemny według systemu; zasady systemu wizualnego — `mobile/DESIGN.md`.
   Konto na lokalnym serwerze (Debug): argument `-kmApiBase http://192.168.1.10:3000`.
   Tryb demo można też włączyć w aplikacji: ekran powitalny → **Wypróbuj bez kalkulatora**.
 - **iPhone** (prawdziwe BLE): podłącz telefon, wybierz go jako cel, ⌘R. Pierwszy raz: Ustawienia →
