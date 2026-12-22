@@ -198,19 +198,7 @@ struct TokensView: View {
                     }
                     let maxCount = max(1, i.usage.map(\.solves).max() ?? 1)
                     ForEach(i.usage, id: \.day) { u in
-                        HStack(spacing: 10) {
-                            Text(verbatim: AccountFormat.date(FlexDate(FlexDate.parse(u.day))))
-                                .font(.subheadline).frame(width: 110, alignment: .leading)
-                            GeometryReader { g in
-                                Capsule().fill(Color.kmLime)
-                                    .frame(width: max(6, g.size.width * CGFloat(u.solves) / CGFloat(maxCount)), height: 8)
-                                    .frame(maxHeight: .infinity, alignment: .center)
-                            }
-                            .frame(height: 16)
-                            Text(verbatim: "\(u.solves)").font(.subheadline.monospacedDigit()).frame(minWidth: 24, alignment: .trailing)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(L("%@: rozwiązania %d", AccountFormat.date(FlexDate(FlexDate.parse(u.day))), u.solves))
+                        UsageRow(day: AccountFormat.date(FlexDate(FlexDate.parse(u.day))), solves: u.solves, maxCount: maxCount)
                     }
                 } header: {
                     Text(L("Zużycie — ostatnie %d dni", i.usageDays ?? 30))
@@ -268,6 +256,40 @@ struct TokensView: View {
         } catch {
             self.error = AccountError.describe(error)
         }
+    }
+}
+
+/// Wiersz wykresu zużycia (przy dużym tekście data nad paskiem).
+private struct UsageRow: View {
+    let day: String
+    let solves: Int
+    let maxCount: Int
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let bar = GeometryReader { g in
+            Capsule().fill(Color.kmLime)
+                .frame(width: max(6, g.size.width * CGFloat(solves) / CGFloat(max(maxCount, 1))), height: 8)
+                .frame(maxHeight: .infinity, alignment: .center)
+        }
+        .frame(height: 16)
+        let count = Text(verbatim: "\(solves)").font(.subheadline.monospacedDigit().weight(.semibold))
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: day).font(.subheadline)
+                    HStack(spacing: 10) { bar; count }
+                }
+            } else {
+                HStack(spacing: 10) {
+                    Text(verbatim: day).font(.subheadline).lineLimit(1).fixedSize()
+                    bar
+                    count.frame(minWidth: 24, alignment: .trailing)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("%@: rozwiązania %d", day, solves))
     }
 }
 

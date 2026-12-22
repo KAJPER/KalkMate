@@ -87,6 +87,8 @@ struct WelcomeView: View {
                     Text(verbatim: "KalkMate")
                         .font(.system(.title3, design: .serif).weight(.semibold))
                         .foregroundStyle(Color.white)
+                        .lineLimit(1)
+                        .fixedSize()
                     Spacer(minLength: 0)
                     HStack(spacing: 6) {
                         Image(systemName: "iphone")
@@ -113,6 +115,8 @@ struct WelcomeView: View {
             }
             .padding(18)
         }
+        // Ilustracja (ukryta dla VoiceOver) — nie rośnie z Dynamic Type ponad rozmiar, w którym się mieści.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .scaleEffect(appeared || reduceMotion ? 1 : 0.97)
         .opacity(appeared ? 1 : 0)
         .accessibilityHidden(true)
