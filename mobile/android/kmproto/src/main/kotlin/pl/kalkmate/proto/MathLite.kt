@@ -270,8 +270,8 @@ object MathLite {
                 is MathNode.Sup -> sb.append(script(plain(n.body), SUPS, '^'))
                 is MathNode.Sub -> sb.append(script(plain(n.body), SUBS, '_'))
                 is MathNode.Frac, is MathNode.Root -> {
-                    val s = if (n is MathNode.Frac) atom(plain(n.num)) + "/" + atom(plain(n.den))
-                    else { n as MathNode.Root; root(n.index) + atom(plain(n.body)) }
+                    val s = if (n is MathNode.Frac) atom(n.num) + "/" + atom(n.den)
+                    else { n as MathNode.Root; root(n.index) + atom(n.body) }
                     if (n is MathNode.Frac && sb.lastOrNull()?.isLetterOrDigit() == true) sb.append(' ') // liczba mieszana 3 1/2
                     sb.append(if (glued(nodes.getOrNull(i + 1))) "($s)" else s)
                 }
@@ -281,7 +281,7 @@ object MathLite {
     }
 
     private fun glued(next: MathNode?): Boolean = when (next) {
-        is MathNode.Text -> next.s.firstOrNull()?.let { it.isLetterOrDigit() || it == '(' } == true
+        is MathNode.Text -> next.s.trimStart().firstOrNull()?.let { it.isLetterOrDigit() || it == '(' } == true
         is MathNode.Upright, null -> false
         is MathNode.Sup, is MathNode.Frac, is MathNode.Root, is MathNode.Sub -> true
     }
@@ -292,6 +292,9 @@ object MathLite {
     }
 
     /** Liczba albo pojedynczy znak bez nawiasu, reszta w nawiasie. */
+    private fun atom(n: List<MathNode>): String =
+        (n.singleOrNull() as? MathNode.Upright)?.s?.takeIf { u -> u.isNotEmpty() && u.all { it.isLetter() } } ?: atom(plain(n))
+
     private fun atom(s: String): String =
         if (s.length <= 1 || s.all { it.isDigit() || it == ',' || it == '.' } || (s.startsWith("(") && s.endsWith(")") && s.count { it == '(' } == 1)) s else "($s)"
 
@@ -302,6 +305,11 @@ object MathLite {
         else -> "$mark($s)"
     }
 
-    /** Podgląd w jednej linii do list: wzory jako Unicode, bez `$` i łamania wierszy. */
-    fun preview(s: String): String = segments(s).joinToString("") { plain(it.nodes) }.replace(Regex("\\s+"), " ").trim()
+    /**
+     * Podgląd do list: wzory jako Unicode, bez `$` i pustych wierszy. Łamania zostają — sklejone
+     * wzory `… + b²` i `(a−b)² …` wyglądałyby jak mnożenie.
+     */
+    fun preview(s: String): String = segments(s).joinToString("") { val t = plain(it.nodes); if (it is Segment.Display) "\n$t\n" else t }
+        .lineSequence().map { it.replace(BLANKS, " ").trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+    private val BLANKS = Regex("\\s+")
 }

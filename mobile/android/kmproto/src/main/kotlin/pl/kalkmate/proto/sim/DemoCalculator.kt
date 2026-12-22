@@ -77,7 +77,7 @@ class DemoCalculator(
         WifiAp("UPC-Sasiad", -74, "wpa2", 1, false),
         WifiAp("Biblioteka_Free", -81, "open", 3, false),
     )
-    var account: Account? = Account(true, "k***@gmail.com", "active", 214, "Claude", 120)
+    var account: Account? = Account(true, "k***@example.com", "active", 214, "Claude", 120)
     val bonds = mutableListOf(Bond("a1b2c3d4", "Pixel 9 Kasi", true, 1766300000), Bond("9f8e7d6c", "iPhone Taty", false, 1766000000))
     var selfBondId = "a1b2c3d4"
     val history = mutableListOf(

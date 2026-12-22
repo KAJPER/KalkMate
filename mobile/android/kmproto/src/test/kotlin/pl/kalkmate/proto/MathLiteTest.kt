@@ -56,4 +56,11 @@ class MathLiteTest {
         assertEquals(listOf("Text", "Inline", "Text", "Display", "Text", "Inline", "Text", "Display"), s.map { it::class.simpleName })
         for (bad in listOf("\$x", "\$\$", "\\", "\$\\frac{1\$", "\$x^\$", "\$\\sqrt[\$", "\\(", "{", "\$}\$")) MathLite.preview(bad)
     }
+
+    @Test fun previewKeepsLinesApart() {
+        assertEquals("a² + b²\n(a−b)²", p("\$a^2 + b^2\$\n\n\$(a-b)^2\$"))
+        assertEquals("Wynik:\nx = 2\nkoniec", p("Wynik: \$\$x = 2\$\$ koniec"))
+        assertEquals("18 g/mol", tex("18\\,\\frac{\\text{g}}{\\text{mol}}"))
+        assertEquals("(1/2) x", tex("\\frac12 x"))
+    }
 }
