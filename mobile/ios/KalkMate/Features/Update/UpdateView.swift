@@ -91,7 +91,7 @@ struct UpdateView: View {
             case .uploading(let p):
                 UpdateStages(stage: 1)
                 RingProgress(value: p, title: L("Przesyłanie do kalkulatora…"))
-                Label(L("%d%% · nie oddalaj telefonu od kalkulatora", Int(p * 100)), systemImage: "iphone.radiowaves.left.and.right")
+                Label("Nie oddalaj telefonu od kalkulatora", systemImage: "iphone.radiowaves.left.and.right")
                     .font(.footnote).foregroundStyle(Color.kmMuted)
                 Button("Anuluj", role: .destructive) { Task { await updater.cancel(model.session) } }
                     .buttonStyle(.kmSecondary)
@@ -134,7 +134,7 @@ struct UpdateView: View {
     private var infoCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Kalkulator sam sprawdza podpis cyfrowy KalkMate — telefon tylko przenosi plik.", systemImage: "checkmark.shield")
-            Label("Wymagana bateria co najmniej 3,70 V albo podłączona ładowarka.", systemImage: "battery.75percent")
+            Label("Kalkulator musi być naładowany albo podłączony do ładowarki.", systemImage: "battery.75percent")
             Label("Pobrany plik jest usuwany po instalacji (najpóźniej po 7 dniach).", systemImage: "trash")
         }
         .font(.footnote)

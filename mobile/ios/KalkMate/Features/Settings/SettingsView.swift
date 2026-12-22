@@ -28,6 +28,8 @@ struct SettingsView: View {
             }
             appSection
         }
+        // Zrzut „ustawienia-dol”: po wczytaniu danych lista startuje od nowa, już od dołu.
+        .id(model.demoScreen == "ustawienia-dol" && loaded)
         .kmList()
         .navigationTitle("Ustawienia")
         .defaultScrollAnchor(model.demoScreen == "ustawienia-dol" ? .bottom : .top)

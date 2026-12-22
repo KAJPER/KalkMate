@@ -40,7 +40,7 @@ enum ErrorText {
             return L("Błąd serwera KalkMate.")
         case "E_NOT_CLAIMED": return L("Kalkulator nie jest połączony z kontem.")
         case "E_BATTERY":
-            return L("Za słaba bateria. Podłącz ładowarkę (minimum 3,70 V).")
+            return L("Za słaba bateria. Podłącz kalkulator do ładowarki.")
         case "E_VERSION": return L("Ta wersja jest już zainstalowana albo jest starsza.")
         case "E_IMAGE": return L("Kalkulator odrzucił plik firmware (zły obraz).")
         case "E_HASH": return L("Suma kontrolna firmware się nie zgadza.")

@@ -41,7 +41,7 @@ public final class DemoCalculator {
         BondInfo(id: "9f00e1c2", name: "iPad Kasi", isSelf: false, lastSeen: Int(Date().timeIntervalSince1970) - 3 * 86_400),
     ]
     public var account = AccountState(paired: true, email: "kasia@example.com", licenseStatus: "active",
-                                      daysLeft: 214, aiModel: "standard", at: 120)
+                                      daysLeft: nil, aiModel: "standard", at: 120)
     public var history: [HistoryEntry] = DemoData.history
     public var notes: [NoteContent] = DemoData.notes
     public var tests: [TestEntry] = DemoData.tests

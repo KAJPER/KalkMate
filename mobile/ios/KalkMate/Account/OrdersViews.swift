@@ -198,7 +198,7 @@ private struct TimelineStep: View {
                         .frame(width: 24, height: 24)
                         .overlay(Circle().strokeBorder(done ? Color.kmInk.opacity(0.08) : Color.kmStroke))
                     if done {
-                        Image(systemName: "checkmark").font(.caption2.weight(.heavy)).foregroundStyle(Color.kmInk)
+                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Color.kmInk)
                     } else {
                         Circle().fill(Color.kmMuted.opacity(0.5)).frame(width: 6, height: 6)
                     }

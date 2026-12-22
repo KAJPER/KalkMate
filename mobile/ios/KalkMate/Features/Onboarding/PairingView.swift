@@ -350,6 +350,7 @@ private struct SystemDialogMock: View {
                         .font(.system(.title3, design: .monospaced).weight(.semibold))
                         .frame(width: 30, height: 38)
                         .background(Color.kmCardHigh, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.kmMuted.opacity(0.45)))
                 }
             }
             .padding(.top, 2)

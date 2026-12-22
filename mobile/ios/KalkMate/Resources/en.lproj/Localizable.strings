@@ -5,7 +5,7 @@
 "%d min" = "%d min";
 "%d s" = "%d s";
 "%d%%" = "%d%%";
-"%d%% · nie oddalaj telefonu od kalkulatora" = "%d%% · keep the phone close to the calculator";
+"Nie oddalaj telefonu od kalkulatora" = "Keep the phone close to the calculator";
 "%d%% · ładowanie" = "%d%% · charging";
 "%d. od końca" = "#%d from the latest";
 "(pusta)" = "(empty)";
@@ -306,7 +306,7 @@
 "Wróć do menu głównego na kalkulatorze i spróbuj ponownie." = "Go back to the main menu on the calculator and try again.";
 "Wybierz go na liście, a potem wpisz w okienku iOS **6-cyfrowy kod z ekranu kalkulatora**." = "Pick it from the list, then type the **6-digit code from the calculator screen** in the iOS prompt.";
 "Wymaga ponownego parowania" = "Needs pairing again";
-"Wymagana bateria co najmniej 3,70 V albo podłączona ładowarka." = "Battery of at least 3.70 V or a connected charger is required.";
+"Kalkulator musi być naładowany albo podłączony do ładowarki." = "The calculator must be charged or connected to a charger.";
 "Wypróbuj bez kalkulatora" = "Try without a calculator";
 "Wysiłek AI" = "AI effort";
 "Wysyła zadanie" = "Sending a task";
@@ -323,7 +323,7 @@
 "Włącz kalkulator i wpisz kod AI — połączy się automatycznie, gdy będzie w pobliżu." = "Turn on the calculator and enter the AI code — it connects automatically when nearby.";
 "Za duże dane." = "Data too large.";
 "Za dużo błędnych prób. Spróbuj za %d s." = "Too many wrong attempts. Try again in %d s.";
-"Za słaba bateria. Podłącz ładowarkę (minimum 3,70 V)." = "Battery too low. Connect a charger (minimum 3.70 V).";
+"Za słaba bateria. Podłącz kalkulator do ładowarki." = "Battery too low. Connect the calculator to a charger.";
 "Zabezpieczanie połączenia…" = "Securing the connection…";
 "Zadania w kolejce" = "Queued tasks";
 "Zadanie" = "Task";

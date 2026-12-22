@@ -116,7 +116,7 @@ private struct AccountHome: View {
             Section {
                 NavigationLink(value: AccountRoute.referral) { Label("Poleć znajomemu", systemImage: "gift") }
                 if account.user?.isAffiliate == true {
-                    NavigationLink(value: AccountRoute.affiliate) { Label("Program partnerski", systemImage: "person.2.wave.2") }
+                    NavigationLink(value: AccountRoute.affiliate) { Label("Program partnerski", systemImage: "person.2") }
                 }
             } header: { KMHeader { Text("Polecenia") } }
             .kmRow()
