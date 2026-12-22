@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Comment KalkMate protège vos données : ce que nous collectons et pourquoi, combien de temps nous les conservons, statistiques sans cookies, Microsoft Clarity, newsletter, chat avec l’IA et vos droits au titre du RGPD.",
   badge: "RGPD · conforme au règlement (UE) 2016/679",
-  dateLabel: "Mise à jour · 2026-12-21",
+  dateLabel: "Mise à jour · 2026-12-22",
   eyebrow: "[ confidentialité ] · 14 sections",
   h1: "Politique",
   h1Accent: "de confidentialité",
@@ -446,15 +446,17 @@ const doc: LegalDoc = {
               uniquement votre solde.
             </li>
             <li>
-              <B>Notifications push (iOS, facultatives).</B> Si, après vous être connecté, vous autorisez les
-              notifications, nous enregistrons sur notre serveur le jeton de notifications Apple (APNs) de ce téléphone —
-              lié à votre compte et à la session de l’application — ainsi que la langue de l’application et les catégories
-              choisies (commandes et livraisons, tokens IA, mises à jour de la calculatrice). Les notifications sont
-              envoyées via Apple Push Notification service et contiennent par exemple le numéro de commande, le statut de
-              l’envoi, le solde de tokens ou la version du logiciel — jamais le contenu de vos exercices ni des solutions.
-              Nous supprimons le jeton lors de la déconnexion, de la suppression du compte ou lorsque Apple le signale
-              comme invalide. Vous pouvez désactiver des catégories dans l’application (Compte → Notifications push) et
-              toutes les notifications dans les Réglages iOS. Base juridique : art. 6, par. 1, point b) du RGPD.
+              <B>Notifications push (iOS et Android, facultatives).</B> Si, après vous être connecté, vous autorisez
+              les notifications, nous enregistrons sur notre serveur le jeton de notifications de ce téléphone —
+              d’Apple (APNs) sur iPhone, de Google (Firebase Cloud Messaging) sur Android —, lié à votre compte et à
+              la session de l’application, ainsi que la langue de l’application et les catégories choisies
+              (commandes et livraisons, tokens IA, mises à jour de la calculatrice). Les notifications sont envoyées
+              via Apple Push Notification service (iOS) ou Firebase Cloud Messaging de Google (Android) et
+              contiennent par exemple le numéro de commande, le statut de l’envoi, le solde de tokens ou la version
+              du logiciel — jamais le contenu de vos exercices ni des solutions. Nous supprimons le jeton lors de la
+              déconnexion, de la suppression du compte ou lorsque Apple ou Google le signale comme invalide. Vous
+              pouvez désactiver des catégories dans l’application (Compte → Notifications push) et toutes les
+              notifications dans les réglages d’iOS ou d’Android. Base juridique : art. 6, par. 1, point b) du RGPD.
             </li>
             <li>
               <B>Autorisations.</B> Bluetooth (sur Android : « Appareils à proximité » ; sur Android 11 et versions
@@ -584,7 +586,7 @@ const doc: LegalDoc = {
             <li><B>OpenRouter, Inc.</B> (États-Unis) – intermédiaire pour l’accès aux modèles d’IA ; reçoit les messages AI Chat de l’espace client ainsi que les photos et textes d’exercices envoyés depuis la calculatrice KalkMate (point 3.7) et, à titre de secours, les messages du chat sur le site. Nous ne lui transmettons pas votre adresse e-mail.</li>
             <li><B>Fournisseurs de modèles d’IA</B> (via OpenRouter) – par défaut Google (Gemini) ; si un autre modèle a été choisi dans l’espace client — son fournisseur (sont actuellement proposés notamment des modèles d’Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI et Perplexity) ou l’entité qui met ce modèle à disposition pour le compte d’OpenRouter. Ils reçoivent le contenu de la requête, y compris la photo ou le texte de l’exercice provenant de la calculatrice, uniquement afin de générer une réponse ; nous avons désactivé dans les paramètres d’OpenRouter l’utilisation des requêtes pour l’entraînement des modèles, et les modèles DeepSeek et Qwen sont mis à disposition par des prestataires choisis par OpenRouter, et non par leurs développeurs chinois.</li>
             <li><B>Anthropic, PBC</B> (États-Unis) – le modèle d’IA Claude : réponses dans le chat du site (point 3.6), projets de réponse à la correspondance (point 3.13) et traduction des contenus de la newsletter.</li>
-            <li><B>Google</B> – connexion avec un compte Google (si vous la choisissez) et fenêtre « Avis clients Google » après un achat (point 3.5).</li>
+            <li><B>Google</B> – connexion avec un compte Google (si vous la choisissez), fenêtre « Avis clients Google » après un achat (point 3.5) et envoi des notifications push sur Android — Firebase Cloud Messaging (si vous les activez, point 3.19).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – outil d’analyse (cartes de chaleur, enregistrements de sessions) utilisé uniquement après consentement aux cookies analytiques — voir section 9.</li>
             <li><B>Fournisseur du logiciel comptable</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Varsovie, Pologne (KRS 0000424600, NIP 5222885734) — système comptable en ligne (tenue des livres, données des factures).</li>
             <li><B>Entités habilitées par la loi</B> – autorités publiques, y compris les autorités fiscales et douanières, et tribunaux (si la loi l’exige).</li>
@@ -852,6 +854,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Historique des modifications</SubH>
           <UL>
+            <li><B>2026-12-22</B> — notifications push sur Android via Firebase Cloud Messaging de Google (point 3.19, section 6).</li>
             <li><B>2026-12-21</B> — application mobile KalkMate : Bluetooth, « Internet via le téléphone », mises à jour via le téléphone, autorisations, compte KalkMate dans l’application iOS avec « Se connecter avec Apple » et suppression du compte (point 3.19, sections 4, 5 et 10).</li>
             <li><B>2026-12-19</B> — messages automatiques (de service et marketing) et journal des envois (point 3.15), rappel de paiement non finalisé avec code de 5 % pour les personnes ayant donné leur consentement (point 3.10), formulaire d’inscription à la newsletter et document « 30 exercices de la matura » (point 3.9), notification de disponibilité (point 3.16), cartes cadeaux (point 3.17), programme « Parrainez un ami » (point 3.18) ; nouvelles durées de conservation (section 5).</li>
             <li><B>2026-12-14</B> — statistiques de visites sans cookies, analyse anonyme des achats, source de la commande, newsletter et consentement marketing, rappels de paiement, demandes d’avis, Avis clients Google, Anthropic (Claude), transporteurs et douane, aide à distance, liste des cookies et du stockage du navigateur ; correction des données des prestataires (e-mail, base de données).</li>
@@ -886,7 +889,7 @@ const doc: LegalDoc = {
       à la protection de votre vie privée et à la sécurité de vos données personnelles.
     </>
   ),
-  footerNote: "Dernière mise à jour · 2026-12-21 (application mobile KalkMate et Bluetooth)",
+  footerNote: "Dernière mise à jour · 2026-12-22 (notifications push sur Android)",
   otherDocLabel: "→ Conditions générales de vente",
   homeLabel: "← Accueil",
 };

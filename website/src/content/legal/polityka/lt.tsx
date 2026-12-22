@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Kaip KalkMate saugo jūsų duomenis: ką renkame ir kodėl, kiek laiko saugome, statistika be slapukų, Microsoft Clarity, naujienlaiškis, pokalbis su DI ir jūsų teisės pagal BDAR.",
   badge: "BDAR · atitinka ES 2016/679",
-  dateLabel: "Atnaujinta · 2026-12-21",
+  dateLabel: "Atnaujinta · 2026-12-22",
   eyebrow: "[ privatumas ] · 14 skyrių",
   h1: "Privatumo",
   h1Accent: "politika",
@@ -406,14 +406,16 @@ const doc: LegalDoc = {
               prieigą. Programėlė neparduoda DI žetonų ar kito turinio — ji tik rodo likutį.
             </li>
             <li>
-              <B>Push pranešimai (iOS, neprivaloma).</B> Jei prisijungę leisite pranešimus, serveryje išsaugome šio
-              telefono Apple pranešimų (APNs) žetoną — susietą su paskyra ir programėlės sesija — taip pat programėlės
-              kalbą ir pasirinktas kategorijas (užsakymai ir siuntos, DI žetonai, skaičiuotuvo atnaujinimai). Pranešimus
-              siunčiame per Apple Push Notification service; juose būna, pvz., užsakymo numeris, siuntos būsena, žetonų
-              likutis ar programinės įrangos versija — niekada užduočių ar sprendimų turinys. Žetoną ištriname atsijungus,
-              ištrynus paskyrą arba kai Apple praneša, kad jis nebegalioja. Kategorijas išjungsite programėlėje (Paskyra →
-              Push pranešimai), o visus pranešimus — iOS nustatymuose. Teisinis pagrindas: BDAR 6 straipsnio 1 dalies b
-              punktas.
+              <B>Push pranešimai (iOS ir Android, neprivaloma).</B> Jei prisijungę leisite pranešimus, serveryje
+              išsaugome šio telefono pranešimų žetoną — iPhone telefone Apple (APNs), Android telefone Google
+              (Firebase Cloud Messaging) — susietą su paskyra ir programėlės sesija, taip pat programėlės kalbą ir
+              pasirinktas kategorijas (užsakymai ir siuntos, DI žetonai, skaičiuotuvo atnaujinimai). Pranešimus
+              siunčiame per Apple Push Notification service (iOS) arba Google paslaugą Firebase Cloud Messaging
+              (Android); juose būna, pvz., užsakymo numeris, siuntos būsena, žetonų likutis ar programinės įrangos
+              versija — niekada užduočių ar sprendimų turinys. Žetoną ištriname atsijungus, ištrynus paskyrą arba
+              kai Apple arba Google praneša, kad jis nebegalioja. Kategorijas išjungsite programėlėje (Paskyra →
+              Push pranešimai), o visus pranešimus — iOS arba Android nustatymuose. Teisinis pagrindas: BDAR 6
+              straipsnio 1 dalies b punktas.
             </li>
             <li>
               <B>Leidimai.</B> Bluetooth (Android: „Netoliese esantys įrenginiai“; Android 11 ir senesnėse versijose
@@ -540,7 +542,7 @@ const doc: LegalDoc = {
             <li><B>OpenRouter, Inc.</B> (JAV) – tarpininkas, suteikiantis prieigą prie DI modelių; gauna AI Chat žinutes iš skydelio ir iš KalkMate skaičiuotuvo siunčiamas užduočių nuotraukas ir tekstus (3.7 punktas), o atsarginiu atveju — svetainės pokalbio žinutes. Jam neperduodame jūsų el. pašto adreso.</li>
             <li><B>DI modelių teikėjai</B> (per OpenRouter) – numatytuoju atveju Google (Gemini); jei kliento skydelyje pasirinktas kitas modelis, – jo teikėjas (šiuo metu galima rinktis, be kita ko, Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI ir Perplexity modelius) arba subjektas, OpenRouter pavedimu teikiantis tą modelį. Jie gauna užklausos turinį, įskaitant užduoties nuotrauką ar tekstą iš skaičiuotuvo, tik atsakymui sugeneruoti; OpenRouter nustatymuose išjungėme užklausų naudojimą modeliams mokyti, o DeepSeek ir Qwen modelius teikia OpenRouter pasirinkti teikėjai, o ne jų kinų kūrėjai.</li>
             <li><B>Anthropic, PBC</B> (JAV) – DI modelis Claude: atsakymai svetainės pokalbyje (3.6 punktas), atsakymų į susirašinėjimą juodraščiai (3.13 punktas) ir naujienlaiškio turinio vertimas.</li>
-            <li><B>Google</B> – prisijungimas su Google paskyra (jei jį pasirenkate) ir „Google Customer Reviews“ langas po pirkimo (3.5 punktas).</li>
+            <li><B>Google</B> – prisijungimas su Google paskyra (jei jį pasirenkate), „Google Customer Reviews“ langas po pirkimo (3.5 punktas) ir push pranešimų pristatymas Android telefonuose — Firebase Cloud Messaging (jei juos įjungiate, 3.19 punktas).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – analitikos įrankis (šilumos žemėlapiai, sesijų įrašai), naudojamas tik davus sutikimą su analitiniais slapukais — žr. 9 skyrių.</li>
             <li><B>Apskaitos programinės įrangos teikėjas</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Warszawa, Lenkija (KRS 0000424600, NIP 5222885734) — internetinė apskaitos sistema (buhalterinė apskaita, sąskaitų faktūrų duomenys).</li>
             <li><B>Pagal įstatymą įgalioti subjektai</B> – valstybės institucijos, įskaitant mokesčių ir muitinės institucijas, ir teismai (jei to reikalauja teisės aktai).</li>
@@ -792,6 +794,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Pakeitimų istorija</SubH>
           <UL>
+            <li><B>2026-12-22</B> — push pranešimai Android telefonuose per Google paslaugą Firebase Cloud Messaging (3.19 punktas, 6 skyrius).</li>
             <li><B>2026-12-21</B> — KalkMate mobilioji programėlė: Bluetooth, „Internetas per telefoną“, atnaujinimai per telefoną, leidimai, KalkMate paskyra iOS programėlėje su „Prisijungti su Apple“ ir paskyros ištrynimu (3.19 punktas, 4, 5 ir 10 skyriai).</li>
             <li><B>2026-12-19</B> — automatiniai pranešimai (paslaugų ir rinkodaros) ir siuntimo žurnalas (3.15 punktas), priminimas apie neužbaigtą mokėjimą su 5% kodu sutikimą davusiems asmenims (3.10 punktas), registracijos naujienlaiškiui forma ir medžiaga „30 brandos egzamino uždavinių“ (3.9 punktas), pranešimas apie prieinamumą (3.16 punktas), dovanų kortelės (3.17 punktas), programa „Rekomenduok draugui“ (3.18 punktas); nauji saugojimo laikotarpiai (5 skyrius).</li>
             <li><B>2026-12-14</B> — lankomumo statistika be slapukų, anoniminė pirkimų analitika, užsakymo šaltinis, naujienlaiškis ir sutikimas dėl rinkodaros, priminimai apie mokėjimą, prašymai palikti atsiliepimą, Google Customer Reviews, Anthropic (Claude), vežėjai ir muitai, nuotolinė pagalba, slapukų ir naršyklės atminties sąrašas; patikslinti paslaugų teikėjų duomenys (el. paštas, duomenų bazė).</li>
@@ -823,7 +826,7 @@ const doc: LegalDoc = {
       saugumo apsaugai.
     </>
   ),
-  footerNote: "Paskutinis atnaujinimas · 2026-12-21 (KalkMate mobilioji programėlė ir Bluetooth)",
+  footerNote: "Paskutinis atnaujinimas · 2026-12-22 (push pranešimai Android telefonuose)",
   otherDocLabel: "→ Taisyklės",
   homeLabel: "← Pagrindinis puslapis",
 };

@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Jak KalkMate chrání vaše údaje: co shromažďujeme a proč, jak dlouho je uchováváme, statistiky bez cookies, Microsoft Clarity, newsletter, chat s AI a vaše práva podle GDPR.",
   badge: "GDPR · v souladu s nařízením EU 2016/679",
-  dateLabel: "Aktualizace · 2026-12-21",
+  dateLabel: "Aktualizace · 2026-12-22",
   eyebrow: "[ soukromí ] · 14 sekcí",
   h1: "Zásady ochrany",
   h1Accent: "osobních údajů",
@@ -404,13 +404,15 @@ const doc: LegalDoc = {
               obsah — zobrazuje pouze zůstatek.
             </li>
             <li>
-              <B>Push oznámení (iOS, volitelné).</B> Pokud po přihlášení povolíte oznámení, uložíme na serveru token
-              oznámení Apple (APNs) tohoto telefonu — propojený s účtem a relací aplikace — a také jazyk aplikace a
-              zvolené kategorie (objednávky a zásilky, AI tokeny, aktualizace kalkulačky). Oznámení posíláme přes službu
-              Apple Push Notification service; obsahují např. číslo objednávky, stav zásilky, zůstatek tokenů nebo verzi
-              softwaru — nikdy obsah úloh ani řešení. Token smažeme při odhlášení, smazání účtu nebo když jej Apple označí
-              za neplatný. Kategorie vypnete v aplikaci (Účet → Push oznámení), všechna oznámení v nastavení iOS. Právní
-              základ: čl. 6 odst. 1 písm. b) GDPR.
+              <B>Push oznámení (iOS a Android, volitelné).</B> Pokud po přihlášení povolíte oznámení, uložíme na
+              serveru token oznámení tohoto telefonu — od Apple (APNs) na iPhonu, od Google (Firebase Cloud
+              Messaging) v Androidu — propojený s účtem a relací aplikace, a také jazyk aplikace a zvolené kategorie
+              (objednávky a zásilky, AI tokeny, aktualizace kalkulačky). Oznámení posíláme přes službu Apple Push
+              Notification service (iOS) nebo Firebase Cloud Messaging společnosti Google (Android); obsahují např.
+              číslo objednávky, stav zásilky, zůstatek tokenů nebo verzi softwaru — nikdy obsah úloh ani řešení.
+              Token smažeme při odhlášení, smazání účtu nebo když jej Apple nebo Google označí za neplatný.
+              Kategorie vypnete v aplikaci (Účet → Push oznámení), všechna oznámení v nastavení iOS nebo Androidu.
+              Právní základ: čl. 6 odst. 1 písm. b) GDPR.
             </li>
             <li>
               <B>Oprávnění.</B> Bluetooth (v Androidu: „Zařízení v okolí“; v Androidu 11 a starším systém k
@@ -537,7 +539,7 @@ const doc: LegalDoc = {
             <li><B>OpenRouter, Inc.</B> (USA) – zprostředkovatel přístupu k modelům AI; dostává zprávy z AI Chat v panelu a fotografie a texty úloh odeslané z kalkulačky KalkMate (bod 3.7) a záložně — zprávy z chatu na stránce. E-mailovou adresu mu nepředáváme.</li>
             <li><B>Poskytovatelé modelů AI</B> (prostřednictvím OpenRouter) – ve výchozím nastavení Google (Gemini); pokud byl v zákaznickém panelu zvolen jiný model — jeho poskytovatel (aktuálně jsou na výběr mj. modely Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI a Perplexity) nebo subjekt, který daný model zpřístupňuje jménem OpenRouter. Dostávají obsah dotazu, včetně fotografie nebo textu úlohy z kalkulačky, výhradně za účelem vygenerování odpovědi; v nastavení OpenRouter jsme vypnuli používání dotazů k trénování modelů a modely DeepSeek a Qwen poskytují poskytovatelé vybraní společností OpenRouter, nikoli jejich čínští vývojáři.</li>
             <li><B>Anthropic, PBC</B> (USA) – model AI Claude: odpovědi v chatu na stránce (bod 3.6), návrhy odpovědí na korespondenci (bod 3.13) a překlad obsahu newsletteru.</li>
-            <li><B>Google</B> – přihlášení účtem Google (pokud jej zvolíte) a okno „Zákaznické recenze Google“ po nákupu (bod 3.5).</li>
+            <li><B>Google</B> – přihlášení účtem Google (pokud jej zvolíte), okno „Zákaznické recenze Google“ po nákupu (bod 3.5) a doručování push oznámení v Androidu — Firebase Cloud Messaging (pokud je zapnete, bod 3.19).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – analytický nástroj (teplotní mapy, záznamy relací) používaný výhradně po udělení souhlasu s analytickými cookies — viz sekce 9.</li>
             <li><B>Poskytovatel účetního softwaru</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Varšava, Polsko (KRS 0000424600, NIP 5222885734) — online účetní systém (vedení účetnictví, údaje na fakturách).</li>
             <li><B>Subjekty oprávněné ze zákona</B> – orgány veřejné moci, včetně daňových a celních orgánů, a soudy (pokud to vyžadují právní předpisy).</li>
@@ -790,6 +792,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Historie změn</SubH>
           <UL>
+            <li><B>2026-12-22</B> — push oznámení v Androidu přes Firebase Cloud Messaging společnosti Google (bod 3.19, sekce 6).</li>
             <li><B>2026-12-21</B> — mobilní aplikace KalkMate: Bluetooth, „Internet přes telefon“, aktualizace přes telefon, oprávnění, účet KalkMate v aplikaci pro iOS s „Přihlásit se přes Apple“ a mazáním účtu (bod 3.19, sekce 4, 5 a 10).</li>
             <li><B>2026-12-19</B> — automatické zprávy (servisní a marketingové) a záznam o odeslání (bod 3.15), upomínka nedokončené platby s kódem na 5 % pro osoby se souhlasem (bod 3.10), formulář přihlášení k newsletteru a materiál „30 maturitních úloh“ (bod 3.9), upozornění na dostupnost (bod 3.16), dárkové karty (bod 3.17), program „Doporuč kamarádovi“ (bod 3.18); nové doby uchovávání (sekce 5).</li>
             <li><B>2026-12-14</B> — statistiky návštěvnosti bez cookies, anonymní analytika nákupů, zdroj objednávky, newsletter a marketingový souhlas, upomínky platby, žádosti o hodnocení, Zákaznické recenze Google, Anthropic (Claude), přepravci a clo, vzdálená pomoc, seznam cookies a úložiště prohlížeče; opravené údaje poskytovatelů (e-mail, databáze).</li>
@@ -821,7 +824,7 @@ const doc: LegalDoc = {
       věnujeme zvláštní pozornost.
     </>
   ),
-  footerNote: "Poslední aktualizace · 2026-12-21 (mobilní aplikace KalkMate a Bluetooth)",
+  footerNote: "Poslední aktualizace · 2026-12-22 (push oznámení v Androidu)",
   otherDocLabel: "→ Obchodní podmínky",
   homeLabel: "← Hlavní stránka",
 };
