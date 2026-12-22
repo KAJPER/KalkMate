@@ -306,6 +306,12 @@ enum AccountFormat {
         return (f.string(from: NSNumber(value: n)) ?? "\(n)").nonBreaking
     }
 
+    /// Termin „od kiedy” zaokrąglony W GÓRĘ do pełnej minuty (żeby nie pokazać chwili, gdy jeszcze nie wolno).
+    static func availableFrom(_ d: Date) -> String {
+        let up = Date(timeIntervalSince1970: (d.timeIntervalSince1970 / 60).rounded(.up) * 60)
+        return date(FlexDate(up), time: true)
+    }
+
     static func date(_ d: FlexDate?, time: Bool = false) -> String {
         guard let date = d?.date else { return "—" }
         return date.formatted(time ? .dateTime.day().month(.abbreviated).year().hour().minute()

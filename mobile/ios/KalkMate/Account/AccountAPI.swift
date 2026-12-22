@@ -50,6 +50,9 @@ enum AccountError: Error, Equatable, LocalizedError {
     case server(status: Int, code: String?, message: String)
     case offline
     case invalidResponse
+    /// 409 `device_switch_locked`: kalkulator był niedawno przenoszony między kontami (raz na 30 dni);
+    /// `availableAt` — od kiedy można go przypisać do innego konta (serwer może go nie podać).
+    case deviceSwitchLocked(availableAt: Date?)
 
     var errorDescription: String? {
         switch self {
@@ -63,10 +66,22 @@ enum AccountError: Error, Equatable, LocalizedError {
             }
         case .offline: return L("Brak połączenia z internetem.")
         case .invalidResponse: return L("Niezrozumiała odpowiedź serwera.")
+        case .deviceSwitchLocked(let at):
+            if let at {
+                return L("Ten kalkulator był niedawno przenoszony między kontami. Do innego konta możesz go przypisać od: %@. Kupiony z drugiej ręki albo w prezencie? Napisz na kontakt@kalkmate.pl — pomożemy wcześniej.",
+                         AccountFormat.availableFrom(at))
+            }
+            return L("Ten kalkulator był niedawno przenoszony między kontami — do innego konta można go przypisać raz na 30 dni. Kupiony z drugiej ręki albo w prezencie? Napisz na kontakt@kalkmate.pl.")
         }
     }
 
-    var code: String? { if case .server(_, let c, _) = self { return c }; return nil }
+    var code: String? {
+        switch self {
+        case .server(_, let c, _): return c
+        case .deviceSwitchLocked: return "device_switch_locked"
+        default: return nil
+        }
+    }
 }
 
 /// Prawdziwy transport HTTPS.
@@ -106,6 +121,7 @@ struct AccountAPI: Sendable {
         var error: String?
         var code: String?
         var reason: String?
+        var availableAt: String?
     }
 
     func call<T: Decodable & Sendable>(_ type: T.Type, _ method: String, _ path: String, body: RequestBody? = nil,
@@ -114,6 +130,9 @@ struct AccountAPI: Sendable {
         if status == 401, token != nil { throw AccountError.unauthorized }
         guard (200..<300).contains(status) else {
             let e = try? JSONDecoder().decode(ErrorBody.self, from: data)
+            if e?.code == "device_switch_locked" {
+                throw AccountError.deviceSwitchLocked(availableAt: e?.availableAt.flatMap(FlexDate.parse))
+            }
             throw AccountError.server(status: status, code: e?.code ?? e?.reason, message: e?.error ?? "")
         }
         do {

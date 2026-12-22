@@ -82,6 +82,24 @@ final class CustomersDecodingTests: XCTestCase {
         XCTAssertNil(list[0].switchLockedUntil)
     }
 
+    /// Blokada zmiany konta (raz na 30 dni): data, jawny null i brak pola (starsze API).
+    func testUserDeviceSwitchLock() throws {
+        let json = """
+        { "ok": true, "devices": [
+          { "id": "d1", "deviceId": "A4CF12F09B3C", "userId": "u1", "requestCount": 1,
+            "switchLockedUntil": "2027-01-21T12:30:00.000Z" },
+          { "id": "d2", "deviceId": "A4CF12F09B3D", "userId": "u1", "switchLockedUntil": null },
+          { "id": "d3", "deviceId": "A4CF12F09B3E", "userId": "u1" }
+        ] }
+        """
+        let list = UserDevice.list(try JSON.parse(json))
+        XCTAssertEqual(list.count, 3)
+        XCTAssertEqual(list[0].switchLockedUntil, ISO8601DateFormatter().date(from: "2027-01-21T12:30:00Z"))
+        XCTAssertNil(list[1].switchLockedUntil)
+        XCTAssertNil(list[2].switchLockedUntil)
+        XCTAssertEqual(list[2].requestCount, 0)
+    }
+
     func testTokenFormatting() {
         XCTAssertEqual(TokenFmt.short(900), "900")
         XCTAssertEqual(TokenFmt.short(2_000_000), "2\u{00A0}mln")
