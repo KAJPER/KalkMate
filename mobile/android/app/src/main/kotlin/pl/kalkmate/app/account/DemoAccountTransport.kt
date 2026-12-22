@@ -150,7 +150,7 @@ class DemoAccountTransport(private val delayMs: Long = 150) : AccountTransport {
             ),
             AccountSolve(
                 "s3", "68FE71E43B94", "text", "Ile moli to 36 g wody?",
-                "Masa molowa wody: \$M(H_2O) = 2 \\cdot 1 + 16 = 18\\,\\frac{g}{mol}\$.\n\$\$n = \\frac{m}{M} = \\frac{36}{18} = 2\\,\\text{mol}\$\$\nOdpowiedź: 36 g wody to 2 mole.",
+                "Masa molowa wody: \$M(H_2O) = 2 \\cdot 1 + 16 = 18\\,\\frac{\\text{g}}{\\text{mol}}\$.\n\$\$n = \\frac{m}{M} = \\frac{36}{18} = 2\\,\\text{mol}\$\$\nOdpowiedź: 36 g wody to 2 mole.",
                 ago(3, 6),
             ),
             AccountSolve(

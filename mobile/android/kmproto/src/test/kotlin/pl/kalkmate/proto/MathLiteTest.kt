@@ -61,6 +61,8 @@ class MathLiteTest {
         assertEquals("a² + b²\n(a−b)²", p("\$a^2 + b^2\$\n\n\$(a-b)^2\$"))
         assertEquals("Wynik:\nx = 2\nkoniec", p("Wynik: \$\$x = 2\$\$ koniec"))
         assertEquals("18 g/mol", tex("18\\,\\frac{\\text{g}}{\\text{mol}}"))
+        assertEquals("m/s²", tex("\\frac{m}{s^2}"))
+        assertEquals("m/(vt)", tex("\\frac{m}{vt}"))
         assertEquals("(1/2) x", tex("\\frac12 x"))
     }
 }

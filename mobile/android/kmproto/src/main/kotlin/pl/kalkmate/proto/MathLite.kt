@@ -292,8 +292,14 @@ object MathLite {
     }
 
     /** Liczba albo pojedynczy znak bez nawiasu, reszta w nawiasie. */
-    private fun atom(n: List<MathNode>): String =
-        (n.singleOrNull() as? MathNode.Upright)?.s?.takeIf { u -> u.isNotEmpty() && u.all { it.isLetter() } } ?: atom(plain(n))
+    private fun atom(n: List<MathNode>): String = if (single(n)) plain(n) else atom(plain(n))
+
+    /** Jednostka (`mol`) albo jeden symbol z potęgą lub indeksem (`s²`, `v₀`) — nawias zbędny. */
+    private fun single(n: List<MathNode>): Boolean {
+        val base = n.firstOrNull()
+        val word = (base as? MathNode.Upright)?.s ?: (base as? MathNode.Text)?.s?.takeIf { it.length == 1 } ?: return false
+        return word.isNotEmpty() && word.all { it.isLetter() } && (n.size == 1 || n.size == 2 && (n[1] is MathNode.Sup || n[1] is MathNode.Sub))
+    }
 
     private fun atom(s: String): String =
         if (s.length <= 1 || s.all { it.isDigit() || it == ',' || it == '.' } || (s.startsWith("(") && s.endsWith(")") && s.count { it == '(' } == 1)) s else "($s)"
