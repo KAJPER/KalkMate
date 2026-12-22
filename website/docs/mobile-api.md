@@ -21,6 +21,9 @@ istniejących trasach.
   i usunięcie konta podbijają `sessionVersion` (`lib/auth.ts`) → tokeny aplikacji
   przestają działać razem z sesjami www.
 - Ponowne użycie wymienionego refresh tokenu (kradzież) = usunięcie całej sesji.
+  Wyjątek na zgubioną odpowiedź: **bezpośrednio poprzedni** refresh token przez **60 s** od rotacji
+  zwraca tę samą, wydaną już parę (`REFRESH_REPLAY_MS`). Powtórka nie przedłuża okna; starszy token nie
+  działa; wylogowanie i zmiana hasła zamykają okno. Równoległe odświeżenia dostają tę samą parę.
 - Maks. 20 sesji na konto (najstarsze wypadają), wygasłe są sprzątane przy logowaniu.
 - Aplikacja trzyma tokeny w Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, bez iCloud).
 
@@ -33,10 +36,10 @@ Wszystkie odpowiedzi mają `Cache-Control: no-store`.
 | Metoda | Ścieżka | Body | Odpowiedź / uwagi |
 |---|---|---|---|
 | POST | `/api/mobile/auth/login` | `{email, password, deviceName?}` | `{ok, accessToken, refreshToken, tokenType, expiresIn, refreshExpiresIn, user}`. Reguły jak www (`checkPasswordLogin`): limit 30/IP i 10/e-mail na 15 min (429 + `Retry-After`), `401 code:"invalid"`, `403 code:"email_not_verified"` |
-| POST | `/api/mobile/auth/apple` | `{identityToken, nonce, authorizationCode?, fullName?, deviceName?}` | jak login + `created`. Patrz niżej |
+| POST | `/api/mobile/auth/apple` | `{identityToken, nonce, authorizationCode?, fullName?, deviceName?}` | jak login + `created`; `503 code:"unavailable"`, gdy nie da się pobrać kluczy Apple (ponów później). Patrz niżej |
 | POST | `/api/mobile/auth/google` | `{idToken, nonce, deviceName?}` | jak login + `created`; `503 code:"not_configured"`, gdy serwer nie ma ID klienta Google. Patrz niżej |
-| POST | `/api/mobile/auth/refresh` | `{refreshToken}` | nowa para tokenów; `401 code:"invalid_refresh"` |
-| POST | `/api/mobile/auth/logout` | `{refreshToken?}` (+ Bearer) | zawsze 200 |
+| POST | `/api/mobile/auth/refresh` | `{refreshToken}` | nowa para tokenów; ponowienie w 60 s (zgubiona odpowiedź) zwraca tę samą parę; `401 code:"invalid_refresh"` |
+| POST | `/api/mobile/auth/logout` | `{refreshToken?}` (+ Bearer) | zawsze 200; `refreshToken` może być też tym sprzed ostatniej rotacji |
 | POST | `/api/mobile/auth/register` | `{email, password, name?, marketingConsent?}` | **ten sam handler co `/api/auth/register`** (201, neutralna odpowiedź, mail z linkiem potwierdzającym) |
 | POST | `/api/mobile/auth/forgot-password` | `{email}` | handler z `/api/auth/forgot-password` (link resetu mailem → strona www) |
 | POST | `/api/mobile/auth/resend-verification` | `{email}` | handler z `/api/auth/resend-verification` |
@@ -49,11 +52,14 @@ Wszystkie odpowiedzi mają `Cache-Control: no-store`.
 1. Aplikacja generuje losowy `nonce`, wysyła do Apple `sha256(nonce)`, a do nas surowy `nonce` + `identityToken`.
 2. Serwer weryfikuje podpis RS256 kluczem z JWKS `https://appleid.apple.com/auth/keys`
    (cache 6 h, odświeżany przy nieznanym `kid`), `iss`, `aud` ∈ `APPLE_CLIENT_IDS`
-   (domyślnie `pl.kalkmate.app`), `exp`/`iat` (±120 s), `nonce`.
+   (domyślnie `pl.kalkmate.app`), `exp`/`iat` (±120 s), `nonce` (w tokenie musi być **skrót**
+   SHA-256 przysłanej wartości). Każde zapytanie do Apple ma limit 5 s.
 3. Konto: najpierw powiązanie `Account(provider="apple", providerAccountId=sub)`.
    Gdy brak — po e-mailu, **tylko gdy Apple potwierdza adres** (`email_verified`).
    Niepotwierdzone konto z hasłem: hasło kasowane przed powiązaniem (jak przy Google).
    Nowe konto: e-mail potwierdzony, saldo startowe tokenów, podpięcie zamówień gościa.
+   Wielkość liter w zapisanym adresie nie ma znaczenia; gdy pasuje kilka kont: najpierw potwierdzone,
+   potem zapisane małymi literami, potem najstarsze.
 4. „Ukryj mój e-mail” (`…@privaterelay.appleid.com`): konto na adres przekaźnikowy
    (`user.privateRelayEmail = true`). Żeby maile do takich kont dochodziły, domena
    nadawcy musi być zarejestrowana w Apple Developer → Certificates, Identifiers &
@@ -125,6 +131,9 @@ przyjmują token obu platform (w adresie: URL-encode, token FCM zawiera `:`).
 Każde zdarzenie wysyłane najwyżej raz na platformę (tabela `CustomerPushEvent`, klucz
 `userId:typ:refKey`, dla Androida z końcówką `:android`). Platforma bez skonfigurowanego dostawcy jest
 pomijana bez zapisu zdarzenia i nie wstrzymuje drugiej.
+Gdy żaden telefon na pewno nie dostał powiadomienia z przyczyn chwilowych (brak połączenia z APNs/FCM,
+429, 503, odrzucony token dostawcy), wpis zdarzenia jest zwalniany i następne wywołanie spróbuje
+ponownie. Wynik niepewny (timeout, zerwanie po połączeniu) nie jest ponawiany — lepiej zgubić niż zdublować.
 Teksty po polsku albo angielsku wg języka aplikacji (`lang`), bez niego wg `UserLanguage` konta.
 
 Payload iOS: `aps.alert {title, body}`, `aps.thread-id` = kategoria, `type`, `category`, `screen`

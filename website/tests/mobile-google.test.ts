@@ -105,6 +105,51 @@ describe("POST /api/mobile/auth/google", () => {
     expect(me.status).toBe(401);
   });
 
+  it("rownolegle pierwsze logowania (podwojne stukniecie): jedno konto, zadnego 500", async () => {
+    const email = mail();
+    const t = token({ sub: uniq("sub"), email });
+    const res = await Promise.all([1, 2, 3].map(() => google(t)));
+    expect(res.map((r) => r.status)).toEqual([200, 200, 200]);
+    const bodies = await Promise.all(res.map((r) => r.json()));
+    expect(new Set(bodies.map((b) => b.user.id)).size).toBe(1);
+    expect(bodies.filter((b) => b.created)).toHaveLength(1);
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+  });
+
+  it("stare konto z wielkimi literami w adresie: powiazane, bez duplikatu; ochrona niepotwierdzonego dziala", async () => {
+    const id = uniq("Usr");
+    await prisma.user.create({ data: { id, email: `Jan.${id}@Example.test`, password: "$2a$04$hash", emailVerified: null } });
+    const email = `jan.${id}@example.test`.toLowerCase();
+    const b = await (await google(token({ sub: uniq("sub"), email }))).json();
+    expect(b).toMatchObject({ created: false, user: { id } });
+    expect((await prisma.user.findUnique({ where: { id } }))?.password).toBeNull();
+    expect(await prisma.user.findUnique({ where: { email } })).toBeNull();
+  });
+
+  it("kilka kont rozniacych sie wielkoscia liter: potwierdzone, potem dokladny adres, potem najstarsze", async () => {
+    const add = (email: string, verified: boolean, day: number) => prisma.user.create({
+      data: { id: uniq("usr"), email, password: "$2a$04$hash", emailVerified: verified ? new Date() : null, createdAt: new Date(Date.UTC(2025, 0, day)) },
+    });
+    const pick = async (email: string) => (await (await google(token({ sub: uniq("sub"), email }))).json()).user.id;
+
+    // Obcy zalozyl niepotwierdzone "a@" obok prawdziwego "A@".
+    const a = mail();
+    const fake = await add(a, false, 1);
+    const real = await add(a.toUpperCase(), true, 2);
+    expect(await pick(a)).toBe(real.id);
+    expect((await prisma.user.findUnique({ where: { id: fake.id } }))?.emailVerified).toBeNull();
+
+    const b = mail();
+    await add(b.toUpperCase(), true, 1);
+    const exact = await add(b, true, 2);
+    expect(await pick(b)).toBe(exact.id);
+
+    const c = mail();
+    await add(c.toUpperCase(), true, 2);
+    const oldest = await add("G" + c.slice(1), true, 1);
+    expect(await pick(c)).toBe(oldest.id);
+  });
+
   it("adres niepotwierdzony przez Google: 403, nic nie powstaje i nic nie jest powiazane", async () => {
     const u = await makeUser(true);
     for (const v of [false, undefined, "false"]) {

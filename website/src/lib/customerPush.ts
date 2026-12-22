@@ -318,15 +318,15 @@ async function accountLang(userId: string): Promise<PushLang> {
 
 // --- Wysylka ---------------------------------------------------------------------
 
-/** Telefony konta z wazna sesja aplikacji (patrz komentarz na gorze pliku). */
-async function activeDevices(userId: string): Promise<DeviceRow[]> {
+/** Telefony konta (bez userId: wszystkich kont) z wazna sesja aplikacji (patrz komentarz na gorze pliku). */
+async function activeDevices(userId: string | null = null): Promise<DeviceRow[]> {
   const now = new Date().toISOString();
   try {
     return await prisma.$queryRaw<DeviceRow[]>`
       SELECT d.* FROM "CustomerPushDevice" d
       JOIN "MobileSession" s ON s."id" = d."sessionId" AND s."userId" = d."userId"
       JOIN "User" u ON u."id" = d."userId"
-      WHERE d."userId" = ${userId} AND s."refreshExpiresAt" > ${now}
+      WHERE (${userId} IS NULL OR d."userId" = ${userId}) AND s."refreshExpiresAt" > ${now}
         AND s."sessionVersion" = COALESCE(u."sessionVersion", 0)`;
   } catch (e) {
     // Brak tabeli MobileSession / kolumny sessionVersion = brak sesji aplikacji.
@@ -410,7 +410,7 @@ async function sendToDevice(
     } else {
       console.error(`[customerPush] ${msg.type} -> ${d.platform} ${tokenTag(d.token)}: ${r.status} ${r.reason ?? ""}`);
     }
-    return "undelivered" in r && r.undelivered;
+    return r.undelivered === true;
   } catch (e) {
     res.failed++;
     console.error(`[customerPush] ${msg.type} -> ${d.platform} ${tokenTag(d.token)}: ${(e as Error).name}`);
@@ -448,7 +448,7 @@ export async function notifyUser(
       const lang = normalizePushLang(d.lang) ?? (await (fallbackLang ??= accountLang(userId)));
       return sendToDevice(d, category, msg, lang, res, { refKey: opts.refKey });
     }));
-    // Nic nie wyszlo (np. awaria OAuth): zwolnij klucz, zeby powtorka mogla wyslac.
+    // Nic nie wyszlo (np. awaria OAuth, brak polaczenia z APNs): zwolnij klucz, zeby powtorka mogla wyslac.
     if (key && undelivered.every(Boolean)) {
       await prisma.$executeRaw`DELETE FROM "CustomerPushEvent" WHERE "key" = ${key}`.catch(() => {});
     }
@@ -640,9 +640,10 @@ export async function notifyFirmwareAvailable(now = Date.now()): Promise<Firmwar
   out.version = version;
   await ensureCustomerPushTables();
 
-  // Tylko konta z telefonem na platformie z dostawca, ktora jeszcze nie dostala tej wersji.
-  const phones = await prisma.$queryRaw<{ userId: string; platform: string }[]>`
-    SELECT DISTINCT "userId", "platform" FROM "CustomerPushDevice"`;
+  // Tylko konta z telefonem, ktory teraz moze dostac to powiadomienie (wazna sesja, wlaczona
+  // kategoria, platforma z dostawca) i jeszcze nie dostal tej wersji. Pozostali nigdy nie dostaja
+  // wpisu w CustomerPushEvent, wiec co godzine zajmowaliby miejsca w FW_MAX_USERS_PER_RUN.
+  const phones = (await activeDevices()).filter((p) => parsePrefs(p.prefs).firmware);
   const done = new Set((await prisma.$queryRaw<{ key: string }[]>`
     SELECT "key" FROM "CustomerPushEvent" WHERE "type" = 'firmware_available' AND instr("key", ${`:firmware_available:${version}`}) > 0`).map((e) => e.key));
   const ids = [...new Set(phones

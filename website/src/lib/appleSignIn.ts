@@ -21,6 +21,8 @@ export const APPLE_ISSUER = "https://appleid.apple.com"
 const JWKS_URL = "https://appleid.apple.com/auth/keys"
 const JWKS_TTL_MS = 6 * 60 * 60_000
 const CLOCK_SKEW_S = 120
+/** Limit na kazde zapytanie do Apple — bez niego logowanie i usuwanie konta moglyby wisiec. */
+const TIMEOUT_MS = 5_000
 // Jak EMAIL_RE w lib/auth.ts (bez importu — auth.ts importuje ten modul).
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -39,7 +41,7 @@ export function resetAppleJwksCache(): void {
 
 async function appleKeys(force = false): Promise<AppleJwk[]> {
   if (!force && _jwks && Date.now() - _jwks.at < JWKS_TTL_MS) return _jwks.keys
-  const res = await fetch(JWKS_URL, { cache: "no-store" })
+  const res = await fetch(JWKS_URL, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw new Error(`Apple JWKS HTTP ${res.status}`)
   const body = (await res.json()) as { keys?: AppleJwk[] }
   const keys = Array.isArray(body?.keys) ? body.keys : []
@@ -63,7 +65,7 @@ export interface AppleClaims {
   isPrivateEmail: boolean
 }
 
-export type AppleVerifyResult = { ok: true; claims: AppleClaims } | { ok: false; error: string }
+export type AppleVerifyResult = { ok: true; claims: AppleClaims } | { ok: false; error: string; unavailable?: boolean }
 
 const truthy = (v: unknown) => v === true || v === "true"
 
@@ -82,7 +84,7 @@ export async function verifyAppleIdentityToken(token: string, nonce?: string | n
     if (!keys.some((k) => k.kid === header.kid)) keys = await appleKeys(true)
   } catch (e) {
     console.error("[apple] JWKS fetch failed:", e)
-    return { ok: false, error: "Nie udało się połączyć z Apple. Spróbuj ponownie." }
+    return { ok: false, unavailable: true, error: "Nie udało się połączyć z Apple. Spróbuj ponownie." }
   }
   const jwk = keys.find((k) => k.kid === header.kid)
   if (!jwk) return { ok: false, error: "Nieznany klucz Apple" }
@@ -107,7 +109,8 @@ export async function verifyAppleIdentityToken(token: string, nonce?: string | n
   if (typeof payload.sub !== "string" || !payload.sub) return { ok: false, error: "Brak identyfikatora użytkownika" }
   if (nonce) {
     const want = createHash("sha256").update(nonce).digest("hex")
-    if (payload.nonce !== want && payload.nonce !== nonce) return { ok: false, error: "Nieprawidłowy nonce" }
+    // Tylko skrot: surowa wartosc rowna polu z tokenu znaczy, ze ktos ja z niego odczytal.
+    if (payload.nonce !== want) return { ok: false, error: "Nieprawidłowy nonce" }
   } else if (payload.nonce !== undefined) {
     return { ok: false, error: "Brak nonce" }
   }
@@ -155,6 +158,7 @@ export async function exchangeAppleAuthorizationCode(code: string): Promise<stri
   try {
     const res = await fetch(`${APPLE_ISSUER}/auth/token`, {
       method: "POST",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         client_id: cfg.clientId,
@@ -187,6 +191,7 @@ export async function revokeAppleTokensForUser(userId: string): Promise<void> {
     if (!a.refresh_token) continue
     const res = await fetch(`${APPLE_ISSUER}/auth/revoke`, {
       method: "POST",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         client_id: cfg.clientId,
@@ -218,7 +223,11 @@ export async function signInWithApple(input: {
   if (!nonce) return { ok: false, status: 400, reason: "missing", error: "Brak nonce" }
 
   const v = await verifyAppleIdentityToken(token, nonce)
-  if (!v.ok) return { ok: false, status: 401, reason: "invalid_token", error: v.error }
+  if (!v.ok) {
+    return v.unavailable
+      ? { ok: false, status: 503, reason: "unavailable", error: v.error }
+      : { ok: false, status: 401, reason: "invalid_token", error: v.error }
+  }
   const { sub, email, emailVerified } = v.claims
   const name = typeof input.fullName === "string" ? input.fullName.trim().slice(0, 100) || null : null
 

@@ -24,6 +24,26 @@ export async function findOAuthUser(provider: OAuthProvider, sub: string): Promi
   return linked?.userId ?? null
 }
 
+type LinkUser = { id: string; email: string; password: string | null; emailVerified: Date | null }
+
+/**
+ * Konto o tym adresie bez wzgledu na wielkosc liter (stare konta zapisane jak "Jan@…").
+ * Gdy pasuje kilka, wybor jest staly: najpierw potwierdzone (niepotwierdzone "jan@…"
+ * mogl zalozyc ktos obcy obok prawdziwego "Jan@…"), potem zapisane malymi literami —
+ * to samo, na ktore loguje haslo — potem najstarsze.
+ */
+async function userByVerifiedEmail(email: string): Promise<LinkUser | null> {
+  const rows = await prisma.$queryRaw<{ id: string }[]>`SELECT "id" FROM "User" WHERE "email" = ${email} OR lower("email") = ${email}`
+  if (!rows.length) return null
+  const users = await prisma.user.findMany({
+    where: { id: { in: rows.map((r) => r.id) } },
+    select: { id: true, email: true, password: true, emailVerified: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  })
+  const rank = (u: LinkUser) => (u.emailVerified ? 0 : 2) + (u.email === email ? 0 : 1)
+  return users.sort((a, b) => rank(a) - rank(b))[0] ?? null
+}
+
 /** Znajduje lub zaklada konto po e-mailu POTWIERDZONYM przez dostawce i zapisuje powiazanie. */
 export async function linkOAuthUser(input: {
   provider: OAuthProvider
@@ -35,16 +55,24 @@ export async function linkOAuthUser(input: {
 }): Promise<{ userId: string; created: boolean }> {
   const { provider, sub, verifiedEmail: email } = input
   let created = false
-  let user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, password: true, emailVerified: true } })
+  let user = await userByVerifiedEmail(email)
   if (!user) {
-    const u = await prisma.user.create({
-      data: { email, name: input.name ?? null, ...(input.image ? { image: input.image } : {}), emailVerified: new Date() },
-    })
     try {
-      await prisma.$executeRaw`UPDATE "User" SET "tokenBalance" = ${SIGNUP_TOKENS} WHERE "id" = ${u.id}`
+      user = await prisma.user.create({
+        data: { email, name: input.name ?? null, ...(input.image ? { image: input.image } : {}), emailVerified: new Date() },
+        select: { id: true, email: true, password: true, emailVerified: true },
+      })
+      created = true
+    } catch (e) {
+      // Rownolegle zadanie (podwojne stukniecie, rejestracja haslem) zalozylo juz konto.
+      user = await userByVerifiedEmail(email)
+      if (!user) throw e
+    }
+  }
+  if (created) {
+    try {
+      await prisma.$executeRaw`UPDATE "User" SET "tokenBalance" = ${SIGNUP_TOKENS} WHERE "id" = ${user.id}`
     } catch {}
-    user = { id: u.id, email: u.email, password: null, emailVerified: u.emailVerified }
-    created = true
   } else if (!user.emailVerified) {
     const hadPassword = !!user.password
     await prisma.user.update({

@@ -6,22 +6,39 @@
 //                                                    kazdym POST /api/mobile/auth/refresh).
 // W bazie tylko sha256 tokenow (tabela "MobileSession", raw SQL, tworzona leniwie
 // jak Coupon w lib/coupons.ts). Ponowne uzycie juz wymienionego refresh tokenu
-// (kradziez) = odwolanie calej sesji.
+// (kradziez) = odwolanie calej sesji — poza krotkim oknem na zgubiona odpowiedz:
+//
+// Okno REFRESH_REPLAY_MS: telefon na slabym zasiegu (albo ubity w tle) nie dostaje
+// odpowiedzi z nowa para i ponawia STARYM tokenem. Przez 60 s od rotacji taki token
+// zwraca TE SAMA pare, ktora juz wydalismy (rownolegle odswiezenia tez dostaja te
+// sama). Pary nie trzymamy w bazie: nowe tokeny = HMAC(rotationSalt, stary refresh),
+// a bez starego refresh tokenu (w bazie tylko sha256) z samej soli nic nie wynika.
+// Tylko bezposrednio poprzedni token; powtorka nie przedluza okna ani sesji.
+// Koszt: kto ukradl stary refresh token i uzyje go w tych 60 s, dostanie wazna pare
+// bez natychmiastowego alarmu. Wykryjemy go przy nastepnej rotacji — on i telefon maja
+// ten sam refresh token, wiec uzycie go przez drugiego po oknie odwola sesje.
 //
 // Odwolanie: kazda sesja pamieta User.sessionVersion z chwili wydania. Reset /
 // zmiana hasla i usuniecie konta podbijaja sessionVersion (lib/auth.ts), wiec
 // tokeny aplikacji przestaja dzialac razem z sesjami www. Wylogowanie w aplikacji
 // kasuje wiersz sesji.
 
-import { createHash, randomBytes, randomUUID } from "crypto"
+import { createHash, createHmac, randomBytes, randomUUID } from "crypto"
 import type { NextRequest } from "next/server"
 import { prisma } from "./db"
 import { ensureSessionVersionColumn, getSessionVersion } from "./auth"
 
 export const ACCESS_TTL_MS = 60 * 60_000
 export const REFRESH_TTL_MS = 60 * 24 * 60 * 60_000
+/** Jak dlugo po rotacji poprzedni refresh token zwraca wydana juz pare. */
+export const REFRESH_REPLAY_MS = 60_000
 const TOUCH_EVERY_MS = 10 * 60_000
 const MAX_SESSIONS_PER_USER = 20
+
+async function hasSessionColumn(name: string): Promise<boolean> {
+  const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("MobileSession")`)
+  return cols.some((c) => c.name === name)
+}
 
 let _ready = false
 export async function ensureMobileSessionTable(): Promise<void> {
@@ -39,9 +56,20 @@ export async function ensureMobileSessionTable(): Promise<void> {
       "createdAt"        TEXT NOT NULL,
       "lastUsedAt"       TEXT NOT NULL,
       "accessExpiresAt"  TEXT NOT NULL,
-      "refreshExpiresAt" TEXT NOT NULL
+      "refreshExpiresAt" TEXT NOT NULL,
+      "rotatedAt"        TEXT,
+      "rotationSalt"     TEXT
     )
   `)
+  // Tabela sprzed okna REFRESH_REPLAY_MS (NULL w starych wierszach = okna nie ma).
+  for (const col of ["rotatedAt", "rotationSalt"]) {
+    if (await hasSessionColumn(col)) continue
+    try {
+      await prisma.$executeRawUnsafe(`ALTER TABLE "MobileSession" ADD COLUMN "${col}" TEXT`)
+    } catch (e) {
+      if (!(await hasSessionColumn(col))) throw e // inaczej: rownolegle zadanie juz dodalo kolumne
+    }
+  }
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "MobileSession_userId" ON "MobileSession" ("userId")`)
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "MobileSession_prev" ON "MobileSession" ("prevRefreshHash")`)
   _ready = true
@@ -49,6 +77,9 @@ export async function ensureMobileSessionTable(): Promise<void> {
 
 const sha = (t: string) => createHash("sha256").update(t).digest("hex")
 const newToken = (prefix: string) => `${prefix}${randomBytes(32).toString("base64url")}`
+/** Token z rotacji — odtwarzalny tylko ze starego refresh tokenu (patrz gora pliku). */
+const rotatedToken = (prefix: "kma_" | "kmr_", salt: string, oldRefresh: string) =>
+  `${prefix}${createHmac("sha256", salt).update(`${prefix}|${oldRefresh}`).digest("base64url")}`
 const TOKEN_RE = /^km[ar]_[A-Za-z0-9_-]{43}$/
 
 export interface MobileTokens {
@@ -170,6 +201,8 @@ export async function refreshMobileSession(refreshToken: unknown): Promise<Refre
   `
   const r = rows[0]
   if (!r) {
+    const again = await replayRotation(refreshToken, h)
+    if (again) return again
     // Token juz wymieniony = ktos ma jego kopie. Odwolujemy cala sesje.
     const reused = await prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "prevRefreshHash" = ${h}`
     if (reused) console.warn("[mobile] refresh token reuse — session revoked")
@@ -180,19 +213,50 @@ export async function refreshMobileSession(refreshToken: unknown): Promise<Refre
     await prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "id" = ${r.id}`
     return fail
   }
-  const access = newToken("kma_")
-  const refresh = newToken("kmr_")
-  // Atomowo: tylko jesli refresh token nadal ten sam (rownolegle odswiezenie przegrywa).
+  const salt = randomBytes(32).toString("base64url")
+  const access = rotatedToken("kma_", salt, refreshToken)
+  const refresh = rotatedToken("kmr_", salt, refreshToken)
+  // Atomowo: tylko jesli refresh token nadal ten sam (przegrane rownolegle
+  // odswiezenie dostaje nizej pare zwyciezcy).
   const changed = await prisma.$executeRaw`
     UPDATE "MobileSession"
     SET "accessHash" = ${sha(access)}, "refreshHash" = ${sha(refresh)}, "prevRefreshHash" = ${h},
+        "rotatedAt" = ${new Date(now).toISOString()}, "rotationSalt" = ${salt},
         "lastUsedAt" = ${new Date(now).toISOString()},
         "accessExpiresAt" = ${new Date(now + ACCESS_TTL_MS).toISOString()},
         "refreshExpiresAt" = ${new Date(now + REFRESH_TTL_MS).toISOString()}
     WHERE "id" = ${r.id} AND "refreshHash" = ${h}
   `
-  if (changed !== 1) return fail
+  if (changed !== 1) return (await replayRotation(refreshToken, h)) ?? fail
   return { ok: true, tokens: tokensPayload(access, refresh) }
+}
+
+/**
+ * Bezposrednio poprzedni refresh token w oknie REFRESH_REPLAY_MS: ta sama para, bez
+ * zmian w bazie. null = poza oknem, sesja odwolana / wygasla albo token nieznany.
+ */
+async function replayRotation(refreshToken: string, h: string): Promise<RefreshResult | null> {
+  const rows = await prisma.$queryRaw<
+    (SessionRow & { userSv: number | bigint | null; accessHash: string; refreshHash: string; rotatedAt: string | null; rotationSalt: string | null })[]
+  >`
+    SELECT s.*, u."sessionVersion" AS "userSv"
+    FROM "MobileSession" s JOIN "User" u ON u."id" = s."userId"
+    WHERE s."prevRefreshHash" = ${h} LIMIT 1
+  `
+  const r = rows[0]
+  if (!r?.rotatedAt || !r.rotationSalt) return null
+  const now = Date.now()
+  const age = now - new Date(r.rotatedAt).getTime()
+  if (!(age >= 0 && age <= REFRESH_REPLAY_MS)) return null
+  if (new Date(r.refreshExpiresAt).getTime() <= now || Number(r.userSv ?? 0) !== Number(r.sessionVersion)) return null
+  const access = rotatedToken("kma_", r.rotationSalt, refreshToken)
+  const refresh = rotatedToken("kmr_", r.rotationSalt, refreshToken)
+  if (sha(access) !== r.accessHash || sha(refresh) !== r.refreshHash) return null
+  const left = (iso: string) => Math.floor((new Date(iso).getTime() - now) / 1000)
+  return {
+    ok: true,
+    tokens: { ...tokensPayload(access, refresh), expiresIn: left(r.accessExpiresAt), refreshExpiresIn: left(r.refreshExpiresAt) },
+  }
 }
 
 // Telefony do powiadomien push (lib/customerPush.ts) sa powiazane z sesja —
@@ -218,9 +282,12 @@ export async function revokeMobileSession(by: { sessionId?: string; refreshToken
   }
   if (typeof by.refreshToken === "string" && TOKEN_RE.test(by.refreshToken)) {
     const h = sha(by.refreshToken)
-    const rows = await prisma.$queryRaw<{ id: string }[]>`SELECT "id" FROM "MobileSession" WHERE "refreshHash" = ${h}`
+    // Takze token sprzed ostatniej rotacji: wylogowanie minelo sie z odswiezeniem,
+    // a aplikacja nie zna jeszcze nowej pary.
+    const rows = await prisma.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "MobileSession" WHERE "refreshHash" = ${h} OR "prevRefreshHash" = ${h}`
     ids.push(...rows.map((r) => r.id))
-    await prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "refreshHash" = ${h}`
+    await prisma.$executeRaw`DELETE FROM "MobileSession" WHERE "refreshHash" = ${h} OR "prevRefreshHash" = ${h}`
   }
   await dropPushDevices({ sessionIds: ids })
 }

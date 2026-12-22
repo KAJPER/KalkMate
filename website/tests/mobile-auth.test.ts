@@ -103,6 +103,99 @@ describe("POST /api/mobile/auth/login", () => {
   });
 });
 
+/** Przesuwa ostatnia rotacje w przeszlosc. */
+const ageRotation = (userId: string, ms: number) =>
+  prisma.$executeRawUnsafe(`UPDATE "MobileSession" SET "rotatedAt" = ? WHERE "userId" = ?`, new Date(Date.now() - ms).toISOString(), userId);
+const sessionCount = async (userId: string) =>
+  (await prisma.$queryRawUnsafe<unknown[]>(`SELECT 1 FROM "MobileSession" WHERE "userId" = ?`, userId)).length;
+
+describe("refresh: zgubiona odpowiedz (okno 60 s)", () => {
+  it("ponowienie tym samym tokenem zwraca te sama pare i nie przedluza okna", async () => {
+    const u = await makeUser();
+    const first = await (await login(u.email, u.password!)).json();
+    const second = await (await refresh(first.refreshToken)).json(); // telefon nie dostal tej odpowiedzi
+    await ageRotation(u.id, 50_000);
+    const again = await refresh(first.refreshToken);
+    expect(again.status).toBe(200);
+    const b = await again.json();
+    expect([b.accessToken, b.refreshToken]).toEqual([second.accessToken, second.refreshToken]);
+    expect((await me(b.accessToken)).status).toBe(200);
+    // Powtorka 50 s po rotacji nie zaczela liczyc od nowa.
+    const [row] = await prisma.$queryRawUnsafe<{ rotatedAt: string }[]>(`SELECT "rotatedAt" FROM "MobileSession" WHERE "userId" = ?`, u.id);
+    expect(Date.now() - new Date(row.rotatedAt).getTime()).toBeGreaterThanOrEqual(50_000);
+    await ageRotation(u.id, 61_000);
+    expect((await refresh(first.refreshToken)).status).toBe(401);
+    expect(await sessionCount(u.id)).toBe(0);
+  });
+
+  it("starszy token niz bezposrednio poprzedni nie dziala nawet w oknie", async () => {
+    const u = await makeUser();
+    const r1 = await (await login(u.email, u.password!)).json();
+    const r2 = await (await refresh(r1.refreshToken)).json();
+    const r3 = await (await refresh(r2.refreshToken)).json();
+    expect((await refresh(r1.refreshToken)).status).toBe(401);
+    expect((await me(r3.accessToken)).status).toBe(200);
+  });
+
+  it("rownolegle odswiezenia dostaja te sama, dzialajaca pare", async () => {
+    const u = await makeUser();
+    const t = await (await login(u.email, u.password!)).json();
+    const res = await Promise.all([1, 2, 3, 4].map(() => refresh(t.refreshToken)));
+    expect(res.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+    const bodies = await Promise.all(res.map((r) => r.json()));
+    expect(new Set(bodies.map((b) => b.refreshToken)).size).toBe(1);
+    expect((await me(bodies[0].accessToken)).status).toBe(200);
+    expect((await refresh(bodies[0].refreshToken)).status).toBe(200);
+  });
+
+  it("zmiana hasla i wygasla sesja zamykaja okno", async () => {
+    const { bumpSessionVersion } = await import("@/lib/auth");
+    const a = await makeUser();
+    const t = await (await login(a.email, a.password!)).json();
+    await refresh(t.refreshToken);
+    await bumpSessionVersion(a.id);
+    expect((await refresh(t.refreshToken)).status).toBe(401);
+
+    const b = await makeUser();
+    const t2 = await (await login(b.email, b.password!)).json();
+    await refresh(t2.refreshToken);
+    await prisma.$executeRawUnsafe(`UPDATE "MobileSession" SET "refreshExpiresAt" = ? WHERE "userId" = ?`, new Date(Date.now() - 1000).toISOString(), b.id);
+    expect((await refresh(t2.refreshToken)).status).toBe(401);
+  });
+
+  it("wylogowanie tokenem sprzed rotacji konczy sesje i usuwa telefon z powiadomien", async () => {
+    const u = await makeUser();
+    const t = await (await login(u.email, u.password!)).json();
+    const { POST: registerPush } = await import("@/app/api/mobile/push/device/route");
+    expect((await registerPush(req("/api/mobile/push/device", { body: { token: "f".repeat(64) }, token: t.accessToken }))).status).toBe(200);
+    const next = await (await refresh(t.refreshToken)).json();
+    const { POST } = await import("@/app/api/mobile/auth/logout/route");
+    await POST(req("/api/mobile/auth/logout", { body: { refreshToken: t.refreshToken }, token: t.accessToken }));
+    expect((await me(next.accessToken)).status).toBe(401);
+    expect((await refresh(next.refreshToken)).status).toBe(401);
+    expect((await refresh(t.refreshToken)).status).toBe(401);
+    expect(await sessionCount(u.id)).toBe(0);
+    expect(await prisma.$queryRawUnsafe<unknown[]>(`SELECT 1 FROM "CustomerPushDevice" WHERE "userId" = ?`, u.id)).toHaveLength(0);
+  });
+
+  it("tabela sprzed okna: kolumny dochodza, zalogowane sesje zostaja, brak daty rotacji = brak okna", async () => {
+    const u = await makeUser();
+    const t = await (await login(u.email, u.password!)).json();
+    const t2 = await (await refresh(t.refreshToken)).json();
+    for (const c of ["rotatedAt", "rotationSalt"]) await prisma.$executeRawUnsafe(`ALTER TABLE "MobileSession" DROP COLUMN "${c}"`);
+    vi.resetModules(); // jak start nowej wersji serwera na starej bazie
+    const { refreshMobileSession, ensureMobileSessionTable } = await import("@/lib/mobileSession");
+    await Promise.all([ensureMobileSessionTable(), ensureMobileSessionTable()]);
+    const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("MobileSession")`);
+    expect(cols.map((c) => c.name)).toEqual(expect.arrayContaining(["rotatedAt", "rotationSalt"]));
+    const r = await refreshMobileSession(t2.refreshToken);
+    expect(r.ok).toBe(true);
+    await prisma.$executeRawUnsafe(`UPDATE "MobileSession" SET "rotatedAt" = NULL WHERE "userId" = ?`, u.id);
+    expect((await refreshMobileSession(t2.refreshToken)).ok).toBe(false);
+    expect(await sessionCount(u.id)).toBe(0);
+  });
+});
+
 describe("tokeny: refresh, odwolanie, wylogowanie", () => {
   it("refresh rotuje tokeny; ponowne uzycie starego refresh odwoluje cala sesje", async () => {
     const u = await makeUser();
@@ -115,7 +208,8 @@ describe("tokeny: refresh, odwolanie, wylogowanie", () => {
     expect((await me(first.accessToken)).status).toBe(401); // stary access juz niewazny
     expect((await me(second.accessToken)).status).toBe(200);
 
-    // Ktos uzywa skradzionego starego refresh tokenu -> sesja odwolana.
+    // Ktos uzywa skradzionego starego refresh tokenu (po oknie na zgubiona odpowiedz) -> sesja odwolana.
+    await ageRotation(u.id, 61_000);
     expect((await refresh(first.refreshToken)).status).toBe(401);
     expect((await me(second.accessToken)).status).toBe(401);
     expect((await refresh(second.refreshToken)).status).toBe(401);
@@ -218,12 +312,17 @@ describe("POST /api/mobile/auth/apple", () => {
   let privateKey: KeyObject;
   const kid = "test-kid-1";
   const realFetch = globalThis.fetch;
+  let jwksUp = true;
+  const appleCalls: { url: string; timeout: boolean }[] = [];
 
   beforeAll(async () => {
     const kp = generateKeyPairSync("rsa", { modulusLength: 2048 });
     privateKey = kp.privateKey;
     const jwk = { ...kp.publicKey.export({ format: "jwk" }), kid, alg: "RS256", use: "sig" };
-    vi.stubGlobal("fetch", vi.fn(async (url: string | URL) => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL, init?: RequestInit) => {
+      if (String(url).startsWith("https://appleid.apple.com/")) appleCalls.push({ url: String(url), timeout: init?.signal instanceof AbortSignal });
+      if (/\/auth\/(token|revoke)$/.test(String(url))) return Response.json({ refresh_token: "apple-refresh" });
+      if (String(url) === "https://appleid.apple.com/auth/keys" && !jwksUp) throw new TypeError("fetch failed");
       if (String(url) === "https://appleid.apple.com/auth/keys") {
         return new Response(JSON.stringify({ keys: [jwk] }), { status: 200, headers: { "content-type": "application/json" } });
       }
@@ -316,6 +415,40 @@ describe("POST /api/mobile/auth/apple", () => {
     expect((await apple(forged))).toHaveProperty("status", 401);
     expect((await apple(appleToken(base, { kid: "inny-kid" }))).status).toBe(401);
     expect(await prisma.user.findUnique({ where: { email } })).toBeNull();
+  });
+
+  it("nonce z tokenu (skrot) podany wprost zamiast surowej wartosci: 401", async () => {
+    const t = appleToken({ sub: uniq("apple"), email: `${uniq("ap")}@example.test`, email_verified: true, nonce: nonceHash });
+    expect((await apple(t, { nonce: nonceHash })).status).toBe(401);
+    expect((await apple(t)).status).toBe(200);
+  });
+
+  it("Apple nie odpowiada: 503 unavailable (nie „zly token”), kazde zapytanie ma limit czasu", async () => {
+    const { resetAppleJwksCache } = await import("@/lib/appleSignIn");
+    const t = appleToken({ sub: uniq("apple"), email: `${uniq("ap")}@example.test`, email_verified: true, nonce: nonceHash });
+    resetAppleJwksCache();
+    jwksUp = false;
+    try {
+      const res = await apple(t);
+      expect(res.status).toBe(503);
+      expect((await res.json()).code).toBe("unavailable");
+    } finally { jwksUp = true; }
+
+    const ec = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    Object.assign(process.env, {
+      APPLE_TEAM_ID: "TEAM123456", APPLE_KEY_ID: "KEY1234567",
+      APPLE_PRIVATE_KEY: ec.privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+    });
+    try {
+      const ok = await (await apple(t, { authorizationCode: "kod" })).json();
+      const { DELETE } = await import("@/app/api/mobile/account/route");
+      const del = await DELETE(req("/api/mobile/account", { method: "DELETE", body: { confirm: "USUŃ KONTO" }, token: ok.accessToken }));
+      expect(del.status).toBe(200);
+      await vi.waitFor(() => expect(new Set(appleCalls.map((c) => c.url.split("/auth/")[1]))).toEqual(new Set(["keys", "token", "revoke"])));
+      expect(appleCalls.every((c) => c.timeout)).toBe(true);
+    } finally {
+      for (const k of ["APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_PRIVATE_KEY"]) delete process.env[k];
+    }
   });
 
   it("APPLE_CLIENT_IDS: dodatkowy bundle ID (np. wersja testowa)", async () => {

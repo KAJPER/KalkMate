@@ -167,6 +167,13 @@ export interface ApnsSendResult {
   apnsId?: string;
   /** Token martwy (410 Unregistered, 400 BadDeviceToken / DeviceTokenNotForTopic) — usun go. */
   shouldDeleteToken: boolean;
+  /** Apple na pewno nie przyjelo powiadomienia z przyczyn chwilowych — mozna wyslac pozniej. */
+  undelivered?: boolean;
+}
+
+/** Odmowa, po ktorej to samo powiadomienie moze pozniej przejsc (limit, przeciazenie, stary JWT). */
+function isTemporaryRefusal(status: number, reason: string | undefined): boolean {
+  return status === 429 || status === 503 || (status === 403 && (reason === "ExpiredProviderToken" || reason === "InvalidProviderToken"));
 }
 
 export function isValidDeviceToken(token: unknown): token is string {
@@ -185,7 +192,7 @@ export async function sendApns(
   opts: { env?: ApnsEnv; collapseId?: string; expirationSec?: number; topic?: string } = {}
 ): Promise<ApnsSendResult> {
   const cfg = loadConfig();
-  if (!cfg) return { ok: false, status: 0, reason: "not_configured", shouldDeleteToken: false };
+  if (!cfg) return { ok: false, status: 0, reason: "not_configured", shouldDeleteToken: false, undelivered: true };
   if (!isValidDeviceToken(deviceToken)) return { ok: false, status: 400, reason: "BadDeviceToken", shouldDeleteToken: true };
   const env = opts.env ?? cfg.defaultEnv;
 
@@ -207,20 +214,28 @@ export async function sendApns(
   return new Promise<ApnsSendResult>((resolve) => {
     let done = false;
     const finish = (r: ApnsSendResult) => { if (!done) { done = true; resolve(r); } };
+    let s: http2.ClientHttp2Session;
     let req: http2.ClientHttp2Stream;
     try {
-      req = session(env).request(headers);
+      s = session(env);
+      req = s.request(headers);
     } catch (e) {
-      finish({ ok: false, status: 0, reason: (e as Error).message, shouldDeleteToken: false });
+      finish({ ok: false, status: 0, reason: (e as Error).message, shouldDeleteToken: false, undelivered: true });
       return;
     }
+    // Zadanie czeka w pamieci, dopoki sesja nie polaczy sie z Apple. Po polaczeniu nie
+    // wiemy, czy Apple je przyjelo — wtedy wolimy zgubic powiadomienie niz wyslac dwa.
+    const neverSent = () => s.connecting === true;
     let status = 0;
     let apnsId: string | undefined;
     let data = "";
     req.setEncoding("utf8");
     req.setTimeout?.(REQUEST_TIMEOUT_MS, () => {
-      req.close?.(http2.constants.NGHTTP2_CANCEL);
-      finish({ ok: false, status: 0, reason: "timeout", shouldDeleteToken: false });
+      const undelivered = neverSent();
+      finish({ ok: false, status: 0, reason: "timeout", shouldDeleteToken: false, undelivered });
+      // Bez zamkniecia sesji odlozone zadanie wyszloby po polaczeniu, juz po naszej decyzji.
+      if (undelivered) s.destroy();
+      else req.close?.(http2.constants.NGHTTP2_CANCEL);
     });
     req.on("response", (h: http2.IncomingHttpHeaders) => {
       status = Number(h[":status"]) || 0;
@@ -241,9 +256,10 @@ export async function sendApns(
         reason,
         apnsId,
         shouldDeleteToken: isDeadTokenResponse(status, reason),
+        undelivered: isTemporaryRefusal(status, reason),
       });
     });
-    req.on("error", (e: Error) => finish({ ok: false, status: 0, reason: e.message, shouldDeleteToken: false }));
+    req.on("error", (e: Error) => finish({ ok: false, status: 0, reason: e.message, shouldDeleteToken: false, undelivered: neverSent() }));
     req.end(body);
   });
 }

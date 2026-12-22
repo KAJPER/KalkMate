@@ -9,11 +9,14 @@ import { prisma, seedOrder, uniq } from "./helpers/db";
 interface SentReq { host: string; headers: Record<string, string>; body: Record<string, unknown> }
 const sent: SentReq[] = [];
 const replies = new Map<string, { status: number; reason?: string }>();
+/** Awaria polaczenia: "connect" = przed wyslaniem, "after" = juz po (nie wiadomo, czy Apple przyjelo). */
+let netError: "connect" | "after" | null = null;
 
 vi.mock("node:http2", () => {
   const connect = (host: string) => {
     const s = new EventEmitter() as EventEmitter & Record<string, unknown>;
     s.closed = false;
+    s.connecting = netError === "connect";
     s.destroyed = false;
     s.unref = () => {};
     s.close = () => { s.closed = true; };
@@ -23,6 +26,10 @@ vi.mock("node:http2", () => {
       st.setTimeout = () => {};
       st.close = () => {};
       st.end = (body: string) => {
+        if (netError) {
+          setImmediate(() => { st.emit("error", new Error("ECONNRESET")); s.destroyed = true; });
+          return;
+        }
         sent.push({ host, headers, body: JSON.parse(body) });
         const token = String(headers[":path"]).split("/").pop()!;
         const r = replies.get(token) ?? { status: 200 };
@@ -104,6 +111,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   sent.length = 0;
   replies.clear();
+  netError = null;
+  __resetApnsForTests();
   await prisma.$executeRawUnsafe(`DELETE FROM "CustomerPushDevice"`).catch(() => {});
 });
 
@@ -204,6 +213,42 @@ describe("notifyUser", () => {
   });
 });
 
+describe("nieudana wysylka APNs a deduplikacja", () => {
+  it("na pewno nieprzyjete (brak polaczenia, 429, 503, stary JWT): zdarzenie zwolnione, wychodzi pozniej raz", async () => {
+    const a = await account();
+    const tok = TOKEN("c");
+    await registerPhone(a.access, tok);
+    netError = "connect";
+    expect(await notifyTokensCredited(a.id, 1000, "u1")).toMatchObject({ sent: 0, failed: 1 });
+    netError = null;
+    for (const r of [{ status: 429, reason: "TooManyRequests" }, { status: 503, reason: "Shutdown" }, { status: 403, reason: "ExpiredProviderToken" }]) {
+      replies.set(tok, r);
+      expect(await notifyTokensCredited(a.id, 1000, "u1")).toMatchObject({ sent: 0, failed: 1 });
+    }
+    replies.clear();
+    expect(await notifyTokensCredited(a.id, 1000, "u1")).toMatchObject({ sent: 1 });
+    expect((await notifyTokensCredited(a.id, 1000, "u1"))?.skipped).toBe("duplicate");
+  });
+
+  it("niepewne albo trwale (zerwane po polaczeniu, 500, 400) oraz czesc telefonow dostala: bez powtorki", async () => {
+    const a = await account();
+    await registerPhone(a.access, TOKEN("d"));
+    netError = "after";
+    expect(await notifyTokensCredited(a.id, 1000, "p1")).toMatchObject({ sent: 0, failed: 1 });
+    netError = null;
+    expect((await notifyTokensCredited(a.id, 1000, "p1"))?.skipped).toBe("duplicate");
+    for (const [i, status] of [500, 400].entries()) {
+      replies.set(TOKEN("d"), { status, reason: "InternalServerError" });
+      expect(await notifyTokensCredited(a.id, 1000, `q${i}`)).toMatchObject({ sent: 0, failed: 1 });
+      expect((await notifyTokensCredited(a.id, 1000, `q${i}`))?.skipped).toBe("duplicate");
+    }
+    await registerPhone(a.access, TOKEN("e"));
+    replies.set(TOKEN("d"), { status: 503, reason: "Shutdown" });
+    expect(await notifyTokensCredited(a.id, 1000, "r1")).toMatchObject({ sent: 1, failed: 1 });
+    expect((await notifyTokensCredited(a.id, 1000, "r1"))?.skipped).toBe("duplicate");
+  });
+});
+
 describe("Zdarzenia zamowien", () => {
   it("oplacone, wyslane (przewoznik + numer), w Paczkomacie — po e-mailu konta, raz na zdarzenie", async () => {
     const a = await account();
@@ -300,5 +345,25 @@ describe("Zdarzenia tokenow i firmware", () => {
     const again = await notifyFirmwareAvailable(at(12));
     expect(again.sent).toBe(0);
     expect(sent).toHaveLength(0);
+  });
+
+  it("firmware: 200+ kont, ktore i tak nic nie dostana, nie zajmuje limitu na przebieg", async () => {
+    process.env.FIRMWARE_LATEST_VERSION = "3.9.0";
+    const outdated = async (userId: string) => { await prisma.device.create({ data: { deviceId: uniq("DL"), userId, firmwareVersion: "3.1.0" } }); };
+    // 101 z wylaczona kategoria i 100 z wygasla sesja — zarejestrowane wczesniej niz zwykly klient.
+    const hex = (n: number) => n.toString(16).padStart(64, "0");
+    for (let i = 0; i < 201; i++) {
+      const u = await account();
+      await registerPhone(u.access, hex(i + 1), i <= 100 ? { prefs: { firmware: false } } : {});
+      if (i > 100) await prisma.$executeRaw`UPDATE "MobileSession" SET "refreshExpiresAt" = ${new Date(Date.now() - 1000).toISOString()} WHERE "userId" = ${u.id}`;
+      await outdated(u.id);
+    }
+    const ok = await account();
+    await registerPhone(ok.access, TOKEN("b"));
+    await outdated(ok.id);
+    const day = new Date();
+    const at = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 11);
+    expect(await notifyFirmwareAvailable(at)).toMatchObject({ users: 1, sent: 1 });
+    expect(paths()).toEqual([TOKEN("b")]);
   });
 });
