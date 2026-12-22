@@ -31,7 +31,13 @@ enum DemoSystem {
         case ("PATCH", "/api/admin/devices"):
             let id = (r.query["deviceId"] ?? "").uppercased()
             let action = r.query["action"] ?? "unpair"
-            return DemoReply(["ok": true, "action": .string(["reset_token": "token_reset", "unlock_switch": "switch_unlocked"][action] ?? action), "deviceId": .string(id)])
+            let done: String
+            switch action {
+            case "reset_token": done = "token_reset"
+            case "unlock_switch": done = "switch_unlocked"
+            default: done = action
+            }
+            return DemoReply(["ok": true, "action": .string(done), "deviceId": .string(id)])
         case ("DELETE", "/api/admin/devices"):
             return DemoReply(["ok": true, "deletedDeviceId": .string((r.query["deviceId"] ?? "").uppercased())])
         case ("GET", "/api/admin/devices/ble-relay"):

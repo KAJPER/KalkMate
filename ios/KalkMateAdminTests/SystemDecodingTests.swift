@@ -247,7 +247,7 @@ final class SystemDecodingTests: XCTestCase {
         XCTAssertTrue(try SysDeviceList.decode(data).devices.contains { $0.switchLockedUntil != nil })
         let (s1, d1) = DemoBackend.respond(method: "PATCH", path: "/api/admin/devices?deviceId=3C84279A7A55&action=unlock_switch", body: nil)
         XCTAssertEqual(s1, 200)
-        XCTAssertEqual(try JSON.parse(String(decoding: d1, as: UTF8.self))["action"].str, "switch_unlocked")
+        XCTAssertEqual(try JSON.parse(d1)["action"].str, "switch_unlocked")
         let (s2, d2) = DemoBackend.respond(method: "GET", path: "/api/admin/fw-update", body: nil)
         XCTAssertEqual(s2, 200)
         XCTAssertEqual(try FwOverview.decode(d2).stableVersion, "3.0.2")

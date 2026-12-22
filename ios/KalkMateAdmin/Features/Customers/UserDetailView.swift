@@ -70,13 +70,7 @@ struct UserDetailView: View {
         } message: {
             Text("Konto \(user.email) zostanie trwale usunięte razem z powiązanymi danymi. Tej operacji nie można cofnąć.")
         }
-        .confirmationDialog("Zdjąć blokadę zmiany konta?", isPresented: Binding(get: { deviceToUnlockSwitch != nil }, set: { if !$0 { deviceToUnlockSwitch = nil } }),
-                            titleVisibility: .visible, presenting: deviceToUnlockSwitch) { d in
-            Button("Zdejmij blokadę") { Task { await unlockSwitch(d) } }
-            Button("Anuluj", role: .cancel) {}
-        } message: { _ in
-            Text("Kalkulator będzie można od razu przypisać do innego konta. Kolejna zmiana — znów po 30 dniach.")
-        }
+        .modifier(UnlockSwitchDialog(device: $deviceToUnlockSwitch) { d in Task { await unlockSwitch(d) } })
         .confirmationDialog("Odpiąć kalkulator?", isPresented: Binding(get: { deviceToUnpair != nil }, set: { if !$0 { deviceToUnpair = nil } }),
                             titleVisibility: .visible, presenting: deviceToUnpair) { d in
             Button("Odepnij", role: .destructive) { Task { await unpair(d) } }
@@ -329,6 +323,26 @@ struct UserDetailView: View {
             dismiss()
         } catch {
             toast = ToastMessage(text: "Nie udało się usunąć: \(APIError.describe(error))", isError: true)
+        }
+    }
+}
+
+/// Potwierdzenie zdjęcia blokady zmiany konta kalkulatora.
+private struct UnlockSwitchDialog: ViewModifier {
+    @Binding var device: UserDevice?
+    var onConfirm: (UserDevice) -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            "Zdjąć blokadę zmiany konta?",
+            isPresented: Binding(get: { device != nil }, set: { if !$0 { device = nil } }),
+            titleVisibility: .visible,
+            presenting: device
+        ) { d in
+            Button("Zdejmij blokadę") { onConfirm(d) }
+            Button("Anuluj", role: .cancel) {}
+        } message: { _ in
+            Text("Kalkulator będzie można od razu przypisać do innego konta. Kolejna zmiana — znów po 30 dniach.")
         }
     }
 }
