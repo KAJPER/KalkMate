@@ -34,6 +34,7 @@ Wszystkie odpowiedzi mają `Cache-Control: no-store`.
 |---|---|---|---|
 | POST | `/api/mobile/auth/login` | `{email, password, deviceName?}` | `{ok, accessToken, refreshToken, tokenType, expiresIn, refreshExpiresIn, user}`. Reguły jak www (`checkPasswordLogin`): limit 30/IP i 10/e-mail na 15 min (429 + `Retry-After`), `401 code:"invalid"`, `403 code:"email_not_verified"` |
 | POST | `/api/mobile/auth/apple` | `{identityToken, nonce, authorizationCode?, fullName?, deviceName?}` | jak login + `created`. Patrz niżej |
+| POST | `/api/mobile/auth/google` | `{idToken, nonce, deviceName?}` | jak login + `created`; `503 code:"not_configured"`, gdy serwer nie ma ID klienta Google. Patrz niżej |
 | POST | `/api/mobile/auth/refresh` | `{refreshToken}` | nowa para tokenów; `401 code:"invalid_refresh"` |
 | POST | `/api/mobile/auth/logout` | `{refreshToken?}` (+ Bearer) | zawsze 200 |
 | POST | `/api/mobile/auth/register` | `{email, password, name?, marketingConsent?}` | **ten sam handler co `/api/auth/register`** (201, neutralna odpowiedź, mail z linkiem potwierdzającym) |
@@ -60,6 +61,28 @@ Wszystkie odpowiedzi mają `Cache-Control: no-store`.
 5. Opcjonalnie (`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`): wymiana
    `authorizationCode` na refresh token Apple (zapis w `Account.refresh_token`)
    i **odwołanie go przy usuwaniu konta** (`/auth/revoke`) — także przy usuwaniu z panelu www/admina.
+
+### Logowanie Google w aplikacji Android (`src/lib/googleSignIn.ts`)
+
+1. Aplikacja (Credential Manager) generuje losowy `nonce`, do Google wysyła `sha256(nonce)` (hex),
+   a do nas surowy `nonce` + `idToken`. Token bez zgodnego nonce jest odrzucany.
+2. Serwer weryfikuje podpis RS256 kluczem z JWKS `https://www.googleapis.com/oauth2/v3/certs`
+   (cache 6 h, odświeżany przy nieznanym `kid`). Gdy pobranie kluczy się nie uda (serwer
+   produkcyjny nie ma wyjścia do `www.googleapis.com`), podpis sprawdza Google:
+   `https://oauth2.googleapis.com/tokeninfo?id_token=…`. Nieznany klucz lub zły podpis nigdy
+   nie przechodzi do tej drugiej drogi.
+3. W obu przypadkach sprawdzamy sami: `iss`, `aud` ∈ `GOOGLE_MOBILE_CLIENT_IDS`
+   (domyślnie `GOOGLE_CLIENT_ID`), `exp`/`iat` (±120 s), `nonce`, `email_verified`.
+4. Konto: te same reguły co Apple i www (`src/lib/oauthLink.ts`).
+
+Konfiguracja w Google Cloud Console (ten sam projekt co logowanie na www):
+- klient typu **Aplikacja internetowa** — jego ID to `GOOGLE_CLIENT_ID` na serwerze i
+  `kmGoogleWebClientId` w `mobile/android/gradle.properties` (ID klienta nie jest tajne);
+- klient typu **Android** z nazwą pakietu `pl.kalkmate.app` i odciskiem SHA-1 certyfikatu,
+  którym podpisana jest aplikacja (osobno dla klucza Google Play App Signing i dla wersji
+  testowych). Jego ID nigdzie nie wpisujemy — bez niego Google nie wyda tokenu aplikacji.
+
+Sekret klienta (`GOOGLE_CLIENT_SECRET`) nie jest potrzebny aplikacji i nie może trafić do repo.
 
 ## Dane konta (Bearer)
 
@@ -120,13 +143,15 @@ Błąd wysyłki nigdy nie psuje płatności/webhooka/crona (`pushInBackground`).
 |---|---|---|
 | `APPLE_CLIENT_IDS` | nie | dozwolone `aud` tokenów Apple, po przecinku; domyślnie `pl.kalkmate.app` |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | zalecane | klucz „Sign in with Apple” (.p8, PEM; `\n` dozwolone) — odwołanie tokenów Apple przy usuwaniu konta |
+| `GOOGLE_MOBILE_CLIENT_IDS` | nie | dozwolone `aud` tokenów Google z aplikacji Android, po przecinku; domyślnie `GOOGLE_CLIENT_ID` |
 | `APNS_KEY` albo `APNS_KEY_PATH`, `APNS_KEY_ID`, `APNS_TEAM_ID` | do pushy | ten sam klucz APNs (.p8) co aplikacja admina — klucz jest per zespół (`docs/apns-push.md`); bez nich powiadomienia są wyłączone, reszta działa |
 | `APNS_CUSTOMER_BUNDLE_ID` | nie | `apns-topic` aplikacji klienta, domyślnie `pl.kalkmate.app` (admin: `APNS_BUNDLE_ID`, domyślnie `pl.kalkmate.admin`) |
 | `APNS_ENV` | nie | domyślne środowisko dla telefonów, które go nie podały (aplikacja wysyła `env`: Debug = `sandbox`, TestFlight/App Store = `production`) |
 
 W Apple Developer App ID `pl.kalkmate.app` musi mieć włączoną capability **Push Notifications**.
 
-Serwer musi mieć wyjście HTTPS do `appleid.apple.com` (JWKS, opcjonalnie token/revoke).
+Serwer musi mieć wyjście HTTPS do `appleid.apple.com` (JWKS, opcjonalnie token/revoke) oraz
+`oauth2.googleapis.com` lub `www.googleapis.com` (logowanie Google).
 
 ## Testy
 

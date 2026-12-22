@@ -77,7 +77,7 @@ Zadania:
 
 | Obszar | Zmienne |
 |---|---|
-| **Podstawowe** | `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `NEXT_PUBLIC_APP_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| **Podstawowe** | `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `NEXT_PUBLIC_APP_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, opcjonalnie `GOOGLE_MOBILE_CLIENT_IDS` (aplikacja Android) |
 | **Admin** | `ADMIN_SESSION_TOKEN`, `ADMIN_2FA_SECRET` |
 | **Kalkulatory / OTA** | `CALCULATOR_API_KEY`, `CALCULATOR_FIRMWARE_DIR`, `CALCULATOR_CAPTURES_DIR`, `FIRMWARE_LATEST_VERSION`, `FIRMWARE_LATEST_NOTES`, `FW_TICKET_SECRET` (≥ 32 B losowe — bilety pobrania firmware przez aplikację mobilną, `docs/ble-firmware-download.md`) |
 | **AI** | `OPENROUTER_API_KEY`, `OPENROUTER_DEFAULT_MODEL` (domyślnie `google/gemini-2.5-pro`), `MAILBOX_REPLY_MODEL`, `MAILBOX_TRANSLATE_MODEL` |

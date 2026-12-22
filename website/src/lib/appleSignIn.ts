@@ -13,10 +13,9 @@
 // authorization code na refresh token i odwolanie go przy usuwaniu konta
 // (Apple wymaga revoke przy usunieciu konta z aplikacji).
 
-import { createHash, createPrivateKey, createPublicKey, randomUUID, sign as cryptoSign, verify as cryptoVerify, type JsonWebKey } from "crypto"
+import { createHash, createPrivateKey, createPublicKey, sign as cryptoSign, verify as cryptoVerify, type JsonWebKey } from "crypto"
 import { prisma } from "./db"
-import { SIGNUP_TOKENS } from "./tokenGrants"
-import { linkGuestOrders } from "./guestOrders"
+import { findOAuthUser, linkOAuthUser } from "./oauthLink"
 
 export const APPLE_ISSUER = "https://appleid.apple.com"
 const JWKS_URL = "https://appleid.apple.com/auth/keys"
@@ -224,15 +223,11 @@ export async function signInWithApple(input: {
   const name = typeof input.fullName === "string" ? input.fullName.trim().slice(0, 100) || null : null
 
   // 1. Konto juz powiazane z tym Apple ID.
-  const linked = await prisma.account.findUnique({
-    where: { provider_providerAccountId: { provider: "apple", providerAccountId: sub } },
-    select: { id: true, userId: true },
-  })
-  let userId: string | null = linked?.userId ?? null
+  let userId = await findOAuthUser("apple", sub)
   let created = false
 
   if (!userId) {
-    // 2. Powiazanie po e-mailu — tylko z adresem potwierdzonym przez Apple.
+    // 2. Powiazanie po e-mailu — tylko z adresem potwierdzonym przez Apple (lib/oauthLink.ts).
     if (!email) {
       return {
         ok: false,
@@ -244,42 +239,7 @@ export async function signInWithApple(input: {
     if (!emailVerified) {
       return { ok: false, status: 403, reason: "email_not_verified", error: "Apple nie potwierdziło adresu e-mail." }
     }
-    let user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, password: true, emailVerified: true } })
-    if (!user) {
-      const u = await prisma.user.create({ data: { email, name, emailVerified: new Date() } })
-      try {
-        await prisma.$executeRaw`UPDATE "User" SET "tokenBalance" = ${SIGNUP_TOKENS} WHERE "id" = ${u.id}`
-      } catch {}
-      user = { id: u.id, email: u.email, password: null, emailVerified: u.emailVerified }
-      created = true
-    } else if (!user.emailVerified) {
-      // Jak przy Google (lib/auth.ts): haslo ustawione bez potwierdzenia adresu
-      // mogl ustawic ktos obcy — kasujemy je, zanim oznaczymy adres jako potwierdzony.
-      const hadPassword = !!user.password
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { emailVerified: new Date(), ...(hadPassword ? { password: null } : {}) },
-      })
-      if (hadPassword) {
-        const { bumpSessionVersion } = await import("./auth")
-        await bumpSessionVersion(user.id).catch(() => {})
-      }
-    }
-    userId = user.id
-    await linkGuestOrders(user.id, user.email).catch((e) => console.error("[apple] order link failed:", e))
-    try {
-      await prisma.account.create({
-        data: { id: randomUUID(), userId: user.id, type: "oauth", provider: "apple", providerAccountId: sub },
-      })
-    } catch (e) {
-      // Rownolegle logowanie utworzylo juz powiazanie.
-      const again = await prisma.account.findUnique({
-        where: { provider_providerAccountId: { provider: "apple", providerAccountId: sub } },
-        select: { userId: true },
-      })
-      if (!again) throw e
-      userId = again.userId
-    }
+    ;({ userId, created } = await linkOAuthUser({ provider: "apple", sub, verifiedEmail: email, name }))
   }
 
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, name: true } })

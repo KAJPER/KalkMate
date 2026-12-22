@@ -78,7 +78,7 @@ export function sanitizeDeviceName(v: unknown): string | null {
 /** Nowa sesja po udanym logowaniu (haslo / Apple). */
 export async function issueMobileSession(
   userId: string,
-  meta: { method: "password" | "apple"; deviceName?: string | null },
+  meta: { method: "password" | "apple" | "google"; deviceName?: string | null },
 ): Promise<MobileTokens> {
   await ensureMobileSessionTable()
   await ensureSessionVersionColumn()
