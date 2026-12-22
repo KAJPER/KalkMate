@@ -104,26 +104,48 @@ Sekret klienta (`GOOGLE_CLIENT_SECRET`) nie jest potrzebny aplikacji i nie może
 
 ## Powiadomienia push (Bearer) — `src/lib/customerPush.ts`
 
-Aplikacja iOS prosi o zgodę na powiadomienia **dopiero po zalogowaniu** (albo przyciskiem w
-Konto → Powiadomienia push), potem rejestruje token APNs przy każdym starcie z sesją.
+Aplikacja prosi o zgodę na powiadomienia **dopiero po zalogowaniu** (albo przyciskiem w
+Konto → Powiadomienia push), potem rejestruje token przy każdym starcie z sesją.
+iOS: token APNs (`src/lib/apns.ts`). Android: token rejestracji Firebase Cloud Messaging
+(`src/lib/fcm.ts`, konfiguracja: `docs/fcm-push.md`) — także po `onNewToken`.
 
 | Metoda | Ścieżka | Body | Odpowiedź / uwagi |
 |---|---|---|---|
-| POST | `/api/mobile/push/device` | `{token, env?: "sandbox"\|"production", bundle?, lang?: "pl"\|"en", prefs?}` | `{ok, configured, device: {token, env, lang, prefs, createdAt, lastSeenAt}}`. Token = hex z APNs (64–200 znaków). Telefon wiązany z **sesją** aplikacji (`MobileSession.id`). Bez `prefs` zostają dotychczasowe ustawienia; ten sam token na innym koncie przechodzi na nie z ustawieniami domyślnymi |
+| POST | `/api/mobile/push/device` | `{token, platform?: "ios"\|"android", env?: "sandbox"\|"production", bundle?, lang?: "pl"\|"en", prefs?}` | `{ok, configured, device: {token, platform, env, lang, prefs, createdAt, lastSeenAt}}`. `platform` domyślnie `ios`; inna wartość → 400 `bad_platform`. Token iOS = hex z APNs (64–200 znaków); Android = token FCM (32–4096 znaków `A–Z a–z 0–9 _ : . -`, **wielkość liter ma znaczenie**; `env` i `bundle` ignorowane). `configured` = czy działa dostawca tej platformy. Telefon wiązany z **sesją** aplikacji (`MobileSession.id`). Bez `prefs` zostają dotychczasowe ustawienia; ten sam token na innym koncie przechodzi na nie z ustawieniami domyślnymi |
 | DELETE | `/api/mobile/push/device` | `{token}` albo `?token=` | `{ok, removed}` — aplikacja woła przed wylogowaniem |
-| GET | `/api/mobile/push/prefs?token=` | — | `{ok, configured, registered, categories: ["orders","tokens","firmware"], prefs: {orders, tokens, firmware}}` |
+| GET | `/api/mobile/push/prefs?token=&platform=` | — | `{ok, configured, registered, categories: ["orders","tokens","firmware"], prefs: {orders, tokens, firmware}}`; `configured` wg platformy telefonu z `token`, a gdy nie jest zarejestrowany — wg `platform` (domyślnie `ios`) |
 | PUT | `/api/mobile/push/prefs` | `{token?, prefs: {orders?, tokens?, firmware?}}` | `{ok, prefs}`; z tokenem — ten telefon (404 `not_registered`, gdy nie jest na koncie), bez — wszystkie telefony konta |
 | POST | `/api/mobile/push/test` | `{token}` | `{ok, sent, failed, removed, skipped?}` — testowe powiadomienie na ten telefon (5 / 15 min) |
 
 Wysyłka tylko na telefony z **ważną sesją** (wiersz `MobileSession`, zgodny `sessionVersion`,
 refresh nie wygasł): wylogowanie (`/auth/logout`) i usunięcie konta kasują telefony od razu, zmiana
 hasła wstrzymuje wysyłkę. Odpowiedź APNs 410 / `BadDeviceToken` / `DeviceTokenNotForTopic` usuwa token.
-Każde zdarzenie wysyłane najwyżej raz (tabela `CustomerPushEvent`, klucz `userId:typ:refKey`).
+FCM: token usuwa tylko `UNREGISTERED` albo `INVALID_ARGUMENT` dotyczący tokenu. DELETE, prefs i test
+przyjmują token obu platform (w adresie: URL-encode, token FCM zawiera `:`).
+Każde zdarzenie wysyłane najwyżej raz na platformę (tabela `CustomerPushEvent`, klucz
+`userId:typ:refKey`, dla Androida z końcówką `:android`). Platforma bez skonfigurowanego dostawcy jest
+pomijana bez zapisu zdarzenia i nie wstrzymuje drugiej.
 Teksty po polsku albo angielsku wg języka aplikacji (`lang`), bez niego wg `UserLanguage` konta.
 
-Payload: `aps.alert {title, body}`, `aps.thread-id` = kategoria, `type`, `category`, `screen`
+Payload iOS: `aps.alert {title, body}`, `aps.thread-id` = kategoria, `type`, `category`, `screen`
 (`order` / `tokens` / `firmware`) i np. `orderId`, `version`. Kliknięcie: `order` → szczegóły
 zamówienia, `tokens` → Tokeny AI, `firmware` → Aktualizacja kalkulatora.
+
+Android (FCM HTTP v1) — wiadomość **tylko z danymi** (bez `notification`), powiadomienie buduje aplikacja.
+Te same pola co w iOS, wszystkie wartości to teksty:
+
+```json
+{ "message": { "token": "…",
+  "data": { "type": "order_shipped", "category": "orders", "title": "Paczka w drodze 📦", "body": "…",
+            "orderId": "…", "screen": "order" },
+  "android": { "priority": "HIGH", "ttl": "259200s", "collapse_key": "order_…" } } }
+```
+
+| Kategoria | `priority` | `ttl` | `collapse_key` |
+|---|---|---|---|
+| `orders` (i `type: "test"`) | HIGH | 3 dni | `order_<orderId>` (test: `test`) |
+| `tokens` | NORMAL | 1 dzień | `tokens` |
+| `firmware` | NORMAL | 7 dni | `firmware` |
 
 | Kategoria | `type` | Kiedy (hook) |
 |---|---|---|
@@ -147,12 +169,14 @@ Błąd wysyłki nigdy nie psuje płatności/webhooka/crona (`pushInBackground`).
 | `APNS_KEY` albo `APNS_KEY_PATH`, `APNS_KEY_ID`, `APNS_TEAM_ID` | do pushy | ten sam klucz APNs (.p8) co aplikacja admina — klucz jest per zespół (`docs/apns-push.md`); bez nich powiadomienia są wyłączone, reszta działa |
 | `APNS_CUSTOMER_BUNDLE_ID` | nie | `apns-topic` aplikacji klienta, domyślnie `pl.kalkmate.app` (admin: `APNS_BUNDLE_ID`, domyślnie `pl.kalkmate.admin`) |
 | `APNS_ENV` | nie | domyślne środowisko dla telefonów, które go nie podały (aplikacja wysyła `env`: Debug = `sandbox`, TestFlight/App Store = `production`) |
+| `FCM_SERVICE_ACCOUNT_PATH` albo `FCM_SERVICE_ACCOUNT` | do pushy na Androida | klucz konta usługi Firebase: ścieżka do pliku JSON albo jego treść (JSON / base64) — **sekret**, `docs/fcm-push.md`; bez niego Android nie dostaje powiadomień, reszta działa |
 
 W Apple Developer App ID `pl.kalkmate.app` musi mieć włączoną capability **Push Notifications**.
 
-Serwer musi mieć wyjście HTTPS do `appleid.apple.com` (JWKS, opcjonalnie token/revoke) oraz
-`oauth2.googleapis.com` lub `www.googleapis.com` (logowanie Google).
+Serwer musi mieć wyjście HTTPS do `appleid.apple.com` (JWKS, opcjonalnie token/revoke),
+`oauth2.googleapis.com` lub `www.googleapis.com` (logowanie Google), a do pushy na Androida —
+do `oauth2.googleapis.com` i `fcm.googleapis.com`.
 
 ## Testy
 
-`cd website && TMPDIR=/home/user/.tmpx npx vitest run tests/mobile-*.test.ts tests/customer-push.test.ts`
+`cd website && TMPDIR=/home/user/.tmpx npx vitest run tests/mobile-*.test.ts tests/customer-push*.test.ts`

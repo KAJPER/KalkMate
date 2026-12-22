@@ -1,14 +1,19 @@
-// Powiadomienia push dla aplikacji KLIENTA na iPhone (mobile/ios, bundle
-// pl.kalkmate.app). Transport APNs wspolny z aplikacja admina: lib/apns.ts
-// (ten sam klucz .p8 — jest per zespol; apns-topic per wysylka).
+// Powiadomienia push dla aplikacji KLIENTA: iPhone (mobile/ios) i Android
+// (mobile/android), oba pl.kalkmate.app. Transport wg CustomerPushDevice.platform:
+//   ios     — APNs, lib/apns.ts (wspolny z aplikacja admina: ten sam klucz .p8,
+//             jest per zespol; apns-topic per wysylka)
+//   android — Firebase Cloud Messaging, lib/fcm.ts (wiadomosc tylko z danymi,
+//             powiadomienie buduje aplikacja)
+// Kazdy dostawca moze byc nieskonfigurowany — druga platforma dziala normalnie.
 //
 // Tabele poza Prisma (raw SQL, tworzone leniwie — wzorem lib/adminPush.ts):
-//   CustomerPushDevice — token APNs (PK), userId, sessionId (sesja aplikacji,
+//   CustomerPushDevice — token APNs / FCM (PK), platform (ios/android), userId, sessionId (sesja aplikacji,
 //                        MobileSession.id — wylogowanie usuwa telefon), env
 //                        (sandbox/production), bundle (apns-topic), lang (jezyk
 //                        aplikacji: pl/en), prefs = JSON {kategoria: bool}, lastSeenAt
 //   CustomerPushEvent  — klucze wyslanych zdarzen (idempotencja: powtorzony
-//                        webhook / drugi przebieg crona nie wysyla drugi raz)
+//                        webhook / drugi przebieg crona nie wysyla drugi raz),
+//                        osobno na platforme — patrz eventKey()
 //
 // Wysylamy tylko na telefony z WAZNA sesja aplikacji (wiersz MobileSession,
 // sessionVersion zgodny z kontem, refresh nie wygasl) — po zmianie hasla /
@@ -27,11 +32,13 @@
 //   firmware firmware_available — nowa wersja stabilna (FIRMWARE_LATEST_VERSION), cron
 //                             /api/cron/tracking, 10:00–20:00 Warszawa, raz na wersje
 
+import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db";
 import {
-  apnsConfigured, apnsCustomerBundleId, apnsDefaultEnv, normalizeApnsEnv, sendApns,
+  apnsConfigured, apnsCustomerBundleId, apnsDefaultEnv, isValidDeviceToken, normalizeApnsEnv, sendApns,
   type ApnsPayload,
 } from "@/lib/apns";
+import { fcmConfigured, isValidFcmToken, sendFcm, type FcmMessage } from "@/lib/fcm";
 import { resolveCarrier } from "@/lib/carriers";
 import { compareVersions, ensureOtaChannelColumn, getStableRelease, isStrictVersion } from "@/lib/firmwareChannels";
 import { warsawDay, warsawHour } from "@/app/api/admin/_lib/stats";
@@ -39,6 +46,34 @@ import { warsawDay, warsawHour } from "@/app/api/admin/_lib/stats";
 export const CUSTOMER_PUSH_CATEGORIES = ["orders", "tokens", "firmware"] as const;
 export type CustomerPushCategory = (typeof CUSTOMER_PUSH_CATEGORIES)[number];
 export type CustomerPushPrefs = Record<CustomerPushCategory, boolean>;
+
+export const PUSH_PLATFORMS = ["ios", "android"] as const;
+export type PushPlatform = (typeof PUSH_PLATFORMS)[number];
+
+/** Czy dostawca danej platformy (APNs / FCM) jest skonfigurowany. */
+export function pushConfigured(platform: PushPlatform): boolean {
+  return platform === "android" ? fcmConfigured() : apnsConfigured();
+}
+
+function configuredPlatforms(): PushPlatform[] {
+  return PUSH_PLATFORMS.filter(pushConfigured);
+}
+
+/** Platforma z zadania: brak = ios (starsze aplikacje iOS), nieznana = null. */
+export function parsePushPlatform(v: unknown): PushPlatform | null {
+  if (v === undefined || v === null) return "ios";
+  return v === "ios" || v === "android" ? v : null;
+}
+
+/** Token do rejestracji na danej platformie. */
+export function isValidPlatformToken(platform: PushPlatform, token: unknown): token is string {
+  return platform === "android" ? isValidFcmToken(token) : isValidDeviceToken(token);
+}
+
+/** Token dowolnej platformy (DELETE / prefs / test nie musza podawac platformy). */
+export function isValidPushToken(token: unknown): token is string {
+  return isValidDeviceToken(token) || isValidFcmToken(token);
+}
 
 export type PushLang = "pl" | "en";
 export const PUSH_LANGS: readonly PushLang[] = ["pl", "en"];
@@ -68,6 +103,8 @@ const FW_PUSH_FROM_HOUR = 10;
 const FW_PUSH_TO_HOUR = 20;
 const FW_ACTIVE_WITHIN_DAYS = 180;
 const FW_MAX_USERS_PER_RUN = 200;
+/** Limit czasu jednego przebiegu (dostawca nie odpowiada) — reszta za godzine. */
+const FW_MAX_RUN_MS = 120_000;
 const DAY_MS = 86_400_000;
 
 export function defaultPrefs(): CustomerPushPrefs {
@@ -148,6 +185,7 @@ interface DeviceRow {
 
 export interface CustomerPushDevice {
   token: string;
+  platform: PushPlatform;
   env: "sandbox" | "production";
   lang: PushLang | null;
   prefs: CustomerPushPrefs;
@@ -155,16 +193,32 @@ export interface CustomerPushDevice {
   lastSeenAt: string;
 }
 
+function rowPlatform(r: Pick<DeviceRow, "platform">): PushPlatform {
+  return r.platform === "android" ? "android" : "ios";
+}
+
 function toDevice(r: DeviceRow): CustomerPushDevice {
   return {
-    token: r.token, env: normalizeApnsEnv(r.env), lang: normalizePushLang(r.lang), prefs: parsePrefs(r.prefs),
+    token: r.token, platform: rowPlatform(r), env: normalizeApnsEnv(r.env), lang: normalizePushLang(r.lang), prefs: parsePrefs(r.prefs),
     createdAt: r.createdAt, lastSeenAt: r.lastSeenAt,
   };
 }
 
+/** Token FCM porownujemy dokladnie; token APNs (hex, zapisany malymi) — bez wielkosci liter. */
 async function deviceRow(token: string): Promise<DeviceRow | null> {
-  const rows = await prisma.$queryRaw<DeviceRow[]>`SELECT * FROM "CustomerPushDevice" WHERE "token" = ${token} LIMIT 1`;
+  const rows = await prisma.$queryRaw<DeviceRow[]>`
+    SELECT * FROM "CustomerPushDevice"
+    WHERE "token" = ${token} OR ("token" = ${token.toLowerCase()} AND "platform" = 'ios') LIMIT 1`;
   return rows[0] ?? null;
+}
+
+async function deleteToken(token: string): Promise<void> {
+  await prisma.$executeRaw`DELETE FROM "CustomerPushDevice" WHERE "token" = ${token}`;
+}
+
+/** Skrot tokenu do logow — samego tokenu (nawet fragmentu) nie logujemy. */
+function tokenTag(token: string): string {
+  return `#${createHash("sha256").update(token).digest("hex").slice(0, 8)}`;
 }
 
 // --- Urzadzenia ----------------------------------------------------------------
@@ -175,12 +229,15 @@ async function deviceRow(token: string): Promise<DeviceRow | null> {
  * (wylogowanie i logowanie na inne konto) przechodzi na nowe konto z domyslnymi ustawieniami.
  */
 export async function registerCustomerDevice(p: {
-  token: string; userId: string; sessionId?: string | null; env?: unknown; bundle?: unknown; lang?: unknown; prefs?: unknown;
+  token: string; userId: string; platform?: PushPlatform; sessionId?: string | null; env?: unknown; bundle?: unknown; lang?: unknown; prefs?: unknown;
 }): Promise<CustomerPushDevice> {
   await ensureCustomerPushTables();
-  const token = p.token.toLowerCase();
-  const env = normalizeApnsEnv(p.env, apnsDefaultEnv());
-  const bundle = sanitizeBundle(p.bundle);
+  const platform = p.platform ?? "ios";
+  const ios = platform === "ios";
+  const token = ios ? p.token.toLowerCase() : p.token;
+  // env i bundle dotycza tylko APNs — na Androidzie zostaja wartosci domyslne kolumn.
+  const env = ios ? normalizeApnsEnv(p.env, apnsDefaultEnv()) : "production";
+  const bundle = ios ? sanitizeBundle(p.bundle) : "pl.kalkmate.app";
   const lang = normalizePushLang(p.lang);
   const now = new Date().toISOString();
   const existing = await deviceRow(token);
@@ -189,9 +246,9 @@ export async function registerCustomerDevice(p: {
   const createdAt = existing && existing.userId === p.userId ? existing.createdAt : now;
   await prisma.$executeRaw`
     INSERT INTO "CustomerPushDevice" ("token", "userId", "sessionId", "platform", "env", "bundle", "lang", "prefs", "createdAt", "lastSeenAt")
-    VALUES (${token}, ${p.userId}, ${p.sessionId ?? null}, 'ios', ${env}, ${bundle}, ${lang}, ${prefs}, ${createdAt}, ${now})
+    VALUES (${token}, ${p.userId}, ${p.sessionId ?? null}, ${platform}, ${env}, ${bundle}, ${lang}, ${prefs}, ${createdAt}, ${now})
     ON CONFLICT("token") DO UPDATE SET
-      "userId" = excluded."userId", "sessionId" = excluded."sessionId", "env" = excluded."env",
+      "userId" = excluded."userId", "sessionId" = excluded."sessionId", "platform" = excluded."platform", "env" = excluded."env",
       "bundle" = excluded."bundle", "lang" = COALESCE(excluded."lang", "CustomerPushDevice"."lang"),
       "prefs" = excluded."prefs", "createdAt" = excluded."createdAt", "lastSeenAt" = excluded."lastSeenAt"`;
   return toDevice((await deviceRow(token))!);
@@ -199,14 +256,16 @@ export async function registerCustomerDevice(p: {
 
 export async function unregisterCustomerDevice(token: string, userId: string): Promise<boolean> {
   await ensureCustomerPushTables();
+  const r = await deviceRow(token);
+  if (!r || r.userId !== userId) return false;
   const n = await prisma.$executeRaw`
-    DELETE FROM "CustomerPushDevice" WHERE "token" = ${token.toLowerCase()} AND "userId" = ${userId}`;
+    DELETE FROM "CustomerPushDevice" WHERE "token" = ${r.token} AND "userId" = ${userId}`;
   return Number(n) > 0;
 }
 
 export async function getCustomerDevice(token: string, userId: string): Promise<CustomerPushDevice | null> {
   await ensureCustomerPushTables();
-  const r = await deviceRow(token.toLowerCase());
+  const r = await deviceRow(token);
   return r && r.userId === userId ? toDevice(r) : null;
 }
 
@@ -224,8 +283,7 @@ export async function listCustomerDevices(userId: string): Promise<CustomerPushD
 export async function updateCustomerPrefs(userId: string, patch: unknown, token?: string | null): Promise<CustomerPushPrefs | null> {
   await ensureCustomerPushTables();
   const rows = token
-    ? await prisma.$queryRaw<DeviceRow[]>`
-        SELECT * FROM "CustomerPushDevice" WHERE "token" = ${token.toLowerCase()} AND "userId" = ${userId}`
+    ? [await deviceRow(token)].filter((r): r is DeviceRow => r?.userId === userId)
     : await prisma.$queryRaw<DeviceRow[]>`SELECT * FROM "CustomerPushDevice" WHERE "userId" = ${userId}`;
   if (!rows.length) return token ? null : mergePrefs(defaultPrefs(), patch);
   let last = defaultPrefs();
@@ -277,6 +335,16 @@ async function activeDevices(userId: string): Promise<DeviceRow[]> {
   }
 }
 
+/**
+ * Klucz idempotencji osobny na platforme: gdy jeden dostawca nie jest
+ * skonfigurowany, zdarzenie zajmujemy tylko dla drugiego — powtorka nie wysle
+ * go dwa razy, a po wlaczeniu brakujacego dostawcy nie bedzie uznane za wyslane.
+ * iOS bez przyrostka = klucze zapisane przed dodaniem Androida.
+ */
+function eventKey(userId: string, type: string, refKey: string, platform: PushPlatform): string {
+  return `${userId}:${type}:${refKey}${platform === "android" ? ":android" : ""}`;
+}
+
 /** true = klucz zajety teraz (wysylamy); false = juz bylo. */
 async function claimEvent(key: string, userId: string, type: string): Promise<boolean> {
   const n = await prisma.$executeRaw`
@@ -298,9 +366,62 @@ export function buildCustomerPayload(msg: CustomerPushMessage, category: Custome
   };
 }
 
+// Jak dlugo Google trzyma wiadomosc dla telefonu offline.
+const FCM_TTL_SEC: Record<CustomerPushCategory, number> = { orders: 3 * 86_400, tokens: 86_400, firmware: 7 * 86_400 };
+
+/**
+ * Ta sama tresc co buildCustomerPayload, plasko w `data` (FCM: tylko teksty).
+ * collapse_key: telefon offline dostaje najnowszy stan danego zamowienia /
+ * kategorii (FCM trzyma do 4 kluczy na telefon — stad nie per zdarzenie).
+ */
+export function buildCustomerFcmMessage(msg: CustomerPushMessage, category: CustomerPushCategory, lang: PushLang): FcmMessage {
+  const { aps, ...custom } = buildCustomerPayload(msg, category, lang);
+  const data = Object.fromEntries(Object.entries(custom).map(([k, v]) => [k, String(v)]));
+  return {
+    data: { ...data, title: aps.alert.title, body: aps.alert.body },
+    priority: category === "orders" ? "HIGH" : "NORMAL",
+    ttlSec: FCM_TTL_SEC[category],
+    collapseKey: data.orderId ? `order_${data.orderId}`.slice(0, 64) : category === "orders" ? msg.type : category,
+  };
+}
+
+/**
+ * Wysylka na jeden telefon; martwy token usuwa, wynik dolicza do res. Nie rzuca.
+ * Zwraca true, gdy wiadomosc na pewno nie wyszla z przyczyn chwilowych.
+ */
+async function sendToDevice(
+  d: DeviceRow, category: CustomerPushCategory, msg: CustomerPushMessage, lang: PushLang, res: CustomerNotifyResult,
+  opts: { refKey?: string; attempts?: number } = {},
+): Promise<boolean> {
+  try {
+    const r = rowPlatform(d) === "android"
+      ? await sendFcm(d.token, buildCustomerFcmMessage(msg, category, lang), { attempts: opts.attempts })
+      : await sendApns(d.token, buildCustomerPayload(msg, category, lang), {
+          env: normalizeApnsEnv(d.env),
+          topic: d.bundle || apnsCustomerBundleId(),
+          collapseId: opts.refKey ? `${msg.type}:${opts.refKey}` : undefined,
+        });
+    if (r.ok) { res.sent++; return false; }
+    res.failed++;
+    if (r.shouldDeleteToken) {
+      await deleteToken(d.token).catch(() => {});
+      res.removed++;
+      console.warn(`[customerPush] usunieto martwy token ${d.platform} (${r.status} ${r.reason ?? ""}) ${tokenTag(d.token)}`);
+    } else {
+      console.error(`[customerPush] ${msg.type} -> ${d.platform} ${tokenTag(d.token)}: ${r.status} ${r.reason ?? ""}`);
+    }
+    return "undelivered" in r && r.undelivered;
+  } catch (e) {
+    res.failed++;
+    console.error(`[customerPush] ${msg.type} -> ${d.platform} ${tokenTag(d.token)}: ${(e as Error).name}`);
+    return false;
+  }
+}
+
 /**
  * Powiadomienie do telefonow uzytkownika z wlaczona kategoria. refKey: wyslij
- * najwyzej raz na (uzytkownik, typ, refKey) — tabela CustomerPushEvent.
+ * najwyzej raz na (uzytkownik, typ, refKey, platforma) — tabela CustomerPushEvent.
+ * Telefony platformy bez skonfigurowanego dostawcy sa pomijane bez zapisu zdarzenia.
  */
 export async function notifyUser(
   userId: string,
@@ -309,54 +430,47 @@ export async function notifyUser(
   opts: { refKey?: string } = {},
 ): Promise<CustomerNotifyResult> {
   const res: CustomerNotifyResult = { sent: 0, failed: 0, removed: 0 };
-  if (!apnsConfigured()) return { ...res, skipped: "not_configured" };
+  const platforms = configuredPlatforms();
+  if (!platforms.length) return { ...res, skipped: "not_configured" };
   await ensureCustomerPushTables();
-  const devices = (await activeDevices(userId)).filter((d) => parsePrefs(d.prefs)[category]);
-  if (!devices.length) return { ...res, skipped: "no_devices" };
-  if (opts.refKey && !(await claimEvent(`${userId}:${msg.type}:${opts.refKey}`, userId, msg.type))) {
-    return { ...res, skipped: "duplicate" };
-  }
-  let fallbackLang: PushLang | null = null;
-  await Promise.all(devices.map(async (d) => {
-    let lang = normalizePushLang(d.lang);
-    if (!lang) lang = fallbackLang ??= await accountLang(userId);
-    const r = await sendApns(d.token, buildCustomerPayload(msg, category, lang), {
-      env: normalizeApnsEnv(d.env),
-      topic: d.bundle || apnsCustomerBundleId(),
-      collapseId: opts.refKey ? `${msg.type}:${opts.refKey}` : undefined,
-    });
-    if (r.ok) { res.sent++; return; }
-    res.failed++;
-    if (r.shouldDeleteToken) {
-      await prisma.$executeRaw`DELETE FROM "CustomerPushDevice" WHERE "token" = ${d.token}`.catch(() => {});
-      res.removed++;
-      console.warn(`[customerPush] usunieto martwy token (${r.status} ${r.reason ?? ""}) ${d.token.slice(0, 8)}`);
-    } else {
-      console.error(`[customerPush] ${msg.type} -> ${d.token.slice(0, 8)}: ${r.status} ${r.reason ?? ""}`);
+  const all = (await activeDevices(userId)).filter((d) => parsePrefs(d.prefs)[category]);
+  if (!all.length) return { ...res, skipped: "no_devices" };
+  const targets = platforms
+    .map((platform) => ({ platform, devices: all.filter((d) => rowPlatform(d) === platform) }))
+    .filter((t) => t.devices.length);
+  if (!targets.length) return { ...res, skipped: "not_configured" };
+
+  let fallbackLang: Promise<PushLang> | null = null;
+  const claimed = await Promise.all(targets.map(async ({ platform, devices }) => {
+    const key = opts.refKey ? eventKey(userId, msg.type, opts.refKey, platform) : null;
+    if (key && !(await claimEvent(key, userId, msg.type))) return false;
+    const undelivered = await Promise.all(devices.map(async (d) => {
+      const lang = normalizePushLang(d.lang) ?? (await (fallbackLang ??= accountLang(userId)));
+      return sendToDevice(d, category, msg, lang, res, { refKey: opts.refKey });
+    }));
+    // Nic nie wyszlo (np. awaria OAuth): zwolnij klucz, zeby powtorka mogla wyslac.
+    if (key && undelivered.every(Boolean)) {
+      await prisma.$executeRaw`DELETE FROM "CustomerPushEvent" WHERE "key" = ${key}`.catch(() => {});
     }
+    return true;
   }));
-  return res;
+  return claimed.some(Boolean) ? res : { ...res, skipped: "duplicate" };
 }
 
 /** Test z aplikacji — tylko na wskazany telefon, bez deduplikacji i filtra kategorii. */
 export async function sendCustomerTestPush(userId: string, token: string): Promise<CustomerNotifyResult> {
   const res: CustomerNotifyResult = { sent: 0, failed: 0, removed: 0 };
-  if (!apnsConfigured()) return { ...res, skipped: "not_configured" };
-  const d = await deviceRow(token.toLowerCase());
+  if (!configuredPlatforms().length) return { ...res, skipped: "not_configured" };
+  await ensureCustomerPushTables();
+  const d = await deviceRow(token);
   if (!d || d.userId !== userId) return { ...res, skipped: "no_devices" };
+  if (!pushConfigured(rowPlatform(d))) return { ...res, skipped: "not_configured" };
   const lang = normalizePushLang(d.lang) ?? (await accountLang(userId));
-  const r = await sendApns(d.token, buildCustomerPayload(
+  await sendToDevice(
+    d, "orders",
     { type: "test", title: "KalkMate", body: { pl: "Powiadomienia działają ✓", en: "Notifications are working ✓" } },
-    "orders", lang,
-  ), { env: normalizeApnsEnv(d.env), topic: d.bundle || apnsCustomerBundleId() });
-  if (r.ok) res.sent++;
-  else {
-    res.failed++;
-    if (r.shouldDeleteToken) {
-      await prisma.$executeRaw`DELETE FROM "CustomerPushDevice" WHERE "token" = ${d.token}`.catch(() => {});
-      res.removed++;
-    }
-  }
+    lang, res, { attempts: 1 },
+  );
   return res;
 }
 
@@ -394,7 +508,7 @@ export function formatMoney(minor: number, currency: string | null | undefined, 
 
 /** order_paid — po oplaceniu (P24 settle, webhook Stripe). */
 export async function notifyCustomerOrderPaid(orderId: string): Promise<CustomerNotifyResult | null> {
-  if (!apnsConfigured()) return null;
+  if (!configuredPlatforms().length) return null;
   const o = await loadOrder(orderId);
   if (!o || o.status !== "paid") return null;
   const userId = await orderUserId(o);
@@ -413,7 +527,7 @@ export async function notifyCustomerOrderPaid(orderId: string): Promise<Customer
 
 /** order_shipped / order_delivered / order_pickup_ready — po zmianie fulfillmentStatus. */
 export async function notifyCustomerOrderStatus(orderId: string, status: string): Promise<CustomerNotifyResult | null> {
-  if (!apnsConfigured()) return null;
+  if (!configuredPlatforms().length) return null;
   if (status !== "shipped" && status !== "fulfilled") return null;
   const o = await loadOrder(orderId);
   if (!o) return null;
@@ -466,7 +580,7 @@ function fmtTokens(n: number, lang: PushLang): string {
 
 /** tokens_credited — doladowanie oplacone (refKey = id zakupu / sesji platnosci). */
 export async function notifyTokensCredited(userId: string, tokens: number, refKey: string): Promise<CustomerNotifyResult | null> {
-  if (!apnsConfigured()) return null;
+  if (!configuredPlatforms().length) return null;
   return notifyUser(userId, "tokens", {
     type: "tokens_credited",
     title: { pl: "Tokeny AI doładowane", en: "AI tokens added" },
@@ -484,7 +598,7 @@ export async function notifyTokensCredited(userId: string, tokens: number, refKe
  * doladowaniu; refKey z dniem — najwyzej raz dziennie.
  */
 export async function notifyLowBalanceIfCrossed(userId: string, charged: number, now = Date.now()): Promise<CustomerNotifyResult | null> {
-  if (!apnsConfigured() || !(charged > 0)) return null;
+  if (!configuredPlatforms().length || !(charged > 0)) return null;
   const rows = await prisma.$queryRaw<{ tokenBalance: number | bigint | null }[]>`
     SELECT "tokenBalance" FROM "User" WHERE "id" = ${userId} LIMIT 1`;
   const after = Number(rows[0]?.tokenBalance ?? 0);
@@ -517,7 +631,8 @@ export interface FirmwarePushResult {
  */
 export async function notifyFirmwareAvailable(now = Date.now()): Promise<FirmwarePushResult> {
   const out: FirmwarePushResult = { version: null, users: 0, sent: 0 };
-  if (!apnsConfigured()) return { ...out, skipped: "not_configured" };
+  const platforms = configuredPlatforms();
+  if (!platforms.length) return { ...out, skipped: "not_configured" };
   const h = warsawHour(now);
   if (h < FW_PUSH_FROM_HOUR || h >= FW_PUSH_TO_HOUR) return { ...out, skipped: "quiet_hours" };
   const version = getStableRelease().version.replace(/^v/, "");
@@ -525,14 +640,15 @@ export async function notifyFirmwareAvailable(now = Date.now()): Promise<Firmwar
   out.version = version;
   await ensureCustomerPushTables();
 
-  // Tylko konta z telefonem, ktore jeszcze nie dostaly tej wersji.
-  const users = await prisma.$queryRaw<{ userId: string }[]>`
-    SELECT DISTINCT d."userId" AS "userId" FROM "CustomerPushDevice" d
-    WHERE NOT EXISTS (
-      SELECT 1 FROM "CustomerPushEvent" e WHERE e."key" = d."userId" || ':firmware_available:' || ${version}
-    )`;
-  if (!users.length) return out;
-  const ids = users.map((u) => u.userId);
+  // Tylko konta z telefonem na platformie z dostawca, ktora jeszcze nie dostala tej wersji.
+  const phones = await prisma.$queryRaw<{ userId: string; platform: string }[]>`
+    SELECT DISTINCT "userId", "platform" FROM "CustomerPushDevice"`;
+  const done = new Set((await prisma.$queryRaw<{ key: string }[]>`
+    SELECT "key" FROM "CustomerPushEvent" WHERE "type" = 'firmware_available' AND instr("key", ${`:firmware_available:${version}`}) > 0`).map((e) => e.key));
+  const ids = [...new Set(phones
+    .filter((p) => platforms.includes(rowPlatform(p)) && !done.has(eventKey(p.userId, "firmware_available", version, rowPlatform(p))))
+    .map((p) => p.userId))];
+  if (!ids.length) return out;
   const devices = await prisma.device.findMany({
     where: { userId: { in: ids } },
     select: { deviceId: true, userId: true, firmwareVersion: true, lastSeen: true },
@@ -552,7 +668,9 @@ export async function notifyFirmwareAvailable(now = Date.now()): Promise<Firmwar
     if (!d.firmwareVersion || compareVersions(d.firmwareVersion, version) >= 0) continue;
     if (!outdated.has(d.userId)) outdated.set(d.userId, d.firmwareVersion);
   }
+  const startedAt = Date.now();
   for (const [userId] of [...outdated].slice(0, FW_MAX_USERS_PER_RUN)) {
+    if (Date.now() - startedAt > FW_MAX_RUN_MS) break;
     out.users++;
     try {
       const r = await notifyUser(userId, "firmware", {

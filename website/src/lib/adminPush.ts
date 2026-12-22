@@ -20,6 +20,7 @@
 
 import { prisma } from "@/lib/db";
 import { apnsConfigured, apnsDefaultEnv, normalizeApnsEnv, sendApns, isValidDeviceToken, type ApnsEnv, type ApnsPayload } from "@/lib/apns";
+import { fcmConfigured } from "@/lib/fcm";
 import { ORDER_VIEWS } from "@/lib/adminOrderViews";
 import { getModerator } from "@/lib/admin-moderators";
 import { warsawDay, warsawHour } from "@/app/api/admin/_lib/stats";
@@ -282,9 +283,12 @@ export async function notifyAdmins(
   return res;
 }
 
-/** Uruchamia wysylke w tle — wyjatek tylko do logu, nigdy do wywolujacego. */
+/**
+ * Uruchamia wysylke w tle — wyjatek tylko do logu, nigdy do wywolujacego.
+ * Wspolne dla aplikacji admina (APNs) i klienta (APNs / FCM, lib/customerPush.ts).
+ */
 export function pushInBackground(fn: () => Promise<unknown>): void {
-  if (!apnsConfigured()) return;
+  if (!apnsConfigured() && !fcmConfigured()) return;
   void Promise.resolve()
     .then(fn)
     .catch((e) => console.error("[push] blad w tle:", e));

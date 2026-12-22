@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Ako KalkMate chráni vaše údaje: čo zbierame a prečo, ako dlho ich uchovávame, štatistiky bez cookies, Microsoft Clarity, newsletter, chat s AI a vaše práva podľa GDPR.",
   badge: "GDPR · v súlade s nariadením EÚ 2016/679",
-  dateLabel: "Aktualizácia · 2026-12-21",
+  dateLabel: "Aktualizácia · 2026-12-22",
   eyebrow: "[ súkromie ] · 14 sekcií",
   h1: "Ochrana",
   h1Accent: "osobných údajov",
@@ -404,13 +404,15 @@ const doc: LegalDoc = {
               AI tokeny ani iný obsah — zobrazuje iba zostatok.
             </li>
             <li>
-              <B>Push upozornenia (iOS, voliteľné).</B> Ak po prihlásení povolíte upozornenia, uložíme na serveri token
-              upozornení Apple (APNs) tohto telefónu — prepojený s účtom a reláciou aplikácie — a tiež jazyk aplikácie a
-              zvolené kategórie (objednávky a zásielky, AI tokeny, aktualizácie kalkulačky). Upozornenia posielame cez
-              službu Apple Push Notification service; obsahujú napr. číslo objednávky, stav zásielky, zostatok tokenov
-              alebo verziu softvéru — nikdy obsah úloh ani riešení. Token vymažeme pri odhlásení, vymazaní účtu alebo keď
-              ho Apple označí za neplatný. Kategórie vypnete v aplikácii (Účet → Push upozornenia), všetky upozornenia v
-              nastaveniach iOS. Právny základ: čl. 6 ods. 1 písm. b) GDPR.
+              <B>Push upozornenia (iOS a Android, voliteľné).</B> Ak po prihlásení povolíte upozornenia, uložíme na
+              serveri token upozornení tohto telefónu — od Apple (APNs) na iPhone, od Google (Firebase Cloud
+              Messaging) v Androide — prepojený s účtom a reláciou aplikácie, a tiež jazyk aplikácie a zvolené
+              kategórie (objednávky a zásielky, AI tokeny, aktualizácie kalkulačky). Upozornenia posielame cez
+              službu Apple Push Notification service (iOS) alebo Firebase Cloud Messaging spoločnosti Google
+              (Android); obsahujú napr. číslo objednávky, stav zásielky, zostatok tokenov alebo verziu softvéru —
+              nikdy obsah úloh ani riešení. Token vymažeme pri odhlásení, vymazaní účtu alebo keď ho Apple alebo
+              Google označí za neplatný. Kategórie vypnete v aplikácii (Účet → Push upozornenia), všetky upozornenia
+              v nastaveniach iOS alebo Androidu. Právny základ: čl. 6 ods. 1 písm. b) GDPR.
             </li>
             <li>
               <B>Oprávnenia.</B> Bluetooth (v Androide: „Zariadenia v okolí“; v Androide 11 a staršom systém na
@@ -537,7 +539,7 @@ const doc: LegalDoc = {
             <li><B>OpenRouter, Inc.</B> (USA) – sprostredkovateľ prístupu k modelom AI; dostáva správy z AI Chat v paneli a fotografie a texty úloh odoslané z kalkulačky KalkMate (bod 3.7) a záložne — správy z chatu na stránke. E-mailovú adresu mu neodovzdávame.</li>
             <li><B>Poskytovatelia modelov AI</B> (prostredníctvom OpenRouter) – v predvolenom nastavení Google (Gemini); ak bol v zákazníckom paneli zvolený iný model — jeho poskytovateľ (aktuálne sú na výber okrem iného modely Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI a Perplexity) alebo subjekt, ktorý daný model sprístupňuje v mene OpenRouter. Dostávajú obsah požiadavky vrátane fotografie alebo textu úlohy z kalkulačky výlučne na účel vygenerovania odpovede; v nastaveniach OpenRouter sme vypli používanie požiadaviek na trénovanie modelov a modely DeepSeek a Qwen poskytujú poskytovatelia vybraní spoločnosťou OpenRouter, nie ich čínski vývojári.</li>
             <li><B>Anthropic, PBC</B> (USA) – model AI Claude: odpovede v chate na stránke (bod 3.6), návrhy odpovedí na korešpondenciu (bod 3.13) a preklad obsahu newslettera.</li>
-            <li><B>Google</B> – prihlásenie účtom Google (ak ho zvolíte) a okno „Zákaznícke recenzie Google“ po nákupe (bod 3.5).</li>
+            <li><B>Google</B> – prihlásenie účtom Google (ak ho zvolíte), okno „Zákaznícke recenzie Google“ po nákupe (bod 3.5) a doručovanie push upozornení v Androide — Firebase Cloud Messaging (ak ich zapnete, bod 3.19).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – analytický nástroj (teplotné mapy, záznamy relácií) používaný výlučne po udelení súhlasu s analytickými cookies — pozri sekciu 9.</li>
             <li><B>Poskytovateľ účtovného softvéru</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Varšava, Poľsko (KRS 0000424600, NIP 5222885734) — online účtovný systém (vedenie účtovníctva, údaje na faktúrach).</li>
             <li><B>Subjekty oprávnené zo zákona</B> – orgány verejnej moci vrátane daňových a colných orgánov a súdy (ak to vyžadujú právne predpisy).</li>
@@ -791,6 +793,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>História zmien</SubH>
           <UL>
+            <li><B>2026-12-22</B> — push upozornenia v Androide cez Firebase Cloud Messaging spoločnosti Google (bod 3.19, sekcia 6).</li>
             <li><B>2026-12-21</B> — mobilná aplikácia KalkMate: Bluetooth, „Internet cez telefón“, aktualizácie cez telefón, oprávnenia, účet KalkMate v aplikácii pre iOS s „Prihlásiť sa cez Apple“ a vymazaním účtu (bod 3.19, sekcie 4, 5 a 10).</li>
             <li><B>2026-12-19</B> — automatické správy (servisné a marketingové) a záznam o odoslaní (bod 3.15), upomienka nedokončenej platby s kódom na 5 % pre osoby so súhlasom (bod 3.10), formulár prihlásenia na odber newslettera a materiál „30 maturitných úloh“ (bod 3.9), upozornenie na dostupnosť (bod 3.16), darčekové karty (bod 3.17), program „Odporuč kamarátovi“ (bod 3.18); nové doby uchovávania (sekcia 5).</li>
             <li><B>2026-12-14</B> — štatistiky návštevnosti bez cookies, anonymná analytika nákupov, zdroj objednávky, newsletter a marketingový súhlas, upomienky platby, žiadosti o hodnotenie, Zákaznícke recenzie Google, Anthropic (Claude), prepravcovia a clo, vzdialená pomoc, zoznam cookies a úložiska prehliadača; opravené údaje poskytovateľov (e-mail, databáza).</li>
@@ -822,7 +825,7 @@ const doc: LegalDoc = {
       venujeme osobitnú pozornosť.
     </>
   ),
-  footerNote: "Posledná aktualizácia · 2026-12-21 (mobilná aplikácia KalkMate a Bluetooth)",
+  footerNote: "Posledná aktualizácia · 2026-12-22 (push upozornenia v Androide)",
   otherDocLabel: "→ Obchodné podmienky",
   homeLabel: "← Hlavná stránka",
 };

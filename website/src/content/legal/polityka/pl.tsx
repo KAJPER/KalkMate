@@ -15,7 +15,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Jak KalkMate chroni Twoje dane: co zbieramy i po co, jak długo przechowujemy, statystyki bez cookies, Microsoft Clarity, newsletter, czat z AI oraz Twoje prawa wynikające z RODO.",
   badge: "RODO · zgodne z UE 2016/679",
-  dateLabel: "Aktualizacja · 2026-12-21",
+  dateLabel: "Aktualizacja · 2026-12-22",
   eyebrow: "[ prywatność ] · 14 sekcji",
   h1: "Polityka",
   h1Accent: "prywatności",
@@ -439,14 +439,16 @@ const doc: LegalDoc = {
               tokenów AI ani innych treści — pokazuje tylko saldo.
             </li>
             <li>
-              <B>Powiadomienia push (iOS, opcjonalne).</B> Jeśli po zalogowaniu zgodzisz się na powiadomienia, zapisujemy
-              na serwerze token powiadomień Apple (APNs) tego telefonu — powiązany z kontem i sesją aplikacji — oraz język
-              aplikacji i wybrane kategorie (zamówienia i przesyłki, tokeny AI, aktualizacje kalkulatora). Powiadomienia
-              wysyłamy przez usługę Apple Push Notification service; zawierają np. numer zamówienia, status przesyłki,
-              saldo tokenów albo wersję oprogramowania — nigdy treści zadań ani rozwiązań. Token usuwamy przy wylogowaniu,
-              usunięciu konta albo gdy Apple zgłosi, że jest nieaktualny. Kategorie wyłączysz w aplikacji (Konto →
-              Powiadomienia push), a wszystkie powiadomienia — w ustawieniach iOS. Podstawa prawna: art. 6 ust. 1 lit. b
-              RODO.
+              <B>Powiadomienia push (iOS i Android, opcjonalne).</B> Jeśli po zalogowaniu zgodzisz się na
+              powiadomienia, zapisujemy na serwerze token powiadomień tego telefonu — Apple (APNs) na iPhonie,
+              Google (Firebase Cloud Messaging) na Androidzie — powiązany z kontem i sesją aplikacji, oraz język
+              aplikacji i wybrane kategorie (zamówienia i przesyłki, tokeny AI, aktualizacje kalkulatora).
+              Powiadomienia wysyłamy przez usługę Apple Push Notification service (iOS) albo Firebase Cloud
+              Messaging firmy Google (Android); zawierają np. numer zamówienia, status przesyłki, saldo tokenów albo
+              wersję oprogramowania — nigdy treści zadań ani rozwiązań. Token usuwamy przy wylogowaniu, usunięciu
+              konta albo gdy Apple lub Google zgłosi, że jest nieaktualny. Kategorie wyłączysz w aplikacji (Konto →
+              Powiadomienia push), a wszystkie powiadomienia — w ustawieniach iOS lub Androida. Podstawa prawna:
+              art. 6 ust. 1 lit. b RODO.
             </li>
             <li>
               <B>Uprawnienia.</B> Bluetooth (na Androidzie: „Urządzenia w pobliżu”; na Androidzie 11 i starszym system
@@ -578,7 +580,7 @@ const doc: LegalDoc = {
                         <li><B>OpenRouter, Inc.</B> (USA) – pośrednik w dostępie do modeli AI; otrzymuje treść wiadomości z AI Chat w panelu oraz zdjęcia i treść zadań przesłane z kalkulatora KalkMate (pkt 3.9), a zapasowo — wiadomości z czatu na stronie. Nie przekazujemy mu adresu e-mail.</li>
             <li><B>Dostawcy modeli AI</B> (za pośrednictwem OpenRouter) – domyślnie Google (Gemini); jeśli w panelu użytkownika wybrano inny model — jego dostawca (obecnie do wyboru są m.in. modele Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI i Perplexity) lub podmiot udostępniający ten model na zlecenie OpenRouter. Otrzymują treść zapytania, w tym zdjęcie lub treść zadania z kalkulatora, wyłącznie w celu wygenerowania odpowiedzi; w ustawieniach OpenRouter wyłączyliśmy wykorzystywanie zapytań do trenowania modeli, a modele DeepSeek i Qwen są obsługiwane przez dostawców wybranych przez OpenRouter, nie przez ich chińskich twórców.</li>
             <li><B>Anthropic, PBC</B> (USA) – model AI Claude: odpowiedzi w czacie na stronie (pkt 3.6), szkice odpowiedzi na korespondencję (pkt 3.15) oraz tłumaczenie treści newslettera.</li>
-            <li><B>Google</B> – logowanie przez konto Google (jeśli je wybierzesz) oraz okno „Opinie konsumenckie Google” po zakupie (pkt 3.5).</li>
+            <li><B>Google</B> – logowanie przez konto Google (jeśli je wybierzesz), okno „Opinie konsumenckie Google” po zakupie (pkt 3.5) oraz dostarczanie powiadomień push na Androida — Firebase Cloud Messaging (jeśli je włączysz, pkt 3.21).</li>
             <li><B>Didit</B> – dostawca weryfikacji tożsamości (dokument + selfie) przy wypożyczeniu bez kaucji, tylko za Twoją wyraźną zgodą (pkt 3.8).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – narzędzie analityczne (mapy ciepła, nagrania sesji) wykorzystywane wyłącznie po wyrażeniu zgody na cookies analityczne — zob. sekcja 9.</li>
             <li><B>Dostawca systemu księgowego</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Warszawa (KRS 0000424600, NIP 5222885734) — system księgowy online (prowadzenie księgowości, dane z faktur).</li>
@@ -848,6 +850,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Historia zmian</SubH>
           <UL>
+            <li><B>2026-12-22</B> — powiadomienia push na Androidzie przez Firebase Cloud Messaging firmy Google (pkt 3.21, sekcja 6).</li>
             <li><B>2026-12-21</B> — aplikacja mobilna KalkMate: Bluetooth, „Internet przez telefon”, aktualizacje przez telefon, uprawnienia, konto KalkMate w aplikacji iOS z „Zaloguj się przez Apple” i usuwaniem konta (pkt 3.21, sekcje 4, 5 i 10).</li>
             <li><B>2026-12-19</B> — wiadomości automatyczne (serwisowe i marketingowe) i dziennik wysyłek (pkt 3.17), przypomnienie o niedokończonej płatności z kodem −5% dla osób ze zgodą (pkt 3.12), zapis do newslettera formularzem i materiał „30 zadań maturalnych” (pkt 3.11), powiadomienie o dostępności (pkt 3.18), karty podarunkowe (pkt 3.19), program „Poleć znajomemu” (pkt 3.20); nowe okresy przechowywania (sekcja 5).</li>
             <li><B>2026-12-14</B> — statystyka odwiedzin bez cookies, anonimowa analityka zakupów, źródło zamówienia, newsletter i zgoda marketingowa, przypomnienia o płatności, prośby o opinię, Opinie konsumenckie Google, Anthropic (Claude), przewoźnicy i odprawa celna, zdalna pomoc, lista cookies i pamięci przeglądarki; poprawione dane dostawców (poczta e-mail, baza danych).</li>
@@ -882,7 +885,7 @@ const doc: LegalDoc = {
       do ochrony Państwa prywatności i bezpieczeństwa danych osobowych.
     </>
   ),
-  footerNote: "Ostatnia aktualizacja · 2026-12-21 (aplikacja mobilna KalkMate i Bluetooth)",
+  footerNote: "Ostatnia aktualizacja · 2026-12-22 (powiadomienia push na Androidzie)",
   otherDocLabel: "→ Regulamin",
   homeLabel: "← Strona główna",
 };

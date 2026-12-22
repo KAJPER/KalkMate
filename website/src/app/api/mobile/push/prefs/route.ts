@@ -1,23 +1,25 @@
 import { NextRequest } from "next/server";
-import { apnsConfigured, isValidDeviceToken } from "@/lib/apns";
 import { rateLimit } from "@/lib/rate-limit";
 import {
-  CUSTOMER_PUSH_CATEGORIES, defaultPrefs, getCustomerDevice, listCustomerDevices, updateCustomerPrefs,
+  CUSTOMER_PUSH_CATEGORIES, defaultPrefs, getCustomerDevice, isValidPushToken, listCustomerDevices, parsePushPlatform,
+  pushConfigured, updateCustomerPrefs,
 } from "@/lib/customerPush";
 import { mjson, withMobileUser } from "@/lib/mobileApi";
 
 // Ustawienia powiadomien push (kategorie) — lib/customerPush.ts.
-//   GET ?token=  -> { ok, configured, registered, categories: ["orders","tokens","firmware"], prefs }
-//                   (bez tokenu / nieznany token: ustawienia pierwszego telefonu konta albo domyslne)
+//   GET ?token=&platform=  -> { ok, configured, registered, categories: ["orders","tokens","firmware"], prefs }
+//                   (bez tokenu / nieznany token: ustawienia pierwszego telefonu konta albo domyslne;
+//                   configured: dostawca platformy tego telefonu, dla niezarejestrowanego — z ?platform=)
 //   PUT { token?, prefs: {orders?: bool, tokens?: bool, firmware?: bool} } -> { ok, prefs }
 //                   (z tokenem — ten telefon; bez — wszystkie telefony konta)
 
 export async function GET(req: NextRequest) {
   return withMobileUser(req, async (u) => {
     const token = req.nextUrl.searchParams.get("token");
-    const device = isValidDeviceToken(token) ? await getCustomerDevice(token, u.id) : null;
+    const device = isValidPushToken(token) ? await getCustomerDevice(token, u.id) : null;
     const prefs = device?.prefs ?? (await listCustomerDevices(u.id))[0]?.prefs ?? defaultPrefs();
-    return mjson({ ok: true, configured: apnsConfigured(), registered: !!device, categories: CUSTOMER_PUSH_CATEGORIES, prefs });
+    const platform = device?.platform ?? parsePushPlatform(req.nextUrl.searchParams.get("platform")) ?? "ios";
+    return mjson({ ok: true, configured: pushConfigured(platform), registered: !!device, categories: CUSTOMER_PUSH_CATEGORIES, prefs });
   });
 }
 
@@ -31,7 +33,7 @@ export async function PUT(req: NextRequest) {
     }
     let token: string | null = null;
     if (body.token !== undefined && body.token !== null) {
-      if (!isValidDeviceToken(body.token)) return mjson({ ok: false, code: "bad_token", error: "Nieprawidłowy token urządzenia" }, 400);
+      if (!isValidPushToken(body.token)) return mjson({ ok: false, code: "bad_token", error: "Nieprawidłowy token urządzenia" }, 400);
       token = body.token;
     }
     const prefs = await updateCustomerPrefs(u.id, body.prefs, token);

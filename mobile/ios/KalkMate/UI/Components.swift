@@ -295,6 +295,7 @@ struct KMEmptyState: View {
 
 /// Stylizowany wyświetlacz 256×64 (proporcje 4:1): ciemne szkło, limonkowe piksele, delikatna poświata.
 struct OLEDScreen<Content: View>: View {
+    var aspect: CGFloat = 4
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -309,7 +310,7 @@ struct OLEDScreen<Content: View>: View {
                 .padding(.horizontal, 10)
         }
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.12)))
-        .aspectRatio(4, contentMode: .fit)
+        .aspectRatio(aspect, contentMode: .fit)
     }
 }
 

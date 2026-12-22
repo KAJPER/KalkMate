@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "Wie KalkMate Ihre Daten schützt: was wir erheben und wozu, wie lange wir sie speichern, Statistik ohne Cookies, Microsoft Clarity, Newsletter, der KI-Chat sowie Ihre Rechte nach der DSGVO.",
   badge: "DSGVO · konform mit EU 2016/679",
-  dateLabel: "Aktualisierung · 2026-12-21",
+  dateLabel: "Aktualisierung · 2026-12-22",
   eyebrow: "[ datenschutz ] · 14 Abschnitte",
   h1: "Datenschutz-",
   h1Accent: "erklärung",
@@ -418,14 +418,17 @@ const doc: LegalDoc = {
               Inhalte — sie zeigt nur das Guthaben an.
             </li>
             <li>
-              <B>Push-Benachrichtigungen (iOS, optional).</B> Wenn Du nach der Anmeldung Benachrichtigungen erlaubst,
-              speichern wir auf unserem Server das Apple-Push-Token (APNs) dieses Telefons — verknüpft mit Deinem Konto
-              und der App-Sitzung — sowie die App-Sprache und die gewählten Kategorien (Bestellungen und Versand,
-              KI-Tokens, Rechner-Updates). Benachrichtigungen versenden wir über den Apple Push Notification Service; sie
-              enthalten z. B. Bestellnummer, Sendungsstatus, Token-Guthaben oder Softwareversion — niemals Inhalte Deiner
-              Aufgaben oder Lösungen. Das Token löschen wir bei Abmeldung, Kontolöschung oder wenn Apple es als ungültig
-              meldet. Kategorien schaltest Du in der App ab (Konto → Push-Benachrichtigungen), alle Benachrichtigungen in
-              den iOS-Einstellungen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+              <B>Push-Benachrichtigungen (iOS und Android, optional).</B> Wenn Du nach der Anmeldung
+              Benachrichtigungen erlaubst, speichern wir auf unserem Server das Push-Token dieses Telefons — von
+              Apple (APNs) auf dem iPhone, von Google (Firebase Cloud Messaging) unter Android —, verknüpft mit
+              Deinem Konto und der App-Sitzung, sowie die App-Sprache und die gewählten Kategorien (Bestellungen und
+              Versand, KI-Tokens, Rechner-Updates). Benachrichtigungen versenden wir über den Apple Push
+              Notification Service (iOS) oder Firebase Cloud Messaging von Google (Android); sie enthalten z. B.
+              Bestellnummer, Sendungsstatus, Token-Guthaben oder Softwareversion — niemals Inhalte Deiner Aufgaben
+              oder Lösungen. Das Token löschen wir bei Abmeldung, Kontolöschung oder wenn Apple oder Google es als
+              ungültig meldet. Kategorien schaltest Du in der App ab (Konto → Push-Benachrichtigungen), alle
+              Benachrichtigungen in den Einstellungen von iOS bzw. Android. Rechtsgrundlage: Art. 6 Abs. 1 lit. b
+              DSGVO.
             </li>
             <li>
               <B>Berechtigungen.</B> Bluetooth (unter Android: „Geräte in der Nähe“; unter Android 11 und älter
@@ -555,7 +558,7 @@ const doc: LegalDoc = {
                         <li><B>OpenRouter, Inc.</B> (USA) – Vermittler beim Zugang zu KI-Modellen; erhält Nachrichten aus dem AI Chat im Kundenbereich sowie Fotos und Texte von Aufgaben aus dem KalkMate-Rechner (Punkt 3.7), ersatzweise auch Nachrichten aus dem Website-Chat. Ihre E-Mail-Adresse übermitteln wir nicht.</li>
             <li><B>Anbieter von KI-Modellen</B> (über OpenRouter) – standardmäßig Google (Gemini); wenn im Kundenbereich ein anderes Modell gewählt wurde — dessen Anbieter (derzeit u. a. Modelle von Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI und Perplexity) oder eine Stelle, die dieses Modell im Auftrag von OpenRouter bereitstellt. Sie erhalten den Inhalt der Anfrage, einschließlich Foto oder Text der Aufgabe aus dem Rechner, ausschließlich zur Generierung einer Antwort; in den OpenRouter-Einstellungen haben wir die Nutzung der Anfragen zum Training von Modellen deaktiviert, und DeepSeek- und Qwen-Modelle werden von durch OpenRouter ausgewählten Anbietern bereitgestellt, nicht von ihren chinesischen Entwicklern.</li>
             <li><B>Anthropic, PBC</B> (USA) – das KI-Modell Claude: Antworten im Website-Chat (Punkt 3.6), Antwortentwürfe für Korrespondenz (Punkt 3.13) und Übersetzung von Newsletter-Inhalten.</li>
-            <li><B>Google</B> – Anmeldung mit einem Google-Konto (falls gewählt) und das Fenster „Google Kundenrezensionen“ nach einem Kauf (Punkt 3.5).</li>
+            <li><B>Google</B> – Anmeldung mit einem Google-Konto (falls gewählt), das Fenster „Google Kundenrezensionen“ nach einem Kauf (Punkt 3.5) und die Zustellung von Push-Benachrichtigungen unter Android — Firebase Cloud Messaging (falls aktiviert, Punkt 3.19).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – Analysewerkzeug (Heatmaps, Sitzungsaufzeichnungen), das nur nach Einwilligung in Analyse-Cookies eingesetzt wird — siehe Abschnitt 9.</li>
             <li><B>Anbieter der Buchhaltungssoftware</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Warschau, Polen (KRS 0000424600, NIP 5222885734) — Online-Buchhaltungssystem (Buchführung, Rechnungsdaten).</li>
             <li><B>Gesetzlich befugte Stellen</B> – Behörden, einschließlich Steuer- und Zollbehörden, und Gerichte (soweit gesetzlich vorgeschrieben).</li>
@@ -813,6 +816,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Änderungshistorie</SubH>
           <UL>
+            <li><B>2026-12-22</B> — Push-Benachrichtigungen unter Android über Firebase Cloud Messaging von Google (Punkt 3.19, Abschnitt 6).</li>
             <li><B>2026-12-21</B> — KalkMate-App: Bluetooth, „Internet über das Smartphone“, Updates über das Smartphone, Berechtigungen, KalkMate-Konto in der iOS-App mit „Mit Apple anmelden“ und Kontolöschung (Punkt 3.19, Abschnitte 4, 5 und 10).</li>
             <li><B>2026-12-19</B> — automatische Nachrichten (Service und Werbung) und Versandprotokoll (Punkt 3.15), Zahlungserinnerung mit 5-%-Code für Personen mit Einwilligung (Punkt 3.10), Newsletter-Anmeldeformular und Material „30 Matura-Aufgaben“ (Punkt 3.9), Benachrichtigung bei Verfügbarkeit (Punkt 3.16), Geschenkkarten (Punkt 3.17), „Freunde werben“ (Punkt 3.18); neue Speicherfristen (Abschnitt 5).</li>
             <li><B>2026-12-14</B> — Besuchsstatistik ohne Cookies, anonyme Kaufanalyse, Bestellherkunft, Newsletter und Werbeeinwilligung, Zahlungserinnerungen, Bewertungsanfragen, Google Kundenrezensionen, Anthropic (Claude), Versanddienstleister und Zoll, Fernhilfe, Liste der Cookies und des Browserspeichers; korrigierte Angaben zu Anbietern (E-Mail, Datenbank).</li>
@@ -844,7 +848,7 @@ const doc: LegalDoc = {
       und die Sicherheit Ihrer personenbezogenen Daten liegen uns besonders am Herzen.
     </>
   ),
-  footerNote: "Letzte Aktualisierung · 2026-12-21 (KalkMate-App und Bluetooth)",
+  footerNote: "Letzte Aktualisierung · 2026-12-22 (Push-Benachrichtigungen unter Android)",
   otherDocLabel: "→ AGB",
   homeLabel: "← Startseite",
 };

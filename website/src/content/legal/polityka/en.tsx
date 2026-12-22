@@ -7,7 +7,7 @@ const doc: LegalDoc = {
   metaDescription:
     "How KalkMate protects your data: what we collect and why, how long we keep it, cookie-free statistics, Microsoft Clarity, the newsletter, the AI chat and your rights under the GDPR.",
   badge: "GDPR · compliant with EU 2016/679",
-  dateLabel: "Updated · 2026-12-21",
+  dateLabel: "Updated · 2026-12-22",
   eyebrow: "[ privacy ] · 14 sections",
   h1: "Privacy",
   h1Accent: "Policy",
@@ -399,14 +399,16 @@ const doc: LegalDoc = {
               content — it only shows your balance.
             </li>
             <li>
-              <B>Push notifications (iOS, optional).</B> If you allow notifications after signing in, we store this
-              phone’s Apple push notification (APNs) token on our server — linked to your account and app session —
-              together with the app language and the categories you choose (orders and deliveries, AI tokens, calculator
-              updates). Notifications are sent through the Apple Push Notification service and contain e.g. an order
-              number, shipment status, token balance or software version — never the content of your problems or
-              solutions. We delete the token when you sign out, delete your account or when Apple reports it as no longer
-              valid. You can turn categories off in the app (Account → Push notifications) and all notifications in iOS
-              Settings. Legal basis: Art. 6(1)(b) GDPR.
+              <B>Push notifications (iOS and Android, optional).</B> If you allow notifications after signing in, we
+              store this phone’s push notification token on our server — from Apple (APNs) on iPhone, from Google
+              (Firebase Cloud Messaging) on Android — linked to your account and app session, together with the app
+              language and the categories you choose (orders and deliveries, AI tokens, calculator updates).
+              Notifications are sent through the Apple Push Notification service (iOS) or Google’s Firebase Cloud
+              Messaging (Android) and contain e.g. an order number, shipment status, token balance or software
+              version — never the content of your problems or solutions. We delete the token when you sign out,
+              delete your account or when Apple or Google reports it as no longer valid. You can turn categories off
+              in the app (Account → Push notifications) and all notifications in iOS or Android settings. Legal
+              basis: Art. 6(1)(b) GDPR.
             </li>
             <li>
               <B>Permissions.</B> Bluetooth (on Android: “Nearby devices”; on Android 11 and older the system also
@@ -533,7 +535,7 @@ const doc: LegalDoc = {
                         <li><B>OpenRouter, Inc.</B> (USA) – intermediary providing access to AI models; receives AI Chat messages from the panel and task photos and text sent from the KalkMate calculator (point 3.7), and as a fallback — website chat messages. We do not send it your e-mail address.</li>
             <li><B>AI model providers</B> (via OpenRouter) – by default Google (Gemini); if another model is selected in the customer panel — its provider (currently models from Anthropic, OpenAI, xAI, DeepSeek, Alibaba (Qwen), Meta, Mistral AI and Perplexity, among others, are available) or an entity serving that model on behalf of OpenRouter. They receive the content of the request, including the task photo or text from the calculator, solely to generate a reply; we have disabled the use of requests for model training in the OpenRouter settings, and DeepSeek and Qwen models are served by providers chosen by OpenRouter, not by their Chinese developers.</li>
             <li><B>Anthropic, PBC</B> (USA) – the Claude AI model: replies in the website chat (point 3.6), draft replies to correspondence (point 3.13) and translation of newsletter content.</li>
-            <li><B>Google</B> – sign-in with a Google account (if you choose it) and the “Google Customer Reviews” window after a purchase (point 3.5).</li>
+            <li><B>Google</B> – sign-in with a Google account (if you choose it), the “Google Customer Reviews” window after a purchase (point 3.5) and delivery of push notifications on Android — Firebase Cloud Messaging (if you turn them on, point 3.19).</li>
             <li><B>Microsoft Clarity</B> (Microsoft Corporation) – analytics tool (heatmaps, session recordings) used only after consent to analytics cookies — see section 9.</li>
             <li><B>Accounting software provider</B> – CashDirector S.A., Al. Jerozolimskie 96, 00-807 Warsaw, Poland (KRS 0000424600, NIP 5222885734) — online accounting system (bookkeeping, invoice data).</li>
             <li><B>Entities authorised by law</B> – public authorities, including tax and customs authorities, and courts (where required by law).</li>
@@ -785,6 +787,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Change history</SubH>
           <UL>
+            <li><B>2026-12-22</B> — push notifications on Android via Google’s Firebase Cloud Messaging (point 3.19, section 6).</li>
             <li><B>2026-12-21</B> — KalkMate mobile app: Bluetooth, “Internet via phone”, updates via the phone, permissions, KalkMate account in the iOS app with “Sign in with Apple” and account deletion (point 3.19, sections 4, 5 and 10).</li>
             <li><B>2026-12-19</B> — automated messages (service and marketing) and the sending log (point 3.15), unfinished-payment reminder with a 5% code for people who have consented (point 3.10), newsletter sign-up form and the “30 matura exam problems” material (point 3.9), back-in-stock notification (point 3.16), gift cards (point 3.17), “Refer a friend” programme (point 3.18); new retention periods (section 5).</li>
             <li><B>2026-12-14</B> — cookie-free visit statistics, anonymous purchase analytics, order source, newsletter and marketing consent, payment reminders, review requests, Google Customer Reviews, Anthropic (Claude), carriers and customs, remote help, list of cookies and browser storage; corrected provider details (e-mail, database).</li>
@@ -816,7 +819,7 @@ const doc: LegalDoc = {
       the security of your personal data.
     </>
   ),
-  footerNote: "Last updated · 2026-12-21 (KalkMate mobile app and Bluetooth)",
+  footerNote: "Last updated · 2026-12-22 (push notifications on Android)",
   otherDocLabel: "→ Terms of Service",
   homeLabel: "← Home page",
 };

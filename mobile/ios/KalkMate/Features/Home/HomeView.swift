@@ -81,32 +81,28 @@ func calcStateLabel(_ s: String) -> String {
 /// Karta-bohater kalkulatora: ciemna „obudowa” w obu trybach, stan połączenia, ekran OLED, bateria.
 private struct DeviceCard: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 14) {
-                KalkMateMark(size: 48)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(verbatim: model.current?.name ?? "KalkMate")
-                        .font(.kmTitle3)
-                        .foregroundStyle(Color.kmText)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    HStack(spacing: 7) {
-                        StatusDot(tone: model.connection.tone, pulsing: model.connection != .ready && model.connection != .offline)
-                        Text(verbatim: model.connection.label)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(model.connection == .ready ? Color.kmOk : Color.kmMuted)
-                    }
-                    .accessibilityElement(children: .combine)
+            if typeSize.isAccessibilitySize {
+                // Duży tekst: nazwa i stan pod znakiem — bez dzielenia słów w wąskiej kolumnie.
+                HStack {
+                    KalkMateMark(size: 48)
+                    Spacer(minLength: 0)
+                    if let b = model.status?.bat { BatteryGauge(battery: b) }
                 }
-                Spacer(minLength: 0)
-                if let b = model.status?.bat {
-                    BatteryGauge(battery: b)
+                titleBlock
+            } else {
+                HStack(alignment: .center, spacing: 14) {
+                    KalkMateMark(size: 48)
+                    titleBlock
+                    Spacer(minLength: 0)
+                    if let b = model.status?.bat { BatteryGauge(battery: b) }
                 }
             }
             if model.isReady {
-                OLEDScreen {
+                OLEDScreen(aspect: 6) {
                     HStack {
                         Text(verbatim: calcStateLabel(model.calcState))
                             .font(.system(size: 15, weight: .semibold, design: .monospaced))
@@ -121,7 +117,7 @@ private struct DeviceCard: View {
                             .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.kmSignal, lineWidth: 1))
                     }
                 }
-                .frame(maxHeight: 64)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L("Ekran kalkulatora"))
                 .accessibilityValue(calcStateLabel(model.calcState))
@@ -154,6 +150,23 @@ private struct DeviceCard: View {
         .background(HeroBackground(glow: model.connection == .ready ? 0.26 : 0.1))
         .environment(\.colorScheme, .dark)
         .kmAnimation(.smooth, value: model.connection)
+    }
+
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(verbatim: model.current?.name ?? "KalkMate")
+                .font(.kmTitle3)
+                .foregroundStyle(Color.kmText)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+            HStack(spacing: 7) {
+                StatusDot(tone: model.connection.tone, pulsing: model.connection != .ready && model.connection != .offline)
+                Text(verbatim: model.connection.label)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(model.connection == .ready ? Color.kmOk : Color.kmMuted)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
     private var versionText: String {
