@@ -1,11 +1,13 @@
 package pl.kalkmate.app
 
 import android.content.Context
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import pl.kalkmate.app.ui.AppViewModel
 import pl.kalkmate.app.ui.Screen
@@ -41,6 +43,25 @@ class NavigationTest {
     @Test fun accountLinksAskToSignInFirst() {
         vm.openLink("order", "cmabc123")
         assertEquals(Tab.Account to Screen.Account, vm.tab to vm.top)
+    }
+
+    @Test fun linkOpensAfterSignIn() {
+        vm.openLink("tokens")
+        assertEquals(Screen.Account, vm.top)
+        vm.conn.connectDemo() // konto przykładowe = zalogowane
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(vm.account.demo)
+        assertEquals(Tab.Account to Screen.Tokens, vm.tab to vm.top)
+    }
+
+    @Test fun demoUsesItsOwnPushCenter() {
+        assertFalse("build bez kluczy Firebase", vm.push.state.value.available)
+        vm.conn.connectDemo()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(vm.push.state.value.available)
+        vm.conn.disconnect()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(vm.push.state.value.available)
     }
 
     @Test fun unknownOrBrokenLinksAreIgnored() {

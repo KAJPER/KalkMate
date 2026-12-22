@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_lang">en</string>
+    <string name="push_title">Push notifications</string>
+    <string name="push_section_categories">What to notify you about</string>
+    <string name="push_cat_orders">Orders and deliveries</string>
+    <string name="push_cat_orders_text">Payment received, parcel shipped, ready at the parcel locker, delivered.</string>
+    <string name="push_cat_tokens">AI tokens</string>
+    <string name="push_cat_tokens_text">Top-ups and a reminder when you\'re running low on tokens.</string>
+    <string name="push_cat_firmware">Calculator updates</string>
+    <string name="push_cat_firmware_text">A new software version to install over Bluetooth.</string>
+    <string name="push_intro">We\'ll let you know when your order is paid and shipped, when your parcel is waiting at the locker, when you top up AI tokens, or when new calculator software is available.</string>
+    <string name="push_enable">Turn on notifications</string>
+    <string name="push_not_now">Not now</string>
+    <string name="push_prompt_title">Stay up to date</string>
+    <string name="push_change_later">You can change this any time in Account → Push notifications.</string>
+    <string name="push_on">Notifications are on for this phone.</string>
+    <string name="push_blocked">Notifications for KalkMate are turned off in Android settings.</string>
+    <string name="push_open_settings">Open settings</string>
+    <string name="push_unavailable_title">Notifications unavailable</string>
+    <string name="push_unavailable">Push notifications aren\'t available in this version of the app. We\'ll keep you posted about orders by e-mail.</string>
+    <string name="push_server_off">The KalkMate server isn\'t sending push notifications yet — your settings will be saved for later.</string>
+    <string name="push_test">Send a test notification</string>
+    <string name="push_test_sent">Test notification sent.</string>
+    <string name="push_test_not_sent">The server didn\'t send the notification — try again later.</string>
+    <string name="push_disable">Turn off on this phone</string>
+    <string name="push_privacy">Notifications never include the content of your problems or solutions. They are delivered by Google (Firebase Cloud Messaging), which assigns the app an identifier for this purpose. Order e-mails are sent regardless of these settings.</string>
+    <string name="push_err_network">Can\'t reach the server. Try again.</string>
+    <string name="push_err_session">Your session has expired — sign in again.</string>
+    <string name="push_err_server">The server rejected the request — try again later.</string>
+    <string name="push_err_token">This phone doesn\'t have a notification token yet. Check your internet connection and Google Play services, then try again.</string>
+    <string name="push_retry">Retry</string>
+</resources>

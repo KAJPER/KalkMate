@@ -72,7 +72,8 @@ fun AccountHomeScreen(u: AccountUser, load: Load<*>, onRefresh: () -> Unit, onOp
         }
         item {
             Section(R.string.acc_sec_settings) {
-                // Miejsce na wiersz „Powiadomienia push” (moduł powiadomień) — nad e-mailowymi, jak w iOS.
+                KmRow(stringResource(R.string.push_title), R.drawable.ic_notifications, onClick = { onOpen(Screen.PushPrefs) })
+                RowDivider()
                 KmRow(stringResource(R.string.acc_email_prefs), R.drawable.ic_mail, onClick = { onOpen(Screen.EmailPrefs) })
                 RowDivider()
                 KmRow(stringResource(R.string.acc_profile), R.drawable.ic_badge, onClick = { onOpen(Screen.Profile) })

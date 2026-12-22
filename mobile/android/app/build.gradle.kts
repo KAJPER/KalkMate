@@ -7,6 +7,14 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+// Powiadomienia push (FCM): identyfikatory projektu Firebase z właściwości Gradle albo zmiennych środowiskowych
+// o tych samych nazwach — bez google-services.json i bez wtyczki google-services. Brak = push wyłączony.
+fun fcm(name: String): String {
+    val v = providers.gradleProperty(name).orElse(providers.environmentVariable(name)).getOrElse("").trim()
+    require(v.matches(Regex("[A-Za-z0-9:._-]*"))) { "$name: niedozwolone znaki" }
+    return "\"$v\""
+}
+
 android {
     namespace = "pl.kalkmate.app"
     // Compose 1.13 wymaga compileSdk ≥ 37.1 (wersja „minor” platformy).
@@ -20,6 +28,10 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
+        buildConfigField("String", "FCM_PROJECT_ID", fcm("kmFcmProjectId"))
+        buildConfigField("String", "FCM_APP_ID", fcm("kmFcmAppId"))
+        buildConfigField("String", "FCM_API_KEY", fcm("kmFcmApiKey"))
+        buildConfigField("String", "FCM_SENDER_ID", fcm("kmFcmSenderId"))
         // Logowanie przez Google: identyfikator klienta OAuth typu „Web” (publiczny, nie sekret).
         // `-PkmGoogleWebClientId=…`, gradle.properties albo zmienna KM_GOOGLE_WEB_CLIENT_ID; pusty = przycisk ukryty.
         val googleClientId = (project.findProperty("kmGoogleWebClientId") as String?)?.ifBlank { null }
@@ -79,6 +91,8 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment.ktx)
+    // Tylko dostarczanie powiadomień push — bez Firebase Analytics i Crashlytics.
+    implementation(libs.firebase.messaging)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)

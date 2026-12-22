@@ -14,6 +14,8 @@ według protokołu z [`docs/ble-protocol.md`](../../docs/ble-protocol.md) (v1, �
 | Aktualizacja: bilet → pobranie (WorkManager, `Range`/`If-Range`) → OTA przez BLE ze wznawianiem | `ota/FirmwareRepository.kt`, `kmproto/.../Ota.kt`, `ui/UpdateRoute.kt` |
 | Usługa pierwszoplanowa `connectedDevice` + powiadomienia z `evt solve` (bez treści) | `service/LinkService.kt` |
 | Kod AI w Android Keystore z biometrią (opcjonalnie) | `security/AiCodeVault.kt` |
+| Konto KalkMate: logowanie, zamówienia, tokeny AI, ustawienia konta | `account/`, `ui/account/` |
+| Powiadomienia push z serwera (FCM): zgoda, rejestracja, kategorie, otwieranie ekranu | `push/` (niżej: „Powiadomienia push”) |
 | Tryb demo (emulowany kalkulator, bez BLE) | `kmproto/.../sim/DemoCalculator.kt` |
 
 ## Moduły
@@ -53,6 +55,40 @@ Testy tunelu z symulatorem na PC (`tools/ble-sim`, `kmmock`) — **tylko build d
 `./gradlew assembleDebug -PkmDebugTunnelIp=192.168.1.50` przekierowuje połączenia tunelu do podanego IP
 (biała lista hostów nadal sprawdzana; w release pole jest puste — sprawdza to CI).
 
+## Powiadomienia push (Firebase Cloud Messaging)
+
+Zdarzenia i kategorie jak w iOS: zamówienia, tokeny AI, aktualizacje kalkulatora. API i format wiadomości:
+[`website/docs/mobile-api.md`](../../website/docs/mobile-api.md); projekt Firebase i klucz serwera krok po kroku:
+[`website/docs/fcm-push.md`](../../website/docs/fcm-push.md).
+
+**Konfiguracja buildu** — cztery publiczne wartości z projektu Firebase, jako właściwości Gradle (`-P…`,
+`~/.gradle/gradle.properties`) albo zmienne środowiskowe o tych samych nazwach:
+
+| Nazwa | Pole w `google-services.json` |
+|---|---|
+| `kmFcmProjectId` | `project_info.project_id` |
+| `kmFcmAppId` | `client[0].client_info.mobilesdk_app_id` |
+| `kmFcmApiKey` | `client[0].api_key[0].current_key` |
+| `kmFcmSenderId` | `project_info.project_number` |
+
+```bash
+./gradlew assembleDebug -PkmFcmProjectId=… -PkmFcmAppId=1:…:android:… -PkmFcmApiKey=… -PkmFcmSenderId=…
+```
+
+Pliku `google-services.json` ani wtyczki `google-services` nie używamy — `FirebaseApp` startuje ręcznie
+(`push/FcmMessaging.kt`). Bez kompletu wartości build przechodzi, aplikacja działa, a ekran
+Konto → Powiadomienia push pisze, że powiadomienia nie są dostępne w tej wersji.
+
+**Prywatność** — tylko `firebase-messaging`, bez Analytics, Crashlytics i identyfikatora reklamowego
+(`AD_ID` usuwany w manifeście, pilnuje tego `PushNotifierTest.manifestIsPrivate`). Auto-init i statystyki
+dostarczenia FCM są wyłączone; token i identyfikator instalacji Firebase powstają dopiero po zalogowaniu
+i zgodzie w aplikacji, a wylogowanie lub „Wyłącz na tym telefonie” usuwa token. Tokenów nie logujemy.
+Na ekranie blokady z ukrytymi treściami widać tylko tytuł.
+
+**Działanie** — `PushCenter` (logika, testy bez Androida) ← `PushApi`/`AccountPushHttp` (serwer z sesją konta),
+`FcmMessaging` (token), `PushSyncWorker` (ponawianie bez sieci), `PushNotifier` (kanały, powiadomienie),
+`PushMessage.parse` (sprawdzanie danych). Rejestracja przy każdym starcie z sesją i po zmianie tokenu.
+
 ## Instalacja APK na telefonie
 
 1. Pobierz artefakt **mobile-android-debug-apk** z GitHub Actions (workflow `mobile-android`) albo zbuduj lokalnie.
@@ -77,8 +113,10 @@ wydania (Play App Signing). Klucza nie trzymamy w repozytorium.
 - `POST_NOTIFICATIONS`, `USE_BIOMETRIC`, `INTERNET`, `ACCESS_NETWORK_STATE`.
 
 **Bezpieczeństwo danych (Data safety)** — zgodnie z polityką prywatności (pkt 3.21):
-- Brak reklam, analityki, Crashlytics/Firebase i innych SDK zbierających dane.
-- Dane **nie są zbierane przez aplikację** w rozumieniu Google Play: tunel przekazuje zaszyfrowany (TLS) ruch
+- Brak reklam, analityki, Crashlytics i trackerów. Jedyna usługa Firebase to Cloud Messaging (powiadomienia push,
+  dobrowolne, po zgodzie): zaznacz **Identyfikatory urządzenia lub inne** (token FCM / identyfikator instalacji Firebase)
+  — cel „Funkcje aplikacji”, opcjonalne, szyfrowane w trakcie przesyłania.
+- Dane z kalkulatora **nie są zbierane przez aplikację** w rozumieniu Google Play: tunel przekazuje zaszyfrowany (TLS) ruch
   kalkulatora do serwerów KalkMate — telefon nie widzi treści; historia i notatki są wyświetlane tylko w pamięci
   na czas połączenia i nie są zapisywane; edycja notatki trafia do kalkulatora (a przez niego na konto użytkownika).
   Zaznacz: „Dane szyfrowane w trakcie przesyłania: tak”; „Możliwość usunięcia danych”: przez konto kalkmate.pl.
