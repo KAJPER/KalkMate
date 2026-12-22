@@ -103,3 +103,6 @@ Lokalnie:
 cd ios && xcodegen
 xcodebuild -scheme KalkMateAdmin -destination 'platform=iOS Simulator,name=iPhone 16' test
 ```
+
+> CI kończy się bez żadnego kroku, z adnotacją „The job was not acquired by Runner”? To brak wolnych
+> maszyn macOS w GitHub Actions, a nie błąd kodu — uruchom workflow ponownie (*Re-run jobs*).

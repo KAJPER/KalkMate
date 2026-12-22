@@ -61,6 +61,9 @@ xcodebuild -project KalkMate.xcodeproj -scheme KalkMate -destination 'platform=i
 CI: `.github/workflows/mobile-ios.yml` (macOS): `swift test`, sprawdzenie tłumaczeń, XcodeGen, build na
 symulator bez podpisu, testy aplikacji, zrzuty ekranu w trybie demo (artefakt `mobile-ios-screenshots`).
 
+> CI kończy się bez żadnego kroku, z adnotacją „The job was not acquired by Runner”? To brak wolnych
+> maszyn macOS w GitHub Actions, a nie błąd kodu — uruchom workflow ponownie (*Re-run jobs*).
+
 ## Co ustawić w Apple Developer
 
 Konto: [developer.apple.com/programs](https://developer.apple.com/programs/) → **Enroll** (99 USD/rok;
