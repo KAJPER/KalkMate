@@ -89,6 +89,48 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertFalse(s.isSignedIn)
     }
 
+    /// Odświeżenie zaczęte przed wylogowaniem kończy się po zalogowaniu na inne konto.
+    private func lateRefresh(status: Int, body: String) async throws {
+        let t = ScriptedTransport()
+        let s = AccountStore(demo: true, demoScreen: "konto-logowanie", transport: t)
+        await t.set(["POST /api/mobile/auth/login": [(200, Self.auth("a1", "r1")), (200, Self.auth("b1", "q1"))],
+                     "GET /api/mobile/orders": [(401, "{}")],
+                     "GET /api/mobile/me": [(200, Self.userJSON)],
+                     "POST /api/mobile/auth/refresh": [(status, body)]])
+        try await s.signIn(email: "kasia@example.com", password: "x")
+        await t.hold("POST /api/mobile/auth/refresh")
+        let old = Task { try await s.orders() }
+        for _ in 0..<500 {
+            if await t.isHolding { break }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        let holding = await t.isHolding
+        XCTAssertTrue(holding)
+        await s.signOut()
+        XCTAssertFalse(s.isSignedIn)
+        try await s.signIn(email: "ola@example.com", password: "x")
+        await t.release()
+        do {
+            _ = try await old.value
+            XCTFail("żądanie starej sesji nie może przejść na nową")
+        } catch {
+            XCTAssertEqual(error as? AccountError, .unauthorized)
+        }
+        XCTAssertTrue(s.isSignedIn)
+        try await s.reloadProfile()
+        let log = await t.log
+        XCTAssertEqual(log.last, "GET /api/mobile/me b1")
+        XCTAssertFalse(log.contains("GET /api/mobile/orders b1"))
+    }
+
+    func testLateRefreshDoesNotReplaceNewSession() async throws {
+        try await lateRefresh(status: 200, body: Self.auth("a2", "r2"))
+    }
+
+    func testLateRejectedRefreshDoesNotSignOutNewSession() async throws {
+        try await lateRefresh(status: 401, body: "{}")
+    }
+
     func testServerErrorCodesAreLocalized() async throws {
         let t = ScriptedTransport()
         let s = AccountStore(demo: true, demoScreen: "konto-logowanie", transport: t)
@@ -123,11 +165,23 @@ actor ScriptedTransport: AccountTransport {
     private var script: [String: [(Int, String)]] = [:]
     private(set) var log: [String] = []
 
+    private var heldKey: String?
+    private var waiting: CheckedContinuation<Void, Never>?
+    var isHolding: Bool { waiting != nil }
+
     func set(_ s: [String: [(Int, String)]]) { script = s }
+
+    /// Zatrzymuje następne takie żądanie do `release()`.
+    func hold(_ key: String) { heldKey = key }
+    func release() { waiting?.resume(); waiting = nil }
 
     func send(_ request: AccountRequest) async throws -> (Int, Data) {
         let key = "\(request.method) \(request.path)"
         log.append(request.token.map { "\(key) \($0)" } ?? key)
+        if key == heldKey {
+            heldKey = nil
+            await withCheckedContinuation { waiting = $0 }
+        }
         guard var queue = script[key], !queue.isEmpty else { return (404, Data("{}".utf8)) }
         let (status, body) = queue.removeFirst()
         script[key] = queue.isEmpty ? [(status, body)] : queue

@@ -106,6 +106,8 @@ final class PushCenter {
 
     @ObservationIgnored private weak var account: AccountStore?
     @ObservationIgnored private var demo = false
+    /// Rośnie z końcem sesji: rejestracja zaczęta przed wylogowaniem nie liczy się w następnej.
+    @ObservationIgnored private var generation = 0
 
     var isAuthorized: Bool {
         authorization == .authorized || authorization == .provisional || authorization == .ephemeral
@@ -151,6 +153,13 @@ final class PushCenter {
     func willSignOut() async {
         guard let account, account.isSignedIn, let token = deviceToken else { return }
         try? await account.unregisterPushDevice(token: token)
+        registeredOnServer = false
+    }
+
+    /// Sesja skończona (wylogowanie, 401, usunięte konto) — serwer usunął telefon razem z nią.
+    /// Token APNs zwykle się nie zmienia, więc bez tego `didRegister` po ponownym logowaniu pominąłby rejestrację.
+    func sessionEnded() {
+        generation += 1
         registeredOnServer = false
     }
 
@@ -206,15 +215,18 @@ final class PushCenter {
     /// Bez `prefs` serwer zachowuje dotychczasowe ustawienia — przejmujemy je z odpowiedzi.
     func syncWithServer() async {
         guard let account, account.isSignedIn, let token = deviceToken else { return }
+        let started = generation
         do {
             let r = try await account.registerPushDevice(token: token, env: Self.apnsEnvironment,
                                                          bundle: Bundle.main.bundleIdentifier ?? "pl.kalkmate.app",
                                                          lang: appLanguage)
+            guard generation == started else { return }
             registeredOnServer = true
             serverConfigured = r.configured
             prefs.merge(r.device.prefs) { _, new in new }
             lastError = nil
         } catch {
+            guard generation == started else { return }
             registeredOnServer = false
             lastError = AccountError.describe(error)
         }
@@ -228,6 +240,11 @@ final class PushCenter {
             serverConfigured = r.configured
             prefs.merge(r.prefs) { _, new in new }
             lastError = nil
+            if r.registered == false {
+                // Serwer nie zna tego telefonu (np. skasowany razem ze starą sesją) — zarejestruj jeszcze raz.
+                registeredOnServer = false
+                if isAuthorized { await syncWithServer() }
+            }
         } catch {
             lastError = AccountError.describe(error)
         }

@@ -52,7 +52,7 @@ cd mobile/android
 
 `local.properties` z `sdk.dir=…` tworzy Android Studio; w CI SDK ustawia `android-actions/setup-android`.
 
-Tryb demo z adb: `adb shell am start -n pl.kalkmate.app/.MainActivity --ez demo true`.
+Tryb demo z adb (tylko build debug): `adb shell am start -n pl.kalkmate.app/.MainActivity --ez demo true`.
 
 Testy tunelu z symulatorem na PC (`tools/ble-sim`, `kmmock`) — **tylko build debug**:
 `./gradlew assembleDebug -PkmDebugTunnelIp=192.168.1.50` przekierowuje połączenia tunelu do podanego IP

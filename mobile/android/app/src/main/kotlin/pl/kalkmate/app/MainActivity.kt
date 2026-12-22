@@ -13,7 +13,9 @@ import pl.kalkmate.app.ui.theme.KalkMateTheme
 
 /**
  * Jedyna aktywność. FragmentActivity — wymagane przez BiometricPrompt (kod AI w Keystore).
- * Tryb demo można też uruchomić z adb: `adb shell am start -n pl.kalkmate.app/.MainActivity --ez demo true`.
+ * Tryb demo można też uruchomić z adb, tylko w buildzie debug (aktywność jest eksportowana, więc w wydaniu
+ * dowolna aplikacja na telefonie mogłaby przełączyć w demo):
+ * `adb shell am start -n pl.kalkmate.app/.MainActivity --ez demo true`.
  */
 class MainActivity : FragmentActivity() {
     private val vm: AppViewModel by viewModels()
@@ -32,7 +34,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handle(i: Intent) {
-        if (i.getBooleanExtra("demo", false)) vm.conn.connectDemo()
+        if (BuildConfig.DEBUG && i.getBooleanExtra("demo", false)) vm.conn.connectDemo()
         i.getStringExtra(EXTRA_SCREEN)?.let { vm.openLink(it, i.getStringExtra(EXTRA_ORDER_ID)) }
     }
 

@@ -67,4 +67,50 @@ final class PushTests: XCTestCase {
         XCTAssertFalse(c.registeredOnServer)
         c.resetForTests()
     }
+
+    /// Token APNs się nie zmienia, ale serwer kasuje telefon z sesją — po ponownym logowaniu trzeba go zapisać znów.
+    func testPhoneIsRegisteredAgainAfterSessionExpires() async throws {
+        let t = ScriptedTransport()
+        let s = AccountStore(demo: true, demoScreen: "konto-logowanie", transport: t)
+        let register = "POST /api/mobile/push/device"
+        let device = #"{"configured":true,"device":{"token":"x","prefs":{"orders":true}}}"#
+        await t.set(["POST /api/mobile/auth/login": [(200, AccountStoreTests.auth("a1", "r1")), (200, AccountStoreTests.auth("a2", "r2"))],
+                     "GET /api/mobile/orders": [(401, "{}")],
+                     "POST /api/mobile/auth/refresh": [(401, "{}")],
+                     register: [(200, device)]])
+        try await s.signIn(email: "kasia@example.com", password: "x")
+        let c = PushCenter.shared
+        c.resetForTests()
+        c.attach(s)
+        defer { c.resetForTests() }
+        await c.syncWithServer()
+        XCTAssertTrue(c.registeredOnServer)
+
+        _ = try? await s.orders()
+        XCTAssertFalse(s.isSignedIn)
+        XCTAssertFalse(c.registeredOnServer)
+
+        try await s.signIn(email: "kasia@example.com", password: "x")
+        c.didRegister(token: Data(repeating: 0xdd, count: 32)) // ten sam token co przed wylogowaniem
+        for _ in 0..<200 where !c.registeredOnServer { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertTrue(c.registeredOnServer)
+        let log = await t.log
+        XCTAssertTrue(log.contains("\(register) a1"))
+        XCTAssertTrue(log.contains("\(register) a2"))
+    }
+
+    func testPrefsReloadRegistersPhoneUnknownToServer() async throws {
+        let t = ScriptedTransport()
+        let s = AccountStore(demo: true, demoScreen: "konto", transport: t)
+        await t.set(["GET /api/mobile/push/prefs?token=\(String(repeating: "d", count: 64))":
+                        [(200, #"{"configured":true,"registered":false,"prefs":{"orders":true}}"#)],
+                     "POST /api/mobile/push/device": [(200, #"{"configured":true,"device":{"token":"x","prefs":{"orders":false}}}"#)]])
+        let c = PushCenter.shared
+        c.resetForTests()
+        c.attach(s)
+        defer { c.resetForTests() }
+        await c.loadPrefs()
+        XCTAssertTrue(c.registeredOnServer)
+        XCTAssertFalse(c.isEnabled("orders"))
+    }
 }

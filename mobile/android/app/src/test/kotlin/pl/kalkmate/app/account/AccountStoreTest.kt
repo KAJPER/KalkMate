@@ -1,5 +1,6 @@
 package pl.kalkmate.app.account
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -127,6 +128,50 @@ class AccountStoreTest {
         s.orders()
         assertEquals(listOf("GET /api/mobile/orders", "POST /api/mobile/auth/refresh", "GET /api/mobile/orders"), srv.log.drop(before))
     }
+
+    /** Odświeżenie starej sesji kończy się dopiero po wylogowaniu i zalogowaniu na nowo. */
+    private fun lateRefresh(answer: AccountHttpResponse) = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val log = mutableListOf<String>()
+        var logins = 0
+        val transport = object : AccountTransport {
+            override suspend fun send(r: AccountRequest): AccountHttpResponse {
+                log += "${r.path} ${r.token}"
+                return when (r.path) {
+                    "/api/mobile/auth/login" -> { logins++; AccountHttpResponse(200, """{"accessToken":"s$logins","refreshToken":"q$logins","expiresIn":3600,"user":$USER}""") }
+                    "/api/mobile/auth/refresh" -> { gate.await(); answer }
+                    "/api/mobile/orders" -> AccountHttpResponse(if (r.token == "s1") 401 else 200, """{"orders":[]}""")
+                    "/api/mobile/devices" -> AccountHttpResponse(200, """{"devices":[]}""")
+                    else -> AccountHttpResponse(200, "{}")
+                }
+            }
+        }
+        val mem = Memory()
+        val s = AccountStore(AccountApi(transport), mem, CoroutineScope(coroutineContext), clock = { now })
+        var invalid = 0
+        s.addListener(object : SessionListener { override fun onSessionInvalid() { invalid++ } })
+        s.signIn("uczen@example.com", "dobre")
+        val old = async { runCatching { s.orders() } }
+        runCurrent()
+        assertTrue(log.any { it.startsWith("/api/mobile/auth/refresh") })
+        s.signOut()
+        s.signIn("inny@example.com", "dobre")
+        gate.complete(Unit)
+        assertTrue(old.await().exceptionOrNull() is AccountException.Unauthorized)
+        assertEquals("s2", mem.t?.accessToken)
+        assertEquals("q2", mem.t?.refreshToken)
+        assertTrue(s.isSignedIn)
+        assertFalse(s.expired.value)
+        assertEquals(0, invalid)
+        // Żądanie starego konta nie zostało ponowione na nowym.
+        assertFalse(log.contains("/api/mobile/orders s2"))
+        s.orders()
+    }
+
+    @Test fun lateRefreshDoesNotReplaceNewSession() =
+        lateRefresh(AccountHttpResponse(200, """{"accessToken":"s1b","refreshToken":"q1b","expiresIn":3600}"""))
+
+    @Test fun lateRejectedRefreshDoesNotSignOutNewSession() = lateRefresh(AccountHttpResponse(401, "{}"))
 
     @Test fun revokedSessionSignsOut() = runTest {
         val srv = Server(); val mem = Memory(); val s = store(srv, mem); val rec = Recorder(srv)

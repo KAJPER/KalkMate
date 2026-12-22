@@ -44,6 +44,11 @@ class AccountStore(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private var tokens: AuthTokens? = storage?.load()
+    /**
+     * Numer sesji: rośnie przy każdym logowaniu i wylogowaniu. Odpowiedź na żądanie wysłane w poprzedniej
+     * sesji (np. spóźnione odświeżenie) nie może przywrócić jej tokenów ani wylogować następnej.
+     */
+    private var session = 0
     private val _user = MutableStateFlow(tokens?.let { it.cachedUser ?: AccountUser() })
     /** Zalogowany użytkownik albo null. */
     val user: StateFlow<AccountUser?> = _user
@@ -87,6 +92,7 @@ class AccountStore(
 
     private suspend fun authenticate(path: String, body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) {
         val r = api.call(AuthResponse.serializer(), "POST", path, buildJsonObject { body(); put("deviceName", deviceName()) })
+        session++
         setTokens(r, r.user)
         _expired.value = false
         if (r.user == null) reloadProfile()
@@ -126,6 +132,7 @@ class AccountStore(
     fun clearExpired() { _expired.value = false }
 
     private fun clearLocal() {
+        session++
         tokens = null
         storage?.clear()
         _user.value = null
@@ -167,15 +174,16 @@ class AccountStore(
 
     private suspend fun <T> authorized(block: suspend (String) -> T): T {
         var t = tokens ?: throw AccountException.Unauthorized()
-        if (t.accessExpiry < clock()) t = refresh(t)
+        val started = session
+        if (t.accessExpiry < clock()) t = refresh(t, started)
         try {
             return block(t.accessToken)
         } catch (_: AccountException.Unauthorized) {
-            val fresh = refresh(t)
+            val fresh = refresh(t, started)
             try {
                 return block(fresh.accessToken)
             } catch (e: AccountException.Unauthorized) {
-                if (tokens === fresh) invalidate()
+                if (session == started && tokens?.accessToken == fresh.accessToken) invalidate()
                 throw e
             }
         }
@@ -184,20 +192,21 @@ class AccountStore(
     /**
      * Jedno odświeżenie naraz. Refresh token jest jednorazowy, a użycie starego odwołuje całą sesję,
      * więc praca idzie w [scope] — zamknięcie ekranu nie zgubi nowej pary tokenów.
+     * [started] = sesja żądania; po zmianie sesji (może innego konta) nie wolno go ponawiać.
      */
-    private suspend fun refresh(used: AuthTokens): AuthTokens = scope.async {
+    private suspend fun refresh(used: AuthTokens, started: Int): AuthTokens = scope.async {
         // Błąd wraca do wywołującego, nie do [scope] — nieudane odświeżenie nie psuje innych zadań.
         runCatching { refreshMutex.withLock {
-            val cur = tokens ?: throw AccountException.Unauthorized()
+            val cur = tokens?.takeIf { session == started } ?: throw AccountException.Unauthorized()
             if (cur.accessToken != used.accessToken) return@withLock cur // ktoś już odświeżył
             val r = try {
                 api.call(AuthResponse.serializer(), "POST", "/api/mobile/auth/refresh", buildJsonObject { put("refreshToken", cur.refreshToken) })
             } catch (e: AccountException.Server) {
-                if (e.status == 401) { invalidate(); throw AccountException.Unauthorized() }
+                if (e.status == 401) { if (session == started) invalidate(); throw AccountException.Unauthorized() }
                 throw e
             }
-            // Wylogowano w trakcie odświeżania — nie przywracaj sesji.
-            if (tokens == null) throw AccountException.Unauthorized()
+            // Wylogowano (i może zalogowano ponownie) w trakcie odświeżania — nie przywracaj starej sesji.
+            if (session != started) throw AccountException.Unauthorized()
             setTokens(r, _user.value)
             tokens!!
         } }

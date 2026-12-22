@@ -22,6 +22,9 @@ final class AccountStore {
     private let api: AccountAPI
     private var tokens: AuthTokens?
     private var refreshing: Task<Bool, Never>?
+    /// Numer sesji: rośnie przy każdym logowaniu i wylogowaniu. Odpowiedź na żądanie wysłane w poprzedniej
+    /// sesji (np. spóźnione odświeżenie) nie może przywrócić jej tokenów ani wylogować następnej.
+    @ObservationIgnored private var session = 0
 
     var isSignedIn: Bool { user != nil }
 
@@ -110,6 +113,8 @@ final class AccountStore {
     private func finishSignIn(_ r: AuthResponse) async throws {
         let t = AuthTokens(accessToken: r.accessToken, refreshToken: r.refreshToken, expiresIn: r.expiresIn,
                            accessExpiry: Date().addingTimeInterval(TimeInterval(max(60, r.expiresIn - 60))))
+        session += 1
+        refreshing = nil
         setTokens(t)
         if let u = r.user { setUser(u) } else { try await reloadProfile() }
         showSignIn = false
@@ -156,6 +161,7 @@ final class AccountStore {
     }
 
     private func signOutLocally() {
+        session += 1
         refreshing?.cancel()
         refreshing = nil
         tokens = nil
@@ -163,6 +169,8 @@ final class AccountStore {
         devices = []
         devicesLoaded = false
         if !demo { SessionVault.delete() }
+        // Serwer usuwa telefon razem z sesją — po następnym logowaniu trzeba go zarejestrować od nowa.
+        if PushCenter.shared.isAttached(self) { PushCenter.shared.sessionEnded() }
     }
 
     private func setTokens(_ t: AuthTokens) {
@@ -187,18 +195,22 @@ final class AccountStore {
     func authorized<T: Decodable & Sendable>(_ type: T.Type, _ method: String = "GET", _ path: String,
                                   body: RequestBody? = nil) async throws -> T {
         guard var t = tokens else { throw AccountError.unauthorized }
+        let started = session
         if let exp = t.accessExpiry, exp < Date() {
-            guard await refreshTokens() else { throw AccountError.unauthorized }
+            guard await refreshTokens(), session == started else { throw AccountError.unauthorized }
             t = tokens ?? t
         }
         do {
             return try await api.call(type, method, path, body: body, token: t.accessToken)
         } catch AccountError.unauthorized {
-            guard await refreshTokens(), let fresh = tokens else { throw AccountError.unauthorized }
+            // Inna sesja = może inne konto: nie ponawiaj na nim żądania z poprzedniego.
+            guard session == started, await refreshTokens(), session == started, let fresh = tokens else {
+                throw AccountError.unauthorized
+            }
             do {
                 return try await api.call(type, method, path, body: body, token: fresh.accessToken)
             } catch AccountError.unauthorized {
-                signOutLocally()
+                if session == started, tokens?.accessToken == fresh.accessToken { signOutLocally() }
                 throw AccountError.unauthorized
             }
         }
@@ -213,15 +225,18 @@ final class AccountStore {
         if let task = refreshing { return await task.value }
         guard let rt = tokens?.refreshToken else { return false }
         let api = self.api
+        let started = session
         let task = Task { @MainActor [weak self] () -> Bool in
             do {
                 let r = try await api.call(AuthResponse.self, "POST", "/api/mobile/auth/refresh",
                                            body: ["refreshToken": .string(rt)])
-                self?.setTokens(AuthTokens(accessToken: r.accessToken, refreshToken: r.refreshToken, expiresIn: r.expiresIn,
-                                           accessExpiry: Date().addingTimeInterval(TimeInterval(max(60, r.expiresIn - 60)))))
+                // Wylogowano (i może zalogowano ponownie) w trakcie — nie przywracaj starej sesji.
+                guard let self, self.session == started else { return false }
+                self.setTokens(AuthTokens(accessToken: r.accessToken, refreshToken: r.refreshToken, expiresIn: r.expiresIn,
+                                          accessExpiry: Date().addingTimeInterval(TimeInterval(max(60, r.expiresIn - 60)))))
                 return true
             } catch AccountError.server(let status, _, _) where status == 401 {
-                self?.signOutLocally()
+                if let self, self.session == started { self.signOutLocally() }
                 return false
             } catch {
                 return false
@@ -229,7 +244,7 @@ final class AccountStore {
         }
         refreshing = task
         let ok = await task.value
-        refreshing = nil
+        if refreshing == task { refreshing = nil }
         return ok
     }
 
