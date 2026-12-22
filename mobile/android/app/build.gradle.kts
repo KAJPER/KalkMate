@@ -20,6 +20,11 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
+        // Logowanie przez Google: identyfikator klienta OAuth typu „Web” (publiczny, nie sekret).
+        // `-PkmGoogleWebClientId=…`, gradle.properties albo zmienna KM_GOOGLE_WEB_CLIENT_ID; pusty = przycisk ukryty.
+        val googleClientId = (project.findProperty("kmGoogleWebClientId") as String?)?.ifBlank { null }
+            ?: providers.environmentVariable("KM_GOOGLE_WEB_CLIENT_ID").orNull ?: ""
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
     }
 
     buildTypes {
@@ -74,16 +79,19 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons.core)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.KalkMate" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.KalkMate" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/km_bg</item>
-        <item name="android:statusBarColor">@color/km_bg</item>
-        <item name="android:navigationBarColor">@color/km_bg</item>
     </style>
-    <color name="km_bg">#FF0B0B0B</color>
+    <!-- Tło aplikacji: papier marki (jasny) / ink (ciemny, values-night). -->
+    <color name="km_bg">#FFF3EFE7</color>
+    <color name="km_icon_bg">#FF0B0B0B</color>
 </resources>

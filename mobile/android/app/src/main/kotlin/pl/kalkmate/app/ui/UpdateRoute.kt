@@ -1,6 +1,5 @@
 package pl.kalkmate.app.ui
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,7 +22,7 @@ import pl.kalkmate.proto.RpcException
 import pl.kalkmate.proto.SettingsValues
 
 @Composable
-fun UpdateRoute(vm: AppViewModel, snackbar: SnackbarHostState, back: () -> Unit) {
+fun UpdateRoute(vm: AppViewModel, back: () -> Unit) {
     val ctx = LocalContext.current
     val graph = (ctx.applicationContext as KalkMateApp).graph
     val session = vm.conn.session ?: return
@@ -85,6 +84,5 @@ fun UpdateRoute(vm: AppViewModel, snackbar: SnackbarHostState, back: () -> Unit)
             }
         },
         onDeleteFile = { ready?.let { graph.firmware.delete(it.second.version) }; ready = null },
-        snackbar = snackbar,
     )
 }
