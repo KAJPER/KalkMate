@@ -23,6 +23,8 @@ import pl.kalkmate.app.account.AccountStore
 import pl.kalkmate.app.core.ConnectionManager
 import pl.kalkmate.app.core.LinkState
 import pl.kalkmate.app.core.isLocked
+import pl.kalkmate.app.push.PushCenter
+import pl.kalkmate.app.push.demoPushCenter
 import pl.kalkmate.proto.KalkClient
 import pl.kalkmate.proto.RpcException
 
@@ -63,6 +65,7 @@ sealed interface Screen {
     data class AccountNoteDetail(val note: AccountNote) : Screen { override val key get() = "Note/${note.id}" }
     data object Referral : Screen
     data object Affiliate : Screen
+    data object PushPrefs : Screen
     data object EmailPrefs : Screen
 }
 
@@ -117,11 +120,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var accountJob: Job? = null
 
+    /** Powiadomienia push bieżącego konta (w demo — atrapa bez FCM). */
+    var push: PushCenter by mutableStateOf(graph.push)
+        private set
+
     /** Ostatnio pobrane dane ekranów — powrót do listy nie zaczyna od pustego ekranu. */
     val cache = HashMap<String, Any>()
 
     private fun useAccount(a: AccountStore) {
         account = a
+        push = if (a.demo) demoPushCenter(a, viewModelScope) else graph.push
         cache.clear()
         accountJob?.cancel()
         accountJob = viewModelScope.launch {
@@ -140,6 +148,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Bez sesji konta najpierw pokazuje się logowanie, potem wskazany ekran.
      */
     fun openLink(screen: String, orderId: String? = null) {
+        // Powiadomienie dotyczy prawdziwego konta — wychodzimy z trybu demo.
+        if (account.demo && graph.account.isSignedIn) { conn.disconnect(); useAccount(graph.account) }
         val target = when (screen) {
             "order" -> if (orderId != null && ORDER_ID.matches(orderId)) listOf(Screen.Orders, Screen.Order(orderId)) else listOf(Screen.Orders)
             "tokens" -> listOf(Screen.Tokens)

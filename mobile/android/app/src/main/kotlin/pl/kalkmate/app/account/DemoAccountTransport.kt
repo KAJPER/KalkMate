@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -24,6 +25,7 @@ class DemoAccountTransport(private val delayMs: Long = 150) : AccountTransport {
     private var devices = listOf(AccountDevice("dev1", "68FE71E43B94", ago(110), ago(0, 2), 214, "3.0.0"))
     private var prefs = NotificationPrefs(true, ago(120), true)
     private var affiliateAvailable = 8_970L
+    private var pushPrefs = mapOf("orders" to true, "tokens" to true, "firmware" to true)
 
     override suspend fun send(r: AccountRequest): AccountHttpResponse {
         delay(delayMs)
@@ -74,11 +76,24 @@ class DemoAccountTransport(private val delayMs: Long = 150) : AccountTransport {
                 b?.get("affiliateSummaries")?.jsonPrimitive?.booleanOrNull?.let { prefs = prefs.copy(affiliateSummaries = it) }
                 json(NotificationPrefs.serializer(), prefs)
             }
+            "POST /api/mobile/push/device" -> push { put("device", buildJsonObject { put("prefs", pushPrefsJson()) }) }
+            "DELETE /api/mobile/push/device" -> OK
+            "GET /api/mobile/push/prefs" -> push { put("registered", true); put("prefs", pushPrefsJson()) }
+            "PUT /api/mobile/push/prefs" -> {
+                val patch = b?.get("prefs") as? JsonObject
+                pushPrefs = pushPrefs.mapValues { (k, v) -> patch?.get(k)?.jsonPrimitive?.booleanOrNull ?: v }
+                push { put("prefs", pushPrefsJson()) }
+            }
+            "POST /api/mobile/push/test" -> push { put("sent", 1) }
             else -> err(404, null, "Not found")
         }
     }
 
     @Serializable private class Auth(val accessToken: String, val refreshToken: String, val expiresIn: Long, val user: AccountUser)
+
+    private fun pushPrefsJson() = buildJsonObject { pushPrefs.forEach { (k, v) -> put(k, v) } }
+    private fun push(fields: JsonObjectBuilder.() -> Unit) =
+        AccountHttpResponse(200, buildJsonObject { put("ok", true); put("configured", true); fields() }.toString())
 
     private fun auth() = json(Auth.serializer(), Auth("kma_demo", "kmr_demo", 3600, user))
     private fun <T> json(s: KSerializer<T>, v: T) = AccountHttpResponse(200, KmJson.json.encodeToString(s, v))

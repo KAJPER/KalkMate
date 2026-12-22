@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikona powiadomień push na pasku stanu: dzwonek z ekranem kalkulatora (jednobarwna). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,22a2.2,2.2 0,0 0,2.2 -2h-4.4a2.2,2.2 0,0 0,2.2 2zM19,16.2V11a7,7 0,0 0,-5.4 -6.8V3.6a1.6,1.6 0,0 0,-3.2 0v0.6A7,7 0,0 0,5 11v5.2l-1.7,1.6a0.7,0.7 0,0 0,0.5 1.2h16.4a0.7,0.7 0,0 0,0.5 -1.2zM8.5,9.5h7v2h-7zM8.5,13h7v2h-7z"
+        android:fillType="evenOdd" />
+</vector>

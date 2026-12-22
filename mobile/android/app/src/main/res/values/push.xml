@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Powiadomienia push — teksty jak w aplikacji iOS (PushSettingsView, PushCenter). -->
+<resources>
+    <!-- Oliwka: limonka marki na jasnym tle powiadomienia byłaby nieczytelna (DESIGN.md). -->
+    <color name="km_push_accent">#FF4A6600</color>
+
+    <!-- Język powiadomień wysyłany na serwer — zawsze ten sam, w którym widać napisy. -->
+    <string name="push_lang">pl</string>
+    <string name="push_title">Powiadomienia push</string>
+    <string name="push_section_categories">Co chcesz dostawać</string>
+    <string name="push_cat_orders">Zamówienia i przesyłki</string>
+    <string name="push_cat_orders_text">Płatność przyjęta, paczka wysłana, czeka w Paczkomacie, dostarczona.</string>
+    <string name="push_cat_tokens">Tokeny AI</string>
+    <string name="push_cat_tokens_text">Doładowanie konta i przypomnienie, gdy tokenów zostaje mało.</string>
+    <string name="push_cat_firmware">Aktualizacje kalkulatora</string>
+    <string name="push_cat_firmware_text">Nowa wersja oprogramowania do zainstalowania przez Bluetooth.</string>
+    <string name="push_intro">Damy znać, gdy opłacisz i wyślemy zamówienie, paczka będzie czekać w Paczkomacie, doładujesz tokeny AI albo pojawi się nowa wersja oprogramowania kalkulatora.</string>
+    <string name="push_enable">Włącz powiadomienia</string>
+    <string name="push_not_now">Nie teraz</string>
+    <string name="push_prompt_title">Bądź na bieżąco</string>
+    <string name="push_change_later">Kategorie i zgodę zmienisz w każdej chwili w Konto → Powiadomienia push.</string>
+    <string name="push_on">Powiadomienia są włączone na tym telefonie.</string>
+    <string name="push_blocked">Powiadomienia dla KalkMate są wyłączone w ustawieniach Androida.</string>
+    <string name="push_open_settings">Otwórz ustawienia</string>
+    <string name="push_unavailable_title">Powiadomienia niedostępne</string>
+    <string name="push_unavailable">Powiadomienia push nie są dostępne w tej wersji aplikacji. O zamówieniach informujemy e-mailem.</string>
+    <string name="push_server_off">Serwer KalkMate jeszcze nie wysyła powiadomień push — ustawienia zapiszą się na później.</string>
+    <string name="push_test">Wyślij powiadomienie testowe</string>
+    <string name="push_test_sent">Wysłano powiadomienie testowe.</string>
+    <string name="push_test_not_sent">Serwer nie wysłał powiadomienia — spróbuj później.</string>
+    <string name="push_disable">Wyłącz na tym telefonie</string>
+    <string name="push_privacy">Powiadomienia nie zawierają treści Twoich zadań ani rozwiązań. Dostarcza je usługa Google (Firebase Cloud Messaging), która do tego celu nadaje aplikacji identyfikator. E-maile o zamówieniach wysyłamy niezależnie od tych ustawień.</string>
+    <string name="push_err_network">Brak połączenia z serwerem. Spróbuj ponownie.</string>
+    <string name="push_err_session">Sesja wygasła — zaloguj się ponownie.</string>
+    <string name="push_err_server">Serwer odrzucił zapytanie — spróbuj później.</string>
+    <string name="push_err_token">Telefon nie dostał jeszcze tokenu powiadomień. Sprawdź internet i Usługi Google Play, a potem spróbuj ponownie.</string>
+    <string name="push_retry">Ponów</string>
+</resources>

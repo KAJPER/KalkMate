@@ -46,6 +46,7 @@ import pl.kalkmate.app.ble.FoundCalculator
 import pl.kalkmate.app.ble.Scanner
 import pl.kalkmate.app.core.LinkState
 import pl.kalkmate.app.core.Session
+import pl.kalkmate.app.push.PushPrompt
 import pl.kalkmate.app.ui.account.AccountRoute
 import pl.kalkmate.app.ui.account.AssignDialog
 import pl.kalkmate.app.ui.account.SolveDetailScreen
@@ -123,6 +124,7 @@ fun KalkMateRoot(vm: AppViewModel, activity: FragmentActivity) {
             }
             if (showBar) BottomBar(vm.tab, vm::select)
         }
+        if (!installing) PushPrompt(vm.push)
     }
 }
 

@@ -19,6 +19,7 @@ import pl.kalkmate.app.KalkMateApp
 import pl.kalkmate.app.R
 import pl.kalkmate.app.account.*
 import pl.kalkmate.app.core.LinkState
+import pl.kalkmate.app.push.PushSettingsRoute
 import pl.kalkmate.app.ui.AppViewModel
 import pl.kalkmate.app.ui.Screen
 import pl.kalkmate.app.ui.UiMessage
@@ -120,6 +121,7 @@ fun AccountRoute(vm: AppViewModel, screen: Screen, back: () -> Unit): Boolean {
                 }
             }
         }
+        Screen.PushPrefs -> PushSettingsRoute(vm.push, back)
         Screen.EmailPrefs -> {
             val l = rememberLoader(vm, "prefs") { acc.notificationPrefs() }
             var saving by remember { mutableStateOf(false) }

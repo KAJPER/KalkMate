@@ -14,6 +14,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pl.kalkmate.app.account.*
 import pl.kalkmate.app.core.KnownCalculator
+import pl.kalkmate.app.push.*
 import pl.kalkmate.app.ui.BottomBar
 import pl.kalkmate.app.ui.Tab
 import pl.kalkmate.app.ui.account.*
@@ -217,6 +220,30 @@ class ScreenshotTest {
     @Config(qualifiers = "pl-w411dp-h1500dp-night-xxhdpi")
     @Test fun s30_affiliate() = shot("30_program_partnerski") { AffiliateScreen(AffiliateState(data { affiliate() }), {}, {}, { _, _ -> }, {}) { _, _, _, _, _ -> } }
     @Test fun s31_mail() = shot("31_powiadomienia_email") { EmailPrefsScreen(data { notificationPrefs() }, false, {}, {}, {}, {}) }
+    private val pushOn = PushState(available = true, signedIn = true, optedIn = true, allowed = true, registered = true, serverConfigured = true)
+
+    @Test fun s33_push() = shot("33_powiadomienia_push", big = true) {
+        PushSettingsScreen(pushOn.copy(prefs = DEFAULT_PREFS + (PushCategory.Tokens to false)), false, test = PushCenter.TestResult.Sent)
+    }
+    @Test fun s33_pushAsk() = shot("33_powiadomienia_push_zgoda") { PushSettingsScreen(pushOn.copy(optedIn = false, allowed = false), false) }
+    @Test fun s33_pushBlocked() = shot("33_powiadomienia_push_zablokowane") { PushSettingsScreen(pushOn.copy(allowed = false), true) }
+    @Test fun s33_pushError() = shot("33_powiadomienia_push_blad") { PushSettingsScreen(pushOn.copy(error = PushError.Network), false) }
+    @Test fun s33_pushUnavailable() = shot("33_powiadomienia_push_niedostepne") { PushSettingsScreen(PushState(signedIn = true), false) }
+
+    @Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
+    @Test fun s33_pushEn() = shot("33_powiadomienia_push_en", light = false) { PushSettingsScreen(pushOn, false) }
+
+    /** Treść arkusza po zalogowaniu na tle ekranu konta. */
+    @Test fun s34_pushPrompt() = shot("34_powiadomienia_push_pytanie", big = true) {
+        Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+            AccountHomeScreen(user, Load(Unit), {}, {})
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)))
+            Box(Modifier.background(Km.Card, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).padding(top = 28.dp)) {
+                PushPromptContent({}, {})
+            }
+        }
+    }
+
     @Test fun s32_profile() = shot("32_profil", big = true) { ProfileScreen(ProfileState(user), {}, {}, {}, {}) }
 
     // ---------- okna dialogowe ----------
