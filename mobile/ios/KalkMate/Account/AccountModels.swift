@@ -295,20 +295,28 @@ enum AccountFormat {
         f.numberStyle = .currency
         f.currencyCode = currency.uppercased()
         f.locale = uiLocaleForFormatting
-        return f.string(from: NSNumber(value: Double(cents) / 100)) ?? "\(Double(cents) / 100) \(currency.uppercased())"
+        let text = f.string(from: NSNumber(value: Double(cents) / 100)) ?? "\(Double(cents) / 100) \(currency.uppercased())"
+        return text.nonBreaking
     }
 
     static func tokens(_ n: Int) -> String {
         let f = NumberFormatter()
         f.numberStyle = .decimal
         f.locale = uiLocaleForFormatting
-        return f.string(from: NSNumber(value: n)) ?? "\(n)"
+        return (f.string(from: NSNumber(value: n)) ?? "\(n)").nonBreaking
     }
 
     static func date(_ d: FlexDate?, time: Bool = false) -> String {
         guard let date = d?.date else { return "—" }
         return date.formatted(time ? .dateTime.day().month(.abbreviated).year().hour().minute()
                                    : .dateTime.day().month(.abbreviated).year())
+    }
+}
+
+extension String {
+    /// Spacje (także wąskie) → twarde, żeby kwota „699,00 zł” i „1 684 200” nie łamały się w środku.
+    var nonBreaking: String {
+        replacingOccurrences(of: " ", with: "\u{00A0}").replacingOccurrences(of: "\u{202F}", with: "\u{00A0}")
     }
 }
 

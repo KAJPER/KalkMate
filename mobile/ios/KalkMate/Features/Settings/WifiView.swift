@@ -63,7 +63,7 @@ struct WifiView: View {
                     } label: {
                         HStack(spacing: 12) {
                             SignalBars(rssi: ap.rssi)
-                            Text(verbatim: ap.ssid).foregroundStyle(.white)
+                            Text(verbatim: ap.ssid).foregroundStyle(Color.kmText)
                             Spacer()
                             if ap.saved == true { Image(systemName: "checkmark").foregroundStyle(Color.kmLime) }
                             if ap.auth != "open" { Image(systemName: "lock.fill").font(.caption).foregroundStyle(Color.kmMuted) }

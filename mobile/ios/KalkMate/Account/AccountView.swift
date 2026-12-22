@@ -72,28 +72,32 @@ private struct AccountHome: View {
                 Section {
                     NavigationLink(value: AccountRoute.profile) {
                         HStack(spacing: 14) {
-                            Image(systemName: "person.crop.circle.fill")
-                                .font(.system(size: 44))
-                                .foregroundStyle(Color.kmLime)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: u.name ?? u.email).font(.title3.bold()).lineLimit(1)
-                                Text(verbatim: u.email).font(.subheadline).foregroundStyle(Color.kmMuted).lineLimit(1)
+                            Avatar(name: u.name ?? u.email)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(verbatim: u.name ?? u.email).font(.kmTitle3).lineLimit(1)
+                                Text(verbatim: u.email).font(.subheadline).foregroundStyle(Color.kmMuted)
+                                    .lineLimit(1).truncationMode(.middle)
                             }
                         }
-                        .padding(.vertical, 4)
-                    }
-                    NavigationLink(value: AccountRoute.tokens) {
-                        HStack {
-                            Label("Tokeny AI", systemImage: "sparkles")
-                            Spacer()
-                            Text(verbatim: AccountFormat.tokens(u.tokenBalance))
-                                .font(.body.monospacedDigit().weight(.semibold))
-                                .foregroundStyle(Color.kmLime)
-                        }
+                        .padding(.vertical, 6)
                     }
                 }
                 .kmRow()
+                Section {
+                    // Ukryty NavigationLink — karta bez systemowej strzałki listy.
+                    TokenBalanceCard(balance: u.tokenBalance)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "chevron.right.circle.fill")
+                                .font(.title2)
+                                .foregroundStyle(Color.kmSignal)
+                                .padding(16)
+                                .accessibilityHidden(true)
+                        }
+                        .background(NavigationLink(value: AccountRoute.tokens) { EmptyView() }.opacity(0))
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .accessibilityHint(L("Szczegóły salda i zużycia"))
+                }
             }
             if let error {
                 Section { ErrorBanner(message: error) { Task { await reload() } } }
@@ -138,6 +142,23 @@ private struct AccountHome: View {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+}
+
+/// Inicjały na limonkowym kółku.
+private struct Avatar: View {
+    let name: String
+    @ScaledMetric(relativeTo: .title) private var side: CGFloat = 52
+
+    var body: some View {
+        let parts = name.split(whereSeparator: { $0 == " " || $0 == "@" || $0 == "." })
+        let initials = parts.prefix(2).compactMap(\.first).map { String($0).uppercased() }.joined()
+        Text(verbatim: initials.isEmpty ? "K" : String(initials.prefix(parts.count > 1 && name.contains(" ") ? 2 : 1)))
+            .font(.system(size: side * 0.4, weight: .bold, design: .serif))
+            .foregroundStyle(Color.kmInk)
+            .frame(width: side, height: side)
+            .background(Color.kmSignal, in: Circle())
+            .accessibilityHidden(true)
     }
 }
 

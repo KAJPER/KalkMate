@@ -42,10 +42,8 @@ struct CardHeader: View {
     var trailing: AnyView?
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .foregroundStyle(Color.kmLime)
-                .accessibilityHidden(true)
+        HStack(spacing: 10) {
+            IconBadge(symbol: symbol)
             Text(title).font(.headline)
             Spacer(minLength: 8)
             if let trailing { trailing }
@@ -69,7 +67,7 @@ struct InfoRow: View {
             Text(label).foregroundStyle(Color.kmMuted)
             if !typeSize.isAccessibilitySize { Spacer(minLength: 12) }
             Text(value)
-                .foregroundStyle(tone == .neutral ? Color.white : tone.color)
+                .foregroundStyle(tone == .neutral ? Color.kmText : tone.color)
                 .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
         }
         .font(.subheadline)
@@ -106,7 +104,7 @@ struct BatteryGlyph: View {
     var body: some View {
         Image(systemName: symbol)
             .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(tone == .neutral ? Color.white : tone.color)
+            .foregroundStyle(tone == .neutral ? Color.kmText : tone.color)
             .accessibilityHidden(true)
     }
 }
@@ -134,8 +132,10 @@ struct ErrorBanner: View {
                 Button("Ponów", action: retry).buttonStyle(.bordered).tint(.kmLime).controlSize(.small)
             }
         }
-        .padding(12)
-        .background(Color.kmWarn.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.kmWarn.opacity(0.12), in: RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous).strokeBorder(Color.kmWarn.opacity(0.25)))
         .accessibilityElement(children: .combine)
     }
 }
@@ -144,9 +144,19 @@ struct ErrorBanner: View {
 struct KMProgress: View {
     let value: Double
     var body: some View {
-        ProgressView(value: min(max(value, 0), 1))
-            .tint(.kmLime)
-            .accessibilityValue(Text(L("%d%%", Int((value * 100).rounded()))))
+        let v = min(max(value, 0), 1)
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.kmCardHigh)
+                Capsule().fill(Color.kmSignal)
+                    .frame(width: max(8, g.size.width * v))
+                    .kmAnimation(.smooth, value: v)
+            }
+        }
+        .frame(height: 8)
+        .accessibilityElement()
+        .accessibilityLabel(L("Postęp"))
+        .accessibilityValue(Text(L("%d%%", Int((value * 100).rounded()))))
     }
 }
 
@@ -163,35 +173,163 @@ struct LoadingRow: View {
     }
 }
 
-/// Ikona aplikacji narysowana wektorowo (ekran powitalny) — ten sam motyw co AppIcon.
+/// Znak marki (logo z kalkmate.pl) na limonkowym kafelku — ten sam motyw co AppIcon.
 struct KalkMateMark: View {
     var size: CGFloat = 96
+
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-                .fill(Color.kmLime)
-            VStack(spacing: size * 0.06) {
-                RoundedRectangle(cornerRadius: size * 0.05, style: .continuous)
-                    .fill(Color.kmBackground)
-                    .frame(width: size * 0.62, height: size * 0.2)
-                    .overlay(alignment: .trailing) {
-                        Text("AI").font(.system(size: size * 0.11, weight: .heavy, design: .rounded))
-                            .foregroundStyle(Color.kmLime).padding(.trailing, size * 0.05)
-                    }
-                Grid(horizontalSpacing: size * 0.05, verticalSpacing: size * 0.05) {
-                    ForEach(0..<2, id: \.self) { _ in
-                        GridRow {
-                            ForEach(0..<3, id: \.self) { _ in
-                                RoundedRectangle(cornerRadius: size * 0.03, style: .continuous)
-                                    .fill(Color.kmBackground)
-                                    .frame(width: size * 0.17, height: size * 0.12)
-                            }
-                        }
-                    }
-                }
+        RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+            .fill(Color.kmSignal)
+            .overlay {
+                Image("Logo")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Color.kmInk)
+                    .padding(size * 0.17)
+            }
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Ikona w kafelku (wiersze list, karty)
+
+struct IconBadge: View {
+    let symbol: String
+    var tint: Color = .kmLime
+    var filled = false
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 30
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: side * 0.5, weight: .semibold))
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(filled ? Color.kmInk : tint)
+            .frame(width: side, height: side)
+            .background(filled ? Color.kmSignal : tint.opacity(0.14),
+                        in: RoundedRectangle(cornerRadius: side * 0.3, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Wiersz listy: ikona w kafelku + tytuł (zamiast gołego `Label`).
+struct KMRowLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    var tint: Color = .kmLime
+    var subtitle: String?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            IconBadge(symbol: symbol, tint: tint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).foregroundStyle(Color.kmText)
+                if let subtitle { Text(verbatim: subtitle).font(.caption).foregroundStyle(Color.kmMuted) }
             }
         }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        .padding(.vertical, 2)
+    }
+}
+
+// MARK: - Kropka stanu (pulsuje, gdy coś trwa — poza „Ogranicz ruch”)
+
+struct StatusDot: View {
+    var tone: Tone
+    var pulsing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase = false
+
+    var body: some View {
+        Circle()
+            .fill(tone.color)
+            .frame(width: 8, height: 8)
+            .background {
+                if pulsing && !reduceMotion {
+                    Circle().fill(tone.color.opacity(0.45))
+                        .scaleEffect(phase ? 2.6 : 1)
+                        .opacity(phase ? 0 : 1)
+                }
+            }
+            .onAppear {
+                guard pulsing && !reduceMotion else { return }
+                withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { phase = true }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Pusty stan / ładowanie / błąd
+
+struct KMEmptyState: View {
+    let symbol: String
+    let title: String
+    var text: String?
+    var actionTitle: String?
+    var action: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(Color.kmLime)
+                .frame(width: 68, height: 68)
+                .background(Color.kmLime.opacity(0.12), in: Circle())
+                .accessibilityHidden(true)
+            Text(verbatim: title).font(.kmTitle3).multilineTextAlignment(.center)
+            if let text {
+                Text(verbatim: text).font(.callout).foregroundStyle(Color.kmMuted).multilineTextAlignment(.center)
+            }
+            if let actionTitle, let action {
+                Button(actionTitle, action: action).buttonStyle(.kmPrimary).padding(.top, 4).frame(maxWidth: 280)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
+        .padding(.horizontal, 20)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Ekran OLED kalkulatora (ilustracje: parowanie, karta urządzenia)
+
+/// Stylizowany wyświetlacz 256×64 (proporcje 4:1): ciemne szkło, limonkowe piksele, delikatna poświata.
+struct OLEDScreen<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.black)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(LinearGradient(colors: [Color.white.opacity(0.07), .clear], startPoint: .top, endPoint: .center))
+            content
+                .foregroundStyle(Color.kmSignal)
+                .shadow(color: Color.kmSignal.opacity(0.55), radius: 6)
+                .padding(.horizontal, 10)
+        }
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.12)))
+        .aspectRatio(4, contentMode: .fit)
+    }
+}
+
+// MARK: - Pierścień postępu
+
+struct ProgressRing: View {
+    let value: Double
+    var lineWidth: CGFloat = 12
+    var tint: Color = .kmSignal
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.kmCardHigh, lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: min(max(value, 0), 1))
+                .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .kmAnimation(.smooth, value: value)
+        }
+        .accessibilityElement()
+        .accessibilityValue(Text(L("%d%%", Int((value * 100).rounded()))))
     }
 }

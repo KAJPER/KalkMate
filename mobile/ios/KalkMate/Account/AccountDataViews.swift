@@ -130,7 +130,7 @@ struct AssignDeviceSheet: View {
                     Button {
                         Task { await submit() }
                     } label: {
-                        if busy { ProgressView().tint(.black) } else { Text("Przypisz") }
+                        if busy { ProgressView().tint(Color.kmInk) } else { Text("Przypisz") }
                     }
                     .buttonStyle(.kmPrimary)
                     .disabled(code.count < 4 || busy)
@@ -181,23 +181,15 @@ struct TokensView: View {
                 Section { ErrorBanner(message: error) { Task { await load() } } }.listRowBackground(Color.clear)
             }
             Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Saldo").font(.caption.weight(.semibold)).foregroundStyle(Color.kmLime).textCase(.uppercase)
-                    Text(verbatim: AccountFormat.tokens(info?.balance ?? model.account.user?.tokenBalance ?? 0))
-                        .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
-                    if let t = info?.estimatedTasks {
-                        Text(L("Szacunkowo wystarczy na zadania maturalne: ok. %@", AccountFormat.tokens(t)))
-                            .font(.subheadline).foregroundStyle(Color.kmMuted)
-                    }
-                    if let i = info, let min = i.minForAi, i.balance < min {
-                        Pill(text: L("Za mało tokenów na kolejne zadanie"), tone: .warn, symbol: "exclamationmark.triangle")
-                    }
-                }
-                .padding(.vertical, 6)
+                TokenBalanceCard(balance: info?.balance ?? model.account.user?.tokenBalance ?? 0,
+                                 estimatedTasks: info?.estimatedTasks,
+                                 low: info.map { i in i.minForAi.map { i.balance < $0 } ?? false } ?? false)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             } footer: {
                 Text("Każde rozwiązanie zadania przez AI zużywa tokeny z salda konta — wspólnego dla wszystkich Twoich kalkulatorów.")
+                    .padding(.top, 6)
             }
-            .kmRow()
 
             if let i = info {
                 Section {
@@ -210,7 +202,7 @@ struct TokensView: View {
                             Text(verbatim: AccountFormat.date(FlexDate(FlexDate.parse(u.day))))
                                 .font(.subheadline).frame(width: 110, alignment: .leading)
                             GeometryReader { g in
-                                Capsule().fill(Color.kmLime.opacity(0.8))
+                                Capsule().fill(Color.kmLime)
                                     .frame(width: max(6, g.size.width * CGFloat(u.solves) / CGFloat(maxCount)), height: 8)
                                     .frame(maxHeight: .infinity, alignment: .center)
                             }
@@ -238,7 +230,7 @@ struct TokensView: View {
                                 Text(verbatim: AccountFormat.date(c.at)).font(.caption).foregroundStyle(Color.kmMuted)
                             }
                             Spacer()
-                            Text(verbatim: "+" + AccountFormat.tokens(c.tokens)).font(.body.monospacedDigit()).foregroundStyle(Color.kmOk)
+                            Text(verbatim: "+" + AccountFormat.tokens(c.tokens)).font(.body.monospacedDigit().weight(.semibold)).foregroundStyle(Color.kmOk)
                         }
                     }
                     if let r = i.referralTokens, r > 0 {
@@ -276,6 +268,42 @@ struct TokensView: View {
         } catch {
             self.error = AccountError.describe(error)
         }
+    }
+}
+
+/// Saldo tokenów AI — ciemna karta-bohater (w obu trybach) z limonkową liczbą.
+struct TokenBalanceCard: View {
+    let balance: Int
+    var estimatedTasks: Int?
+    var low = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Eyebrow(text: L("Saldo tokenów AI"), color: .kmSignal)
+                Spacer()
+                Image(systemName: "sparkles").foregroundStyle(Color.kmSignal).accessibilityHidden(true)
+            }
+            Text(verbatim: AccountFormat.tokens(balance))
+                .font(.system(size: 44, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(Color.kmText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText(value: Double(balance)))
+            if let t = estimatedTasks {
+                Text(L("Szacunkowo wystarczy na zadania maturalne: ok. %@", AccountFormat.tokens(t)))
+                    .font(.subheadline).foregroundStyle(Color.kmMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if low {
+                Pill(text: L("Za mało tokenów na kolejne zadanie"), tone: .warn, symbol: "exclamationmark.triangle")
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(HeroBackground(glow: 0.3))
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .combine)
     }
 }
 

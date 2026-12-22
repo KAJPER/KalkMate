@@ -104,13 +104,17 @@ struct OrderDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text(verbatim: order.orderNumber).font(.title3.bold().monospaced())
+                    HStack(alignment: .firstTextBaseline) {
+                        Eyebrow(text: L("Zamówienie"), color: .kmMuted)
                         Spacer()
                         Pill(text: orderStageLabel(order), tone: orderStageTone(order))
                     }
+                    Text(verbatim: order.orderNumber).font(.title2.bold().monospaced())
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(verbatim: AccountFormat.money(order.amount, currency: order.currency))
+                        .font(.kmTitle)
+                    Divider().overlay(Color.kmStroke)
                     InfoRow(label: L("Data zamówienia"), value: AccountFormat.date(order.createdAt, time: true))
-                    InfoRow(label: L("Kwota"), value: AccountFormat.money(order.amount, currency: order.currency))
                     InfoRow(label: L("Liczba sztuk"), value: "\(order.quantity)")
                     if let names = order.personalizedNames, !names.isEmpty {
                         InfoRow(label: L("Imiona na etykiecie"), value: names.joined(separator: ", "))
@@ -190,16 +194,19 @@ private struct TimelineStep: View {
             VStack(spacing: 0) {
                 ZStack {
                     Circle()
-                        .fill(done ? Color.kmLime : Color.kmCardHigh)
-                        .frame(width: 22, height: 22)
+                        .fill(done ? Color.kmSignal : Color.kmCardHigh)
+                        .frame(width: 24, height: 24)
+                        .overlay(Circle().strokeBorder(done ? Color.kmInk.opacity(0.08) : Color.kmStroke))
                     if done {
-                        Image(systemName: "checkmark").font(.caption2.weight(.heavy)).foregroundStyle(.black)
+                        Image(systemName: "checkmark").font(.caption2.weight(.heavy)).foregroundStyle(Color.kmInk)
+                    } else {
+                        Circle().fill(Color.kmMuted.opacity(0.5)).frame(width: 6, height: 6)
                     }
                 }
-                .overlay(Circle().strokeBorder(current ? Color.kmLime.opacity(0.45) : .clear, lineWidth: 6).padding(-6))
+                .background(Circle().fill(current ? Color.kmSignal.opacity(0.3) : .clear).padding(-6))
                 if !last {
                     Rectangle()
-                        .fill(done ? Color.kmLime.opacity(0.6) : Color.kmStroke)
+                        .fill(done ? Color.kmLime.opacity(0.7) : Color.kmStroke)
                         .frame(width: 2)
                         .frame(minHeight: 28)
                 }
@@ -207,7 +214,7 @@ private struct TimelineStep: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: label)
                     .font(.subheadline.weight(current ? .bold : .regular))
-                    .foregroundStyle(done ? Color.white : Color.kmMuted)
+                    .foregroundStyle(done ? Color.kmText : Color.kmMuted)
                 if let date, date.date != nil {
                     Text(verbatim: AccountFormat.date(date, time: true)).font(.caption).foregroundStyle(Color.kmMuted)
                 }

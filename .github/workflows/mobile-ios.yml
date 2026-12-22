@@ -95,25 +95,40 @@ jobs:
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
           xcrun simctl ui "$UDID" appearance dark
           mkdir -p shots
-          shoot() { # $1 = ekran, $2 = język (pl/en)
+          shoot() { # $1 = ekran, $2 = język (pl/en), $3 = przyrostek nazwy pliku, dalej: dodatkowe argumenty
+            local screen=$1 lang=$2 tag=$3
+            shift 3
             xcrun simctl terminate "$UDID" pl.kalkmate.app 2>/dev/null || true
-            xcrun simctl launch "$UDID" pl.kalkmate.app -demo -demoScreen "$1" -AppleLanguages "($2)" -AppleLocale "$2"
+            xcrun simctl launch "$UDID" pl.kalkmate.app -demo -demoScreen "$screen" -AppleLanguages "($lang)" -AppleLocale "$lang" "$@"
             sleep 7
-            xcrun simctl io "$UDID" screenshot "shots/$2-$1.png"
+            xcrun simctl io "$UDID" screenshot "shots/$lang-$screen$tag.png"
           }
           # Rozgrzewka (pierwsze uruchomienie bywa wolniejsze).
           xcrun simctl launch "$UDID" pl.kalkmate.app -demo -demoScreen kalkulator; sleep 10
-          for screen in powitanie parowanie kalkulator internet odblokuj zeszyt wpis notatki notatka \
-                        ustawienia wifi bezpieczenstwo bluetooth telefony aktualizacja; do
-            shoot "$screen" pl
+          # Tryb ciemny.
+          for screen in powitanie parowanie parowanie-szukanie parowanie-kod parowanie-ok kalkulator internet odblokuj \
+                        zeszyt wpis notatki notatka ustawienia wifi bezpieczenstwo bluetooth telefony aktualizacja \
+                        aktualizacja-postep; do
+            shoot "$screen" pl ""
           done
           for screen in powitanie kalkulator wpis ustawienia konto-logowanie konto zamowienie powiadomienia-push; do
-            shoot "$screen" en
+            shoot "$screen" en ""
           done
           # Konto KalkMate (dane przykładowe, bez sieci).
           for screen in konto-logowanie konto zamowienia zamowienie kalkulatory-konta tokeny historia-konta \
                         rozwiazanie notatki-konta polec partner powiadomienia powiadomienia-push profil; do
-            shoot "$screen" pl
+            shoot "$screen" pl ""
+          done
+          # Tryb jasny — kluczowe ekrany.
+          xcrun simctl ui "$UDID" appearance light
+          for screen in powitanie parowanie parowanie-kod parowanie-ok kalkulator internet odblokuj zeszyt wpis \
+                        ustawienia wifi aktualizacja aktualizacja-postep konto-logowanie konto zamowienie tokeny \
+                        polec powiadomienia-push; do
+            shoot "$screen" pl "-jasny"
+          done
+          # Duży tekst (Dynamic Type, rozmiar dostępności).
+          for screen in powitanie kalkulator zamowienie tokeny; do
+            shoot "$screen" pl "-duzy-tekst" -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
           done
           ls -la shots
 

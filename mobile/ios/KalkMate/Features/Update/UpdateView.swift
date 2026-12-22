@@ -19,6 +19,14 @@ struct UpdateView: View {
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Aktualizacja")
         .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(trigger: updater.phase) { _, new in
+            switch new {
+            case .done: return .success
+            case .failed: return .error
+            case .ready, .available: return .impact(weight: .light)
+            default: return nil
+            }
+        }
         .task {
             if model.demoScreen == "aktualizacja", case .idle = updater.phase, let s = model.session {
                 await updater.check(s)
@@ -58,17 +66,19 @@ struct UpdateView: View {
             case .checking:
                 LoadingRow(text: L("Kalkulator pyta serwer o nową wersję…"))
             case .available(let t):
+                UpdateStages(stage: 0)
                 ticketInfo(t)
                 Button(L("Pobierz (%@)", size(t.size))) { updater.download() }
                     .buttonStyle(.kmPrimary)
             case .downloading(let p):
-                Text("Pobieranie do telefonu…").font(.headline)
-                KMProgress(value: p)
+                UpdateStages(stage: 0)
+                RingProgress(value: p, title: L("Pobieranie do telefonu…"))
                 Text("Możesz wyjść z aplikacji — pobieranie trwa w tle.").font(.footnote).foregroundStyle(Color.kmMuted)
             case .downloadPaused(let m):
                 ErrorBanner(message: m)
                 Button("Wznów pobieranie") { updater.download() }.buttonStyle(.kmPrimary)
             case .ready(let t):
+                UpdateStages(stage: 1)
                 ticketInfo(t)
                 Label("Pobrano i sprawdzono plik", systemImage: "checkmark.circle.fill").foregroundStyle(Color.kmOk)
                 Button("Zainstaluj na kalkulatorze") { install() }
@@ -79,20 +89,25 @@ struct UpdateView: View {
             case .confirming:
                 WaitingInline(text: L("Potwierdź instalację na kalkulatorze klawiszem OK."))
             case .uploading(let p):
-                Text("Przesyłanie do kalkulatora…").font(.headline)
-                KMProgress(value: p)
-                Text(L("%d%% · nie oddalaj telefonu od kalkulatora", Int(p * 100))).font(.footnote).foregroundStyle(Color.kmMuted)
+                UpdateStages(stage: 1)
+                RingProgress(value: p, title: L("Przesyłanie do kalkulatora…"))
+                Label(L("%d%% · nie oddalaj telefonu od kalkulatora", Int(p * 100)), systemImage: "iphone.radiowaves.left.and.right")
+                    .font(.footnote).foregroundStyle(Color.kmMuted)
                 Button("Anuluj", role: .destructive) { Task { await updater.cancel(model.session) } }
                     .buttonStyle(.kmSecondary)
             case .interrupted:
                 ErrorBanner(message: L("Połączenie przerwane. Instalacja wznowi się sama po ponownym połączeniu (kalkulator czeka 5 minut)."))
             case .verifying:
+                UpdateStages(stage: 2)
                 WaitingInline(text: L("Kalkulator sprawdza podpis cyfrowy…"))
             case .rebooting(let v):
+                UpdateStages(stage: 2)
                 WaitingInline(text: L("Kalkulator uruchamia się ponownie z wersją %@…", v))
             case .done(let v):
+                UpdateStages(stage: 3)
                 Label(L("Zaktualizowano do wersji %@", v), systemImage: "checkmark.seal.fill")
                     .font(.headline).foregroundStyle(Color.kmOk)
+                    .symbolEffect(.bounce, value: v)
             }
         }
         .kmCard()
@@ -102,8 +117,9 @@ struct UpdateView: View {
 
     private func ticketInfo(_ t: FirmwareTicket) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            Eyebrow(text: L("Nowa wersja"))
             HStack {
-                Text(L("Wersja %@", t.version)).font(.title3.bold())
+                Text(L("Wersja %@", t.version)).font(.kmTitle2)
                 if t.channel == "beta" { Pill(text: L("beta"), tone: .warn) }
                 if t.downgrade { Pill(text: L("powrót do stabilnej"), tone: .accent) }
             }
@@ -123,6 +139,7 @@ struct UpdateView: View {
         }
         .font(.footnote)
         .foregroundStyle(Color.kmMuted)
+        .labelStyle(MutedIconLabelStyle())
         .kmCard()
     }
 
@@ -147,5 +164,67 @@ private struct WaitingInline: View {
             Text(text).font(.headline)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Duży pierścień postępu z procentem w środku.
+private struct RingProgress: View {
+    let value: Double
+    let title: String
+    @ScaledMetric(relativeTo: .largeTitle) private var side: CGFloat = 150
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                ProgressRing(value: value, lineWidth: 14)
+                VStack(spacing: 2) {
+                    Text(verbatim: "\(Int((value * 100).rounded()))%")
+                        .font(.kmNumber)
+                        .contentTransition(.numericText(value: value))
+                    Image(systemName: "candybarphone").foregroundStyle(Color.kmMuted)
+                }
+            }
+            .frame(width: side, height: side)
+            Text(verbatim: title).font(.headline).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(L("%d%%", Int((value * 100).rounded())))
+    }
+}
+
+/// Etapy aktualizacji: Pobranie → Instalacja → Sprawdzenie → Gotowe.
+private struct UpdateStages: View {
+    let stage: Int
+
+    var body: some View {
+        let titles = [L("Pobranie"), L("Instalacja"), L("Podpis"), L("Gotowe")]
+        HStack(spacing: 6) {
+            ForEach(0..<titles.count, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 6) {
+                    Capsule().fill(i <= stage ? Color.kmSignal : Color.kmCardHigh).frame(height: 5)
+                    Text(verbatim: titles[i])
+                        .font(.caption2.weight(i == stage ? .semibold : .regular))
+                        .foregroundStyle(i <= stage ? Color.kmText : Color.kmMuted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Etap %d z %d: %@", stage + 1, titles.count, titles[min(stage, titles.count - 1)]))
+    }
+}
+
+/// Etykieta z ikoną w kolorze akcentu i tekstem drugorzędnym (karta informacji).
+private struct MutedIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            configuration.icon.foregroundStyle(Color.kmLime).frame(width: 20)
+            configuration.title.fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

@@ -28,7 +28,7 @@ struct NotebookView: View {
                 } description: {
                     Text("Odblokuj kodem AI, aby zobaczyć historię i notatki.")
                 } actions: {
-                    Button("Odblokuj") { model.showUnlock = true }.buttonStyle(.borderedProminent).tint(.kmLime).foregroundStyle(.black)
+                    Button("Odblokuj") { model.showUnlock = true }.buttonStyle(.kmPrimary).frame(maxWidth: 240)
                 }
                 .frame(maxHeight: .infinity)
             } else {

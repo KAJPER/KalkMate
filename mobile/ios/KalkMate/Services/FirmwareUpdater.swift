@@ -42,6 +42,12 @@ final class FirmwareUpdater {
     static let maxAge: TimeInterval = 7 * 24 * 3600
 
     private(set) var phase: Phase = .idle
+
+    /// Tryb demo (zrzuty ekranu): pokaż wybrany etap bez faktycznej instalacji.
+    func demoShow(_ p: Phase) {
+        guard demo else { return }
+        phase = p
+    }
     private(set) var ticket: FirmwareTicket?
     var demo = false
     private var downloader: FirmwareDownloader?

@@ -6,10 +6,13 @@ import UserNotifications
 struct KalkMateApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    init() {
+        KMAppearance.apply()
+    }
+
     var body: some Scene {
         WindowGroup {
             AppContainer()
-                .preferredColorScheme(.dark)
                 .tint(.kmLime)
         }
     }

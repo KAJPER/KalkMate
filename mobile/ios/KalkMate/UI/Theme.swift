@@ -1,20 +1,51 @@
 import SwiftUI
+import UIKit
 
-// MARK: - Kolory marki KalkMate
+// MARK: - Kolory marki KalkMate (jak kalkmate.pl: ink #0B0B0B, paper #F2EDE3, signal #D8FF3D)
+//
+// Każdy kolor ma wariant jasny i ciemny. Zasada kontrastu: limonka (`kmSignal`) jest wyłącznie
+// WYPEŁNIENIEM (przyciski, kropki, wykresy) z ciemnym tekstem `kmInk` na wierzchu; tekst i ikony
+// w kolorze akcentu używają `kmLime`, który w trybie jasnym jest ciemną oliwką (≥ 4.5:1 na papierze).
+
+extension UIColor {
+    convenience init(hex: UInt32, alpha: CGFloat = 1) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+    }
+
+    static func km(light: UIColor, dark: UIColor) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? dark : light }
+    }
+}
 
 extension Color {
-    /// Tło marki (#0B0B0B).
-    static let kmBackground = Color(red: 0x0B / 255, green: 0x0B / 255, blue: 0x0B / 255)
-    /// Akcent marki (#D8FF3D) — limonkowy.
-    static let kmLime = Color(red: 0xD8 / 255, green: 0xFF / 255, blue: 0x3D / 255)
+    private static func km(_ light: UIColor, _ dark: UIColor) -> Color { Color(uiColor: .km(light: light, dark: dark)) }
+
+    /// Tło aplikacji: papier marki (jasny) / ink (ciemny).
+    static let kmBackground = km(UIColor(hex: 0xF3EFE7), UIColor(hex: 0x0B0B0B))
     /// Powierzchnia kart.
-    static let kmCard = Color(red: 0x17 / 255, green: 0x17 / 255, blue: 0x17 / 255)
-    static let kmCardHigh = Color(red: 0x22 / 255, green: 0x22 / 255, blue: 0x22 / 255)
-    static let kmStroke = Color.white.opacity(0.08)
-    static let kmMuted = Color.white.opacity(0.62)
-    static let kmOk = Color(red: 0.35, green: 0.85, blue: 0.45)
-    static let kmWarn = Color(red: 1.0, green: 0.72, blue: 0.25)
-    static let kmDanger = Color(red: 1.0, green: 0.38, blue: 0.36)
+    static let kmCard = km(UIColor(hex: 0xFFFFFF), UIColor(hex: 0x161616))
+    /// Wyższa powierzchnia (pola, przyciski drugorzędne, tła ikon).
+    static let kmCardHigh = km(UIColor(hex: 0xECE6DA), UIColor(hex: 0x232323))
+    static let kmStroke = km(UIColor(hex: 0x0B0B0B, alpha: 0.08), UIColor(hex: 0xF2EDE3, alpha: 0.09))
+    /// Tekst główny (zamiast białego — działa w obu trybach).
+    static let kmText = km(UIColor(hex: 0x0B0B0B), UIColor(hex: 0xF2EDE3))
+    /// Tekst drugorzędny (kontrast ≥ 4.5:1 na tle i kartach).
+    static let kmMuted = km(UIColor(hex: 0x5E5A52), UIColor(hex: 0xF2EDE3, alpha: 0.64))
+    /// Akcent jako TEKST/IKONA: limonka w ciemnym, oliwka w jasnym.
+    static let kmLime = km(UIColor(hex: 0x4A6600), UIColor(hex: 0xD8FF3D))
+    /// Limonka marki jako WYPEŁNIENIE (zawsze #D8FF3D) — tekst na niej: `kmInk`.
+    static let kmSignal = Color(uiColor: UIColor(hex: 0xD8FF3D))
+    /// Ciemny tekst na limonce (kontrast > 15:1).
+    static let kmInk = Color(uiColor: UIColor(hex: 0x0B0B0B))
+    /// Tło „urządzenia” (karta kalkulatora, ekran OLED) — ciemne w obu trybach.
+    static let kmDevice = km(UIColor(hex: 0x121212), UIColor(hex: 0x141414))
+    static let kmOk = km(UIColor(hex: 0x1D7A36), UIColor(hex: 0x5AD973))
+    static let kmWarn = km(UIColor(hex: 0x9A5600), UIColor(hex: 0xFFB840))
+    static let kmDanger = km(UIColor(hex: 0xC4321A), UIColor(hex: 0xFF6A52))
+
+    /// Nazwa zgodna z wcześniejszym kodem: tekst na limonce.
+    static let onSignal = kmInk
 }
 
 enum Tone {
@@ -31,13 +62,104 @@ enum Tone {
     }
 }
 
-/// Wspólny wygląd list i formularzy: ciemne tło marki zamiast systemowego szarego.
+// MARK: - Odstępy i promienie
+
+enum KMSpace {
+    static let xs: CGFloat = 4
+    static let s: CGFloat = 8
+    static let m: CGFloat = 12
+    static let l: CGFloat = 16
+    static let xl: CGFloat = 24
+    static let xxl: CGFloat = 32
+}
+
+enum KMRadius {
+    static let card: CGFloat = 22
+    static let control: CGFloat = 14
+    static let small: CGFloat = 10
+}
+
+// MARK: - Typografia
+//
+// Jak na stronie: nagłówki szeryfowe (Fraunces → systemowy New York), małe „eyebrow” mono
+// wersalikami (JetBrains Mono → SF Mono), reszta SF Pro. Wszystko skaluje się z Dynamic Type.
+
+extension Font {
+    /// Duży tytuł ekranu (szeryfowy).
+    static let kmDisplay = Font.system(.largeTitle, design: .serif).weight(.semibold)
+    static let kmTitle = Font.system(.title, design: .serif).weight(.semibold)
+    static let kmTitle2 = Font.system(.title2, design: .serif).weight(.semibold)
+    static let kmTitle3 = Font.system(.title3, design: .serif).weight(.semibold)
+    /// Liczby-bohaterowie (saldo, procent postępu).
+    static let kmNumber = Font.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit()
+    static let kmEyebrow = Font.system(.caption2, design: .monospaced).weight(.semibold)
+}
+
+/// Mały nagłówek mono wersalikami (jak `km-mono-eyebrow` na kalkmate.pl).
+struct Eyebrow: View {
+    let text: String
+    var color: Color = .kmLime
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.kmEyebrow)
+            .tracking(1.4)
+            .textCase(.uppercase)
+            .foregroundStyle(color)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+// MARK: - Listy i karty
+
+/// Wspólny wygląd list i formularzy: tło marki zamiast systemowego szarego.
 struct KMListStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
             .background(Color.kmBackground.ignoresSafeArea())
             .listRowBackground(Color.kmCard)
+            .listSectionSpacing(.compact)
+            .labelStyle(KMBadgeLabelStyle())
+    }
+}
+
+/// Etykiety w listach: ikona w zaokrąglonym kafelku (jak w Ustawieniach iOS), kolor ikony dziedziczony
+/// (akcent w wierszach nawigacji, czerwony w akcjach usuwania).
+struct KMBadgeLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        BadgeLabel(configuration: configuration)
+    }
+}
+
+private struct BadgeLabel: View {
+    let configuration: LabelStyleConfiguration
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 30
+
+    var body: some View {
+        HStack(spacing: 12) {
+            configuration.icon
+                .font(.system(size: side * 0.5, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .frame(width: side, height: side)
+                .background(Color.kmCardHigh, in: RoundedRectangle(cornerRadius: side * 0.3, style: .continuous))
+            configuration.title
+        }
+    }
+}
+
+/// Karta: zaokrąglona powierzchnia z cienką krawędzią; w trybie jasnym delikatny cień.
+struct KMCardStyle: ViewModifier {
+    var padding: CGFloat
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.kmCard, in: RoundedRectangle(cornerRadius: KMRadius.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: KMRadius.card, style: .continuous).strokeBorder(Color.kmStroke))
+            .shadow(color: .black.opacity(scheme == .light ? 0.06 : 0), radius: 14, y: 6)
     }
 }
 
@@ -47,38 +169,81 @@ extension View {
     /// Wiersz listy na tle karty.
     func kmRow() -> some View { listRowBackground(Color.kmCard) }
 
-    func kmCard(padding: CGFloat = 16) -> some View {
-        self.padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.kmCard, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.kmStroke))
+    func kmCard(padding: CGFloat = 16) -> some View { modifier(KMCardStyle(padding: padding)) }
+
+    /// Animacja tylko, gdy użytkownik nie wyłączył ruchu (Ograniczanie ruchu).
+    func kmAnimation<V: Equatable>(_ animation: Animation = .snappy, value: V) -> some View {
+        modifier(KMMotion(animation: animation, value: value))
     }
 }
 
-/// Główny przycisk: limonkowy z czarnym tekstem (kontrast > 15:1).
+private struct KMMotion<V: Equatable>: ViewModifier {
+    let animation: Animation
+    let value: V
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : animation, value: value)
+    }
+}
+
+// MARK: - Przyciski
+
+/// Główny przycisk: limonka marki z ciemnym tekstem (kontrast > 15:1) w obu trybach.
 struct KMPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(Color.black)
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color.kmInk.opacity(enabled ? 1 : 0.55))
+            .frame(maxWidth: .infinity, minHeight: 52)
             .padding(.horizontal, 16)
-            .background(Color.kmLime.opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.35),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous)
+                    .fill(enabled ? Color.kmSignal : Color.kmSignal.opacity(scheme == .dark ? 0.35 : 0.45))
+            )
+            .overlay(RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous)
+                .strokeBorder(Color.kmInk.opacity(scheme == .light ? 0.08 : 0)))
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .brightness(configuration.isPressed ? -0.06 : 0)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: configuration.isPressed)
     }
 }
 
+/// Drugorzędny: wyższa powierzchnia, tekst w kolorze akcentu.
 struct KMSecondaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(Color.kmLime)
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(enabled ? Color.kmLime : Color.kmMuted)
+            .frame(maxWidth: .infinity, minHeight: 52)
             .padding(.horizontal, 16)
-            .background(Color.kmCardHigh.opacity(configuration.isPressed ? 0.6 : 1),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.vertical, 4)
+            .background(Color.kmCardHigh, in: RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: configuration.isPressed)
+    }
+}
+
+/// Kafelek szybkiej akcji (ekran główny): ikona w kółku + podpis.
+struct KMTileButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: configuration.isPressed)
     }
 }
 
@@ -88,4 +253,55 @@ extension ButtonStyle where Self == KMPrimaryButtonStyle {
 
 extension ButtonStyle where Self == KMSecondaryButtonStyle {
     static var kmSecondary: KMSecondaryButtonStyle { KMSecondaryButtonStyle() }
+}
+
+extension ButtonStyle where Self == KMTileButtonStyle {
+    static var kmTile: KMTileButtonStyle { KMTileButtonStyle() }
+}
+
+// MARK: - Wygląd systemowych pasków (UIKit)
+
+enum KMAppearance {
+    /// Szeryfowe duże tytuły (jak nagłówki kalkmate.pl), segmenty w barwach marki.
+    @MainActor static func apply() {
+        let text = UIColor.km(light: UIColor(hex: 0x0B0B0B), dark: UIColor(hex: 0xF2EDE3))
+        func serif(_ style: UIFont.TextStyle, weight: UIFont.Weight) -> UIFont {
+            let base = UIFont.preferredFont(forTextStyle: style)
+            let sized = UIFont.systemFont(ofSize: base.pointSize, weight: weight)
+            let desc = sized.fontDescriptor.withDesign(.serif) ?? sized.fontDescriptor
+            return UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(descriptor: desc, size: base.pointSize))
+        }
+        let large: [NSAttributedString.Key: Any] = [.font: serif(.largeTitle, weight: .semibold), .foregroundColor: text]
+        let inline: [NSAttributedString.Key: Any] = [
+            .font: UIFont.preferredFont(forTextStyle: .headline), .foregroundColor: text,
+        ]
+        let bg = UIColor.km(light: UIColor(hex: 0xF3EFE7), dark: UIColor(hex: 0x0B0B0B))
+
+        let standard = UINavigationBarAppearance()
+        standard.configureWithDefaultBackground()
+        standard.largeTitleTextAttributes = large
+        standard.titleTextAttributes = inline
+        let edge = UINavigationBarAppearance()
+        edge.configureWithTransparentBackground()
+        edge.backgroundColor = bg
+        edge.largeTitleTextAttributes = large
+        edge.titleTextAttributes = inline
+        let nav = UINavigationBar.appearance()
+        nav.standardAppearance = standard
+        nav.compactAppearance = standard
+        nav.scrollEdgeAppearance = edge
+
+        let seg = UISegmentedControl.appearance()
+        seg.selectedSegmentTintColor = UIColor(hex: 0xD8FF3D)
+        seg.setTitleTextAttributes([.foregroundColor: UIColor(hex: 0x0B0B0B),
+                                    .font: UIFont.preferredFont(forTextStyle: .subheadline).bold()], for: .selected)
+        seg.setTitleTextAttributes([.foregroundColor: text,
+                                    .font: UIFont.preferredFont(forTextStyle: .subheadline)], for: .normal)
+    }
+}
+
+private extension UIFont {
+    func bold() -> UIFont {
+        UIFont(descriptor: fontDescriptor.withSymbolicTraits(.traitBold) ?? fontDescriptor, size: 0)
+    }
 }

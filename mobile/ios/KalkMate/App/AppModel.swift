@@ -82,7 +82,7 @@ final class AppModel {
             d.fast = demoScreen != nil
             demoDriver = d
             driver = d
-            devices = demoScreen == "powitanie" || demoScreen == "parowanie" ? [] : [
+            devices = demoScreen == "powitanie" || demoScreen?.hasPrefix("parowanie") == true ? [] : [
                 KnownDevice(id: DemoDriver.deviceID, name: d.calculator.name, deviceId: d.calculator.deviceId,
                             bondId: "a1b2c3d4", fw: d.calculator.fw, addedAt: Date()),
             ]
@@ -119,7 +119,7 @@ final class AppModel {
             if account.isSignedIn { await PushCenter.shared.sessionRestored() }
         }
         if let id = currentID { driver.connect(id) }
-        if demo, demoScreen == "parowanie" { beginPairing() }
+        if demo, let screen = demoScreen, screen.hasPrefix("parowanie") { showDemoPairing(screen) }
     }
 
     // MARK: Urządzenia
@@ -298,7 +298,21 @@ final class AppModel {
         case "kalkulator", "internet": demoRelaySolve()
         case "aktualizacja":
             if case .idle = updater.phase { await updater.check(s) }
+        case "aktualizacja-postep":
+            if case .idle = updater.phase { await updater.check(s) }
+            updater.demoShow(.uploading(0.64))
         default: break
+        }
+    }
+
+    /// Kroki parowania do zrzutów ekranu (`parowanie`, `parowanie-szukanie`, `parowanie-kod`, `parowanie-ok`).
+    private func showDemoPairing(_ screen: String) {
+        let name = demoDriver?.calculator.name ?? "KalkMate-3B94"
+        switch screen {
+        case "parowanie-szukanie": startScan()
+        case "parowanie-kod": pairing = .enterCode(name)
+        case "parowanie-ok": pairing = .success(name)
+        default: beginPairing()
         }
     }
 

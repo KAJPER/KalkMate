@@ -591,3 +591,28 @@
 "Telefon nie ma jeszcze tokenu powiadomień — włącz powiadomienia i spróbuj ponownie." = "This phone doesn't have a notification token yet — turn on notifications and try again.";
 "Powiadomienia nie zawierają treści Twoich zadań ani rozwiązań. E-maile o zamówieniach wysyłamy niezależnie od tych ustawień." = "Notifications never include the content of your problems or solutions. Order e-mails are sent regardless of these settings.";
 "Nie znaleziono zamówienia" = "Order not found";
+
+/* Wygląd 2.0 — nowe elementy interfejsu */
+"Aktualizuj" = "Update";
+"Etap %d z %d: %@" = "Step %d of %d: %@";
+"Instalacja" = "Install";
+"Internet" = "Internet";
+"Kalkulator AI do matury" = "AI calculator for the matura exam";
+"Kod parowania" = "Pairing code";
+"Krok %d z 3: %@" = "Step %d of 3: %@";
+"Nowa wersja" = "New version";
+"Pobranie" = "Download";
+"Podpis" = "Signature";
+"Postęp" = "Progress";
+"Połącz" = "Connect";
+"Prośba o parowanie Bluetooth" = "Bluetooth Pairing Request";
+"Przygotuj" = "Prepare";
+"Saldo tokenów AI" = "AI token balance";
+"Szczegóły salda i zużycia" = "Balance and usage details";
+"Twój KalkMate" = "Your KalkMate";
+"Ustawienia › Telefon" = "Settings › Phone";
+"Wpisz kod" = "Enter code";
+"Wybierz" = "Choose";
+"Znalezione kalkulatory" = "Calculators found";
+"w telefonie" = "on your phone";
+"▸ Połącz z telefonem" = "▸ Connect to phone";

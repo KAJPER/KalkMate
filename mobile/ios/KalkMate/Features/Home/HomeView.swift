@@ -9,6 +9,9 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 14) {
                 DeviceCard()
+                if model.isReady && !model.locked {
+                    QuickActions()
+                }
                 if let n = model.notice {
                     ErrorBanner(message: n)
                 }
@@ -31,6 +34,8 @@ struct HomeView: View {
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle(model.current?.name ?? "KalkMate")
         .refreshable { await model.refreshStatus() }
+        .sensoryFeedback(.success, trigger: model.locked) { old, new in old && !new }
+        .sensoryFeedback(.impact(weight: .light), trigger: model.connection == .ready) { _, ready in ready }
     }
 }
 
@@ -73,57 +78,152 @@ func calcStateLabel(_ s: String) -> String {
     }
 }
 
+/// Karta-bohater kalkulatora: ciemna „obudowa” w obu trybach, stan połączenia, ekran OLED, bateria.
 private struct DeviceCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center, spacing: 14) {
-                KalkMateMark(size: 52)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: model.current?.name ?? "KalkMate").font(.title3.bold())
-                    Pill(text: model.connection.label, tone: model.connection.tone,
-                         symbol: model.connection == .ready ? "checkmark.circle.fill" : "dot.radiowaves.left.and.right")
+                KalkMateMark(size: 48)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(verbatim: model.current?.name ?? "KalkMate")
+                        .font(.kmTitle3)
+                        .foregroundStyle(Color.kmText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    HStack(spacing: 7) {
+                        StatusDot(tone: model.connection.tone, pulsing: model.connection != .ready && model.connection != .offline)
+                        Text(verbatim: model.connection.label)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(model.connection == .ready ? Color.kmOk : Color.kmMuted)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 Spacer(minLength: 0)
                 if let b = model.status?.bat {
-                    VStack(spacing: 2) {
-                        BatteryGlyph(battery: b).font(.title2)
-                        Text(b.label).font(.caption.monospacedDigit()).foregroundStyle(Color.kmMuted)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(L("Bateria: %@", b.label))
+                    BatteryGauge(battery: b)
                 }
             }
             if model.isReady {
-                Divider().overlay(Color.kmStroke)
-                InfoRow(label: L("Oprogramowanie"), value: versionText)
-                InfoRow(label: L("Ekran kalkulatora"), value: calcStateLabel(model.calcState))
-                if let w = model.status?.wifi {
-                    InfoRow(label: L("Wi-Fi kalkulatora"),
-                            value: w.connected ? (w.ssid ?? L("połączone")) : L("Zapisane sieci: %d", w.saved),
-                            tone: w.connected ? .ok : .neutral)
+                OLEDScreen {
+                    HStack {
+                        Text(verbatim: calcStateLabel(model.calcState))
+                            .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        Spacer(minLength: 6)
+                        if model.tunnelActivity.open > 0 {
+                            Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .bold))
+                        }
+                        Text(verbatim: "AI").font(.system(size: 11, weight: .heavy, design: .monospaced))
+                            .padding(.horizontal, 4)
+                            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.kmSignal, lineWidth: 1))
+                    }
                 }
-                if let id = model.hello?.dev {
-                    InfoRow(label: L("Device ID"), value: id)
+                .frame(maxHeight: 64)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L("Ekran kalkulatora"))
+                .accessibilityValue(calcStateLabel(model.calcState))
+                VStack(spacing: 9) {
+                    InfoRow(label: L("Oprogramowanie"), value: versionText)
+                    if let w = model.status?.wifi {
+                        InfoRow(label: L("Wi-Fi kalkulatora"),
+                                value: w.connected ? (w.ssid ?? L("połączone")) : L("Zapisane sieci: %d", w.saved),
+                                tone: w.connected ? .ok : .neutral)
+                    }
+                    if let id = model.hello?.dev {
+                        InfoRow(label: L("Device ID"), value: id)
+                    }
                 }
             } else if case .failed(let msg) = model.connection {
                 Text(msg).font(.callout).foregroundStyle(Color.kmMuted)
                 Button("Połącz ponownie") { model.reconnect() }
-                    .buttonStyle(.kmSecondary)
+                    .buttonStyle(.kmPrimary)
             } else if model.connection == .offline || model.connection == .connecting {
-                Text("Włącz kalkulator i wpisz kod AI — połączy się automatycznie, gdy będzie w pobliżu.")
-                    .font(.callout)
-                    .foregroundStyle(Color.kmMuted)
+                HStack(alignment: .top, spacing: 12) {
+                    LinkIllustration(active: model.connection == .connecting)
+                    Text("Włącz kalkulator i wpisz kod AI — połączy się automatycznie, gdy będzie w pobliżu.")
+                        .font(.callout)
+                        .foregroundStyle(Color.kmMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
-        .kmCard()
+        .padding(18)
+        .background(HeroBackground(glow: model.connection == .ready ? 0.26 : 0.1))
+        .environment(\.colorScheme, .dark)
+        .kmAnimation(.smooth, value: model.connection)
     }
 
     private var versionText: String {
         let v = model.hello?.fw ?? model.status?.fw ?? "—"
         let channel = model.status?.otaChannel == "beta" ? L("beta") : L("stabilna")
         return "v\(v) · \(channel)"
+    }
+}
+
+/// Bateria jako pierścień z procentem (albo napięciem, gdy brak wskaźnika).
+private struct BatteryGauge: View {
+    let battery: Battery
+    @ScaledMetric(relativeTo: .caption) private var side: CGFloat = 50
+
+    var body: some View {
+        let glyph = BatteryGlyph(battery: battery)
+        let value = battery.pct >= 0 ? Double(battery.pct) / 100 : 0
+        ZStack {
+            ProgressRing(value: value, lineWidth: 4,
+                         tint: glyph.tone == .neutral ? Color.kmSignal : glyph.tone.color)
+            VStack(spacing: 0) {
+                Image(systemName: battery.charging ? "bolt.fill" : "battery.75percent")
+                    .font(.system(size: side * 0.2, weight: .semibold))
+                    .foregroundStyle(battery.charging ? Color.kmOk : Color.kmMuted)
+                Text(verbatim: battery.pct >= 0 ? "\(battery.pct)%" : "\(battery.mv)")
+                    .font(.system(size: side * 0.24, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Color.kmText)
+                    .minimumScaleFactor(0.6)
+            }
+        }
+        .frame(width: side, height: side)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Bateria: %@", battery.label))
+    }
+}
+
+/// Szybkie akcje pod kartą kalkulatora.
+private struct QuickActions: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 2 : 4)
+        LazyVGrid(columns: columns, spacing: 10) {
+            tile(L("Internet"), "antenna.radiowaves.left.and.right", .relay)
+            tile(L("Wi-Fi"), "wifi", .wifi)
+            tile(L("Kod AI"), "lock.shield", .security)
+            tile(L("Aktualizuj"), "arrow.down.circle", .update)
+        }
+    }
+
+    private func tile(_ title: String, _ symbol: String, _ route: Route) -> some View {
+        NavigationLink(value: route) {
+            VStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.kmLime)
+                    .frame(height: 26)
+                Text(verbatim: title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.kmText)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity, minHeight: 74)
+            .padding(.horizontal, 4)
+            .kmCard(padding: 8)
+        }
+        .buttonStyle(.kmTile)
+        .accessibilityLabel(title)
     }
 }
 
@@ -208,7 +308,7 @@ private struct QueueCard: View {
                     do { _ = try await model.run { try await $0.call("queue.flush") } } catch { self.error = ErrorText.describe(error) }
                 }
             } label: {
-                if busy { ProgressView().tint(.black) } else { Text("Wyślij przez telefon") }
+                if busy { ProgressView().tint(Color.kmInk) } else { Text("Wyślij przez telefon") }
             }
             .buttonStyle(.kmPrimary)
             .disabled(busy || !model.net.online || model.locked)
@@ -299,8 +399,7 @@ private struct UpdateCard: View {
     var body: some View {
         NavigationLink(value: Route.update) {
             HStack(spacing: 12) {
-                Image(systemName: "arrow.down.circle").font(.title2).foregroundStyle(Color.kmLime)
-                    .accessibilityHidden(true)
+                IconBadge(symbol: "arrow.down.circle", filled: hasUpdate)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Aktualizacja oprogramowania").font(.headline)
                     Text(subtitle).font(.subheadline).foregroundStyle(Color.kmMuted)
@@ -311,6 +410,13 @@ private struct UpdateCard: View {
             .kmCard()
         }
         .buttonStyle(.plain)
+    }
+
+    private var hasUpdate: Bool {
+        switch model.updater.phase {
+        case .available, .ready, .uploading, .interrupted: return true
+        default: return false
+        }
     }
 
     private var subtitle: String {

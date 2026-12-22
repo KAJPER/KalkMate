@@ -1,43 +1,66 @@
 #!/usr/bin/env python3
-"""Generuje ikonę aplikacji KalkMate (1024×1024, bez przezroczystości) — `python3 tools/make_icon.py`.
-Motyw: limonkowy kalkulator (#D8FF3D) z ekranem „AI” na tle marki (#0B0B0B)."""
-import os
-import sys
-from PIL import Image, ImageDraw, ImageFont
+"""Generuje ikonę aplikacji KalkMate (1024×1024, bez przezroczystości) i logo w aplikacji
+(Assets.xcassets/Logo.imageset, szablon 1×/2×/3×) z logo marki ze strony
+(`website/public/kalkmate_icon.svg`): limonkowy (#D8FF3D) znak na tle marki (#0B0B0B).
 
+Użycie: `pip install cairosvg pillow && python3 tools/make_icon.py`"""
+import io
+import json
+import os
+
+import cairosvg
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SVG = os.path.join(HERE, "..", "..", "..", "website", "public", "kalkmate_icon.svg")
+ASSETS = os.path.join(HERE, "..", "KalkMate", "Resources", "Assets.xcassets")
 S = 1024
 BG = (0x0B, 0x0B, 0x0B)
-LIME = (0xD8, 0xFF, 0x3D)
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-    os.path.dirname(__file__), "..", "KalkMate", "Resources", "Assets.xcassets", "AppIcon.appiconset", "AppIcon.png")
+LIME = (0xD8, 0xFF, 0x3D, 255)
 
-scale = 4  # rysujemy w 4× i zmniejszamy (antyaliasing)
-W = S * scale
-img = Image.new("RGB", (W, W), BG)
-d = ImageDraw.Draw(img)
-def r(x): return int(x * scale)
 
-# Korpus kalkulatora
-d.rounded_rectangle([r(262), r(150), r(762), r(874)], radius=r(86), fill=LIME)
-# Ekran
-d.rounded_rectangle([r(322), r(222), r(702), r(420)], radius=r(34), fill=BG)
-font = None
-for f in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"]:
-    if os.path.exists(f):
-        font = ImageFont.truetype(f, r(132))
-        break
-if font:
-    d.text((r(662), r(323)), "AI", font=font, fill=LIME, anchor="rm")
-# Kursor / pasek wyniku
-d.rounded_rectangle([r(352), r(300), r(392), r(346)], radius=r(8), fill=LIME)
-# Klawisze 3×3
-kx, ky, kw, kh, gap = 322, 470, 106, 92, 31
-for row in range(3):
-    for col in range(3):
-        x = kx + col * (kw + gap)
-        y = ky + row * (kh + gap)
-        d.rounded_rectangle([r(x), r(y), r(x + kw), r(y + kh)], radius=r(22), fill=BG)
-img = img.resize((S, S), Image.LANCZOS)
-os.makedirs(os.path.dirname(out), exist_ok=True)
-img.save(out, "PNG")
-print("zapisano", out)
+def render(height):
+    png = cairosvg.svg2png(url=SVG, output_height=height)
+    im = Image.open(io.BytesIO(png)).convert("RGBA")
+    return im.crop(im.getbbox())
+
+
+def icon():
+    logo = render(int(S * 0.66))
+    alpha = logo.split()[3]
+    mark = Image.new("RGBA", logo.size, LIME)
+    mark.putalpha(alpha)
+    img = Image.new("RGB", (S, S), BG)
+    # Delikatna poświata pod znakiem (jak na kalkmate.pl).
+    glow = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(glow).ellipse([S * 0.18, S * 0.14, S * 0.82, S * 0.86], fill=70)
+    glow = glow.filter(ImageFilter.GaussianBlur(120))
+    img = Image.composite(Image.new("RGB", (S, S), (0x2A, 0x33, 0x0C)), img, glow)
+    img.paste(mark, ((S - logo.width) // 2, (S - logo.height) // 2), mark)
+    out = os.path.join(ASSETS, "AppIcon.appiconset", "AppIcon.png")
+    img.save(out, "PNG")
+    print("zapisano", out)
+
+
+def template_logo():
+    d = os.path.join(ASSETS, "Logo.imageset")
+    os.makedirs(d, exist_ok=True)
+    images = []
+    for scale in (1, 2, 3):
+        logo = render(200 * scale)
+        out = Image.new("RGBA", logo.size, (0, 0, 0, 0))
+        out.putalpha(logo.split()[3])
+        h = 120 * scale
+        out = out.resize((round(out.width * h / out.height), h), Image.LANCZOS)
+        name = "logo.png" if scale == 1 else f"logo@{scale}x.png"
+        out.save(os.path.join(d, name), optimize=True)
+        images.append({"filename": name, "idiom": "universal", "scale": f"{scale}x"})
+    with open(os.path.join(d, "Contents.json"), "w") as f:
+        json.dump({"images": images, "info": {"author": "xcode", "version": 1},
+                   "properties": {"template-rendering-intent": "template"}}, f, indent=2)
+    print("zapisano", d)
+
+
+if __name__ == "__main__":
+    icon()
+    template_logo()

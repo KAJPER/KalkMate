@@ -44,7 +44,6 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        UIUserInterfaceStyle: Dark
         # Teksty PL/EN w {pl,en}.lproj/InfoPlist.strings; tu wartość domyślna (PL).
         NSBluetoothAlwaysUsageDescription: KalkMate łączy się z kalkulatorem, aby wysyłać zadania przez internet telefonu, zmieniać ustawienia i aktualizować oprogramowanie.
         NSFaceIDUsageDescription: Face ID chroni zapamiętany kod AI kalkulatora.

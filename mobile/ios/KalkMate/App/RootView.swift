@@ -130,7 +130,7 @@ struct MainTabs: View {
     private func applyDemoScreen() {
         switch model.demoScreen {
         case "internet": homePath = [.relay]
-        case "aktualizacja": homePath = [.update]
+        case "aktualizacja", "aktualizacja-postep": homePath = [.update]
         case "zeszyt", "notatki", "sprawdziany": tab = .notebook
         case "wpis": tab = .notebook; notebookPath = [.history(0)]
         case "notatka": tab = .notebook; notebookPath = [.note(1)]

@@ -162,7 +162,7 @@ struct DevicesView: View {
                         HStack(spacing: 12) {
                             KalkMateMark(size: 34)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: d.name).foregroundStyle(.white)
+                                Text(verbatim: d.name).foregroundStyle(Color.kmText)
                                 if let fw = d.fw { Text(verbatim: "v\(fw)").font(.caption).foregroundStyle(Color.kmMuted) }
                             }
                             Spacer()

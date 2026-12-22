@@ -19,6 +19,7 @@ struct SignInView: View {
     @State private var info: String?
     @State private var nonce = ""
     @FocusState private var focus: Field?
+    @Environment(\.colorScheme) private var scheme
     enum Field: Hashable { case email, password, name }
 
     var body: some View {
@@ -56,21 +57,19 @@ struct SignInView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: "person.crop.circle.fill")
-                .font(.system(size: 52))
-                .foregroundStyle(Color.kmLime)
-                .accessibilityHidden(true)
+            KalkMateMark(size: 56)
+                .padding(.bottom, 6)
             switch mode {
             case .signIn:
-                Text("Konto KalkMate").font(.largeTitle.bold())
+                Text("Konto KalkMate").font(.kmDisplay)
                 Text("Zamówienia, saldo tokenów AI, historia rozwiązań i notatki — to samo konto co na kalkmate.pl.")
                     .foregroundStyle(Color.kmMuted)
             case .register:
-                Text("Załóż konto").font(.largeTitle.bold())
+                Text("Załóż konto").font(.kmDisplay)
                 Text("Po rejestracji wyślemy link — kliknij go, aby potwierdzić adres e-mail.")
                     .foregroundStyle(Color.kmMuted)
             case .forgot:
-                Text("Reset hasła").font(.largeTitle.bold())
+                Text("Reset hasła").font(.kmDisplay)
                 Text("Wyślemy link do ustawienia nowego hasła na Twój adres e-mail.")
                     .foregroundStyle(Color.kmMuted)
             }
@@ -112,7 +111,7 @@ struct SignInView: View {
             Button {
                 Task { await submit() }
             } label: {
-                if busy { ProgressView().tint(.black) } else { Text(primaryTitle) }
+                if busy { ProgressView().tint(Color.kmInk) } else { Text(primaryTitle) }
             }
             .buttonStyle(.kmPrimary)
             .disabled(!canSubmit)
@@ -148,7 +147,8 @@ struct SignInView: View {
             } onCompletion: { result in
                 handleApple(result)
             }
-            .signInWithAppleButtonStyle(.white)
+            .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
+            .id(scheme)
             .frame(height: 50)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay {
@@ -281,8 +281,10 @@ enum AppleNonce {
 extension View {
     /// Pole formularza w stylu marki.
     func kmField() -> some View {
-        padding(14)
-            .background(Color.kmCardHigh, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .background(Color.kmCard, in: RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous).strokeBorder(Color.kmStroke))
     }
 }
 

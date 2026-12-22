@@ -15,19 +15,25 @@ struct UnlockView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Image(systemName: "lock.circle.fill")
-                        .font(.system(size: 52))
-                        .foregroundStyle(Color.kmLime)
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 28, weight: .semibold))
+                        .foregroundStyle(Color.kmInk)
+                        .frame(width: 64, height: 64)
+                        .background(Color.kmSignal, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .symbolEffect(.bounce, value: error)
                         .accessibilityHidden(true)
-                    Text("Wpisz kod AI").font(.title2.bold())
+                    Text("Wpisz kod AI").font(.kmTitle)
                     Text("To ten sam kod, którym na kalkulatorze wchodzisz do trybu AI. Odblokowanie trwa do rozłączenia.")
                         .foregroundStyle(Color.kmMuted)
                     SecureField("Kod AI", text: $code)
                         .keyboardType(.numberPad)
                         .textContentType(.oneTimeCode)
-                        .font(.title2.monospacedDigit())
-                        .padding(14)
-                        .background(Color.kmCardHigh, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .font(.system(.title2, design: .monospaced).weight(.semibold))
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 58)
+                        .background(Color.kmCard, in: RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous)
+                            .strokeBorder(focused ? Color.kmLime.opacity(0.6) : Color.kmStroke, lineWidth: focused ? 1.5 : 1))
                         .focused($focused)
                         .onChange(of: code) { _, v in code = String(v.filter(\.isNumber).prefix(11)) }
                         .accessibilityLabel(L("Kod AI"))
@@ -39,7 +45,7 @@ struct UnlockView: View {
                     Button {
                         Task { await submit() }
                     } label: {
-                        if busy { ProgressView().tint(.black) } else { Text("Odblokuj") }
+                        if busy { ProgressView().tint(Color.kmInk) } else { Text("Odblokuj") }
                     }
                     .buttonStyle(.kmPrimary)
                     .disabled(!Validation.isValidAiCode(code) || busy || !model.isReady)
@@ -66,6 +72,7 @@ struct UnlockView: View {
             .onAppear { if model.demoScreen != "odblokuj" { focused = true } }
         }
         .presentationDetents([.large])
+        .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
     }
 
     private func submit() async {
