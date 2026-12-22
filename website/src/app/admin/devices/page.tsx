@@ -26,6 +26,8 @@ interface Device {
   hasToken?: boolean;
   // Aktywna blokada parowania (za duzo blednych kodow odblokowania).
   pairLockedUntil?: string | null;
+  // Blokada zmiany konta (raz na 30 dni); brak pola = starsze API.
+  switchLockedUntil?: string | null;
 }
 
 interface DeviceLogEntry {
@@ -161,6 +163,7 @@ function Flags({ d, now }: { d: Device; now: number }) {
   else if (expired) items.push(<Badge key="e" tone="red" title={`Najem wygasł ${fmtDateTime(d.rentalUntil as string)}`}>Najem wygasł</Badge>);
   else if (d.rentalUntil) items.push(<Badge key="r" tone="amber" title={`Koniec najmu: ${fmtDateTime(d.rentalUntil)}`}>Najem do {fmtDateTime(d.rentalUntil).slice(0, 10)}</Badge>);
   if (pairLocked) items.push(<Badge key="p" tone="red" title={`Za dużo błędnych kodów parowania — blokada do ${fmtDateTime(d.pairLockedUntil as string)}`}>Blokada parowania</Badge>);
+  if (d.switchLockedUntil) items.push(<Badge key="s" tone="amber" title={`Na inne konto można przenieść od ${fmtDateTime(d.switchLockedUntil)}`}>Zmiana konta zablokowana</Badge>);
   if (!items.length) return <span className="text-[#E0E0E0]/25 text-xs">—</span>;
   return <div className="flex flex-wrap gap-1">{items}</div>;
 }
@@ -442,6 +445,25 @@ function DevicesInner() {
     }
   };
 
+  const unlockSwitch = async (deviceId: string) => {
+    if (!confirm(`Zdjąć blokadę zmiany konta dla ${deviceId}?\n\nKalkulator będzie można od razu przypisać do innego konta (np. kupiony z drugiej ręki, prezent). Kolejna zmiana — znów po 30 dniach.`)) return;
+    setActionBusy(deviceId);
+    try {
+      const r = await fetch(`/api/admin/devices?deviceId=${encodeURIComponent(deviceId)}&action=unlock_switch`, { method: "PATCH" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) {
+        toast(j.error || `Błąd zdejmowania blokady (HTTP ${r.status})`, "error");
+      } else {
+        toast(`Zdjęto blokadę zmiany konta ${deviceId}`);
+        await load();
+      }
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
   const unpairDevice = async (deviceId: string) => {
     if (!confirm(`Odpiąć urządzenie ${deviceId}?\n\nWyzeruje userId i licenseCode. Kalkulator pozostanie w bazie i będzie mógł być sparowany ponownie.`)) return;
     setActionBusy(deviceId);
@@ -599,6 +621,14 @@ function DevicesInner() {
         label: "Reset tokenu",
         hint: "Nowy token przy następnej rejestracji",
         onClick: () => resetToken(d.deviceId),
+      });
+    }
+    if (d.switchLockedUntil) {
+      items.push({
+        label: "Zdejmij blokadę zmiany konta",
+        hint: "Kupiony z drugiej ręki / prezent",
+        tone: "ok",
+        onClick: () => unlockSwitch(d.deviceId),
       });
     }
     if (d.userId || d.licenseCode) {

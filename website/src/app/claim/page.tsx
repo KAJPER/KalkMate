@@ -1,5 +1,6 @@
 "use client";
 
+import { DEVICE_SWITCH_LOCKED, deviceSwitchLockedText } from "@/lib/deviceSwitchText";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -416,9 +417,13 @@ function ClaimInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ deviceId: deviceId.trim(), unlockCode }),
       });
-      const j = await r.json().catch(() => ({} as { ok?: boolean; error?: string }));
+      const j = await r.json().catch(() => ({} as { ok?: boolean; error?: string; code?: string; availableAt?: string }));
       if (!r.ok || !j.ok) {
-        setError(apiError(t, lang, r.status, j.error));
+        setError(
+          j.code === DEVICE_SWITCH_LOCKED && j.availableAt
+            ? deviceSwitchLockedText(lang, j.availableAt)
+            : apiError(t, lang, r.status, j.error)
+        );
       } else {
         setUnlockCode("");
         setResult(t.success);

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const r = await pairUserDevice(user.id, body?.deviceId, body?.unlockCode, clientIp(req));
   if (!r.ok) {
-    return NextResponse.json({ ok: false, ...(r.code ? { code: r.code } : {}), error: r.error }, { status: r.status });
+    return NextResponse.json({ ok: false, ...(r.code ? { code: r.code } : {}), ...(r.availableAt ? { availableAt: r.availableAt } : {}), error: r.error }, { status: r.status });
   }
   return NextResponse.json({ ok: true, device: r.device, action: r.action });
 }

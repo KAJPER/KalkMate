@@ -24,6 +24,7 @@
 import { randomBytes, randomInt, randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
 import { setDeviceRental, ensureRentalColumns } from "@/lib/deviceRental";
+import { resetDeviceSwitchHistory } from "@/lib/deviceSwitch";
 
 // Cennik: lib/content/rentalPlans.ts (wspolny ze strona).
 import { RENTAL_PLANS, RENTAL_DEPOSIT_GROSZE, type RentalPlan } from "@/lib/content/rentalPlans";
@@ -323,6 +324,8 @@ export async function markRentalPaid(rental: RentalRow, paidSessionId?: string, 
 // (poprzedni zostaje zablokowany — nie powinien miec AI poza najmem).
 export async function assignRentalDevice(rental: RentalRow, deviceId: string): Promise<RentalRow> {
   await ensureRentalColumns();
+  // Egzemplarz sklepu — najemca paruje go bez blokady zmiany konta.
+  await resetDeviceSwitchHistory(deviceId);
   // Zamiana kalkulatora PO odbiorze: okres juz policzony od odbioru — zostaje.
   if (rental.pickedUpAt && rental.endAt) {
     if (rental.deviceId && rental.deviceId !== deviceId) await setDeviceRental(rental.deviceId, null, true);
@@ -480,6 +483,7 @@ export async function markRentalReturned(rental: RentalRow): Promise<RentalRow> 
   if (rental.deviceId) {
     await setDeviceRental(rental.deviceId, null, true);
     await prisma.device.updateMany({ where: { deviceId: rental.deviceId }, data: { userId: null, licenseCode: null } });
+    await resetDeviceSwitchHistory(rental.deviceId);
   }
   await prisma.$executeRaw`UPDATE "Rental" SET "status" = 'returned', "returnedAt" = ${nowIso()}, "pendingDeviceId" = NULL WHERE "id" = ${rental.id}`;
   await appendRentalNote(rental.id, `${nowIso().slice(0, 16)} zwrot przyjęty — zrób reset fabryczny i zwróć kaucję`);
@@ -493,7 +497,10 @@ export async function markDepositRefunded(rental: RentalRow, note: string): Prom
 }
 
 export async function cancelRental(rental: RentalRow, reason: string): Promise<RentalRow> {
-  if (rental.deviceId) await setDeviceRental(rental.deviceId, null, true);
+  if (rental.deviceId) {
+    await setDeviceRental(rental.deviceId, null, true);
+    await resetDeviceSwitchHistory(rental.deviceId);
+  }
   await prisma.$executeRaw`UPDATE "Rental" SET "status" = 'cancelled', "pendingDeviceId" = NULL WHERE "id" = ${rental.id}`;
   await appendRentalNote(rental.id, `${nowIso().slice(0, 16)} anulowano: ${reason || "—"}`);
   return (await getRental(rental.id))!;

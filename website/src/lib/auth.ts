@@ -1,3 +1,4 @@
+import { ensureDeviceSwitchColumns } from "@/lib/deviceSwitch"
 import type { NextAuthOptions } from "next-auth"
 import type { Provider } from "next-auth/providers/index"
 import CredentialsProvider from "next-auth/providers/credentials"
@@ -255,9 +256,13 @@ export async function deleteUserAccount(userId: string): Promise<{ ok: boolean; 
   // usuwaniu konta) — PRZED skasowaniem wiersza Account z refresh_token.
   await bestEffort("AppleRevoke", () => revokeAppleTokensForUser(userId))
 
+  await ensureDeviceSwitchColumns()
   await prisma.$transaction([
     prisma.$executeRaw`UPDATE "Order" SET "userId" = NULL WHERE "userId" = ${userId}`,
     prisma.device.updateMany({ where: { userId }, data: { userId: null } }),
+    // Blokada zmiany konta (lib/deviceSwitch.ts) przezywa usuniecie konta, ale
+    // bez jego identyfikatora: '' = nastepne konto liczy sie jako inne.
+    prisma.$executeRaw`UPDATE "Device" SET "pairAccountId" = '' WHERE "pairAccountId" = ${userId}`,
     // Licencja wraca do puli (inaczej zostaje "zajeta" przez nieistniejace konto).
     prisma.license.updateMany({ where: { claimedByUserId: userId }, data: { claimedByUserId: null } }),
     // Konto + kaskadowo: Account, Session, Subscription, Conversation (z

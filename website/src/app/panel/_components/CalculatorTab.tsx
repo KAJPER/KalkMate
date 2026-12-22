@@ -1,5 +1,6 @@
 "use client";
 
+import { DEVICE_SWITCH_LOCKED, deviceSwitchLockedText } from "@/lib/deviceSwitchText";
 import { useState } from "react";
 import { fetchJson, sendJson } from "../_lib/fetchJson";
 import { usePanel, usePanelState } from "../_lib/panelStore";
@@ -54,7 +55,7 @@ export default function CalculatorTab() {
 
 // === Parowanie (deviceId + unlockCode) ===
 function PairDeviceCard() {
-  const { store, t } = usePanel();
+  const { store, t, lang } = usePanel();
   const [pairDeviceId, setPairDeviceId] = usePanelState("pair.deviceId", "");
   const [pairUnlockCode, setPairUnlockCode] = usePanelState("pair.unlockCode", "");
   const [pairing, setPairing] = usePanelState("pair.pairing", false);
@@ -72,7 +73,11 @@ function PairDeviceCard() {
         unlockCode: pairUnlockCode.trim(),
       });
       if (!r.ok) {
-        setPairError(errText(t, r, t.errPairFailed));
+        setPairError(
+          r.data?.code === DEVICE_SWITCH_LOCKED && r.data.availableAt
+            ? deviceSwitchLockedText(lang, r.data.availableAt)
+            : errText(t, r, t.errPairFailed)
+        );
         return;
       }
       setPairOk(true);

@@ -1,5 +1,6 @@
 "use client";
 
+import { deviceSwitchLockedText } from "@/lib/deviceSwitchText";
 import { useEffect, useState } from "react";
 import { TOKEN_PACKS } from "@/lib/tokenPacks";
 import { sendJson } from "../_lib/fetchJson";
@@ -181,7 +182,7 @@ function LicenseRedeemCard() {
     setRedeemResult(null);
     try {
       // { ok, tokensGranted, tokenBalance, message } — ponowna aktywacja: tokensGranted 0 + message.
-      const r = await sendJson<{ tokensGranted?: unknown; tokenBalance?: unknown; message?: unknown }>(
+      const r = await sendJson<{ tokensGranted?: unknown; tokenBalance?: unknown; message?: unknown; deviceSwitchLockedUntil?: string }>(
         "/api/user/license/claim", "POST", { code: licenseCode.trim() }
       );
       if (!r.ok) {
@@ -195,12 +196,14 @@ function LicenseRedeemCard() {
       const balance = typeof r.data?.tokenBalance === "number" ? r.data.tokenBalance : null;
       const message = typeof r.data?.message === "string" && r.data.message ? r.data.message : null;
       if (balance !== null) store.set(AI.tokenBalance, balance);
+      const redeemed =
+        granted > 0
+          ? t.licenseTokensAdded(granted.toLocaleString(DATE_LOCALE[lang]), formatTokens(balance ?? granted))
+          : message ?? t.licenseRedeemed;
+      const lockedUntil = r.data?.deviceSwitchLockedUntil;
       setRedeemResult({
         ok: true,
-        text:
-          granted > 0
-            ? t.licenseTokensAdded(granted.toLocaleString(DATE_LOCALE[lang]), formatTokens(balance ?? granted))
-            : message ?? t.licenseRedeemed,
+        text: lockedUntil ? `${redeemed} ${deviceSwitchLockedText(lang, lockedUntil)}` : redeemed,
       });
       setLicenseCode("");
       if (balance === null) void loadAiSettings(store);

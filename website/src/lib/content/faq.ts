@@ -48,6 +48,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
       a: "Na stronie pomocy (kalkmate.pl/pomoc) są filmy z prawdziwego KalkMate: pierwsze uruchomienie i obsługa klawiszy, a zdjęcia urządzenia znajdziesz w galerii na stronie głównej. Masz konkretne pytanie o działanie? Napisz na czacie albo na kontakt@kalkmate.pl.",
     },
     {
+      q: "Czy mogę przenieść kalkulator na inne konto?",
+      a: "Tak. Odepnij go w panelu od obecnego konta i sparuj z nowym — pierwsza zmiana działa od razu, a każda kolejna najwyżej raz na 30 dni. Z powrotem na ostatnie konto przypiszesz go zawsze. Jeśli kupiłeś kalkulator z drugiej ręki albo dostałeś go w prezencie i trafiłeś na blokadę, napisz na kontakt@kalkmate.pl.",
+    },
+    {
       q: "Jaka jest gwarancja?",
       a: "24 miesiące gwarancji producenta na wszystkie elementy. Naprawiamy lub wymieniamy urządzenie w razie usterki.",
     },
@@ -102,6 +106,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
       a: "Our help page (kalkmate.pl/en/pomoc) has videos of a real KalkMate: first start-up and how the keys work, and you'll find photos of the device in the gallery on the home page. Got a specific question about how it works? Ask in the chat or email kontakt@kalkmate.pl.",
     },
     {
+      q: "Can I move the calculator to another account?",
+      a: "Yes. Unpair it from the current account in the panel and pair it with the new one — the first change works right away, and each later one at most once every 30 days. You can always pair it again with the last account it was on. If you bought it second-hand or got it as a gift and it is locked, write to kontakt@kalkmate.pl.",
+    },
+    {
       q: "What's the warranty?",
       a: "A 24-month manufacturer's warranty on all components. We repair or replace the device in case of a fault.",
     },
@@ -150,6 +158,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
     {
       q: "Wo kann ich sehen, wie es auf einem echten Gerät funktioniert?",
       a: "Auf unserer Hilfeseite (kalkmate.pl/de/pomoc) gibt es Videos von einem echten KalkMate: die erste Inbetriebnahme und wie die Tasten funktionieren. Fotos des Geräts findest du in der Galerie auf der Startseite. Du hast eine konkrete Frage zur Funktionsweise? Frag im Chat oder schreib an kontakt@kalkmate.pl.",
+    },
+    {
+      q: "Kann ich den Taschenrechner auf ein anderes Konto übertragen?",
+      a: "Ja. Entkopple ihn im Panel vom bisherigen Konto und koppele ihn mit dem neuen — der erste Wechsel geht sofort, jeder weitere höchstens einmal in 30 Tagen. Mit dem letzten Konto kannst du ihn jederzeit wieder koppeln. Gebraucht gekauft oder geschenkt bekommen und gesperrt? Schreib an kontakt@kalkmate.pl.",
     },
     {
       q: "Wie sieht die Garantie aus?",
@@ -202,6 +214,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
       a: "Na stránce nápovědy (kalkmate.pl/cs/pomoc) najdeš videa se skutečným KalkMate: první spuštění a ovládání kláves. Fotky zařízení jsou v galerii na hlavní stránce. Máš konkrétní dotaz, jak to funguje? Napiš do chatu nebo na kontakt@kalkmate.pl.",
     },
     {
+      q: "Mohu kalkulačku převést na jiný účet?",
+      a: "Ano. V panelu ji odpoj od současného účtu a spáruj s novým — první změna funguje hned, každá další nejvýše jednou za 30 dní. S posledním účtem ji můžeš znovu spárovat kdykoli. Pokud je zablokovaná a máš ji z druhé ruky nebo jako dárek, napiš na kontakt@kalkmate.pl.",
+    },
+    {
       q: "Jaká je záruka?",
       a: "24 měsíců záruky výrobce na všechny součásti. V případě závady zařízení opravíme nebo vyměníme.",
     },
@@ -250,6 +266,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
     {
       q: "Kde uvidím, ako to funguje na skutočnom zariadení?",
       a: "Na stránke pomoci (kalkmate.pl/sk/pomoc) nájdeš videá so skutočným KalkMate: prvé spustenie a ovládanie klávesov. Fotky zariadenia sú v galérii na hlavnej stránke. Máš konkrétnu otázku, ako to funguje? Napíš do chatu alebo na kontakt@kalkmate.pl.",
+    },
+    {
+      q: "Môžem kalkulačku presunúť na iný účet?",
+      a: "Áno. V paneli ju odpoj od súčasného účtu a spáruj s novým — prvá zmena funguje hneď, každá ďalšia najviac raz za 30 dní. S posledným účtom ju môžeš znova spárovať kedykoľvek. Ak je zablokovaná a máš ju z druhej ruky alebo ako darček, napíš na kontakt@kalkmate.pl.",
     },
     {
       q: "Aká je záruka?",
@@ -302,6 +322,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
       a: "Pagalbos puslapyje (kalkmate.pl/lt/pomoc) rasi vaizdo įrašų su tikru KalkMate: pirmasis paleidimas ir kaip veikia klavišai, o įrenginio nuotraukų yra pagrindinio puslapio galerijoje. Turi konkretų klausimą apie veikimą? Parašyk pokalbyje arba el. paštu kontakt@kalkmate.pl.",
     },
     {
+      q: "Ar galiu perkelti skaičiuotuvą į kitą paskyrą?",
+      a: "Taip. Skydelyje atsiekite jį nuo dabartinės paskyros ir susiekite su nauja — pirmas pakeitimas veikia iškart, kiekvienas kitas ne dažniau kaip kartą per 30 dienų. Su paskutine paskyra jį visada galima susieti iš naujo. Jei pirkote naudotą arba gavote dovanų ir jis užblokuotas, rašykite kontakt@kalkmate.pl.",
+    },
+    {
       q: "Kokia garantija?",
       a: "24 mėnesių gamintojo garantija visoms dalims. Gedimo atveju įrenginį suremontuosime arba pakeisime.",
     },
@@ -350,6 +374,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
     {
       q: "Дзе можна паглядзець, як гэта працуе на сапраўднай прыладзе?",
       a: "На старонцы дапамогі (kalkmate.pl/be/pomoc) ёсць відэа з сапраўдным KalkMate: першы запуск і праца з клавішамі, а фота прылады знойдзеш у галерэі на галоўнай старонцы. Ёсць канкрэтнае пытанне пра тое, як ён працуе? Напішы ў чат або на kontakt@kalkmate.pl.",
+    },
+    {
+      q: "Ці магу я перанесці калькулятар на іншы акаўнт?",
+      a: "Так. Адвяжыце яго ў панэлі ад бягучага акаўнта і спалучыце з новым — першая змена працуе адразу, кожная наступная не часцей за адзін раз на 30 дзён. З апошнім акаўнтам яго заўсёды можна спалучыць зноў. Калі вы купілі яго з другіх рук або атрымалі ў падарунак і ён заблакіраваны, напішыце на kontakt@kalkmate.pl.",
     },
     {
       q: "Якая гарантыя?",
@@ -402,6 +430,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
       a: "En nuestra página de ayuda (kalkmate.pl/es/pomoc) hay vídeos de un KalkMate real: el primer encendido y cómo funcionan las teclas, y en la galería de la página principal encontrarás fotos del dispositivo. ¿Tienes alguna pregunta concreta sobre su funcionamiento? Escríbenos en el chat o a kontakt@kalkmate.pl.",
     },
     {
+      q: "¿Puedo pasar la calculadora a otra cuenta?",
+      a: "Sí. Desvincúlala de la cuenta actual en el panel y vincúlala a la nueva: el primer cambio funciona al instante y los siguientes, como máximo una vez cada 30 días. Siempre puedes volver a vincularla a la última cuenta. Si la compraste de segunda mano o te la regalaron y está bloqueada, escribe a kontakt@kalkmate.pl.",
+    },
+    {
       q: "¿Qué garantía tiene?",
       a: "24 meses de garantía del fabricante en todos los componentes. Si hay una avería, reparamos o sustituimos el dispositivo.",
     },
@@ -450,6 +482,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
     {
       q: "Onde posso ver o KalkMate a funcionar num dispositivo real?",
       a: "Na página de ajuda (kalkmate.pl/pt/pomoc) há vídeos de um KalkMate real: o primeiro arranque e como funcionam as teclas; as fotos do dispositivo estão na galeria da página inicial. Tens uma pergunta concreta sobre o funcionamento? Escreve no chat ou para kontakt@kalkmate.pl.",
+    },
+    {
+      q: "Posso passar a calculadora para outra conta?",
+      a: "Sim. Desemparelha-a da conta atual no painel e emparelha-a com a nova — a primeira mudança funciona de imediato e as seguintes no máximo uma vez a cada 30 dias. Podes sempre voltar a emparelhá-la com a última conta. Se a compraste em segunda mão ou a recebeste de presente e está bloqueada, escreve para kontakt@kalkmate.pl.",
     },
     {
       q: "Qual é a garantia?",
@@ -502,6 +538,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
       a: "Notre page d’aide (kalkmate.pl/fr/pomoc) propose des vidéos d’une vraie KalkMate : la première mise en route et le fonctionnement des touches ; tu trouveras aussi des photos de l’appareil dans la galerie de la page d’accueil. Une question précise sur son fonctionnement ? Pose-la dans le chat ou écris à kontakt@kalkmate.pl.",
     },
     {
+      q: "Puis-je transférer la calculatrice vers un autre compte ?",
+      a: "Oui. Dissocie-la du compte actuel dans le panneau, puis associe-la au nouveau : le premier changement est immédiat, les suivants sont possibles une fois tous les 30 jours au maximum. Tu peux toujours la réassocier au dernier compte. Si tu l’as achetée d’occasion ou reçue en cadeau et qu’elle est bloquée, écris à kontakt@kalkmate.pl.",
+    },
+    {
       q: "Quelle est la garantie ?",
       a: "24 mois de garantie constructeur sur tous les composants. En cas de panne, nous réparons ou remplaçons l’appareil.",
     },
@@ -550,6 +590,10 @@ export const faqs: Record<Locale, FaqItem[]> = {
     {
       q: "Dove posso vedere KalkMate in funzione su un dispositivo reale?",
       a: "Nella pagina di aiuto (kalkmate.pl/it/pomoc) trovi i video di una vera KalkMate: la prima accensione e l’uso dei tasti; le foto del dispositivo sono nella galleria della home page. Hai una domanda precisa sul funzionamento? Scrivi in chat o a kontakt@kalkmate.pl.",
+    },
+    {
+      q: "Posso passare la calcolatrice a un altro account?",
+      a: "Sì. Scollegala dall’account attuale nel pannello e abbinala a quello nuovo: il primo cambio funziona subito, i successivi al massimo una volta ogni 30 giorni. Puoi sempre riabbinarla all’ultimo account. Se l’hai comprata usata o ricevuta in regalo ed è bloccata, scrivi a kontakt@kalkmate.pl.",
     },
     {
       q: "Che garanzia c’è?",

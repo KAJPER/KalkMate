@@ -4,6 +4,8 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
+import { claimDeviceForAccount } from "@/lib/deviceSwitch";
+import { DEVICE_SWITCH_LOCKED, deviceSwitchLockedText } from "@/lib/deviceSwitchText";
 
 // K11: przegladarka NIGDY nie dostaje deviceToken (sekret urzadzenia),
 // unlockCode (kod AI) ani lastIp — tylko pola potrzebne w panelu.
@@ -36,7 +38,7 @@ function codesEqual(a: string, b: string): boolean {
 
 export type DeviceResult<T = unknown> =
   | ({ ok: true } & T)
-  | { ok: false; status: number; error: string; code?: string };
+  | { ok: false; status: number; error: string; code?: string; availableAt?: string };
 
 // Lista sparowanych urzadzen + licencja konta.
 export async function listUserDevices(userId: string) {
@@ -174,11 +176,19 @@ export async function pairUserDevice(
   }
 
   // Sukces — sparuj ATOMOWO (tylko jesli nadal wolne) i wyczysc licznik.
-  const paired = await prisma.$executeRaw`
-    UPDATE "Device" SET "userId" = ${userId}, "failedPairs" = 0, "lockedUntil" = NULL
-    WHERE "id" = ${row.id} AND ("userId" IS NULL OR "userId" = ${userId})
-  `;
-  if (paired !== 1) return { ok: false, status: 403, error: PAIR_GENERIC_ERROR };
+  // Zmiana konta najwyzej raz na 30 dni (lib/deviceSwitch.ts) — o blokadzie
+  // mowimy dopiero tutaj, czyli po poprawnym kodzie.
+  const claim = await claimDeviceForAccount(row.id, userId);
+  if (!claim.ok) {
+    if (claim.reason !== "locked") return { ok: false, status: 403, error: PAIR_GENERIC_ERROR };
+    return {
+      ok: false,
+      status: 409,
+      code: DEVICE_SWITCH_LOCKED,
+      availableAt: claim.until,
+      error: deviceSwitchLockedText("pl", claim.until, "Europe/Warsaw"),
+    };
+  }
   const updated = await prisma.device.findUnique({ where: { id: row.id }, select: DEVICE_PUBLIC_SELECT });
   return { ok: true, device: updated, action: "paired" };
 }

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireAdminAuth } from "@/lib/admin-auth";
 import { ensureRentalColumns, getRentalInfo, setDeviceRental } from "@/lib/deviceRental";
+import { ensureDeviceSwitchColumns, liftDeviceSwitchLock, switchLockedUntil } from "@/lib/deviceSwitch";
 
 // Pola urzadzenia zwracane do panelu: jawna lista kolumn w GET (DevicePageRow).
 // deviceToken (sekret uwierzytelniajacy kalkulator) i unlockCode NIE wychodza
@@ -16,6 +17,7 @@ async function deviceHasColumn(name: string): Promise<boolean> {
 
 type DevicePageRow = {
   id: string; deviceId: string; userId: string | null; licenseCode: string | null;
+  pairAccountId: string | null; pairChangedAt: string | null;
   firstSeen: number | bigint | string | null; lastSeen: number | bigint | string | null;
   requestCount: number | bigint | null; firmwareVersion: string | null; lastIp: string | null;
   rentalUntil: string | null; rentalLocked: number | bigint | null;
@@ -96,6 +98,7 @@ export async function GET(req: NextRequest) {
     const offset = Math.max(0, parseInt(sp.get("offset") || "0", 10) || 0);
 
     await ensureRentalColumns();
+    await ensureDeviceSwitchColumns();
     const cols = await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("Device")`);
     const hasHash = cols.some((c) => c.name === "deviceTokenHash");
     const hasLockedUntil = cols.some((c) => c.name === "lockedUntil");
@@ -127,6 +130,7 @@ export async function GET(req: NextRequest) {
     const pageRows = await prisma.$queryRawUnsafe<DevicePageRow[]>(
       `SELECT "id", "deviceId", "userId", "licenseCode", "firstSeen", "lastSeen", "requestCount",
               "firmwareVersion", "lastIp", "rentalUntil", "rentalLocked",
+              "pairAccountId", "pairChangedAt",
               ${tokenCond} AS hasToken, ${hasLockedUntil ? `"lockedUntil"` : "NULL"} AS lockedUntil
        FROM "Device" ${whereSql}
        ORDER BY ${LAST_SEEN_MS} DESC, "id" LIMIT ? OFFSET ?`,
@@ -162,6 +166,8 @@ export async function GET(req: NextRequest) {
       rentalLocked: !!Number(d.rentalLocked ?? 0),
       hasToken: !!Number(d.hasToken),
       pairLockedUntil: pairLockedIso(d.lockedUntil),
+      // Do kiedy nie da sie przeniesc na inne konto (lib/deviceSwitch.ts); null = mozna.
+      switchLockedUntil: switchLockedUntil(d.pairAccountId, d.pairChangedAt),
     }));
     return NextResponse.json({
       ok: true,
@@ -187,7 +193,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-const PATCH_ACTIONS = new Set(["unpair", "rental", "reset_token"]);
+const PATCH_ACTIONS = new Set(["unpair", "rental", "reset_token", "unlock_switch"]);
 
 // PATCH /api/admin/devices?deviceId=... (albo &action=unpair) — odepnij
 // urzadzenie (zostaw rekord). Czysci userId + licenseCode zeby kalkulator mogl
@@ -201,6 +207,10 @@ const PATCH_ACTIONS = new Set(["unpair", "rental", "reset_token"]);
 // PATCH /api/admin/devices?deviceId=...&action=reset_token — kasuje zapisany
 // token urzadzenia (deviceToken + deviceTokenHash). Kalkulator dostanie nowy
 // token przy nastepnym /register. Potwierdzenie po stronie panelu.
+//
+// PATCH /api/admin/devices?deviceId=...&action=unlock_switch — zdejmuje blokade
+// zmiany konta (kupiony z drugiej reki, prezent): nastepne parowanie z innym
+// kontem dozwolone od razu, potem znow 30 dni. Samo odpiecie jej NIE zdejmuje.
 //
 // Odpowiedz: { ok, deviceId, action, ... } — bez danych urzadzenia (tokenow).
 export async function PATCH(req: NextRequest) {
@@ -260,6 +270,12 @@ export async function PATCH(req: NextRequest) {
       }
       console.info(`[admin/devices] token urzadzenia ${deviceId} zresetowany przez admina`);
       return NextResponse.json({ ok: true, action: "token_reset", deviceId });
+    }
+
+    if (action === "unlock_switch") {
+      await liftDeviceSwitchLock(deviceId);
+      console.info(`[admin/devices] blokada zmiany konta ${deviceId} zdjeta przez admina`);
+      return NextResponse.json({ ok: true, action: "switch_unlocked", deviceId });
     }
 
     await prisma.device.update({

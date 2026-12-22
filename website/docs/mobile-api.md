@@ -96,7 +96,7 @@ Sekret klienta (`GOOGLE_CLIENT_SECRET`) nie jest potrzebny aplikacji i nie może
 |---|---|---|
 | GET | `/api/mobile/orders` | zamówienia konta (i złożone bez konta na ten e-mail): kwota, sztuki, dostawa, `tracking {number, carrier, url}`, `stage` + `steps[]` (`placed → paid → packing → shipped → delivered`, albo `stage:"cancelled"`). Bez notatek admina / ID płatności |
 | GET | `/api/mobile/devices` | kalkulatory przypisane do konta (bez kodu AI/tokenów urządzenia) + licencja |
-| POST | `/api/mobile/devices` | `{deviceId, unlockCode}` — przypisanie kodem AI (te same limity i blokady co www, `lib/userDevices.ts`) |
+| POST | `/api/mobile/devices` | `{deviceId, unlockCode}` — przypisanie kodem AI (te same limity i blokady co www, `lib/userDevices.ts`). Na **inne** konto kalkulator przechodzi najwyżej raz na 30 dni (pierwsza zmiana od razu, powrót na ostatnie konto zawsze — `lib/deviceSwitch.ts`); po poprawnym kodzie: 409 `{code:"device_switch_locked", availableAt: ISO, error}` — `error` po polsku, aplikacja w innym języku buduje własny tekst z `availableAt` |
 | DELETE | `/api/mobile/devices?deviceId=` | odpięcie od konta |
 | GET | `/api/mobile/tokens` | `balance`, `estimatedTasks`, `credits[]` (`license`/`topup`/`affiliate`), `referralTokens`, `usage[]` (liczba rozwiązań dziennie, 30 dni). **Tylko odczyt** — aplikacja iOS nie sprzedaje tokenów i nie linkuje do płatności (App Store 3.1.1) |
 | GET | `/api/mobile/solves?limit=30&before=ISO` | historia rozwiązań z kalkulatora zapisana na koncie (`question`/`answer` z LaTeX-em), stronicowanie `nextBefore` |

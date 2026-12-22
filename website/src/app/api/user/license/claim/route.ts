@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { activateLicenseForTokens, readLicenseTokensGrantedAt, LICENSE_INVALID_MSG } from "@/lib/licenseTokens";
 import { LICENSE_TOKENS } from "@/lib/tokenGrants";
+import { claimDeviceForAccount } from "@/lib/deviceSwitch";
+import { deviceSwitchLockedText } from "@/lib/deviceSwitchText";
 
 // Ujednolicony komunikat — anty-enumeracja (czy kod istnieje czy nie).
 const INVALID_CODE_MSG = LICENSE_INVALID_MSG;
@@ -74,6 +76,7 @@ export async function POST(request: NextRequest) {
     // tolerancyjnie (spacje, l/1, 0/o), a Device/DeviceSolve trzymaja kod z bazy.
     const claimedCode = act.code;
     let warning: string | undefined;
+    let deviceSwitchLockedUntil: string | undefined;
     try {
       const own = await prisma.device.findFirst({ where: { userId: user.id } });
       if (!own) {
@@ -82,7 +85,13 @@ export async function POST(request: NextRequest) {
           orderBy: { lastSeen: "desc" },
         });
         if (dev && dev.userId !== user.id) {
-          await prisma.device.update({ where: { id: dev.id }, data: { userId: user.id } });
+          // Ta sama blokada zmiany konta co przy parowaniu: tokeny z licencji
+          // sa przyznane, ale kalkulator zostaje tam, gdzie byl.
+          const claim = await claimDeviceForAccount(dev.id, user.id, dev.userId);
+          if (!claim.ok && claim.reason === "locked") {
+            deviceSwitchLockedUntil = claim.until;
+            warning = `Licencja aktywowana. ${deviceSwitchLockedText("pl", claim.until, "Europe/Warsaw")}`;
+          }
         }
       }
     } catch (e) {
@@ -108,6 +117,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       ...(warning ? { warning } : {}),
+      ...(deviceSwitchLockedUntil ? { deviceSwitchLockedUntil } : {}),
       ok: true,
       code: act.code,
       tokensGranted: act.tokensGranted,

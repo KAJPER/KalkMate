@@ -3,6 +3,7 @@ import { ensureCaptureTable, ensureCapturesIndexed, purgeOldCaptures, captureRet
 import { ensureDailyUsageTable, purgeOldDailyUsage } from "@/lib/aiCost";
 import { ensureDeviceTokenHashColumn } from "@/lib/device-auth";
 import { ensureDeviceLogTable } from "@/lib/deviceLog";
+import { ensureDeviceSwitchColumns } from "@/lib/deviceSwitch";
 import { ensureProductSerialTables } from "@/lib/productSerial";
 import { purgeOldFunnelEvents } from "@/lib/funnel";
 import { ensureShopPriceTables } from "@/lib/shopPrice";
@@ -217,6 +218,7 @@ async function runEnsureSchema(): Promise<void> {
 
   // Tabele poza Prisma schema tworzone przez moduly (idempotentne).
   await ensureDeviceTokenHashColumn();
+  await ensureDeviceSwitchColumns(); // Device.pairAccountId/pairChangedAt (blokada zmiany konta)
   await ensureCaptureTable();
   await ensureDailyUsageTable();
   await ensureDeviceLogTable();

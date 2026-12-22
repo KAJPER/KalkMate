@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   return withMobileUser(req, async (u) => {
     const body = await req.json().catch(() => ({}));
     const r = await pairUserDevice(u.id, body?.deviceId, body?.unlockCode, clientIp(req));
-    if (!r.ok) return mjson({ ok: false, ...(r.code ? { code: r.code } : {}), error: r.error }, r.status);
+    if (!r.ok) return mjson({ ok: false, ...(r.code ? { code: r.code } : {}), ...(r.availableAt ? { availableAt: r.availableAt } : {}), error: r.error }, r.status);
     return mjson({ ok: true, device: r.device, action: r.action });
   });
 }
