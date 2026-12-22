@@ -46,16 +46,18 @@ Kwoty i duże liczby: twarda spacja (`699,00 zł`, `1 684 200`) — bez łamania
 
 Odstępy: 4 / 8 / 12 / 16 / 24 / 32. Margines ekranu 16 (ekrany powitania i logowania 20).
 Odstęp między kartami 14.
-Promienie: karta 22 (bohater 26), kontrolka/przycisk/pole 14, mały element 10, ikona w kafelku 30% boku.
+Promienie: karta 12 — tak jak sekcje grupowanych list systemu, żeby karty i listy na jednym ekranie
+miały ten sam kształt; obudowa kalkulatora na ilustracjach 18; kontrolka/przycisk/pole 12; mały element 8;
+ikona w kafelku 30% boku. Pierwsza sekcja listy 14 pt pod dużym tytułem.
 
 ## Komponenty
 
-- **Karta:** `card` + krawędź `stroke` 1 px, promień 22, padding 16; w trybie jasnym cień
+- **Karta:** `card` + krawędź `stroke` 1 px, promień 12, padding 16; w trybie jasnym cień
   czarny 6%, blur 14, y 6; w ciemnym bez cienia.
 - **Karta-bohater** (urządzenie, saldo tokenów): zawsze ciemna (`#0F0F0F`), radialna poświata
   signal 25–32% od prawego górnego rogu, krawędź biała 9%; treść w kolorach trybu ciemnego.
 - **Przycisk główny:** wypełnienie signal, tekst ink `headline`, min. wysokość 52, promień 14;
-  wyłączony: signal 35–45% + tekst ink 55%; nacisk: skala 0,97 i lekkie przyciemnienie.
+  wyłączony: tło `cardHigh` + tekst `muted` (czytelny w obu trybach, bez „ciemnego na oliwce”); nacisk: skala 0,97 i lekkie przyciemnienie.
 - **Przycisk drugorzędny:** `cardHigh`, tekst accent, te same wymiary.
 - **Ikona w kafelku:** SF Symbol / ikona Material w kwadracie 30 pt (skaluje się), tło
   accent 14% (albo `cardHigh` w wierszach list), promień 30%; wersja „filled”: signal + ink.
@@ -68,6 +70,11 @@ Promienie: karta 22 (bohater 26), kontrolka/przycisk/pole 14, mały element 10, 
 - **Pusty stan:** ikona 30 pt w kole accent 12% (68 pt), tytuł serif title3, opis muted, przycisk główny.
 - **Ekran OLED** (ilustracje): czarny prostokąt 4:1, promień 10, tekst mono w signal z poświatą.
 - **Segmenty:** zaznaczony segment signal z tekstem ink pogrubionym.
+- **Paski nawigacji i zakładek:** nieprzezroczyste (tło ekranu / `#FBF9F4` jasny, `#111111` ciemny) z linią `stroke`
+  — limonkowe elementy przewijane pod spodem nie barwią paska.
+- **Stopki list:** kolor `muted` (systemowa szarość w trybie jasnym ma < 4,5:1 na papierze).
+- **Wzory:** zadanie wpisane na kalkulatorze (bez `$`) tylko typograficznie: `x^2` → `x²`, ` - ` → ` − `
+  w wyrażeniach z `=`/`^`; indeksy dolne we wzorach mniejszą cyfrą z przesunięciem linii bazowej, nie znakami ₀₁₂.
 
 ## Ruch i haptyka
 
@@ -77,13 +84,14 @@ błąd — nieudane parowanie, zły kod AI; lekki impuls — połączono, kod pa
 
 ## Struktura ekranów
 
-- **Powitanie:** karta-bohater z kalkulatorem (OLED z zadaniem), eyebrow „Kalkulator AI do matury”,
+- **Powitanie:** „Dodaj kalkulator” i logowanie przypięte w dolnym pasku (widoczne od razu, także na iPhonie SE
+  i przy dużym tekście); karta-bohater z kalkulatorem (OLED z zadaniem, klawisze z opisami 7 8 9 ÷ C / 4 5 6 × AI / 1 2 3 − =), eyebrow „Kalkulator AI do matury”,
   tytuł serif „Twój KalkMate *w telefonie*” (druga część kursywą w accent), karta 4 funkcji
   (ikona w kafelku + tytuł + opis), przycisk główny „Dodaj kalkulator”, drugorzędny demo, link do konta.
 - **Parowanie:** pasek 3 kroków (Przygotuj / Wybierz / Wpisz kod) → ilustracja OLED + karta kroków
   z numerami w kółkach signal → radar i lista znalezionych (znak, siła sygnału, „Połącz”) → duży kod
   na OLED + strzałka + makieta okienka systemowego → znacznik sukcesu (kółko signal ze znakiem ✓).
-- **Kalkulator (główny):** karta-bohater (znak, nazwa serif, kropka stanu, pierścień baterii, OLED
+- **Kalkulator (główny):** tytuł ekranu „Kalkulator”, nazwa urządzenia tylko na karcie; karta-bohater (znak, nazwa serif, kropka stanu, pierścień baterii, OLED
   z bieżącym ekranem kalkulatora, wersja/Wi-Fi/Device ID), 4 kafelki szybkich akcji
   (Internet, Wi-Fi, Kod AI, Aktualizuj), karty: Internet przez telefon, kolejka, konto, aktualizacja.
 - **Aktualizacja:** karta wersji, etapy (Pobranie / Instalacja / Podpis / Gotowe), pierścień postępu z %.
