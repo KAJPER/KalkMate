@@ -13,6 +13,20 @@ struct SettingsView: View {
     @State private var error: String?
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list
+                .task(id: loaded) {
+                    // Zrzut „ustawienia-dol”: przewiń na koniec, gdy sekcje kalkulatora już są.
+                    guard loaded, model.demoScreen == "ustawienia-dol" else { return }
+                    try? await Task.sleep(for: .milliseconds(600))
+                    proxy.scrollTo(Self.lastRow, anchor: .bottom)
+                }
+        }
+    }
+
+    private static let lastRow = "wersja-aplikacji"
+
+    private var list: some View {
         List {
             if model.isReady && !model.locked {
                 calculatorSections
@@ -28,11 +42,8 @@ struct SettingsView: View {
             }
             appSection
         }
-        // Zrzut „ustawienia-dol”: po wczytaniu danych lista startuje od nowa, już od dołu.
-        .id(model.demoScreen == "ustawienia-dol" && loaded)
         .kmList()
         .navigationTitle("Ustawienia")
-        .defaultScrollAnchor(model.demoScreen == "ustawienia-dol" ? .bottom : .top)
         .task(id: model.isReady && !model.locked) { await load() }
         .overlay(alignment: .top) {
             if saving { ProgressView().tint(.kmLime).padding(8) }
@@ -153,6 +164,7 @@ struct SettingsView: View {
                 Button { switchDemo(false) } label: { Label("Zakończ tryb demo", systemImage: "xmark.circle") }
             }
             InfoRow(label: L("Wersja aplikacji"), value: appVersion)
+                .id(Self.lastRow)
         } header: { KMHeader {
             Text("Aplikacja")
         }} footer: { KMFooter {
