@@ -36,8 +36,9 @@ public final class DemoCalculator {
     public var charging = false
     public var usb = false
     public var bonds: [BondInfo] = [
-        BondInfo(id: "a1b2c3d4", name: "iPhone", isSelf: true, lastSeen: 1_766_300_000),
-        BondInfo(id: "9f00e1c2", name: "iPad Kasi", isSelf: false, lastSeen: 1_765_900_000),
+        // Daty względem „teraz”, żeby zrzuty ekranu nie pokazywały starych dat.
+        BondInfo(id: "a1b2c3d4", name: "iPhone", isSelf: true, lastSeen: Int(Date().timeIntervalSince1970) - 600),
+        BondInfo(id: "9f00e1c2", name: "iPad Kasi", isSelf: false, lastSeen: Int(Date().timeIntervalSince1970) - 3 * 86_400),
     ]
     public var account = AccountState(paired: true, email: "kasia@example.com", licenseStatus: "active",
                                       daysLeft: 214, aiModel: "standard", at: 120)

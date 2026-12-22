@@ -295,7 +295,7 @@ final class AppModel {
     /// Dane do zrzutów ekranu (`-demoScreen`).
     private func prepareDemoScreen(_ s: KMSession) async {
         switch demoScreen {
-        case "kalkulator", "internet": demoRelaySolve()
+        case "kalkulator", "kalkulator-dol", "internet": demoRelaySolve()
         case "aktualizacja":
             if case .idle = updater.phase { await updater.check(s) }
         case "aktualizacja-postep":

@@ -20,9 +20,9 @@ struct OrdersView: View {
                 if !loading && orders.isEmpty && error == nil {
                     Text("Nie masz jeszcze zamówień na tym koncie.").foregroundStyle(Color.kmMuted)
                 }
-            } footer: {
+            } footer: { KMFooter {
                 Text("Widzisz zamówienia złożone na ten adres e-mail — także bez logowania.")
-            }
+            }}
             .kmRow()
         }
         .kmList()

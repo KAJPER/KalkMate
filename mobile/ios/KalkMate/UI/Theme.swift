@@ -73,10 +73,12 @@ enum KMSpace {
     static let xxl: CGFloat = 32
 }
 
+/// Promienie zgodne z grupowanymi listami iOS (sekcje list i karty na jednym ekranie wyglądają tak samo).
 enum KMRadius {
-    static let card: CGFloat = 22
-    static let control: CGFloat = 14
-    static let small: CGFloat = 10
+    static let card: CGFloat = 12
+    static let hero: CGFloat = 18
+    static let control: CGFloat = 12
+    static let small: CGFloat = 8
 }
 
 // MARK: - Typografia
@@ -120,6 +122,8 @@ struct KMListStyle: ViewModifier {
             .background(Color.kmBackground.ignoresSafeArea())
             .listRowBackground(Color.kmCard)
             .listSectionSpacing(.compact)
+            // Odstęp dużego tytułu od pierwszej sekcji (także przy dużym tekście).
+            .contentMargins(.top, 14, for: .scrollContent)
             .labelStyle(KMBadgeLabelStyle())
     }
 }
@@ -190,26 +194,26 @@ private struct KMMotion<V: Equatable>: ViewModifier {
 // MARK: - Przyciski
 
 /// Główny przycisk: limonka marki z ciemnym tekstem (kontrast > 15:1) w obu trybach.
+/// Wyłączony: neutralna powierzchnia z tekstem drugorzędnym (czytelny w obu trybach).
 struct KMPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(.titleAndIcon)
             .font(.headline)
             .multilineTextAlignment(.center)
-            .foregroundStyle(Color.kmInk.opacity(enabled ? 1 : 0.55))
+            .foregroundStyle(enabled ? Color.kmInk : Color.kmMuted)
             .frame(maxWidth: .infinity, minHeight: 52)
             .padding(.horizontal, 16)
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous)
-                    .fill(enabled ? Color.kmSignal : Color.kmSignal.opacity(scheme == .dark ? 0.35 : 0.45))
+                    .fill(enabled ? Color.kmSignal : Color.kmCardHigh)
             )
             .overlay(RoundedRectangle(cornerRadius: KMRadius.control, style: .continuous)
-                .strokeBorder(Color.kmInk.opacity(scheme == .light ? 0.08 : 0)))
+                .strokeBorder(enabled ? Color.kmInk.opacity(0.08) : Color.kmStroke))
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .brightness(configuration.isPressed ? -0.06 : 0)
             .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: configuration.isPressed)
@@ -279,8 +283,12 @@ enum KMAppearance {
         ]
         let bg = UIColor.km(light: UIColor(hex: 0xF3EFE7), dark: UIColor(hex: 0x0B0B0B))
 
+        let hairline = UIColor.km(light: UIColor(hex: 0x0B0B0B, alpha: 0.10), dark: UIColor(hex: 0xF2EDE3, alpha: 0.10))
         let standard = UINavigationBarAppearance()
-        standard.configureWithDefaultBackground()
+        // Nieprzezroczyste paski: limonkowe przyciski przewijane pod spodem nie „brudzą” koloru paska.
+        standard.configureWithOpaqueBackground()
+        standard.backgroundColor = bg
+        standard.shadowColor = hairline
         standard.largeTitleTextAttributes = large
         standard.titleTextAttributes = inline
         let edge = UINavigationBarAppearance()
@@ -292,6 +300,13 @@ enum KMAppearance {
         nav.standardAppearance = standard
         nav.compactAppearance = standard
         nav.scrollEdgeAppearance = edge
+
+        let tab = UITabBarAppearance()
+        tab.configureWithOpaqueBackground()
+        tab.backgroundColor = UIColor.km(light: UIColor(hex: 0xFBF9F4), dark: UIColor(hex: 0x111111))
+        tab.shadowColor = hairline
+        UITabBar.appearance().standardAppearance = tab
+        UITabBar.appearance().scrollEdgeAppearance = tab
 
         let seg = UISegmentedControl.appearance()
         seg.selectedSegmentTintColor = UIColor(hex: 0xD8FF3D)

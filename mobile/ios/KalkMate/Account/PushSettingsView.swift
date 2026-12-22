@@ -25,10 +25,7 @@ struct PushSettingsView: View {
                     Toggle(isOn: Binding(get: { push.isEnabled(c.key) },
                                          set: { v in Task { await push.setEnabled(c.key, v) } })) {
                         HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: c.symbol)
-                                .foregroundStyle(Color.kmLime)
-                                .frame(width: 24)
-                                .accessibilityHidden(true)
+                            IconBadge(symbol: c.symbol, tint: .kmLime)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(L(c.title))
                                 Text(L(c.text)).font(.footnote).foregroundStyle(Color.kmMuted)
@@ -41,11 +38,11 @@ struct PushSettingsView: View {
                 }
             } header: {
                 Text("Co chcesz dostawać")
-            } footer: {
+            } footer: { KMFooter {
                 if push.serverConfigured == false {
                     Text("Serwer KalkMate jeszcze nie wysyła powiadomień push — ustawienia zapiszą się na później.")
                 }
-            }
+            }}
             .kmRow()
 
             if push.isAuthorized {
@@ -63,9 +60,9 @@ struct PushSettingsView: View {
                         }
                     }
                     .disabled(testing)
-                } footer: {
+                } footer: { KMFooter {
                     if let testResult { Text(testResult) }
-                }
+                }}
                 .kmRow()
             }
 

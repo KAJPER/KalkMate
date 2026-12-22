@@ -134,14 +134,15 @@ struct MainTabs: View {
         case "zeszyt", "notatki", "sprawdziany": tab = .notebook
         case "wpis": tab = .notebook; notebookPath = [.history(0)]
         case "notatka": tab = .notebook; notebookPath = [.note(1)]
-        case "ustawienia": tab = .settings
+        case "ustawienia", "ustawienia-dol": tab = .settings
         case "wifi": tab = .settings; settingsPath = [.wifi]
         case "bezpieczenstwo": tab = .settings; settingsPath = [.security]
         case "telefony": tab = .settings; settingsPath = [.bonds]
         case "bluetooth": tab = .settings; settingsPath = [.bluetooth]
         case "odblokuj": model.showUnlock = true
         // Konto KalkMate (dane przykładowe z DemoAccountTransport).
-        case "konto", "konto-logowanie": tab = .account
+        case "konto", "konto-logowanie", "konto-logowanie-wypelnione", "konto-rejestracja": tab = .account
+        case "profil-usun": tab = .account; accountPath = [.profile]
         case "zamowienia": tab = .account; accountPath = [.orders]
         case "zamowienie": tab = .account; accountPath = [.orders, .order(DemoAccountTransport.orders[0])]
         case "kalkulatory-konta": tab = .account; accountPath = [.devices]

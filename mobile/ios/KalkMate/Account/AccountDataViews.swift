@@ -40,9 +40,9 @@ struct AccountDevicesView: View {
                 if let d = data, d.devices.isEmpty {
                     Text("Do konta nie jest przypisany żaden kalkulator.").foregroundStyle(Color.kmMuted)
                 }
-            } footer: {
+            } footer: { KMFooter {
                 Text("Kalkulator przypisany do konta rozwiązuje zadania z salda tokenów AI tego konta. Przesuń w lewo, aby odpiąć.")
-            }
+            }}
             .kmRow()
 
             if let dev = model.hello?.dev, model.account.owns(deviceId: dev) == false {
@@ -50,9 +50,9 @@ struct AccountDevicesView: View {
                     Button { assigning = true } label: {
                         Label(L("Przypisz %@ do konta", model.current?.name ?? dev), systemImage: "link.badge.plus")
                     }
-                } footer: {
+                } footer: { KMFooter {
                     Text("Potrzebny jest kod AI kalkulatora — ten sam, którym wchodzisz w tryb AI.")
-                }
+                }}
                 .kmRow()
             }
             if let lic = data?.license {
@@ -186,10 +186,10 @@ struct TokensView: View {
                                  low: info.map { i in i.minForAi.map { i.balance < $0 } ?? false } ?? false)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-            } footer: {
+            } footer: { KMFooter {
                 Text("Każde rozwiązanie zadania przez AI zużywa tokeny z salda konta — wspólnego dla wszystkich Twoich kalkulatorów.")
                     .padding(.top, 6)
-            }
+            }}
 
             if let i = info {
                 Section {
@@ -202,9 +202,9 @@ struct TokensView: View {
                     }
                 } header: {
                     Text(L("Zużycie — ostatnie %d dni", i.usageDays ?? 30))
-                } footer: {
+                } footer: { KMFooter {
                     Text(L("Rozwiązania zadań w tym okresie: %d", i.solvesInPeriod ?? 0))
-                }
+                }}
                 .kmRow()
 
                 Section("Doładowania") {
@@ -265,6 +265,8 @@ private struct UsageRow: View {
     let solves: Int
     let maxCount: Int
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// Stała kolumna daty — paski zaczynają się w jednym miejscu.
+    @ScaledMetric(relativeTo: .subheadline) private var dateWidth: CGFloat = 96
 
     var body: some View {
         let bar = GeometryReader { g in
@@ -282,7 +284,8 @@ private struct UsageRow: View {
                 }
             } else {
                 HStack(spacing: 10) {
-                    Text(verbatim: day).font(.subheadline).lineLimit(1).fixedSize()
+                    Text(verbatim: day).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(width: dateWidth, alignment: .leading)
                     bar
                     count.frame(minWidth: 24, alignment: .trailing)
                 }
@@ -371,9 +374,9 @@ struct SolvesView: View {
                 if !loading && items.isEmpty && error == nil {
                     Text("Brak rozwiązań zapisanych na koncie.").foregroundStyle(Color.kmMuted)
                 }
-            } footer: {
+            } footer: { KMFooter {
                 Text("Rozwiązania z kalkulatorów przypisanych do konta, zapisane na serwerze KalkMate.")
-            }
+            }}
             .kmRow()
         }
         .kmList()
@@ -478,9 +481,9 @@ struct AccountNotesView: View {
                         Text(segment == .notes ? L("Brak notatek na koncie.") : L("Brak sprawdzianów na koncie."))
                             .foregroundStyle(Color.kmMuted)
                     }
-                } footer: {
+                } footer: { KMFooter {
                     Text("Notatki i sprawdziany z konta synchronizują się z kalkulatorem przypisanym do konta.")
-                }
+                }}
                 .kmRow()
             }
             .kmList()

@@ -71,6 +71,7 @@ struct InfoRow: View {
                 .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
         }
         .font(.subheadline)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }
@@ -332,5 +333,14 @@ struct ProgressRing: View {
         }
         .accessibilityElement()
         .accessibilityValue(Text(L("%d%%", Int((value * 100).rounded()))))
+    }
+}
+
+/// Stopka sekcji listy w kolorze `kmMuted` (systemowa szarość w trybie jasnym ma < 4,5:1 na papierze).
+struct KMFooter<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content.foregroundStyle(Color.kmMuted)
     }
 }

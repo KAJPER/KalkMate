@@ -25,12 +25,14 @@ struct SecurityView: View {
                 codeField("Nowy kod AI (1–11 cyfr)", $newCode)
                 codeField("Powtórz nowy kod", $confirm)
                 Button("Zmień kod AI") { Task { await changeCode() } }
+                    .buttonStyle(.kmPrimary)
+                    .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
                     .disabled(!Validation.isValidAiCode(current) || !Validation.isValidAiCode(newCode) || newCode != confirm || waiting != nil)
             } header: {
                 Text("Kod AI")
-            } footer: {
+            } footer: { KMFooter {
                 Text("Po wysłaniu kalkulator poprosi o wpisanie NOWEGO kodu na klawiaturze i naciśnięcie „=”. Dzięki temu nowy kod nie zawiera niedziałającego klawisza.")
-            }
+            }}
             .kmRow()
 
             Section {
@@ -39,12 +41,14 @@ struct SecurityView: View {
                 }
                 codeField("Obecny kod AI", $panicCurrent)
                 Button("Zmień klawisz panic") { Task { await changePanic() } }
+                    .buttonStyle(.kmPrimary)
+                    .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
                     .disabled(!Validation.isValidAiCode(panicCurrent) || waiting != nil)
             } header: {
                 Text("Klawisz panic")
-            } footer: {
+            } footer: { KMFooter {
                 Text("Klawisz panic natychmiast przełącza na zwykły kalkulator i rozłącza telefon. Po wysłaniu naciśnij wybrany klawisz na kalkulatorze.")
-            }
+            }}
             .kmRow()
         }
         .kmList()

@@ -32,7 +32,8 @@ struct HomeView: View {
             .padding(16)
         }
         .background(Color.kmBackground.ignoresSafeArea())
-        .navigationTitle(model.current?.name ?? "KalkMate")
+        .navigationTitle("Kalkulator")
+        .defaultScrollAnchor(model.demoScreen == "kalkulator-dol" ? .bottom : .top)
         .refreshable { await model.refreshStatus() }
         .sensoryFeedback(.success, trigger: model.locked) { old, new in old && !new }
         .sensoryFeedback(.impact(weight: .light), trigger: model.connection == .ready) { _, ready in ready }

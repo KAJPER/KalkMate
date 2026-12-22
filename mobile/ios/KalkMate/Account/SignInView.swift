@@ -51,6 +51,16 @@ struct SignInView: View {
         .background(Color.kmBackground.ignoresSafeArea())
         .disabled(busy)
         .onChange(of: mode) { _, _ in error = nil; errorCode = nil }
+        .onAppear {
+            // Zrzuty ekranu (CI): formularz wypełniony przykładowymi danymi.
+            switch model.demoScreen {
+            case "konto-logowanie-wypelnione":
+                email = "kasia@example.com"; password = "maturka2026"
+            case "konto-rejestracja":
+                mode = .register; name = "Kasia"; email = "kasia@example.com"; password = "maturka2026"
+            default: break
+            }
+        }
     }
 
     // MARK: Części

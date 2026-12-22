@@ -104,10 +104,10 @@ struct NoteEditorView: View {
             Section {
                 TextField("Tytuł", text: $title)
                     .font(.headline)
-            } footer: {
+            } footer: { KMFooter {
                 Text(verbatim: "\(titleLen)/\(Validation.noteTitleMax)")
                     .foregroundStyle(titleLen > Validation.noteTitleMax ? Color.kmDanger : Color.kmMuted)
-            }
+            }}
             .kmRow()
             Section {
                 Picker("Widok", selection: $preview) {
@@ -126,13 +126,13 @@ struct NoteEditorView: View {
                         .scrollContentBackground(.hidden)
                         .accessibilityLabel(L("Treść notatki"))
                 }
-            } footer: {
+            } footer: { KMFooter {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: "\(contentLen)/\(Validation.noteContentMax)")
                         .foregroundStyle(contentLen > Validation.noteContentMax ? Color.kmDanger : Color.kmMuted)
                     Text("Wzory wpisuj między znakami $, np. $x^2 + \\frac{1}{2}$.")
                 }
-            }
+            }}
             .kmRow()
             if idx != nil {
                 Section {

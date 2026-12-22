@@ -77,9 +77,9 @@ private struct HistoryList: View {
                 if !loading && items.isEmpty && error == nil {
                     Text("Historia jest pusta.").foregroundStyle(Color.kmMuted)
                 }
-            } footer: {
+            } footer: { KMFooter {
                 Text("Kalkulator przechowuje 5 ostatnich rozwiązań.")
-            }
+            }}
             .kmRow()
         }
         .kmList()
@@ -175,9 +175,9 @@ private struct TestsList: View {
                     }
                 }
                 if !loading && items.isEmpty { Text("Brak sprawdzianów.").foregroundStyle(Color.kmMuted) }
-            } footer: {
+            } footer: { KMFooter {
                 Text("Sprawdziany dodaje nauczyciel lub rodzic w panelu kalkmate.pl.")
-            }
+            }}
             .kmRow()
         }
         .kmList()

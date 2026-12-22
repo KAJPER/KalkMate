@@ -39,7 +39,10 @@ final class AccountStore {
         }
         if demo {
             // Demo: zalogowane konto przykładowe (poza ekranami logowania / powitania).
-            if !["konto-logowanie", "powitanie", "parowanie"].contains(demoScreen ?? "") {
+            let screen = demoScreen ?? ""
+            let signedOut = screen == "powitanie" || screen.hasPrefix("konto-logowanie") || screen == "konto-rejestracja"
+                || screen.hasPrefix("parowanie")
+            if !signedOut {
                 tokens = AuthTokens(accessToken: "kma_demo", refreshToken: "kmr_demo", expiresIn: 3600,
                                     accessExpiry: Date().addingTimeInterval(3600))
                 user = AccountUser(id: "demo-user", email: "kasia@example.com", name: "Kasia", emailVerified: true,

@@ -42,9 +42,9 @@ struct WifiView: View {
                 }
             } header: {
                 Text(L("Zapisane w kalkulatorze (%d/%d)", nets.count, maxNets))
-            } footer: {
+            } footer: { KMFooter {
                 Text("Hasła są zapisywane tylko w kalkulatorze — aplikacja ich nie przechowuje i nie może odczytać.")
-            }
+            }}
             .kmRow()
 
             Section {
@@ -163,13 +163,13 @@ private struct AddWifiSheet: View {
                             .textContentType(.password)
                     }
                     Toggle("Sprawdź połączenie po zapisaniu", isOn: $test).tint(.kmLime)
-                } footer: {
+                } footer: { KMFooter {
                     if !pass.isEmpty && !Validation.isValidWifiPassword(pass) {
                         Text("Hasło: 8–63 znaki ASCII albo 64 znaki szesnastkowe.").foregroundStyle(Color.kmWarn)
                     } else {
                         Text("Kalkulator obsługuje tylko sieci 2,4 GHz.")
                     }
-                }
+                }}
                 .kmRow()
                 if let error { Section { ErrorBanner(message: error) }.listRowBackground(Color.clear) }
                 if let result { Section { Text(result) }.kmRow() }

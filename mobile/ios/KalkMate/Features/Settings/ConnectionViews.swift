@@ -24,9 +24,9 @@ struct BluetoothView: View {
                 .labelsHidden()
             } header: {
                 Text("Bluetooth w kalkulatorze")
-            } footer: {
+            } footer: { KMFooter {
                 Text("„Tylko w trybie AI” — kalkulator jest niewidoczny w trybie zwykłego kalkulatora. „Zawsze” pozwala też zmienić kod AI z telefonu, gdy klawisz z cyfrą kodu przestanie działać. Klawisz panic zawsze rozłącza telefon.")
-            }
+            }}
             .kmRow()
 
             Section {
@@ -107,9 +107,9 @@ struct BondsView: View {
                 }
             } header: {
                 Text(L("Sparowane z kalkulatorem (%d/%d)", bonds.count, maxBonds))
-            } footer: {
+            } footer: { KMFooter {
                 Text("Aby dodać nowy telefon przy komplecie, usuń jeden z listy. Nowy telefon parujesz z menu kalkulatora: Ustawienia → Telefon → Połącz z telefonem.")
-            }
+            }}
             .kmRow()
             if removedSelf {
                 Section { ForgetDeviceHelp() }.listRowBackground(Color.clear)
@@ -174,9 +174,9 @@ struct DevicesView: View {
                     }
                 }
                 Button { model.beginPairing() } label: { Label("Dodaj kalkulator", systemImage: "plus") }
-            } footer: {
+            } footer: { KMFooter {
                 Text("Przesuń w lewo, aby usunąć kalkulator z aplikacji.")
-            }
+            }}
             .kmRow()
         }
         .kmList()

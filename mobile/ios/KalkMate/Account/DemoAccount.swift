@@ -11,7 +11,7 @@ actor DemoAccountTransport: AccountTransport {
                                    createdAt: DemoAccountTransport.ago(days: 120), hasPassword: true, providers: [],
                                    privateRelayEmail: false, tokenBalance: 1_684_200, isAffiliate: true, deviceCount: 1)
     private var devices = [AccountDevice(id: "dev1", deviceId: "68FE71E43B94", firstSeen: DemoAccountTransport.ago(days: 110),
-                                         lastSeen: DemoAccountTransport.ago(days: 0, hours: 2), requestCount: 214, firmwareVersion: "3.1.0")]
+                                         lastSeen: DemoAccountTransport.ago(days: 0, hours: 2), requestCount: 214, firmwareVersion: "3.0.0")]
     private var prefs = NotificationPrefs(marketing: true, marketingConsentedAt: DemoAccountTransport.ago(days: 120), affiliateSummaries: true)
     private var affiliateAvailable = 8_970
     private var pushPrefs: [String: Bool] = ["orders": true, "tokens": true, "firmware": true]

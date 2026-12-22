@@ -30,6 +30,7 @@ struct SettingsView: View {
         }
         .kmList()
         .navigationTitle("Ustawienia")
+        .defaultScrollAnchor(model.demoScreen == "ustawienia-dol" ? .bottom : .top)
         .task(id: model.isReady && !model.locked) { await load() }
         .overlay(alignment: .top) {
             if saving { ProgressView().tint(.kmLime).padding(8) }
@@ -120,9 +121,9 @@ struct SettingsView: View {
                 NavigationLink(value: Route.update) { Label("Aktualizacja oprogramowania", systemImage: "arrow.down.circle") }
             } header: {
                 Text("Aktualizacje")
-            } footer: {
+            } footer: { KMFooter {
                 Text("Beta daje wcześniejszy dostęp do nowości, ale może zawierać błędy. Po wyłączeniu bety aktualizacja zaproponuje powrót do wersji stabilnej.")
-            }
+            }}
             .kmRow()
         }
 
@@ -152,9 +153,9 @@ struct SettingsView: View {
             InfoRow(label: L("Wersja aplikacji"), value: appVersion)
         } header: {
             Text("Aplikacja")
-        } footer: {
+        } footer: { KMFooter {
             if model.demo { Text("Tryb demo — emulowany kalkulator, bez Bluetooth.") }
-        }
+        }}
         .kmRow()
     }
 

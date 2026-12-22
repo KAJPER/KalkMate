@@ -43,10 +43,10 @@ struct ReferralView: View {
                             }
                         }
                         .padding(.vertical, 6)
-                    } footer: {
+                    } footer: { KMFooter {
                         Text(L("Znajomy dostaje %d%% rabatu na pierwszy KalkMate, a Ty %@ tokenów AI — %d dni po jego zakupie.",
                                i.config.discountPct, AccountFormat.tokens(i.config.rewardTokens), i.config.holdDays))
-                    }
+                    }}
                     .kmRow()
                 } else {
                     Section {
@@ -115,10 +115,10 @@ struct AffiliateView: View {
                         }
                     }
                     .padding(.vertical, 4)
-                } footer: {
+                } footer: { KMFooter {
                     Text(L("Kupujący z Twoim kodem dostaje %@%% rabatu. Prowizja jest do wypłaty po %d dniach.",
                            pct(i.config.buyerDiscountPct), i.config.holdDays))
-                }
+                }}
                 .kmRow()
 
                 Section("Poziom") {
@@ -141,10 +141,10 @@ struct AffiliateView: View {
                         .disabled(i.balance.availableCents < i.config.minCashCents)
                 } header: {
                     Text("Saldo")
-                } footer: {
+                } footer: { KMFooter {
                     Text(L("Wypłata na konto od %@, zamiana na tokeny od %@.",
                            AccountFormat.money(i.config.minCashCents), AccountFormat.money(i.config.minTokenCents)))
-                }
+                }}
                 .kmRow()
 
                 Section("Prowizje") {
@@ -273,10 +273,10 @@ private struct RedeemSheet: View {
                     if kind == "tokens", let c = cents {
                         InfoRow(label: L("Otrzymasz tokenów"), value: AccountFormat.tokens(Int(Double(c) * info.config.tokensPerGrosz)), tone: .accent)
                     }
-                } footer: {
+                } footer: { KMFooter {
                     Text(kind == "tokens" ? L("Tokeny trafią na konto od razu.")
                                           : L("Przelew zlecamy ręcznie, zwykle w ciągu kilku dni roboczych."))
-                }
+                }}
                 .kmRow()
                 if kind == "cash" {
                     Section("Dane do przelewu") {
@@ -353,23 +353,23 @@ struct NotificationsView: View {
                     Toggle("Nowości i promocje KalkMate", isOn: Binding(get: { p.marketing },
                                                                         set: { v in Task { await save(marketing: v) } }))
                         .tint(.kmLime)
-                } footer: {
+                } footer: { KMFooter {
                     if p.marketing, p.marketingConsentedAt?.date != nil {
                         Text(L("Zgoda wyrażona: %@. Możesz ją wycofać w każdej chwili — tak samo łatwo, jak ją wyraziłeś.",
                                AccountFormat.date(p.marketingConsentedAt)))
                     } else {
                         Text("Newsletter z poradami do matury, nowościami i promocjami. Bez spamu, rezygnacja jednym przełącznikiem.")
                     }
-                }
+                }}
                 .kmRow()
                 if let s = p.affiliateSummaries {
                     Section {
                         Toggle("Podsumowania programu partnerskiego", isOn: Binding(get: { s },
                                                                                     set: { v in Task { await save(affiliate: v) } }))
                             .tint(.kmLime)
-                    } footer: {
+                    } footer: { KMFooter {
                         Text("Okresowe zestawienia prowizji. Wiadomości o wypłatach dostaniesz zawsze.")
-                    }
+                    }}
                     .kmRow()
                 }
                 Section {
@@ -430,7 +430,9 @@ struct ProfileView: View {
             }
             Section("Profil") {
                 HStack {
+                    Text("Imię").foregroundStyle(Color.kmMuted)
                     TextField("Imię", text: $name)
+                        .multilineTextAlignment(.trailing)
                         .textContentType(.givenName)
                         .submitLabel(.done)
                         .onSubmit { Task { await saveName() } }
@@ -455,11 +457,11 @@ struct ProfileView: View {
                 if u?.providers.contains("google") == true { Label("Google (na kalkmate.pl)", systemImage: "globe") }
             } header: {
                 Text("Sposoby logowania")
-            } footer: {
+            } footer: { KMFooter {
                 if u?.privateRelayEmail == true {
                     Text("Używasz „Ukryj mój e-mail” — wiadomości od KalkMate trafiają na Twój adres przez Apple.")
                 }
-            }
+            }}
             .kmRow()
 
             Section {
@@ -476,14 +478,17 @@ struct ProfileView: View {
                     if deleting { ProgressView() } else { Label("Usuń konto", systemImage: "trash") }
                 }
                 .disabled(deleting)
-            } footer: {
+            } footer: { KMFooter {
                 Text("Usuniemy konto, notatki, sprawdziany, historię rozwiązań, zgody i saldo tokenów. Zamówienia zachowamy (obowiązek księgowy), ale odepniemy je od konta. Kalkulatory zostaną odpięte. Tej operacji nie można cofnąć.")
-            }
+            }}
             .kmRow()
         }
         .kmList()
         .navigationTitle("Profil i logowanie")
-        .onAppear { name = u?.name ?? "" }
+        .onAppear {
+            name = u?.name ?? ""
+            if model.demoScreen == "profil-usun" { confirmDelete = true }
+        }
         .confirmationDialog(L("Usunąć konto KalkMate?"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Usuń konto na zawsze", role: .destructive) {
                 if model.account.user?.hasPassword == true {

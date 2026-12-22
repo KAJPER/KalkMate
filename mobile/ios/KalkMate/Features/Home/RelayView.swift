@@ -15,9 +15,9 @@ struct RelayView: View {
                                                          countStyle: .binary))
             } header: {
                 Text("Stan")
-            } footer: {
+            } footer: { KMFooter {
                 Text("Telefon przekazuje wyłącznie zaszyfrowane dane między kalkulatorem a serwerem KalkMate (api.kalkmate.pl). Nie widzi treści zadań ani rozwiązań i niczego nie zapisuje.")
-            }
+            }}
             .kmRow()
 
             Section("Ostatnie zadania") {
@@ -53,6 +53,7 @@ struct RelayView: View {
             .kmRow()
 
             Section {
+                Group {
                 Label("Działa przy otwartej aplikacji i gdy jest w tle — iPhone budzi ją, gdy kalkulator poprosi o połączenie.", systemImage: "checkmark.circle")
                 Label("Działa przy zablokowanym ekranie, jeśli aplikacja nie została zamknięta.", systemImage: "checkmark.circle")
                 Label {
@@ -65,18 +66,19 @@ struct RelayView: View {
                 } icon: {
                     Image(systemName: "info.circle").foregroundStyle(Color.kmMuted)
                 }
+                }
+                .font(.callout)
             } header: {
                 Text("Praca w tle")
             }
-            .font(.callout)
             .kmRow()
 
             if model.demo {
                 Section {
                     Button("Symuluj wysyłkę zadania") { model.demoRelaySolve() }
-                } footer: {
+                } footer: { KMFooter {
                     Text("Tryb demo: emulowany kalkulator wysyła przykładowe zadanie przez „telefon”.")
-                }
+                }}
                 .kmRow()
             }
         }
