@@ -99,6 +99,30 @@ final class PushTests: XCTestCase {
         XCTAssertTrue(log.contains("\(register) a2"))
     }
 
+    /// Rejestracja zaczęta przed końcem sesji nie może oznaczyć telefonu jako zapisanego w następnej.
+    func testRegistrationFinishedAfterSessionEndDoesNotCount() async throws {
+        let t = ScriptedTransport()
+        let s = AccountStore(demo: true, demoScreen: "konto", transport: t)
+        let register = "POST /api/mobile/push/device"
+        await t.set([register: [(200, #"{"configured":true,"device":{"token":"x","prefs":{"orders":true}}}"#)]])
+        let c = PushCenter.shared
+        c.resetForTests()
+        c.attach(s)
+        defer { c.resetForTests() }
+        await t.hold(register)
+        let sync = Task { await c.syncWithServer() }
+        for _ in 0..<500 {
+            if await t.isHolding { break }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        let holding = await t.isHolding
+        XCTAssertTrue(holding)
+        await s.signOut()
+        await t.release()
+        await sync.value
+        XCTAssertFalse(c.registeredOnServer)
+    }
+
     func testPrefsReloadRegistersPhoneUnknownToServer() async throws {
         let t = ScriptedTransport()
         let s = AccountStore(demo: true, demoScreen: "konto", transport: t)
