@@ -344,3 +344,12 @@ struct KMFooter<Content: View>: View {
         content.foregroundStyle(Color.kmMuted)
     }
 }
+
+/// Nagłówek sekcji listy w kolorze `kmMuted` (kontrast ≥ 4,5:1 także w trybie jasnym).
+struct KMHeader<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content.foregroundStyle(Color.kmMuted)
+    }
+}

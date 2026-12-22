@@ -103,28 +103,28 @@ private struct AccountHome: View {
                 Section { ErrorBanner(message: error) { Task { await reload() } } }
                     .listRowBackground(Color.clear)
             }
-            Section("Zakupy i kalkulatory") {
+            Section {
                 NavigationLink(value: AccountRoute.orders) { Label("Zamówienia", systemImage: "shippingbox") }
                 NavigationLink(value: AccountRoute.devices) { Label("Kalkulatory na koncie", systemImage: "candybarphone") }
-            }
+            } header: { KMHeader { Text("Zakupy i kalkulatory") } }
             .kmRow()
-            Section("Nauka") {
+            Section {
                 NavigationLink(value: AccountRoute.solves) { Label("Historia rozwiązań", systemImage: "clock.arrow.circlepath") }
                 NavigationLink(value: AccountRoute.notes) { Label("Notatki i sprawdziany", systemImage: "note.text") }
-            }
+            } header: { KMHeader { Text("Nauka") } }
             .kmRow()
-            Section("Polecenia") {
+            Section {
                 NavigationLink(value: AccountRoute.referral) { Label("Poleć znajomemu", systemImage: "gift") }
                 if account.user?.isAffiliate == true {
                     NavigationLink(value: AccountRoute.affiliate) { Label("Program partnerski", systemImage: "person.2.wave.2") }
                 }
-            }
+            } header: { KMHeader { Text("Polecenia") } }
             .kmRow()
-            Section("Ustawienia konta") {
+            Section {
                 NavigationLink(value: AccountRoute.push) { Label("Powiadomienia push", systemImage: "bell.badge") }
                 NavigationLink(value: AccountRoute.notifications) { Label("Powiadomienia e-mail", systemImage: "envelope") }
                 NavigationLink(value: AccountRoute.profile) { Label("Profil i logowanie", systemImage: "person.text.rectangle") }
-            }
+            } header: { KMHeader { Text("Ustawienia konta") } }
             .kmRow()
         }
         .kmList()

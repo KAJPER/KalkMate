@@ -56,10 +56,10 @@ struct AccountDevicesView: View {
                 .kmRow()
             }
             if let lic = data?.license {
-                Section("Licencja") {
+                Section {
                     InfoRow(label: L("Kod"), value: lic.code)
                     InfoRow(label: L("Aktywowana"), value: AccountFormat.date(lic.activatedAt), tone: .ok)
-                }
+                } header: { KMHeader { Text("Licencja") } }
                 .kmRow()
             }
         }
@@ -200,14 +200,14 @@ struct TokensView: View {
                     ForEach(i.usage, id: \.day) { u in
                         UsageRow(day: AccountFormat.date(FlexDate(FlexDate.parse(u.day))), solves: u.solves, maxCount: maxCount)
                     }
-                } header: {
+                } header: { KMHeader {
                     Text(L("Zużycie — ostatnie %d dni", i.usageDays ?? 30))
-                } footer: { KMFooter {
+                }} footer: { KMFooter {
                     Text(L("Rozwiązania zadań w tym okresie: %d", i.solvesInPeriod ?? 0))
                 }}
                 .kmRow()
 
-                Section("Doładowania") {
+                Section {
                     if i.credits.isEmpty && (i.referralTokens ?? 0) == 0 {
                         Text("Brak doładowań.").foregroundStyle(Color.kmMuted)
                     }
@@ -228,7 +228,7 @@ struct TokensView: View {
                             Text(verbatim: "+" + AccountFormat.tokens(r)).font(.body.monospacedDigit()).foregroundStyle(Color.kmOk)
                         }
                     }
-                }
+                } header: { KMHeader { Text("Doładowania") } }
                 .kmRow()
             } else if error == nil {
                 Section { LoadingRow() }.kmRow()

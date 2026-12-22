@@ -23,7 +23,7 @@ struct SettingsView: View {
                     } else {
                         Text("Połącz się z kalkulatorem, aby zmienić jego ustawienia.").foregroundStyle(Color.kmMuted)
                     }
-                } header: { Text("Kalkulator") }
+                } header: { KMHeader { Text("Kalkulator") }}
                 .kmRow()
             }
             appSection
@@ -48,7 +48,7 @@ struct SettingsView: View {
         if !loaded {
             Section { LoadingRow() }.kmRow()
         } else {
-            Section("Ekran") {
+            Section {
                 VStack(alignment: .leading) {
                     Text(L("Jasność: %d", values.brightness ?? 0))
                     Slider(value: Binding(get: { Double(values.brightness ?? 0) },
@@ -60,10 +60,10 @@ struct SettingsView: View {
                 Picker("Język kalkulatora", selection: bind(\.language, 0)) {
                     ForEach(langs) { Text(verbatim: $0.name).tag($0.i) }
                 }
-            }
+            } header: { KMHeader { Text("Ekran") } }
             .kmRow()
 
-            Section("Uśpienie") {
+            Section {
                 Toggle("Automatyczne uśpienie", isOn: bind(\.autoSleep, true))
                 if values.autoSleep == true {
                     Picker("Uśpij po", selection: bind(\.sleepMinutes, 6)) {
@@ -78,10 +78,10 @@ struct SettingsView: View {
                     Text("1 h").tag(2)
                     Text("Zawsze").tag(3)
                 }
-            }
+            } header: { KMHeader { Text("Uśpienie") } }
             .kmRow()
 
-            Section("Rozwiązywanie") {
+            Section {
                 Picker("Odpowiedź", selection: bind(\.solveMode, 0)) {
                     Text("Szczegółowa").tag(0)
                     Text("Tylko obliczenia").tag(1)
@@ -94,10 +94,10 @@ struct SettingsView: View {
                     Text("Średni").tag(3)
                     Text("Długi").tag(4)
                 }
-            }
+            } header: { KMHeader { Text("Rozwiązywanie") } }
             .kmRow()
 
-            Section("Kamera") {
+            Section {
                 Picker("Balans bieli", selection: bind(\.camWbMode, 0)) {
                     Text("Automatyczny").tag(0)
                     Text("Słonecznie").tag(1)
@@ -113,26 +113,26 @@ struct SettingsView: View {
                     Text(verbatim: "OV2640").tag(1)
                     Text(verbatim: "OV5640").tag(2)
                 }
-            }
+            } header: { KMHeader { Text("Kamera") } }
             .kmRow()
 
             Section {
                 Toggle("Wersje beta", isOn: Binding(get: { values.otaBeta == 1 }, set: { values.otaBeta = $0 ? 1 : 0; apply() }))
                 NavigationLink(value: Route.update) { Label("Aktualizacja oprogramowania", systemImage: "arrow.down.circle") }
-            } header: {
+            } header: { KMHeader {
                 Text("Aktualizacje")
-            } footer: { KMFooter {
+            }} footer: { KMFooter {
                 Text("Beta daje wcześniejszy dostęp do nowości, ale może zawierać błędy. Po wyłączeniu bety aktualizacja zaproponuje powrót do wersji stabilnej.")
             }}
             .kmRow()
         }
 
-        Section("Połączenia i bezpieczeństwo") {
+        Section {
             NavigationLink(value: Route.wifi) { Label("Sieci Wi-Fi", systemImage: "wifi") }
             NavigationLink(value: Route.bluetooth) { Label("Bluetooth i wysyłka zadań", systemImage: "antenna.radiowaves.left.and.right") }
             NavigationLink(value: Route.security) { Label("Kod AI i klawisz panic", systemImage: "lock") }
             NavigationLink(value: Route.bonds) { Label("Sparowane telefony", systemImage: "iphone") }
-        }
+        } header: { KMHeader { Text("Połączenia i bezpieczeństwo") } }
         .kmRow()
     }
 
@@ -151,9 +151,9 @@ struct SettingsView: View {
                 Button { switchDemo(false) } label: { Label("Zakończ tryb demo", systemImage: "xmark.circle") }
             }
             InfoRow(label: L("Wersja aplikacji"), value: appVersion)
-        } header: {
+        } header: { KMHeader {
             Text("Aplikacja")
-        } footer: { KMFooter {
+        }} footer: { KMFooter {
             if model.demo { Text("Tryb demo — emulowany kalkulator, bez Bluetooth.") }
         }}
         .kmRow()

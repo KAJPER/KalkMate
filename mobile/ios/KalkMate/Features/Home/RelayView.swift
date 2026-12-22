@@ -13,14 +13,14 @@ struct RelayView: View {
                 InfoRow(label: L("Przesłano przez telefon"),
                         value: ByteCountFormatter.string(fromByteCount: Int64(model.tunnelActivity.totalUp + model.tunnelActivity.totalDown),
                                                          countStyle: .binary))
-            } header: {
+            } header: { KMHeader {
                 Text("Stan")
-            } footer: { KMFooter {
+            }} footer: { KMFooter {
                 Text("Telefon przekazuje wyłącznie zaszyfrowane dane między kalkulatorem a serwerem KalkMate (api.kalkmate.pl). Nie widzi treści zadań ani rozwiązań i niczego nie zapisuje.")
             }}
             .kmRow()
 
-            Section("Ostatnie zadania") {
+            Section {
                 if model.solves.isEmpty {
                     Text("Brak — zadania wysłane przez Wi-Fi kalkulatora nie pojawiają się tutaj.")
                         .foregroundStyle(Color.kmMuted)
@@ -42,7 +42,7 @@ struct RelayView: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-            }
+            } header: { KMHeader { Text("Ostatnie zadania") } }
             .kmRow()
 
             Section {
@@ -68,9 +68,9 @@ struct RelayView: View {
                 }
                 }
                 .font(.callout)
-            } header: {
+            } header: { KMHeader {
                 Text("Praca w tle")
-            }
+            }}
             .kmRow()
 
             if model.demo {

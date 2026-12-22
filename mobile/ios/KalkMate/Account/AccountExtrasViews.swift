@@ -55,7 +55,7 @@ struct ReferralView: View {
                     }
                     .kmRow()
                 }
-                Section("Twoje polecenia") {
+                Section {
                     InfoRow(label: L("Polecone osoby"), value: "\(i.stats.friends)")
                     InfoRow(label: L("Nagrody przyznane"), value: "\(i.stats.granted)", tone: i.stats.granted > 0 ? .ok : .neutral)
                     InfoRow(label: L("Czekają na przyznanie"), value: "\(i.stats.pending)")
@@ -66,7 +66,7 @@ struct ReferralView: View {
                     if let n = i.stats.nextRewardAt, n.date != nil {
                         InfoRow(label: L("Najbliższa nagroda"), value: AccountFormat.date(n))
                     }
-                }
+                } header: { KMHeader { Text("Twoje polecenia") } }
                 .kmRow()
             } else if error == nil {
                 Section { LoadingRow() }.kmRow()
@@ -121,14 +121,14 @@ struct AffiliateView: View {
                 }}
                 .kmRow()
 
-                Section("Poziom") {
+                Section {
                     InfoRow(label: L("Aktualny poziom"), value: L("%@ · %@%% prowizji", tierName(i.tier.key), pct(i.tier.pct)), tone: .accent)
                     InfoRow(label: L("Sprzedane sztuki"), value: "\(i.units)")
                     if let n = i.next {
                         InfoRow(label: L("Następny poziom"), value: L("%@ od %d szt.", tierName(n.key), n.minUnits))
                         KMProgress(value: n.minUnits > 0 ? Double(i.units) / Double(n.minUnits) : 1)
                     }
-                }
+                } header: { KMHeader { Text("Poziom") } }
                 .kmRow()
 
                 Section {
@@ -139,15 +139,15 @@ struct AffiliateView: View {
                         .disabled(i.balance.availableCents < i.config.minTokenCents)
                     Button { redeem = "cash" } label: { Label("Wypłata na konto bankowe", systemImage: "banknote") }
                         .disabled(i.balance.availableCents < i.config.minCashCents)
-                } header: {
+                } header: { KMHeader {
                     Text("Saldo")
-                } footer: { KMFooter {
+                }} footer: { KMFooter {
                     Text(L("Wypłata na konto od %@, zamiana na tokeny od %@.",
                            AccountFormat.money(i.config.minCashCents), AccountFormat.money(i.config.minTokenCents)))
                 }}
                 .kmRow()
 
-                Section("Prowizje") {
+                Section {
                     if i.commissions.isEmpty { Text("Brak prowizji.").foregroundStyle(Color.kmMuted) }
                     ForEach(Array(i.commissions.enumerated()), id: \.offset) { _, c in
                         HStack {
@@ -163,11 +163,11 @@ struct AffiliateView: View {
                             }
                         }
                     }
-                }
+                } header: { KMHeader { Text("Prowizje") } }
                 .kmRow()
 
                 if !i.payouts.isEmpty {
-                    Section("Wypłaty") {
+                    Section {
                         ForEach(Array(i.payouts.enumerated()), id: \.offset) { _, p in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -184,7 +184,7 @@ struct AffiliateView: View {
                                 }
                             }
                         }
-                    }
+                    } header: { KMHeader { Text("Wypłaty") } }
                     .kmRow()
                 }
             } else if error == nil {
@@ -279,14 +279,14 @@ private struct RedeemSheet: View {
                 }}
                 .kmRow()
                 if kind == "cash" {
-                    Section("Dane do przelewu") {
+                    Section {
                         TextField(L("Imię i nazwisko właściciela konta"), text: $holder)
                             .textContentType(.name)
                         TextField(L("Numer konta (IBAN)"), text: $iban)
                             .textInputAutocapitalization(.characters)
                             .autocorrectionDisabled()
                         Toggle("Mam ukończone 18 lat (albo zgodę rodzica)", isOn: $adult).tint(.kmLime)
-                    }
+                    } header: { KMHeader { Text("Dane do przelewu") } }
                     .kmRow()
                 }
                 if let error { Section { ErrorBanner(message: error) }.listRowBackground(Color.clear) }
@@ -428,7 +428,7 @@ struct ProfileView: View {
             if let error {
                 Section { ErrorBanner(message: error) }.listRowBackground(Color.clear)
             }
-            Section("Profil") {
+            Section {
                 HStack {
                     Text("Imię").foregroundStyle(Color.kmMuted)
                     TextField("Imię", text: $name)
@@ -448,16 +448,16 @@ struct ProfileView: View {
                 if let c = u?.createdAt, c.date != nil {
                     InfoRow(label: L("Konto od"), value: AccountFormat.date(c))
                 }
-            }
+            } header: { KMHeader { Text("Profil") } }
             .kmRow()
 
             Section {
                 if u?.hasPassword == true { Label("E-mail i hasło", systemImage: "key") }
                 if u?.providers.contains("apple") == true { Label("Zaloguj się przez Apple", systemImage: "apple.logo") }
                 if u?.providers.contains("google") == true { Label("Google (na kalkmate.pl)", systemImage: "globe") }
-            } header: {
+            } header: { KMHeader {
                 Text("Sposoby logowania")
-            } footer: { KMFooter {
+            }} footer: { KMFooter {
                 if u?.privateRelayEmail == true {
                     Text("Używasz „Ukryj mój e-mail” — wiadomości od KalkMate trafiają na Twój adres przez Apple.")
                 }

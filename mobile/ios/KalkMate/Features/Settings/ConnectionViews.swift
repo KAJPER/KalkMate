@@ -22,9 +22,9 @@ struct BluetoothView: View {
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
-            } header: {
+            } header: { KMHeader {
                 Text("Bluetooth w kalkulatorze")
-            } footer: { KMFooter {
+            }} footer: { KMFooter {
                 Text("„Tylko w trybie AI” — kalkulator jest niewidoczny w trybie zwykłego kalkulatora. „Zawsze” pozwala też zmienić kod AI z telefonu, gdy klawisz z cyfrą kodu przestanie działać. Klawisz panic zawsze rozłącza telefon.")
             }}
             .kmRow()
@@ -38,9 +38,9 @@ struct BluetoothView: View {
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
-            } header: {
+            } header: { KMHeader {
                 Text("Wysyłka zadań")
-            }
+            }}
             .kmRow()
         }
         .kmList()
@@ -105,9 +105,9 @@ struct BondsView: View {
                             .accessibilityLabel(L("Usuń %@", b.name))
                     }
                 }
-            } header: {
+            } header: { KMHeader {
                 Text(L("Sparowane z kalkulatorem (%d/%d)", bonds.count, maxBonds))
-            } footer: { KMFooter {
+            }} footer: { KMFooter {
                 Text("Aby dodać nowy telefon przy komplecie, usuń jeden z listy. Nowy telefon parujesz z menu kalkulatora: Ustawienia → Telefon → Połącz z telefonem.")
             }}
             .kmRow()

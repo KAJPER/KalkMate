@@ -40,9 +40,9 @@ struct WifiView: View {
                 if !loading && nets.isEmpty {
                     Text("Brak zapisanych sieci.").foregroundStyle(Color.kmMuted)
                 }
-            } header: {
+            } header: { KMHeader {
                 Text(L("Zapisane w kalkulatorze (%d/%d)", nets.count, maxNets))
-            } footer: { KMFooter {
+            }} footer: { KMFooter {
                 Text("Hasła są zapisywane tylko w kalkulatorze — aplikacja ich nie przechowuje i nie może odczytać.")
             }}
             .kmRow()
@@ -74,9 +74,9 @@ struct WifiView: View {
                 Button { adding = AddTarget(ssid: "", auth: "wpa2") } label: {
                     Label("Dodaj sieć ręcznie", systemImage: "plus")
                 }
-            } header: {
+            } header: { KMHeader {
                 Text("Dodaj sieć")
-            }
+            }}
             .kmRow()
         }
         .kmList()

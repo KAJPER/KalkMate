@@ -36,9 +36,9 @@ struct PushSettingsView: View {
                     .tint(.kmLime)
                     .disabled(!push.isAuthorized)
                 }
-            } header: {
+            } header: { KMHeader {
                 Text("Co chcesz dostawać")
-            } footer: { KMFooter {
+            }} footer: { KMFooter {
                 if push.serverConfigured == false {
                     Text("Serwer KalkMate jeszcze nie wysyła powiadomień push — ustawienia zapiszą się na później.")
                 }

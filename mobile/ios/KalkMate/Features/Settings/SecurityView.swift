@@ -28,9 +28,9 @@ struct SecurityView: View {
                     .buttonStyle(.kmPrimary)
                     .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
                     .disabled(!Validation.isValidAiCode(current) || !Validation.isValidAiCode(newCode) || newCode != confirm || waiting != nil)
-            } header: {
+            } header: { KMHeader {
                 Text("Kod AI")
-            } footer: { KMFooter {
+            }} footer: { KMFooter {
                 Text("Po wysłaniu kalkulator poprosi o wpisanie NOWEGO kodu na klawiaturze i naciśnięcie „=”. Dzięki temu nowy kod nie zawiera niedziałającego klawisza.")
             }}
             .kmRow()
@@ -44,9 +44,9 @@ struct SecurityView: View {
                     .buttonStyle(.kmPrimary)
                     .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
                     .disabled(!Validation.isValidAiCode(panicCurrent) || waiting != nil)
-            } header: {
+            } header: { KMHeader {
                 Text("Klawisz panic")
-            } footer: { KMFooter {
+            }} footer: { KMFooter {
                 Text("Klawisz panic natychmiast przełącza na zwykły kalkulator i rozłącza telefon. Po wysłaniu naciśnij wybrany klawisz na kalkulatorze.")
             }}
             .kmRow()
