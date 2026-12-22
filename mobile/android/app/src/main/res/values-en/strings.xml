@@ -75,6 +75,7 @@
     <string name="state_pairing">pairing</string>
     <string name="state_busy">busy</string>
     <string name="unlock_title">Unlock the calculator</string>
+    <string name="demo_code_hint">In demo mode the code is 1234.</string>
     <string name="unlock_body">Settings, history and notes require the same AI code you use on the calculator.</string>
     <string name="ai_code">AI code</string>
     <string name="remember_code">Remember (fingerprint / face)</string>
@@ -172,8 +173,8 @@
     <string name="history_question">Task</string>
     <string name="history_answer">Solution</string>
     <string name="notes_usage">Notes: %1$d/%2$d</string>
-    <string name="notes_synced">synced</string>
-    <string name="notes_local">local</string>
+    <string name="notes_synced">synced with the account</string>
+    <string name="notes_local">on the calculator only</string>
     <string name="notes_empty">No notes</string>
     <string name="notes_new">New note</string>
     <string name="notes_edit">Edit note</string>
@@ -204,7 +205,7 @@
     <string name="update_up_to_date">You\'re up to date</string>
     <string name="update_size">Size</string>
     <string name="update_downgrade_hint">This is an older version (returning from beta to stable). The calculator will ask for an extra confirmation.</string>
-    <string name="update_downloading">Downloading %1$s / %2$s</string>
+    <string name="update_downloading">%1$s / %2$s</string>
     <string name="update_download">Download</string>
     <string name="update_check">Check for updates</string>
     <string name="update_download_failed">Download failed — try again</string>

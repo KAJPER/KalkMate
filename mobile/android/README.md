@@ -10,11 +10,15 @@ według protokołu z [`docs/ble-protocol.md`](../../docs/ble-protocol.md) (v1, �
 | Internet przez telefon — tunel TCP do `api/ca.kalkmate.pl`, `kalkmate.pl:443` (TLS end-to-end kalkulator↔serwer) | `kmproto/.../Tunnel.kt`, `core/Platform.kt` (`Network.socketFactory`) |
 | Ustawienia (język, jasność, uśpienie, kamera, kanał beta, tryb BLE, wysyłka zadań), Wi-Fi | `ui/screens/SettingsScreen.kt`, `WifiScreen.kt` |
 | Kod AI / klawisz panic (potwierdzenie na klawiaturze kalkulatora), sparowane telefony | `ui/screens/SecurityScreens.kt` |
-| Historia, notatki (edycja), sprawdziany — tylko w pamięci | `ui/screens/ContentScreens.kt` |
+| Zeszyt: historia, notatki (edycja), sprawdziany — tylko w pamięci | `ui/screens/ContentScreens.kt` |
+| Konto KalkMate: logowanie, rejestracja, reset hasła, Google, zamówienia z osią przesyłki, tokeny AI, kalkulatory konta, historia, notatki, polecenia, program partnerski, usunięcie konta | `account/`, `ui/account/` |
+| Wzory (`$…$`, `$$…$$`, `x^2`) — ułamki, pierwiastki, indeksy | `kmproto/.../MathLite.kt`, `ui/MathText.kt` |
+| Zakładki, stosy nawigacji, odnośniki z powiadomień | `ui/AppViewModel.kt`, `ui/Root.kt`, `MainActivity.openIntent` |
+| Wygląd (wspólny z iOS: [`mobile/DESIGN.md`](../DESIGN.md)) | `ui/theme/`, `ui/Common.kt` |
 | Aktualizacja: bilet → pobranie (WorkManager, `Range`/`If-Range`) → OTA przez BLE ze wznawianiem | `ota/FirmwareRepository.kt`, `kmproto/.../Ota.kt`, `ui/UpdateRoute.kt` |
 | Usługa pierwszoplanowa `connectedDevice` + powiadomienia z `evt solve` (bez treści) | `service/LinkService.kt` |
 | Kod AI w Android Keystore z biometrią (opcjonalnie) | `security/AiCodeVault.kt` |
-| Tryb demo (emulowany kalkulator, bez BLE) | `kmproto/.../sim/DemoCalculator.kt` |
+| Tryb demo (emulowany kalkulator i przykładowe konto, bez BLE i sieci) | `kmproto/.../sim/DemoCalculator.kt`, `account/DemoAccountTransport.kt` |
 
 ## Moduły
 
@@ -34,7 +38,7 @@ według protokołu z [`docs/ble-protocol.md`](../../docs/ble-protocol.md) (v1, �
 1. *File → Open* → katalog `mobile/android` (nie korzeń repozytorium).
 2. Studio zainstaluje brakujące SDK (Platform 37.2, Build-Tools). JDK 17+ (wbudowany JBR wystarcza).
 3. Konfiguracja **app** → ▶ na telefonie (USB debugging) albo emulatorze.
-   Emulator nie ma Bluetooth — użyj przycisku **Tryb demo** na ekranie startowym.
+   Emulator nie ma Bluetooth — użyj przycisku **Wypróbuj bez kalkulatora** na ekranie startowym.
 
 ### Linia poleceń
 
@@ -52,6 +56,23 @@ Tryb demo z adb: `adb shell am start -n pl.kalkmate.app/.MainActivity --ez demo 
 Testy tunelu z symulatorem na PC (`tools/ble-sim`, `kmmock`) — **tylko build debug**:
 `./gradlew assembleDebug -PkmDebugTunnelIp=192.168.1.50` przekierowuje połączenia tunelu do podanego IP
 (biała lista hostów nadal sprawdzana; w release pole jest puste — sprawdza to CI).
+
+## Konto i logowanie Google
+
+- API: `website/docs/mobile-api.md` (te same trasy co iOS). Tokeny są w pamięci i w prywatnych preferencjach,
+  zaszyfrowane AES-256-GCM kluczem z Android Keystore (`SessionVault`); bez kopii zapasowej i bez logów.
+- Refresh token jest jednorazowy — `AccountStore` wykonuje jedno odświeżenie naraz, w zakresie życia aplikacji.
+  401 po odświeżeniu = wylogowanie z komunikatem; brak sieci i błędy 5xx nie wylogowują.
+- Zaczepy: `graph.account.addListener(SessionListener)` — `onSignedIn`, `onSigningOut` (token jeszcze działa),
+  `onSessionInvalid`. Ekran z zewnątrz: `MainActivity.openIntent(ctx, "order" | "tokens" | "firmware", orderId)`.
+- Zakupów w aplikacji nie ma i nic do nich nie odsyła (zasada jak w iOS).
+
+Przycisk „Zaloguj się przez Google” jest ukryty, dopóki nie ma ID klienta:
+1. Google Cloud Console (projekt logowania z www) → *Credentials* → klient **Android**: pakiet `pl.kalkmate.app` + SHA-1
+   certyfikatu (Play App Signing i osobno klucz debug/testowy: `./gradlew signingReport`).
+2. `kmGoogleWebClientId=<ID klienta typu „Web application”>` w `gradle.properties` (nie jest tajne), `-PkmGoogleWebClientId=…`
+   albo zmienna `KM_GOOGLE_WEB_CLIENT_ID`. Sekretu klienta aplikacja nie potrzebuje.
+3. Serwer: `GOOGLE_CLIENT_ID` (już jest) albo `GOOGLE_MOBILE_CLIENT_IDS`, gdy aplikacja używa innego klienta.
 
 ## Instalacja APK na telefonie
 
@@ -81,18 +102,24 @@ wydania (Play App Signing). Klucza nie trzymamy w repozytorium.
 - Dane **nie są zbierane przez aplikację** w rozumieniu Google Play: tunel przekazuje zaszyfrowany (TLS) ruch
   kalkulatora do serwerów KalkMate — telefon nie widzi treści; historia i notatki są wyświetlane tylko w pamięci
   na czas połączenia i nie są zapisywane; edycja notatki trafia do kalkulatora (a przez niego na konto użytkownika).
-  Zaznacz: „Dane szyfrowane w trakcie przesyłania: tak”; „Możliwość usunięcia danych”: przez konto kalkmate.pl.
-- Na telefonie zostają: lista sparowanych kalkulatorów (nazwa, Device ID), opcjonalnie kod AI zaszyfrowany kluczem
+- Konto (dobrowolne): aplikacja wysyła do kalkmate.pl e-mail, imię i hasło (logowanie, rejestracja) i pokazuje dane konta
+  z serwera. Zadeklaruj zbieranie: *adres e-mail*, *imię* (opcjonalne), *identyfikatory użytkownika*; przy wypłacie z programu
+  partnerskiego także *dane płatnicze* (IBAN, posiadacz konta). Cel: obsługa konta, bez udostępniania.
+  Usunięcie konta: w aplikacji (Konto → Profil i logowanie → Usuń konto) i na kalkmate.pl.
+  Zaznacz: „Dane szyfrowane w trakcie przesyłania: tak”; „Możliwość usunięcia danych”: tak.
+- Na telefonie zostają: zaszyfrowana sesja konta, lista sparowanych kalkulatorów (nazwa, Device ID), opcjonalnie kod AI zaszyfrowany kluczem
   Keystore z biometrią, pobrany obraz firmware (usuwany po instalacji, najpóźniej po 7 dniach). Kopia zapasowa
   wyłączona (`allowBackup=false`, `data_extraction_rules`).
 
 **Recenzja** — recenzent nie ma kalkulatora: w polu „Instrukcje dostępu do aplikacji” wpisz
-„Na ekranie startowym naciśnij *Tryb demo* — aplikacja połączy się z wirtualnym kalkulatorem; kod AI w demo: **1234**”.
+„Na ekranie startowym naciśnij *Wypróbuj bez kalkulatora* — aplikacja połączy się z wirtualnym kalkulatorem i kontem
+przykładowym; kod AI w demo: **1234**”.
 
 ## Uwagi / TODO
 
 - **Companion Device Manager** (`associate` + `startObservingDevicePresence`, rozdz. 15.2) — jeszcze nie
   zaimplementowany; parowanie przez własny skan z filtrem UUID. TODO(hw): sprawdzić z RPA kalkulatora.
-- Renderowanie LaTeX w historii — na razie wzory `$…$` są tylko wyróżnione kolorem.
+- Sign in with Apple na Androidzie — brak: serwer przyjmuje tokeny aplikacji iOS; Android wymaga Services ID w Apple
+  Developer i powrotu przez stronę www. Konto założone przez Apple działa po ustawieniu hasła („Nie pamiętam hasła”).
 - Tryb `--insecure` symulatora (flaga `KM_ALLOW_INSECURE_SIM`) nie jest obsługiwany — aplikacja wymaga parowania.
 - TODO(hw): przepustowość, odsetek błędów 133, zachowanie powiadomienia z kodem parowania u producentów (T2: Android 9/12/14, Samsung, Pixel, Xiaomi).

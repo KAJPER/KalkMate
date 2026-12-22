@@ -19,6 +19,7 @@ import pl.kalkmate.app.account.*
 import pl.kalkmate.app.ui.*
 import pl.kalkmate.app.ui.theme.*
 import java.math.BigDecimal
+import java.text.DecimalFormatSymbols
 import java.math.RoundingMode
 
 /** „Poleć znajomemu”: kod, udostępnianie i postęp nagród. */
@@ -176,7 +177,7 @@ private fun RedeemDialog(
     kind: String, i: AffiliateInfo, busy: Boolean, error: AccountException?, onDismiss: () -> Unit,
     onOk: (kind: String, cents: Long, iban: String, holder: String, adult: Boolean) -> Unit,
 ) {
-    var amount by remember { mutableStateOf(BigDecimal.valueOf(i.balance.availableCents, 2).toPlainString()) }
+    var amount by remember { mutableStateOf(BigDecimal.valueOf(i.balance.availableCents, 2).toPlainString().replace('.', DecimalFormatSymbols.getInstance().decimalSeparator)) }
     var iban by remember { mutableStateOf("") }
     var holder by remember { mutableStateOf("") }
     var adult by remember { mutableStateOf(false) }

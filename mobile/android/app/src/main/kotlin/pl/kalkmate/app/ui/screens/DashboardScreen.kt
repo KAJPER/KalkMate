@@ -212,6 +212,7 @@ fun UnlockCard(s: DashState, a: DashActions) {
     KmCard(accent = true, padding = 18.dp, spacing = 12.dp) {
         CardHeader(R.drawable.ic_lock, stringResource(R.string.unlock_title))
         Para(stringResource(R.string.unlock_body))
+        if (s.demo) Para(stringResource(R.string.demo_code_hint), muted = false)
         KmField(
             code, { v -> code = v.filter { it.isDigit() }.take(11) }, stringResource(R.string.ai_code), secret = true,
             keyboard = KeyboardType.NumberPassword, ime = ImeAction.Go, onIme = submit,

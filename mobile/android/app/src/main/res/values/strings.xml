@@ -78,6 +78,7 @@
     <string name="state_pairing">parowanie</string>
     <string name="state_busy">zajęty</string>
     <string name="unlock_title">Odblokuj kalkulator</string>
+    <string name="demo_code_hint">W trybie demo kod to 1234.</string>
     <string name="unlock_body">Ustawienia, historia i notatki wymagają tego samego kodu AI, którego używasz na kalkulatorze.</string>
     <string name="ai_code">Kod AI</string>
     <string name="remember_code">Zapamiętaj (odcisk palca / twarz)</string>
@@ -175,8 +176,8 @@
     <string name="history_question">Zadanie</string>
     <string name="history_answer">Rozwiązanie</string>
     <string name="notes_usage">Notatki: %1$d/%2$d</string>
-    <string name="notes_synced">z kontem</string>
-    <string name="notes_local">lokalnie</string>
+    <string name="notes_synced">synchronizowane z kontem</string>
+    <string name="notes_local">tylko w kalkulatorze</string>
     <string name="notes_empty">Brak notatek</string>
     <string name="notes_new">Nowa notatka</string>
     <string name="notes_edit">Edycja notatki</string>
@@ -207,7 +208,7 @@
     <string name="update_up_to_date">Masz najnowszą wersję</string>
     <string name="update_size">Rozmiar</string>
     <string name="update_downgrade_hint">To starsza wersja (powrót z bety na stabilną). Kalkulator poprosi o dodatkowe potwierdzenie.</string>
-    <string name="update_downloading">Pobieranie %1$s / %2$s</string>
+    <string name="update_downloading">%1$s / %2$s</string>
     <string name="update_download">Pobierz</string>
     <string name="update_check">Sprawdź aktualizacje</string>
     <string name="update_download_failed">Pobieranie nie powiodło się — spróbuj ponownie</string>

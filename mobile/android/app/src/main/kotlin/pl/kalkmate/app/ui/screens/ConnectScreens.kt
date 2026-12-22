@@ -27,6 +27,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -218,10 +219,12 @@ fun PairScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Eyebrow(stringResource(R.string.pair_on_calc))
                             // Podpowiedź na ekranie jak w menu kalkulatora (OLED bez ogonków).
-                            OledScreen {
-                                Column {
-                                    OledText(stringResource(R.string.oled_menu_phone), 13.sp, dim = true)
-                                    OledText(stringResource(R.string.oled_pair), 15.sp, bold = true)
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                CalculatorDrawing(Modifier.widthIn(max = 290.dp)) {
+                                    Column {
+                                        OledText(stringResource(R.string.oled_menu_phone), 12.sp, dim = true)
+                                        OledText(stringResource(R.string.oled_pair), 14.sp, bold = true)
+                                    }
                                 }
                             }
                         }
@@ -250,7 +253,7 @@ fun PairScreen(
                         Text(
                             stringResource(if (s.found.isNotEmpty()) R.string.pair_found else if (s.scanning) R.string.pair_searching else R.string.pair_none),
                             Modifier.fillMaxWidth().padding(horizontal = 8.dp), color = Km.Muted, style = MaterialTheme.typography.bodyMedium,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = TextAlign.Center,
                         )
                     }
                     items(s.found, key = { it.key }) { f ->
@@ -301,8 +304,8 @@ fun PairScreen(
                 item {
                     Column(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         SuccessBadge()
-                        Text(stringResource(R.string.pair_done), color = Km.Text, style = MaterialTheme.typography.headlineMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        Para(stringResource(R.string.pair_done_hint, s.name))
+                        Text(stringResource(R.string.pair_done), color = Km.Text, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                        Text(stringResource(R.string.pair_done_hint, s.name), color = Km.Muted, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                     }
                 }
                 item { PrimaryButton(stringResource(R.string.pair_finish), onDone) }

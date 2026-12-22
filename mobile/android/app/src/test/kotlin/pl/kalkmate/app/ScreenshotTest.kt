@@ -9,11 +9,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -63,11 +61,13 @@ class ScreenshotTest {
 
     /**
      * Jeden ekran = plik `nazwa.png` (ciemny) i `nazwa_jasny.png`; [big] dodaje `nazwa_duza_czcionka.png` (×1,6).
-     * [dialog] fotografuje okno dialogowe na tle ekranu.
+     * [dialog] otwiera okno dialogowe — zdjęcie pokazuje samo okno.
      */
-    private fun shot(name: String, tab: Tab? = null, big: Boolean = false, light: Boolean = true, before: () -> Unit = {}, content: @Composable () -> Unit) {
+    private fun shot(name: String, tab: Tab? = null, big: Boolean = false, light: Boolean = true, dialog: (() -> Unit)? = null, field: Boolean = dialog != null, content: @Composable () -> Unit) {
         var dark by mutableStateOf(true)
         var scale by mutableFloatStateOf(1f)
+        // Okna z polem tekstowym: migający kursor nie pozwala czekać na bezczynność — zegar przesuwamy sami.
+        if (field) compose.mainClock.autoAdvance = false
         compose.setContent {
             val d = LocalDensity.current
             val c = Configuration(LocalConfiguration.current).apply { fontScale = scale }
@@ -82,10 +82,11 @@ class ScreenshotTest {
                 }
             }
         }
-        before()
+        dialog?.invoke()
+        if (field) compose.mainClock.advanceTimeBy(1_000)
         fun take(suffix: String) {
-            compose.waitForIdle()
-            compose.onAllNodes(androidx.compose.ui.test.isRoot())[0].captureRoboImage("build/outputs/roborazzi/$name$suffix.png")
+            if (field) compose.mainClock.advanceTimeBy(1_000) else compose.waitForIdle()
+            compose.onAllNodes(isRoot())[if (dialog != null) 1 else 0].captureRoboImage("build/outputs/roborazzi/$name$suffix.png")
         }
         take("")
         if (light) { dark = false; take("_jasny") }
@@ -217,4 +218,17 @@ class ScreenshotTest {
     @Test fun s30_affiliate() = shot("30_program_partnerski") { AffiliateScreen(AffiliateState(data { affiliate() }), {}, {}, { _, _ -> }, {}) { _, _, _, _, _ -> } }
     @Test fun s31_mail() = shot("31_powiadomienia_email") { EmailPrefsScreen(data { notificationPrefs() }, false, {}, {}, {}, {}) }
     @Test fun s32_profile() = shot("32_profil", big = true) { ProfileScreen(ProfileState(user), {}, {}, {}, {}) }
+
+    // ---------- okna dialogowe ----------
+
+    private fun click(text: String): () -> Unit = { compose.onNodeWithText(text).performClick() }
+
+    @Test fun s40_assign() = mutableStateOf(false).let { open -> shot("40_okno_przypisz", dialog = { compose.runOnUiThread { open.value = true; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }; compose.mainClock.advanceTimeByFrame() }) { if (open.value) AssignDialog("KalkMate-EEFF", "kasia@example.com", false, null, {}) {} } }
+    @Test fun s41_delete() = shot("41_okno_usun_konto", dialog = click("Usuń konto")) { ProfileScreen(ProfileState(user), {}, {}, {}, {}) }
+    @Test fun s42_payout() = shot("42_okno_wyplata", dialog = click("Wypłata na konto bankowe")) {
+        var kind by remember { mutableStateOf<String?>(null) }
+        AffiliateScreen(AffiliateState(Load(DemoAccountTransport.affiliate(24_970)), kind), {}, {}, { _, _ -> }, { kind = it }) { _, _, _, _, _ -> }
+    }
+    @Test fun s43_wifiAdd() = shot("43_okno_wifi", dialog = click("Dodaj sieć ręcznie")) { WifiScreen(WifiState(WifiList(demo.wifi, 8), null, false), {}, {}, { _, _, _ -> }, {}) }
+    @Test fun s44_choice() = shot("44_okno_wybor", big = true, dialog = click("Uśpij po"), field = false) { SettingsScreen(SettingsState(demo.settings, DemoCalculator.LANGS, demo.ble), {}, {}, { _, _ -> }) }
 }
