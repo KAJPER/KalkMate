@@ -204,7 +204,7 @@ private struct UpdateStages: View {
         HStack(spacing: 6) {
             ForEach(0..<titles.count, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 6) {
-                    Capsule().fill(i <= stage ? Color.kmSignal : Color.kmCardHigh).frame(height: 5)
+                    Capsule().fill(i <= stage ? Color.kmLime : Color.kmCardHigh).frame(height: 5)
                     Text(verbatim: titles[i])
                         .font(.caption2.weight(i == stage ? .semibold : .regular))
                         .foregroundStyle(i <= stage ? Color.kmText : Color.kmMuted)

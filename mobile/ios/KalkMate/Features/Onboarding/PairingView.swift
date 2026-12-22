@@ -279,7 +279,7 @@ private struct PairingProgress: View {
             ForEach(0..<3, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 6) {
                     Capsule()
-                        .fill(i <= step ? Color.kmSignal : Color.kmCardHigh)
+                        .fill(i <= step ? Color.kmLime : Color.kmCardHigh)
                         .frame(height: 5)
                     Text(verbatim: titles[i])
                         .font(.caption.weight(i == min(step, 2) ? .semibold : .regular))
