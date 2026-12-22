@@ -10,7 +10,7 @@
 
 namespace {
 
-#define KALK_TR_EXTRA_N     445
+#define KALK_TR_EXTRA_N     448
 
 struct KalkTrExtraEntry {
     const char* en;
@@ -158,6 +158,8 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "C/CE = do fronty", "C/CE = i eile", "C/CE = u carhu", "C/CE = a la cola", "C/CE = para fila", "C/CE = en file", "C/CE = in coda", nullptr } },
     { "C/CE Cancel",
       { "C/CE Zrusit", "C/CE Atsaukti", "C/CE Skasavac", "C/CE Cancelar", "C/CE Cancelar", "C/CE Annuler", "C/CE Annulla", nullptr } },
+    { "C/CE Later",
+      { "C/CE Neskor", "C/CE Veliau", "C/CE Paznej", "C/CE Luego", "C/CE Depois", "C/CE Plus tard", "C/CE Dopo", nullptr } },
     { "C/CE cancel",
       { "C/CE zrusit", "C/CE atsaukti", "C/CE skasavac", "C/CE cancelar", "C/CE cancelar", "C/CE annuler", "C/CE annulla", nullptr } },
     { "C/CE cancel  ^/v channel",
@@ -218,6 +220,8 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Pripojit telefon", "Prijungti telefona", "Zlucyc telefon", "Conectar telefono", "Ligar telemovel", "Connecter telephone", "Collega telefono", nullptr } },
     { "Connect to WiFi in",
       { "Pripojte WiFi v", "Prijunkite WiFi per", "Padklucycie WiFi u", "Conecta WiFi en", "Ligue o WiFi nas", "Activez le WiFi dans", "Collega WiFi in", nullptr } },
+    { "Connect to your phone?",
+      { "Pripojit k telefonu?", "Prijungti prie telefono?", "Zlucyc z telefonam?", "Conectar al telefono?", "Ligar ao telemovel?", "Connecter au telephone ?", "Collegare al telefono?", nullptr } },
     { "Connected!",
       { "Pripojene!", "Prisijungta!", "Padklucana!", "Conectado!", "Ligado!", "Connecte!", "Connesso!", nullptr } },
     { "Connecting WiFi...",
@@ -770,6 +774,8 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "Rezim testu", "Testai", "Rezym testu", "Pruebas", "Testes", "Tests", "Test", nullptr } },
     { "Tests complete!",
       { "Testy dokoncene!", "Testai baigti!", "Testy zaviersany!", "Pruebas completadas!", "Testes concluidos!", "Tests termines!", "Test completati!", nullptr } },
+    { "The KalkMate app will help you set up",
+      { "Aplikacia KalkMate pomoze s nastavenim", "KalkMate programele pades nustatyti", "Prahrama KalkMate dapamoza nalad.", "La app KalkMate te guiara", "A app KalkMate ajuda a configurar", "L'app KalkMate vous guidera", "L'app KalkMate ti guidera", nullptr } },
     { "This entry cannot",
       { "Tento zaznam nie je", "Sio iraso negalima", "Hety zapis niemahcyma", "Esta entrada no", "Esta entrada nao", "Cette entree ne peut", "Questa voce non", nullptr } },
     { "This key is not allowed",

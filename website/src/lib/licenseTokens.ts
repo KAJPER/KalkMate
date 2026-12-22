@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { LICENSE_TOKENS } from "@/lib/tokenGrants";
 
@@ -142,7 +143,14 @@ function fmtTokens(n: number): string {
   return n % 1_000_000 === 0 ? `${n / 1_000_000} mln` : n.toLocaleString("pl-PL");
 }
 
-export async function activateLicenseForTokens(userId: string, rawCode: string): Promise<LicenseActivation> {
+// `onlyIf` — dodatkowy warunek SQL na wiersz "License", sprawdzany atomowo z
+// przyznaniem (automatyczne tokeny z pudelka, lib/boxLicense.ts). Niespelniony =
+// nic sie nie zmienia, licencja zostaje wolna do recznego wpisania.
+export async function activateLicenseForTokens(
+  userId: string,
+  rawCode: string,
+  onlyIf?: Prisma.Sql,
+): Promise<LicenseActivation> {
   if (!normalizeLicenseInput(rawCode)) return { ok: false, reason: "invalid" };
 
   await ensureLicenseTokensColumn();
@@ -178,7 +186,9 @@ export async function activateLicenseForTokens(userId: string, rawCode: string):
         AND "tokensGrantedAt" IS NULL
         AND ("claimedByUserId" IS NULL OR "claimedByUserId" = ${userId})
         AND ("usedBy" IS NULL OR "usedBy" = ${userId})
+        ${onlyIf ? Prisma.sql`AND (${onlyIf})` : Prisma.empty}
     `;
+    if (onlyIf && Number(granted) !== 1) throw new LicenseRaceError();
     // Przypiecie do konta (takze przy ponownej aktywacji tego samego kodu
     // przez to samo konto — idempotentne). Warunek wlasciciela w WHERE.
     const claimed = await tx.license.updateMany({

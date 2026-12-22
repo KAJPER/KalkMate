@@ -26,7 +26,7 @@
     <string name="pair_notification_hint">No code dialog? Some phones show it as a notification — pull down the notification shade.</string>
     <string name="pair_title">Pairing</string>
     <string name="pair_on_calc">On the calculator</string>
-    <string name="pair_step1">Enter your AI code and open Settings → Phone.</string>
+    <string name="pair_step1">Enter your AI code and open Settings → WiFi &amp; account → Phone.</string>
     <string name="pair_step2">Choose \"Connect to phone\" — you have 120 s.</string>
     <string name="pair_step3">Your phone will ask for a 6-digit code. Copy it from the calculator’s screen — you have 30 s.</string>
     <string name="pair_mitm_warning">Your phone will ask you to TYPE the code from the calculator\'s screen. If it only asks you to confirm a number — cancel pairing.</string>

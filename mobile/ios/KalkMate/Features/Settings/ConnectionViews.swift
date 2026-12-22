@@ -108,7 +108,7 @@ struct BondsView: View {
             } header: { KMHeader {
                 Text(L("Sparowane z kalkulatorem (%d/%d)", bonds.count, maxBonds))
             }} footer: { KMFooter {
-                Text("Aby dodać nowy telefon przy komplecie, usuń jeden z listy. Nowy telefon parujesz z menu kalkulatora: Ustawienia → Telefon → Połącz z telefonem.")
+                Text("Aby dodać nowy telefon przy komplecie, usuń jeden z listy. Nowy telefon parujesz z menu kalkulatora: Ustawienia → WiFi i konto → Telefon → Połącz z telefonem.")
             }}
             .kmRow()
             if removedSelf {

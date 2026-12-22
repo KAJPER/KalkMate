@@ -4,6 +4,7 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
+import { grantBoxTokens } from "@/lib/boxLicense";
 import { claimDeviceForAccount } from "@/lib/deviceSwitch";
 import { DEVICE_SWITCH_LOCKED, deviceSwitchLockedText } from "@/lib/deviceSwitchText";
 
@@ -57,13 +58,14 @@ export async function listUserDevices(userId: string) {
 }
 
 // Parowanie kalkulatora z kontem kodem AI (Device ID + kod odblokowania).
-// `ip` — do limitu prob per IP.
+// `ip` — do limitu prob per IP. `tokensGranted` — tokeny z pudelka dodane teraz
+// (0 = brak powiazanej licencji, juz odebrane albo blad; lib/boxLicense.ts).
 export async function pairUserDevice(
   userId: string,
   rawDeviceId: unknown,
   rawUnlockCode: unknown,
   ip: string,
-): Promise<DeviceResult<{ device: unknown; action: "paired" }>> {
+): Promise<DeviceResult<{ device: unknown; action: "paired"; tokensGranted: number; tokenBalance?: number }>> {
   const deviceId = String(rawDeviceId || "").trim().toUpperCase();
   const unlockCode = String(rawUnlockCode || "").trim();
   if (!deviceId || deviceId.length < 6 || deviceId.length > 64) {
@@ -159,7 +161,8 @@ export async function pairUserDevice(
   if (row.userId === userId) {
     await prisma.$executeRaw`UPDATE "Device" SET "failedPairs" = 0, "lockedUntil" = NULL WHERE "id" = ${row.id}`;
     const device = await prisma.device.findUnique({ where: { id: row.id }, select: DEVICE_PUBLIC_SELECT });
-    return { ok: true, device, action: "paired" };
+    // Ponowna proba po ewentualnym bledzie przyznania; odebranych nie powtarza.
+    return { ok: true, device, action: "paired", ...(await grantBoxTokens(userId, deviceId)) };
   }
 
   // Kod fabryczny = kazdy zna "kod" — parowanie tylko po ustawieniu wlasnego.
@@ -190,7 +193,7 @@ export async function pairUserDevice(
     };
   }
   const updated = await prisma.device.findUnique({ where: { id: row.id }, select: DEVICE_PUBLIC_SELECT });
-  return { ok: true, device: updated, action: "paired" };
+  return { ok: true, device: updated, action: "paired", ...(await grantBoxTokens(userId, deviceId)) };
 }
 
 // Wlasciciel urzadzenia: bezposrednio przez Device.userId, albo posrednio przez

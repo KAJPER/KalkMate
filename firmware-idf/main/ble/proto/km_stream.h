@@ -95,6 +95,8 @@ class StreamTx {
     bool tick(uint32_t nowMs);
 
     bool done() const { return done_; }
+    // Potwierdzono nowe bajty: 2 s na nastepny ACK liczymy od teraz (jak w aplikacji).
+    void touch(uint32_t nowMs) { lastSendMs_ = nowMs; }
     uint32_t acked() const { return acked_; }
     uint32_t sent() const { return sent_; }
     uint32_t window() const { return window_; }

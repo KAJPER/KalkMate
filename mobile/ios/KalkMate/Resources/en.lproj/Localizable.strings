@@ -17,7 +17,7 @@
 "3. Na kalkulatorze ponownie wybierz **Połącz z telefonem**." = "3. On the calculator, choose **Connect to phone** again.";
 "AI" = "AI";
 "AI rozwiązuje" = "AI is solving";
-"Aby dodać nowy telefon przy komplecie, usuń jeden z listy. Nowy telefon parujesz z menu kalkulatora: Ustawienia → Telefon → Połącz z telefonem." = "To add a phone when the list is full, remove one first. Pair a new phone from the calculator menu: Settings → Phone → Connect to phone.";
+"Aby dodać nowy telefon przy komplecie, usuń jeden z listy. Nowy telefon parujesz z menu kalkulatora: Ustawienia → WiFi i konto → Telefon → Połącz z telefonem." = "To add a phone when the list is full, remove one first. Pair a new phone from the calculator menu: Settings → WiFi & account → Phone → Connect to phone.";
 "Aktualizacja" = "Update";
 "Aktualizacja oprogramowania" = "Software update";
 "Aktualizacja przez telefon" = "Updates via phone";
@@ -135,7 +135,7 @@
 "Moje kalkulatory" = "My calculators";
 "Możesz wyjść z aplikacji — pobieranie trwa w tle." = "You can leave the app — the download continues in the background.";
 "Na kalkulatorze wpisz NOWY kod AI i naciśnij „=”.\nC/CE anuluje." = "On the calculator, type the NEW AI code and press “=”.\nC/CE cancels.";
-"Na kalkulatorze wpisz kod AI i otwórz **Ustawienia → Telefon → Połącz z telefonem**." = "On the calculator, enter the AI code and open **Settings → Phone → Connect to phone**.";
+"Na kalkulatorze wpisz kod AI. Gdy zapyta **„Połączyć z telefonem?”**, naciśnij **OK**. Nie pyta? Otwórz Ustawienia → WiFi i konto → Telefon → Połącz z telefonem." = "Enter the AI code on the calculator. When it asks **“Connect to your phone?”**, press **OK**. No question? Open Settings → WiFi & account → Phone → Connect phone.";
 "Naciśnij na kalkulatorze klawisz %@.\nC/CE anuluje." = "Press the %@ key on the calculator.\nC/CE cancels.";
 "Najnowsze" = "Latest";
 "Najpierw odblokuj kalkulator kodem AI." = "Unlock the calculator with the AI code first.";
@@ -277,7 +277,7 @@
 "Upłynął czas — nikt nie potwierdził na kalkulatorze." = "Timed out — nobody confirmed on the calculator.";
 "Ustawienia" = "Settings";
 "Ustawienia z telefonu" = "Settings from your phone";
-"Ustawienia → Telefon" = "Settings → Phone";
+"Ustawienia → WiFi i konto → Telefon" = "Settings → WiFi & account → Phone";
 "Ustawienia, historia i notatki wymagają kodu AI — tego samego, który wpisujesz na klawiaturze." = "Settings, history and notes require the AI code — the same one you type on the keypad.";
 "Usunąć %@ z aplikacji?" = "Remove %@ from the app?";
 "Usunąć %@ z kalkulatora?" = "Remove %@ from the calculator?";
@@ -290,7 +290,6 @@
 "Usuń zapamiętany kod AI" = "Delete saved AI code";
 "Uśpienie" = "Sleep";
 "Uśpij po" = "Sleep after";
-"Użyj zapisanego kodu" = "Use saved code";
 "W kolejce offline" = "Queued offline";
 "W pobliżu" = "Nearby";
 "Wczytywanie…" = "Loading…";
@@ -417,7 +416,17 @@
 "Kalkulator przypisany do konta rozwiązuje zadania z salda tokenów AI tego konta. Przesuń w lewo, aby odpiąć." = "A calculator linked to your account solves tasks using this account’s AI token balance. Swipe left to unlink.";
 "Kalkulatory na koncie" = "Calculators in account";
 "Każde rozwiązanie zadania przez AI zużywa tokeny z salda konta — wspólnego dla wszystkich Twoich kalkulatorów." = "Every task solved by AI uses tokens from your account balance — shared by all your calculators.";
-"Kod fabryczny 1111 nie wystarczy — najpierw ustaw własny kod AI (Ustawienia → Kod AI i klawisz panic)." = "The factory code 1111 isn’t enough — set your own AI code first (Settings → AI code and panic key).";
+"Masz jeszcze kod fabryczny 1111? Wpisz go — w następnym kroku ustawisz własny." = "Still using the factory code 1111? Enter it — you’ll set your own in the next step.";
+"Odblokuj przez Face ID / Touch ID" = "Unlock with Face ID / Touch ID";
+"Nie udało się zapamiętać kodu AI." = "Couldn’t save the AI code.";
+"Face ID / Touch ID jest niedostępne. Włącz je dla KalkMate w Ustawieniach iPhone'a." = "Face ID / Touch ID isn’t available. Turn it on for KalkMate in iPhone Settings.";
+"Nie rozpoznano. Spróbuj ponownie albo wpisz kod AI." = "Not recognized. Try again or enter the AI code.";
+"Zapisany kod wygasł (zmieniono Face ID / Touch ID). Wpisz kod AI i zapamiętaj go ponownie." = "The saved code has expired (Face ID / Touch ID was changed). Enter the AI code and save it again.";
+"Pęk kluczy iOS zgłosił błąd (%d). Wpisz kod AI." = "The iOS Keychain reported an error (%d). Enter the AI code.";
+"Ustaw własny kod AI" = "Set your own AI code";
+"Kalkulator ma kod fabryczny, który zna każdy. Wymyśl własny (4–11 cyfr) — potem wpiszesz go jeszcze raz na kalkulatorze i przypiszemy go do konta." = "The calculator still has the factory code, which everyone knows. Choose your own (4–11 digits) — then type it once more on the calculator and we’ll link it to your account.";
+"Nowy kod AI (4–11 cyfr)" = "New AI code (4–11 digits)";
+"Ustaw kod i przypisz" = "Set code and link";
 "Kod polecający pojawi się po Twoim pierwszym opłaconym zamówieniu." = "Your referral code appears after your first paid order.";
 "Kod z pudełka kalkulatora" = "Code from the calculator box";
 "Kod" = "Code";
@@ -608,7 +617,7 @@
 "Saldo tokenów AI" = "AI token balance";
 "Szczegóły salda i zużycia" = "Balance and usage details";
 "Twój KalkMate" = "Your KalkMate";
-"Ustawienia › Telefon" = "Settings › Phone";
+"Ustawienia › WiFi i konto › Telefon" = "Settings › WiFi & account › Phone";
 "Wpisz kod" = "Enter code";
 "Wybierz" = "Choose";
 "Znalezione kalkulatory" = "Calculators found";

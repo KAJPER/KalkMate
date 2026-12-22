@@ -74,7 +74,7 @@ struct SecurityView: View {
             _ = try await model.run {
                 try await $0.call("sec.setAiCode", ["current": .string(current), "new": .string(newCode)])
             }
-            if model.hasSavedCode { model.forgetSavedCode() }
+            model.updateSavedCode(newCode)
             success = L("Kod AI został zmieniony.")
             current = ""; newCode = ""; confirm = ""
         } catch { self.error = ErrorText.describe(error) }

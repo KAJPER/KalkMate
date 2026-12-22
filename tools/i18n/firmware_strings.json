@@ -3823,6 +3823,30 @@
    "firmware-idf/main/ui/phone_screen.cpp"
   ]
  },
+ "Connect to your phone?": {
+  "pl": "Polaczyc z telefonem?",
+  "de": "Mit Telefon verbinden?",
+  "cs": "Pripojit k telefonu?",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "The KalkMate app will help you set up": {
+  "pl": "Aplikacja KalkMate pomoze w ustawieniach",
+  "de": "Die KalkMate-App hilft beim Einrichten",
+  "cs": "Aplikace KalkMate pomuze s nastavenim",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
+ "C/CE Later": {
+  "pl": "C/CE Pozniej",
+  "de": "C/CE Spaeter",
+  "cs": "C/CE Pozdeji",
+  "files": [
+   "firmware-idf/main/ui/phone_screen.cpp"
+  ]
+ },
  "not connected": {
   "pl": "niepolaczony",
   "de": "nicht verbunden",

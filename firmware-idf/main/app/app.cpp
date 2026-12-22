@@ -46,6 +46,7 @@
 #include "solve/solve_screen.h"
 #include "ui/calculator.h"
 #include "ui/panic.h"
+#include "ui/phone_screen.h"
 #include "ui/seg7.h"
 #include "ui/settings_screen.h"
 #include "ui/ui_kit.h"
@@ -302,6 +303,7 @@ void handlePanicIfRequested() {
         bleEnterCalcMode();   // BLE „Tylko w trybie AI" -> stos stop (panic juz rozlaczyl)
         runCalculator(u8g2);
         bleEnterAiMode();     // kod AI wpisany — start stosu / RECONNECT
+        phoneOfferSetup(u8g2);
         resetActivity();
         drawMenu();
     }
@@ -783,6 +785,7 @@ void appSetup() {
     bleEnterCalcMode();   // tryb BLE „Zawsze": RECONNECT juz w trybie kalkulatora
     runCalculator(u8g2);
     bleEnterAiMode();
+    phoneOfferSetup(u8g2);
 
     // === Tryb AI ===
     // Auto-WiFi: laczy sie do zapisanej sieci z 3-sekundowym opoznieniem

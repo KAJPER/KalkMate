@@ -16,6 +16,7 @@ use serde_json::{json, Map, Value};
 
 use crate::confirm::ConfirmDialog;
 use crate::order_pick::{self, OrderPicker, Source};
+use crate::box_link::BoxLinks;
 use crate::proto::{self, ConfirmReq, Device, Event, Firmware, Hello, JobDone, JobStarted, KeyInfo, ProdLog, Reply};
 use crate::worker::{Msg, Worker};
 
@@ -192,6 +193,10 @@ pub struct FlasherPage {
     flash_source: Option<Source>,
     /// Do zapisania w `ui()` (tam jest `Api`): źródło, MAC, wersja firmware.
     note_todo: Option<(Source, String, String)>,
+    /// Tokeny z pudełka: powiązania licencji z zaprogramowanymi kalkulatorami.
+    box_links: BoxLinks,
+    /// Do powiązania w `ui()`: źródło, MAC.
+    box_todo: Option<(Source, String)>,
     api: Option<Api>,
     reveal_code: bool,
 
@@ -435,10 +440,12 @@ impl FlasherPage {
             Event::JobDone(d) => {
                 if d.ok
                     && d.code
-                    && self.picker.add_note
                     && let Some(src) = self.flash_source.take()
                 {
-                    self.note_todo = Some((src, d.mac.clone(), d.fw_version.clone().unwrap_or_else(|| "?".into())));
+                    self.box_todo = Some((src.clone(), d.mac.clone()));
+                    if self.picker.add_note {
+                        self.note_todo = Some((src, d.mac.clone(), d.fw_version.clone().unwrap_or_else(|| "?".into())));
+                    }
                 }
                 if d.ok {
                     self.notices.push((Tone::Success, format!("Zaprogramowano {} ({})", d.mac, d.mode)));
@@ -714,6 +721,7 @@ impl FlasherPage {
                 }
             }
             let api = self.api.clone();
+            self.box_links.show(ui, api.as_ref());
             self.picker.note_status(ui, api.as_ref());
         });
     }
@@ -1405,6 +1413,10 @@ impl Page for FlasherPage {
         if let Some((src, mac, fw)) = self.note_todo.take() {
             self.picker.start_note(&ctx, cx.api, &src, &mac, &fw);
         }
+        if let Some((src, mac)) = self.box_todo.take() {
+            self.box_links.start(&ctx, cx.api, &src, &mac);
+        }
+        self.notices.extend(self.box_links.poll());
         if let Some((tone, text)) = self.picker.poll_note() {
             self.notices.push((tone, text));
         }

@@ -68,7 +68,7 @@ func calcStateLabel(_ s: String) -> String {
     switch s {
     case "calc": return L("Tryb kalkulatora")
     case "menu": return L("Menu AI")
-    case "phone": return L("Ustawienia → Telefon")
+    case "phone": return L("Ustawienia → WiFi i konto → Telefon")
     case "settings": return L("Ustawienia")
     case "solve": return L("Rozwiązuje zadanie")
     case "camera": return L("Kamera")
@@ -89,14 +89,14 @@ private struct DeviceCard: View {
             if typeSize.isAccessibilitySize {
                 // Duży tekst: nazwa i stan pod znakiem — bez dzielenia słów w wąskiej kolumnie.
                 HStack {
-                    KalkMateMark(size: 48)
+                    SpinningCalculator().frame(height: 96)
                     Spacer(minLength: 0)
                     if let b = model.status?.bat { BatteryGauge(battery: b) }
                 }
                 titleBlock
             } else {
                 HStack(alignment: .center, spacing: 14) {
-                    KalkMateMark(size: 48)
+                    SpinningCalculator().frame(height: 96)
                     titleBlock
                     Spacer(minLength: 0)
                     if let b = model.status?.bat { BatteryGauge(battery: b) }

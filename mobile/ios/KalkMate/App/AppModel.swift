@@ -211,7 +211,7 @@ final class AppModel {
     func unlock(code: String, remember: Bool) async throws {
         guard let s = session else { throw KMError.disconnected }
         _ = try await s.call("auth.unlock", ["code": .string(code)])
-        if remember && !demo { try? AICodeVault.save(code, device: vaultKey) }
+        if remember && !demo { saveCode(code) }
         showUnlock = false
         await refreshStatus()
     }
@@ -220,9 +220,27 @@ final class AppModel {
     func unlockWithBiometrics() async throws {
         let key = vaultKey
         let reason = L("Odblokuj kalkulator zapisanym kodem AI")
-        let code = await Task.detached { AICodeVault.load(device: key, reason: reason) }.value
-        guard let code else { return }
-        try await unlock(code: code, remember: false)
+        let code = try await Task.detached { try AICodeVault.load(device: key, reason: reason) }.value
+        do {
+            try await unlock(code: code, remember: false)
+        } catch KMError.remote("E_AUTH", let message, let info) {
+            // Kod zmieniono na kalkulatorze — nieaktualny wpis tylko zużywałby próby.
+            forgetSavedCode()
+            throw KMError.remote(code: "E_AUTH", message: message, info: info)
+        }
+    }
+
+    private func saveCode(_ code: String) {
+        do { try AICodeVault.save(code, device: vaultKey) } catch {
+            notice = L("Nie udało się zapamiętać kodu AI.") + " " + error.localizedDescription
+        }
+    }
+
+    /// Po zmianie kodu AI: kto miał zapamiętany stary, ma od razu zapamiętany nowy.
+    func updateSavedCode(_ code: String) {
+        guard hasSavedCode else { return }
+        forgetSavedCode()
+        saveCode(code)
     }
 
     func forgetSavedCode() { AICodeVault.delete(device: vaultKey) }

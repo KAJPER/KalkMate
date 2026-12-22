@@ -75,7 +75,7 @@ struct PairingView: View {
             PairingProgress(step: stepIndex)
             CalculatorIllustration(keys: false) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Ustawienia › Telefon").font(.system(size: 12, weight: .regular, design: .monospaced)).opacity(0.7)
+                    Text("Ustawienia › WiFi i konto › Telefon").font(.system(size: 12, weight: .regular, design: .monospaced)).opacity(0.7)
                     Text("▸ Połącz z telefonem").font(.system(size: 16, weight: .semibold, design: .monospaced))
                 }
                 .lineLimit(1)
@@ -85,7 +85,7 @@ struct PairingView: View {
             .frame(maxWidth: 360)
             .frame(maxWidth: .infinity)
             VStack(alignment: .leading, spacing: 0) {
-                Step(n: 1, symbol: "keyboard", text: "Na kalkulatorze wpisz kod AI i otwórz **Ustawienia → Telefon → Połącz z telefonem**.")
+                Step(n: 1, symbol: "keyboard", text: "Na kalkulatorze wpisz kod AI. Gdy zapyta **„Połączyć z telefonem?”**, naciśnij **OK**. Nie pyta? Otwórz Ustawienia → WiFi i konto → Telefon → Połącz z telefonem.")
                 Divider().overlay(Color.kmStroke).padding(.leading, 56)
                 Step(n: 2, symbol: "dot.radiowaves.left.and.right", text: "Kalkulator pokaże swoją nazwę, np. **KalkMate-3B94**, i będzie czekał 2 minuty.")
                 Divider().overlay(Color.kmStroke).padding(.leading, 56)

@@ -81,6 +81,7 @@ Po sukcesie:
 - [ ] Flasher **NIGDY nie generuje klucza sam** — bez `keys/flash_encryption_key.bin` PROD_DEV/PROD_REL kończą się błędem. Nowy klucz (= nowa seria) tylko przyciskiem „Wygeneruj nowy klucz FE…” + natychmiastowy backup offline.
 - [ ] **PIERWSZY RAZ NA DANYM KOMPUTERZE:** flasher pokaże SHA-256 klucza i zapyta o przypięcie odcisku (`keys/flash_encryption_key.sha256`) — porównaj z SHA-256 kopii na backupie, dopiero wtedy potwierdź. Od tej chwili inny plik klucza = FAIL.
 - [ ] „SUKCES” oznacza: firmware wystartował (log z USB) i — jeśli podano kod AI — urządzenie odpowiedziało `KALKPROV:OK`. Każdy inny wynik = FAIL, nie wysyłaj.
+- [ ] **Tokeny z pudełka** (aplikacja admina, sztuka wybrana przyciskiem „Użyj” z zamówienia): po sukcesie musi się pojawić „Tokeny dodadzą się same po przypięciu”. Wtedy **nie wkładaj kartki z kodem licencji** — albo wpisz jej kod w polu pod komunikatem i włóż dokładnie tę kartkę. Przy błędzie kliknij „Ponów powiązanie”. Sam flasher (bez aplikacji) niczego nie wiąże — wtedy kartka jak dawniej.
 
 ---
 

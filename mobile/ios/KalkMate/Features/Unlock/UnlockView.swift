@@ -6,7 +6,9 @@ struct UnlockView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
-    @State private var remember = false
+    /// Ostatni wybór użytkownika — żeby nie włączać go przy każdym odblokowaniu.
+    @AppStorage("rememberAICode") private var remember = false
+    @State private var hasSaved = false
     @State private var busy = false
     @State private var error: String?
     @FocusState private var focused: Bool
@@ -25,6 +27,16 @@ struct UnlockView: View {
                     Text("Wpisz kod AI").font(.kmTitle)
                     Text("To ten sam kod, którym na kalkulatorze wchodzisz do trybu AI. Odblokowanie trwa do rozłączenia.")
                         .foregroundStyle(Color.kmMuted)
+                    // Nad polem: przycisk pod nim zasłaniała klawiatura.
+                    if hasSaved {
+                        Button {
+                            Task { await useSaved() }
+                        } label: {
+                            Label("Odblokuj przez Face ID / Touch ID", systemImage: "faceid")
+                        }
+                        .buttonStyle(.kmSecondary)
+                        .disabled(busy || !model.isReady)
+                    }
                     SecureField("Kod AI", text: $code)
                         .keyboardType(.numberPad)
                         .textContentType(.oneTimeCode)
@@ -49,16 +61,6 @@ struct UnlockView: View {
                     }
                     .buttonStyle(.kmPrimary)
                     .disabled(!Validation.isValidAiCode(code) || busy || !model.isReady)
-                    if model.hasSavedCode {
-                        Button {
-                            Task {
-                                do { try await model.unlockWithBiometrics() } catch { self.error = ErrorText.describe(error) }
-                            }
-                        } label: {
-                            Label("Użyj zapisanego kodu", systemImage: "faceid")
-                        }
-                        .buttonStyle(.kmSecondary)
-                    }
                     Text("Po 5 błędnych próbach kalkulator blokuje odblokowanie na minutę (i dłużej przy kolejnych).")
                         .font(.footnote)
                         .foregroundStyle(Color.kmMuted)
@@ -69,10 +71,29 @@ struct UnlockView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { dismiss() } }
             }
-            .onAppear { if model.demoScreen != "odblokuj" { focused = true } }
+            .task {
+                hasSaved = model.hasSavedCode
+                if hasSaved, model.isReady { await useSaved() } else if model.demoScreen != "odblokuj" { focused = true }
+            }
         }
         .presentationDetents([.large])
         .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
+    }
+
+    /// Zapisany kod po Face ID / Touch ID — od razu po otwarciu arkusza albo przyciskiem.
+    private func useSaved() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        error = nil
+        focused = false
+        do {
+            try await model.unlockWithBiometrics()
+        } catch {
+            if case AICodeVault.VaultError.cancelled = error {} else { self.error = ErrorText.describe(error) }
+            hasSaved = model.hasSavedCode
+            focused = true
+        }
     }
 
     private func submit() async {

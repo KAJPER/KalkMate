@@ -10,6 +10,7 @@ import { ensureShopPriceTables } from "@/lib/shopPrice";
 import { ensureBannerTable } from "@/lib/siteBanners";
 import { ensureInventorySchema } from "@/lib/inventory";
 import { ensureLicenseCodeKey } from "@/lib/licenseTokens";
+import { ensureBoxLicenseColumns } from "@/lib/boxLicense";
 
 // Inicjalizacja bazy przy starcie serwera (wolane z src/instrumentation.ts).
 //
@@ -226,6 +227,7 @@ async function runEnsureSchema(): Promise<void> {
   await ensureShopPriceTables(); // ShopPriceHistory + Order.unitCents (cena z panelu, lib/shopPrice.ts)
   await ensureBannerTable(); // SiteBanner (banery promocyjne, lib/siteBanners.ts)
   await ensureInventorySchema(); // Inventory (kind/perUnit/required/minAlert) + InventoryMovement + seed BOM
+  await ensureBoxLicenseColumns(); // License.box* + indeksy UNIQUE (licencja <-> kalkulator, lib/boxLicense.ts)
   const keys = await ensureLicenseCodeKey(); // License.codeKey + indeks (dopasowanie rozmyte kodu, lib/licenseTokens.ts)
   if (keys > 0) console.log(`[dbInit] uzupelniono License.codeKey dla ${keys} licencji`);
 

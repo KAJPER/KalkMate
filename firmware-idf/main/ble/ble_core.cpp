@@ -404,6 +404,7 @@ int gapEvent(struct ble_gap_event* ev, void*) {
             return 0;
 
         case BLE_GAP_EVENT_DISCONNECT:
+            Serial.printf("[BLE] rozlaczenie, powod 0x%x\n", (unsigned)ev->disconnect.reason);
             if (s_pair.active && s_pair.passkey >= 0 && s_pair.result == 0) s_pair.result = 2;
             bleLinkOnDisconnect();
             sessionReset();

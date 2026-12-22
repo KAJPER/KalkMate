@@ -1,22 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdminAuth } from "@/lib/admin-auth";
-import { randomInt, randomUUID } from "crypto";
+import { randomUUID } from "crypto";
+import { generateLicenseCode } from "@/lib/licenseCode";
 import { LICENSE_TOKENS } from "@/lib/tokenGrants";
-
-// Generator licencji: 16 znaków z alfabetu BEZ mylacych znakow (bez i, l, o,
-// 0, 1 i bez "-+=%") — od 2026-12-09. Stare kody (z "-+=%" i l/1/i) mylily sie
-// klientom przy przepisywaniu z kartki; dalej dzialaja (lib/licenseTokens.ts
-// toleruje typowe pomylki). Zapis w bazie: male litery bez separatorow; na
-// kartce wielkie litery w grupach po 4 (lib/licensePdf.ts formatLicenseForPrint).
-// Losowanie z crypto.randomInt (CSPRNG) — kod licencji = dostep do platnej uslugi.
-// 31^16 ≈ 7,7e23 kombinacji.
-const LICENSE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
-function generateLicenseCode(): string {
-  let out = "";
-  for (let i = 0; i < 16; i++) out += LICENSE_ALPHABET[randomInt(LICENSE_ALPHABET.length)];
-  return out;
-}
 
 export async function POST(req: NextRequest) {
   const authErr = await requireAdminAuth(req); if (authErr) return authErr;

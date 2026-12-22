@@ -160,6 +160,16 @@ uint32_t s_lastBattery = 0;
 void lock() { xSemaphoreTakeRecursive(s_mtx, portMAX_DELAY); }
 void unlock() { xSemaphoreGiveRecursive(s_mtx); }
 
+uint32_t s_txNaks = 0, s_txBusy = 0;   // diagnostyka nadawania strumieni
+
+// Dziennik zdarzen (panel admina) + port USB.
+template <typename... A> void bleDiag(const char* fmt, A... a) {
+    char m[120];
+    snprintf(m, sizeof(m), fmt, a...);
+    logEvent("BLE", m);
+    Serial.printf("[BLE] %s\n", m);
+}
+
 size_t maxPayload() { return km::maxPayloadForMtu(g_bleSess.mtu); }
 
 // Notyfikacja z ponowieniami przy braku mbufow.
@@ -338,10 +348,13 @@ void handleAckNak(const km::FrameView& f, uint32_t now) {
     if (!s || !s->txOn || f.h.seq != s->tx.gen()) return;   // obce/stare — ignoruj
     if (f.h.type == km::T_ACK) {
         if (f.h.len < 4) return;
+        const uint32_t before = s->tx.acked();
         s->tx.onAck(f.h.off, km::getU32(f.payload));
+        if (s->tx.acked() > before) s->tx.touch(now);   // postep: timeout ACK liczymy od nowa
         if (s->pipe) s->pipe->txBase = s->tx.acked();   // zwolnij potwierdzone dane
     } else {
         s->tx.onNak(f.h.off);
+        s_txNaks++;
     }
     s_lastActive = now;
     if (s->tx.done()) {
@@ -385,6 +398,8 @@ void handleRx(const RxItem& it, uint32_t now) {
                 d.init(nodes, 8);
                 const char* e;
                 if (d.parse(tmp, n) == km::JsonDoc::Err::Ok && d.getStr("err", e)) snprintf(err, sizeof(err), "%s", e);
+                if (s->kind == SK_TUN && s->txOn && !s->tx.done())
+                    bleDiag("tunel RST od telefonu %.*s ack=%u", (int)n, tmp, (unsigned)s->tx.acked());
                 resetSlot(*s, err, false);   // odbiorca RST nie odpowiada
             }
             break;
@@ -443,14 +458,25 @@ void pumpStreams(uint32_t now) {
         }
         if (s.txOn) {
             if (!s.tx.tick(now)) {
+                if (s.kind == SK_TUN) bleDiag("tunel TX %s ack=%u nadane=%u nak=%u busy=%u mtu=%u",
+                    s.tx.failErr() ? s.tx.failErr() : "?", (unsigned)s.tx.acked(), (unsigned)s.tx.sent(),
+                    (unsigned)s_txNaks, (unsigned)s_txBusy, (unsigned)g_bleSess.mtu);
                 resetSlot(s, s.tx.failErr() ? s.tx.failErr() : "E_TIMEOUT", true);
                 continue;
             }
             km::StreamSource& src = (s.kind == SK_TUN) ? (km::StreamSource&)s.psrc : (km::StreamSource&)s.mem;
             int budget = 8;   // ramek na obieg — CTRL i inne strumienie tez maja szanse
             size_t n;
-            while (budget-- > 0 && mp && s.tx.next(s_frame, sizeof(s_frame), mp, now, src, n)) {
-                if (!sendFrame(true, s_frame, n, 100)) break;   // timeout ACK nada ponownie
+            for (; budget-- > 0 && mp; ) {
+                const km::StreamTx before = s.tx;
+                if (!s.tx.next(s_frame, sizeof(s_frame), mp, now, src, n)) break;
+                if (!sendFrame(true, s_frame, n, 100)) {
+                    // Brak mbufow: cofnij ramke, zeby nie powstala luka (NAK i nadawanie
+                    // calego bloku od nowa) — pojdzie w nastepnym obiegu.
+                    s.tx = before;
+                    s_txBusy++;
+                    break;
+                }
                 s_lastActive = now;
             }
         }
@@ -506,6 +532,20 @@ void linkTask(void*) {
             sendCtrlNow(km::T_EVT, s_seq.next(), (const uint8_t*)ka, sizeof(ka) - 1);
         }
         // Parametry lacza: transfer przy strumieniu, spoczynek 3 s po ostatnim.
+        // Postep wysylki przez telefon co 2 s (tylko port USB).
+        {
+            static uint32_t lastDiag = 0;
+            if (bleTunnelCount() > 0 && now - lastDiag >= 2000) {
+                lastDiag = now;
+                lock();
+                for (Slot& t : s_slots)
+                    if (t.kind == SK_TUN && t.pipe)
+                        Serial.printf("[BLE] tunel %u: w buforze=%u nadane=%u ack=%u okno=%u nak=%u busy=%u\n",
+                            (unsigned)t.chan, (unsigned)t.pipe->txEnd, (unsigned)t.tx.sent(), (unsigned)t.tx.acked(),
+                            (unsigned)t.tx.window(), (unsigned)s_txNaks, (unsigned)s_txBusy);
+                unlock();
+            }
+        }
         const bool active = anySlot() && bleState() != BLE_ST_CAMERA;
         if (active) s_lastActive = now;
         const bool wantFast = active || (now - s_lastActive < kIdleSlowMs && bleState() != BLE_ST_CAMERA);
@@ -590,6 +630,7 @@ void bleLinkOnReady() {
 
 void bleLinkOnDisconnect() {
     if (!s_mtx) return;
+    if (bleTunnelCount() > 0) bleDiag("rozlaczenie w trakcie wysylki");
     lock();
     dropAllSlots("E_NET");   // rozlaczenie = niejawny RST wszystkich strumieni
     failAllPending();

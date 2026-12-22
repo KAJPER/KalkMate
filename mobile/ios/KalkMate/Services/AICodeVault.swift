@@ -8,7 +8,19 @@ import Security
 enum AICodeVault {
     private static let service = "pl.kalkmate.app.aicode"
 
-    enum VaultError: Error { case biometryUnavailable, failed(OSStatus) }
+    enum VaultError: LocalizedError {
+        case biometryUnavailable, cancelled, notRecognized, missing, failed(OSStatus)
+
+        var errorDescription: String? {
+            switch self {
+            case .biometryUnavailable: return L("Face ID / Touch ID jest niedostępne. Włącz je dla KalkMate w Ustawieniach iPhone'a.")
+            case .cancelled: return nil
+            case .notRecognized: return L("Nie rozpoznano. Spróbuj ponownie albo wpisz kod AI.")
+            case .missing: return L("Zapisany kod wygasł (zmieniono Face ID / Touch ID). Wpisz kod AI i zapamiętaj go ponownie.")
+            case .failed(let st): return L("Pęk kluczy iOS zgłosił błąd (%d). Wpisz kod AI.", Int(st))
+            }
+        }
+    }
 
     static var biometryAvailable: Bool {
         var e: NSError?
@@ -36,7 +48,7 @@ enum AICodeVault {
     }
 
     /// Odczyt z promptem biometrycznym (blokujący — wołać poza wątkiem głównym).
-    static func load(device: String, reason: String) -> String? {
+    static func load(device: String, reason: String) throws -> String {
         let ctx = LAContext()
         ctx.localizedReason = reason
         let q: [String: Any] = [
@@ -48,8 +60,16 @@ enum AICodeVault {
             kSecUseAuthenticationContext as String: ctx,
         ]
         var out: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
-        return String(data: d, encoding: .utf8)
+        let st = SecItemCopyMatching(q as CFDictionary, &out)
+        switch st {
+        case errSecSuccess: break
+        case errSecUserCanceled: throw VaultError.cancelled
+        case errSecAuthFailed: throw VaultError.notRecognized
+        case errSecItemNotFound: throw VaultError.missing
+        default: throw VaultError.failed(st)
+        }
+        guard let d = out as? Data, let code = String(data: d, encoding: .utf8) else { throw VaultError.missing }
+        return code
     }
 
     /// Czy jest zapisany kod (bez promptu biometrycznego).

@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   if (!r.ok) {
     return NextResponse.json({ ok: false, ...(r.code ? { code: r.code } : {}), ...(r.availableAt ? { availableAt: r.availableAt } : {}), error: r.error }, { status: r.status });
   }
-  return NextResponse.json({ ok: true, device: r.device, action: r.action });
+  return NextResponse.json({ ok: true, device: r.device, action: r.action, tokensGranted: r.tokensGranted, ...(r.tokenBalance !== undefined ? { tokenBalance: r.tokenBalance } : {}) });
 }
 
 // PATCH /api/user/devices?deviceId=... — zmien ustawienia urzadzenia

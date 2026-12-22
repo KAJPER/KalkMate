@@ -444,5 +444,8 @@
  "Send via phone?": "Envoyer via telephone ?",
  "Waiting for phone...": "Attente telephone...",
  "C/CE = to queue": "C/CE = en file",
- "Phone has no internet": "Telephone sans internet"
+ "Phone has no internet": "Telephone sans internet",
+ "Connect to your phone?": "Connecter au telephone ?",
+ "The KalkMate app will help you set up": "L'app KalkMate vous guidera",
+ "C/CE Later": "C/CE Plus tard"
 }

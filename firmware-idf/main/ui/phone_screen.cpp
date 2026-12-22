@@ -22,6 +22,7 @@
 #include "ui/settings_screen.h"
 #include "ui/ui_kit.h"
 #include "kalk/core.h"
+#include "kalk/prefs.h"
 
 #include "esp_mac.h"
 
@@ -69,7 +70,7 @@ char digitOf(KalkKey k) {
 
 // Potwierdzenie OK / C/CE. true = OK.
 bool confirm(U8G2& d, const char* title, const char* l1, const char* l2, uint32_t timeoutMs = kDialogTimeoutMs,
-             volatile bool* cancel = nullptr, bool* timedOut = nullptr) {
+             volatile bool* cancel = nullptr, bool* timedOut = nullptr, const char* cancelLabel = nullptr) {
     _setWaitRelease();
     (void)inputKeyConsume(KEY_CCE);
     const uint32_t t0 = millis();
@@ -80,7 +81,7 @@ bool confirm(U8G2& d, const char* title, const char* l1, const char* l2, uint32_
         d.setFont(UI_FONT);
         if (l1) uiCenter(d, 28, l1);
         if (l2) uiCenter(d, 40, l2);
-        _frDrawButtons(d, 60, T("C/CE Anuluj", "C/CE Cancel", "C/CE Abbruch", "C/CE Zrusit"), T("OK", "OK", "OK", "OK"));
+        _frDrawButtons(d, 60, cancelLabel ? cancelLabel : T("C/CE Anuluj", "C/CE Cancel", "C/CE Abbruch", "C/CE Zrusit"), T("OK", "OK", "OK", "OK"));
         d.sendBuffer();
         if (panicTriggered()) return false;
         if (cancel && *cancel) { if (timedOut) *timedOut = true; return false; }
@@ -260,6 +261,35 @@ int picker(U8G2& d, const char* title, int count, int cur, const char* (*label)(
 }
 
 }  // namespace
+
+// =====================================================================
+// Pierwsza konfiguracja (docs/onboarding-plan.md, krok 3): po kodzie AI, gdy
+// nie ma sparowanego telefonu. OK = parowanie, C/CE = nie pytaj wiecej (reset
+// fabryczny czysci kalkble, wiec przywraca pytanie). Brak reakcji przez 60 s =
+// zapytaj przy nastepnym wejsciu w tryb AI.
+// =====================================================================
+void phoneOfferSetup(U8G2& d) {
+    if (panicTriggered() || bleMode() == BLE_MODE_OFF || bleHasBonds()) return;
+    Preferences p;
+    if (p.begin("kalkble", true)) {
+        const bool declined = p.getUChar("noOffer", 0) != 0;
+        p.end();
+        if (declined) return;
+    }
+    bool timedOut = false;
+    if (confirm(d, T("Polacz z telefonem", "Connect phone", "Telefon verbinden", "Pripojit telefon"),
+                T("Polaczyc z telefonem?", "Connect to your phone?", "Mit Telefon verbinden?", "Pripojit k telefonu?"),
+                T("Aplikacja KalkMate pomoze w ustawieniach", "The KalkMate app will help you set up", "Die KalkMate-App hilft beim Einrichten", "Aplikace KalkMate pomuze s nastavenim"),
+                kDialogTimeoutMs, nullptr, &timedOut, T("C/CE Pozniej", "C/CE Later", "C/CE Spaeter", "C/CE Pozdeji"))) {
+        pairingScreen(d);
+        return;
+    }
+    if (timedOut || panicTriggered()) return;
+    if (p.begin("kalkble", false)) {
+        p.putUChar("noOffer", 1);
+        p.end();
+    }
+}
 
 // =====================================================================
 // Ustawienia -> Telefon

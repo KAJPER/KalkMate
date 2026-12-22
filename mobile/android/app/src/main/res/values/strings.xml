@@ -27,7 +27,7 @@
     <string name="pair_notification_hint">Nie widzisz okna z kodem? Niektóre telefony pokazują je jako powiadomienie — rozwiń pasek powiadomień.</string>
     <string name="pair_title">Parowanie</string>
     <string name="pair_on_calc">Na kalkulatorze</string>
-    <string name="pair_step1">Wpisz kod AI i wejdź w Ustawienia → Telefon.</string>
+    <string name="pair_step1">Wpisz kod AI i wejdź w Ustawienia → WiFi i konto → Telefon.</string>
     <string name="pair_step2">Wybierz „Połącz z telefonem” — masz 120 s.</string>
     <string name="pair_step3">Telefon zapyta o 6-cyfrowy kod. Przepisz go z ekranu kalkulatora — masz 30 s.</string>
     <string name="pair_mitm_warning">Telefon poprosi o WPISANIE kodu z ekranu kalkulatora. Jeśli prosi tylko o potwierdzenie liczby — przerwij parowanie.</string>

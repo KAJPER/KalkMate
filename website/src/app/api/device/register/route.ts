@@ -13,6 +13,7 @@ import {
 } from "@/lib/device-auth";
 import { storeDeviceLogs } from "@/lib/deviceLog";
 import { assignPendingRentalForDevice } from "@/lib/rentals";
+import { recordBoxProof } from "@/lib/boxLicense";
 import { parseTransport, recordDeviceTransport } from "@/lib/deviceTransport";
 
 // Wypozyczenie czekajace na ten kalkulator (admin wpisal Device ID, zanim
@@ -23,6 +24,16 @@ async function attachPendingRental(deviceId: string): Promise<void> {
     if (number) console.log(`[device/register] ${deviceId} przypisany automatycznie do wypozyczenia ${number}`);
   } catch (e) {
     console.error("[device/register] auto-przypisanie wypozyczenia nie powiodlo sie:", deviceId, e);
+  }
+}
+
+// Dowod do tokenow z pudelka: kod AI zgodny z wgranym do tej sztuki
+// (lib/boxLicense.ts). Blad nie psuje rejestracji.
+async function proveBox(deviceId: string, unlockCode: string, token: string): Promise<void> {
+  try {
+    await recordBoxProof(deviceId, unlockCode, hashDeviceToken(token));
+  } catch (e) {
+    console.error("[device/register] dowod licencji z pudelka nie powiodl sie:", deviceId, e);
   }
 }
 
@@ -182,6 +193,8 @@ export async function POST(request: NextRequest) {
       await prisma.$executeRaw`
         UPDATE "Device" SET "deviceTokenHash" = ${hashDeviceToken(assignedToken)} WHERE "deviceId" = ${deviceId}
       `;
+      // Przypiety kalkulator nie zglasza kodu, wiec nie moze go tu dowodzic.
+      if (!row.userId || doFactoryReset) await proveBox(deviceId, unlockCode, assignedToken);
       await attachPendingRental(deviceId);
       await recordDeviceTransport(deviceId, transport).catch((e) =>
         console.error("[device/register] transport update fail:", e));
@@ -221,6 +234,7 @@ export async function POST(request: NextRequest) {
     await prisma.$executeRaw`
       UPDATE "Device" SET "deviceTokenHash" = ${hashDeviceToken(deviceToken)} WHERE "deviceId" = ${deviceId}
     `;
+    await proveBox(deviceId, unlockCode, deviceToken);
     await attachPendingRental(deviceId);
     await recordDeviceTransport(deviceId, transport).catch((e) =>
       console.error("[device/register] transport update fail:", e));

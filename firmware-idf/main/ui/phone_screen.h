@@ -13,6 +13,8 @@ struct BleModal;
 
 // Ustawienia -> WiFi i konto -> Telefon.
 void showPhoneScreen(U8G2& d);
+// Po wpisaniu kodu AI: „Polaczyc z telefonem?” (tylko bez sparowanego telefonu, do odmowy).
+void phoneOfferSetup(U8G2& d);
 
 // Dialog modalny zlecony przez telefon (wolane z bleModalRun w watku UI).
 // Zwraca 1 = OK, -1 = anulowano, -2 = timeout/anulowane przez telefon, -3 = blad zapisu.

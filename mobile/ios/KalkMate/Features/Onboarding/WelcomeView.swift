@@ -90,7 +90,7 @@ struct WelcomeView: View {
         }
     }
 
-    /// Kalkulator z zadaniem na OLED i znak marki — „okładka” jak na kalkmate.pl.
+    /// Obracający się kalkulator i znak marki — „okładka” jak na kalkmate.pl.
     private var hero: some View {
         ZStack(alignment: .topLeading) {
             HeroBackground(glow: 0.32)
@@ -113,20 +113,9 @@ struct WelcomeView: View {
                     .font(.callout)
                     .foregroundStyle(Color.white.opacity(0.75))
                 }
-                CalculatorIllustration {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: "x² − 5x + 6 = 0")
-                            .font(.system(size: 15, weight: .medium, design: .monospaced))
-                        Text(verbatim: "Δ = 1   ⇒   x = 2 ∨ x = 3")
-                            .font(.system(size: 13, weight: .regular, design: .monospaced))
-                            .opacity(0.8)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxWidth: 300)
-                .frame(maxWidth: .infinity)
+                SpinningCalculator(playing: model.pairing == nil && !model.account.showSignIn && !model.account.showAccount)
+                    .frame(height: 270)
+                    .frame(maxWidth: .infinity)
             }
             .padding(14)
         }

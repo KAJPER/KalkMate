@@ -103,69 +103,147 @@ struct AccountDevicesView: View {
 }
 
 /// Przypisanie kalkulatora połączonego przez Bluetooth do konta (kod AI jako dowód posiadania — jak na www).
+/// Kod fabryczny serwer odrzuca, więc wtedy ten sam arkusz prosi o własny kod, ustawia go
+/// (potwierdzenie na klawiaturze kalkulatora) i od razu kończy przypisanie.
 struct AssignDeviceSheet: View {
+    static let factoryCode = "1111"
+
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
+    @State private var newCode = ""
+    @State private var confirm = ""
+    @State private var settingCode = false      // krok „ustaw własny kod AI”
+    @State private var codeJustChanged = false  // serwer może jeszcze nie znać nowego kodu
     @State private var busy = false
+    @State private var waiting: String?
     @State private var error: String?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Image(systemName: "link.circle.fill").font(.system(size: 52)).foregroundStyle(Color.kmLime)
+                    Image(systemName: settingCode ? "lock.circle.fill" : "link.circle.fill")
+                        .font(.system(size: 52)).foregroundStyle(Color.kmLime)
                         .accessibilityHidden(true)
-                    Text("Przypisz kalkulator do konta").font(.title2.bold())
-                    Text(L("Kalkulator %@ będzie rozwiązywał zadania z salda tokenów konta %@.",
-                           model.current?.name ?? "KalkMate", model.account.user?.email ?? ""))
-                        .foregroundStyle(Color.kmMuted)
-                    SecureField("Kod AI", text: $code)
-                        .keyboardType(.numberPad)
-                        .textContentType(.oneTimeCode)
-                        .font(.title2.monospacedDigit())
-                        .kmField()
-                        .onChange(of: code) { _, v in code = String(v.filter(\.isNumber).prefix(11)) }
-                    if let error { ErrorBanner(message: error) }
-                    Button {
-                        Task { await submit() }
-                    } label: {
-                        if busy { ProgressView().tint(Color.kmInk) } else { Text("Przypisz") }
-                    }
-                    .buttonStyle(.kmPrimary)
-                    .disabled(code.count < 4 || busy)
-                    Text("Kod fabryczny 1111 nie wystarczy — najpierw ustaw własny kod AI (Ustawienia → Kod AI i klawisz panic).")
-                        .font(.footnote).foregroundStyle(Color.kmMuted)
+                    if settingCode { newCodeStep } else { assignStep }
                 }
                 .padding(20)
             }
             .background(Color.kmBackground.ignoresSafeArea())
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { dismiss() }.disabled(busy) } }
         }
+        .overlay { if let waiting { WaitingOverlay(text: waiting) } }
+        .interactiveDismissDisabled(busy)
         .presentationDetents([.medium, .large])
         .presentationBackground(Color.kmBackground)
     }
 
+    @ViewBuilder private var assignStep: some View {
+        Text("Przypisz kalkulator do konta").font(.title2.bold())
+        Text(L("Kalkulator %@ będzie rozwiązywał zadania z salda tokenów konta %@.",
+               model.current?.name ?? "KalkMate", model.account.user?.email ?? ""))
+            .foregroundStyle(Color.kmMuted)
+        codeField("Kod AI", $code)
+        if let error { ErrorBanner(message: error) }
+        submitButton("Przypisz", enabled: code.count >= 4) { await submit() }
+        Text("Masz jeszcze kod fabryczny 1111? Wpisz go — w następnym kroku ustawisz własny.")
+            .font(.footnote).foregroundStyle(Color.kmMuted)
+    }
+
+    @ViewBuilder private var newCodeStep: some View {
+        Text("Ustaw własny kod AI").font(.title2.bold())
+        Text("Kalkulator ma kod fabryczny, który zna każdy. Wymyśl własny (4–11 cyfr) — potem wpiszesz go jeszcze raz na kalkulatorze i przypiszemy go do konta.")
+            .foregroundStyle(Color.kmMuted)
+        codeField("Nowy kod AI (4–11 cyfr)", $newCode)
+        codeField("Powtórz nowy kod", $confirm)
+        if let error { ErrorBanner(message: error) }
+        submitButton("Ustaw kod i przypisz",
+                     enabled: newCode.count >= 4 && newCode != Self.factoryCode && newCode == confirm) { await setCodeAndAssign() }
+    }
+
+    private func codeField(_ title: LocalizedStringKey, _ text: Binding<String>) -> some View {
+        SecureField(title, text: text)
+            .keyboardType(.numberPad)
+            .textContentType(.oneTimeCode)
+            .font(.title2.monospacedDigit())
+            .kmField()
+            .onChange(of: text.wrappedValue) { _, v in text.wrappedValue = String(v.filter(\.isNumber).prefix(11)) }
+    }
+
+    private func submitButton(_ title: LocalizedStringKey, enabled: Bool, _ action: @escaping () async -> Void) -> some View {
+        Button { Task { await action() } } label: {
+            if busy { ProgressView().tint(Color.kmInk) } else { Text(title) }
+        }
+        .buttonStyle(.kmPrimary)
+        .disabled(!enabled || busy)
+    }
+
     private func submit() async {
+        error = nil
+        // Kod fabryczny: bez pytania serwera, żeby nie zużywać prób przypisania.
+        if code == Self.factoryCode { settingCode = true; return }
+        busy = true
+        defer { busy = false }
+        await assign()
+    }
+
+    private func setCodeAndAssign() async {
+        error = nil
+        guard model.isReady else { error = L("Połącz się z kalkulatorem przez Bluetooth."); return }
+        guard model.canUse else { error = L("Odblokuj kalkulator kodem AI."); return }
+        busy = true
+        defer { busy = false }
+        waiting = L("Na kalkulatorze wpisz NOWY kod AI i naciśnij „=”.\nC/CE anuluje.")
+        do {
+            _ = try await model.run {
+                try await $0.call("sec.setAiCode", ["current": .string(Self.factoryCode), "new": .string(newCode)])
+            }
+            waiting = nil
+        } catch {
+            waiting = nil
+            self.error = ErrorText.describe(error)
+            // Kalkulator ma już inny kod niż fabryczny — wróć do wpisania obecnego.
+            if case KMError.remote("E_AUTH", _, _) = error { settingCode = false; code = "" }
+            return
+        }
+        model.updateSavedCode(newCode)
+        // Kod już zmieniony: jeśli przypisanie się nie uda, „Przypisz” ponowi je z nowym kodem.
+        code = newCode
+        newCode = ""; confirm = ""
+        codeJustChanged = true
+        settingCode = false
+        await assign()
+    }
+
+    private func assign() async {
         guard let dev = model.hello?.dev ?? model.current?.deviceId else {
             error = L("Połącz się z kalkulatorem przez Bluetooth.")
             return
         }
-        busy = true
-        defer { busy = false }
-        do {
-            // Kalkulator najpierw zgłasza serwerowi obecny kod AI (mógł być właśnie zmieniony).
-            if model.canUse { _ = try? await model.run({ try await $0.call("account.refresh") }) }
-            try await model.account.assignDevice(deviceId: dev, aiCode: code)
-            // Kalkulator pobierze nowy stan konta.
-            if model.canUse, let r = try? await model.run({ try await $0.call("account.refresh") }),
-               let a = r["account"].flatMap({ try? $0.decode(AccountState.self) }) {
-                model.status?.account = a
+        // Kalkulator najpierw zgłasza serwerowi obecny kod AI (mógł być właśnie zmieniony).
+        if model.canUse || codeJustChanged {
+            do {
+                _ = try await model.run { try await $0.call("account.refresh") }
+                codeJustChanged = false
+            } catch {
+                // Serwer na pewno nie zna nowego kodu — próba przypisania tylko zużyłaby limit.
+                if codeJustChanged { self.error = ErrorText.describe(error); return }
             }
-            dismiss()
-        } catch {
-            self.error = AccountError.describe(error)
         }
+        do {
+            try await model.account.assignDevice(deviceId: dev, aiCode: code)
+        } catch {
+            if (error as? AccountError)?.code == "default_unlock_code" { settingCode = true; return }
+            self.error = AccountError.describe(error)
+            return
+        }
+        // Kalkulator pobierze nowy stan konta.
+        if model.canUse, let r = try? await model.run({ try await $0.call("account.refresh") }),
+           let a = r["account"].flatMap({ try? $0.decode(AccountState.self) }) {
+            model.status?.account = a
+        }
+        dismiss()
     }
 }
 

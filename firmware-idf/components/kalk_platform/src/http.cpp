@@ -771,7 +771,7 @@ size_t WiFiClientSecure::write(const uint8_t* buf, size_t size) {
   }
   int res = sslSend(_ssl, buf, size);
   if (res < 0) {
-    ESP_LOGE(TAG, "Closing connection on failed write");
+    ESP_LOGE(TAG, "Closing connection on failed write (%u B)", (unsigned)size);
     stop();
     res = 0;
   }
