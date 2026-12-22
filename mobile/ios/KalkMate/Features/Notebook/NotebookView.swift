@@ -109,7 +109,7 @@ struct HistoryDetailView: View {
                 if let error { ErrorBanner(message: error) { Task { await load() } } }
                 if let e = entry {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Zadanie").font(.caption.weight(.semibold)).foregroundStyle(Color.kmLime).textCase(.uppercase)
+                        Eyebrow(text: L("Zadanie"))
                         if e.q == "[Zdjecie]" {
                             Label("Zadanie ze zdjęcia", systemImage: "camera")
                         } else {
@@ -118,7 +118,7 @@ struct HistoryDetailView: View {
                     }
                     .kmCard()
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Rozwiązanie").font(.caption.weight(.semibold)).foregroundStyle(Color.kmLime).textCase(.uppercase)
+                        Eyebrow(text: L("Rozwiązanie"))
                         MathText(source: e.a)
                     }
                     .kmCard()

@@ -393,7 +393,7 @@ struct SolveDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Zadanie").font(.caption.weight(.semibold)).foregroundStyle(Color.kmLime).textCase(.uppercase)
+                    Eyebrow(text: L("Zadanie"))
                     if solve.isPhoto {
                         Label("Zadanie ze zdjęcia", systemImage: "camera")
                     } else {
@@ -402,7 +402,7 @@ struct SolveDetailView: View {
                 }
                 .kmCard()
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Rozwiązanie").font(.caption.weight(.semibold)).foregroundStyle(Color.kmLime).textCase(.uppercase)
+                    Eyebrow(text: L("Rozwiązanie"))
                     MathText(source: solve.answer)
                 }
                 .kmCard()

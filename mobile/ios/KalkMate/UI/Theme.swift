@@ -197,6 +197,7 @@ struct KMPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(.titleAndIcon)
             .font(.headline)
             .multilineTextAlignment(.center)
             .foregroundStyle(Color.kmInk.opacity(enabled ? 1 : 0.55))
@@ -222,6 +223,7 @@ struct KMSecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(.titleAndIcon)
             .font(.headline)
             .multilineTextAlignment(.center)
             .foregroundStyle(enabled ? Color.kmLime : Color.kmMuted)

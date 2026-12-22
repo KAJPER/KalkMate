@@ -55,8 +55,16 @@ struct RelayView: View {
             Section {
                 Label("Działa przy otwartej aplikacji i gdy jest w tle — iPhone budzi ją, gdy kalkulator poprosi o połączenie.", systemImage: "checkmark.circle")
                 Label("Działa przy zablokowanym ekranie, jeśli aplikacja nie została zamknięta.", systemImage: "checkmark.circle")
-                Label("Nie działa po ręcznym zamknięciu aplikacji (przesunięciu w górę w przełączniku). Kalkulator poczeka 20 s i odłoży zadanie do kolejki — otwórz wtedy aplikację.", systemImage: "xmark.circle")
-                Label("Tryb niskiego zużycia energii i brak zasięgu mogą wydłużyć wysyłkę.", systemImage: "info.circle")
+                Label {
+                    Text("Nie działa po ręcznym zamknięciu aplikacji (przesunięciu w górę w przełączniku). Kalkulator poczeka 20 s i odłoży zadanie do kolejki — otwórz wtedy aplikację.")
+                } icon: {
+                    Image(systemName: "xmark.circle").foregroundStyle(Color.kmWarn)
+                }
+                Label {
+                    Text("Tryb niskiego zużycia energii i brak zasięgu mogą wydłużyć wysyłkę.")
+                } icon: {
+                    Image(systemName: "info.circle").foregroundStyle(Color.kmMuted)
+                }
             } header: {
                 Text("Praca w tle")
             }

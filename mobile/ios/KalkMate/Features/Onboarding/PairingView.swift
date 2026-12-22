@@ -137,7 +137,7 @@ struct PairingView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(verbatim: calc.name).font(.headline).foregroundStyle(Color.kmText)
                             HStack(spacing: 6) {
-                                SignalBars(rssi: calc.rssi)
+                                BLESignalBars(rssi: calc.rssi)
                                 Text(signal(calc.rssi)).font(.caption).foregroundStyle(Color.kmMuted)
                             }
                         }
@@ -297,7 +297,7 @@ private struct PairingProgress: View {
 }
 
 /// Siła sygnału jako 3 kreski.
-private struct SignalBars: View {
+private struct BLESignalBars: View {
     let rssi: Int
     var body: some View {
         let level = rssi > -60 ? 3 : rssi > -75 ? 2 : 1

@@ -18,8 +18,10 @@ struct ReferralView: View {
                 if let code = i.code, i.eligible {
                     Section {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("Twój kod").font(.caption.weight(.semibold)).foregroundStyle(Color.kmLime).textCase(.uppercase)
+                            Eyebrow(text: L("Twój kod"))
                             Text(verbatim: code).font(.system(.largeTitle, design: .monospaced).weight(.bold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
                                 .textSelection(.enabled)
                             HStack(spacing: 10) {
                                 if let s = i.shareUrl, let url = URL(string: s) {
@@ -37,6 +39,7 @@ struct ReferralView: View {
                                     Label(copied ? L("Skopiowano") : L("Kopiuj"), systemImage: copied ? "checkmark" : "doc.on.doc")
                                 }
                                 .buttonStyle(.kmSecondary)
+                                .sensoryFeedback(.success, trigger: copied) { _, new in new }
                             }
                         }
                         .padding(.vertical, 6)
