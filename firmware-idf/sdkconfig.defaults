@@ -56,8 +56,10 @@ CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=y
 # CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1 is not set
 CONFIG_ESP_INT_WDT=y
 CONFIG_ESP_INT_WDT_TIMEOUT_MS=300
-CONFIG_ESP_BROWNOUT_DET=y
-CONFIG_ESP_BROWNOUT_DET_LVL_SEL_7=y
+# Brownout wylaczony od startu (jak WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0) na poczatku setup()
+# w wersji Arduino). Z wlaczonym detektorem (poziom 7) PCB v4 resetowal sie petla jeszcze przed
+# appSetup() - rtc_brownout_isr_handler, test na 90DA725129E8 2026-12-22. VBAT pilnuje _vbatWatchdogLoop.
+# CONFIG_ESP_BROWNOUT_DET is not set
 
 # ---- PSRAM OPI 8 MB (qio_opi) ----
 CONFIG_SPIRAM=y

@@ -45,7 +45,7 @@ bool bleCoreNotify(bool data, const uint8_t* buf, size_t len);
 void bleCoreWaitTx(uint32_t ms);
 void bleCoreDisconnect();
 // Parametry lacza: transfer (15–30 ms) / spoczynek (45–75 ms, latency 4).
-void bleCoreSetFast(bool fast);
+bool bleCoreSetFast(bool fast);   // false = nie teraz (ponow pozniej)
 // Advertising wg stanu (PAIRING/RECONNECT/OFF).
 void bleCoreAdvUpdate();
 void bleCoreAdvFast();          // RECONNECT 30 ms przez 15 s

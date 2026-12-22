@@ -76,6 +76,9 @@ volatile bool s_running = false;
 volatile bool s_synced = false;
 volatile bool s_subCtrl = false, s_subData = false;
 volatile uint32_t s_connAtMs = 0;
+// Wlasna procedura zmiany parametrow polaczenia w toku (do BLE_GAP_EVENT_CONN_UPDATE).
+volatile bool s_connUpdPending = false;
+volatile uint32_t s_connUpdAtMs = 0;
 SemaphoreHandle_t s_txSem = nullptr;
 char s_name[16] = "KalkMate-0000";
 
@@ -390,6 +393,7 @@ int gapEvent(struct ble_gap_event* ev, void*) {
             g_bleSess.connected = true;
             g_bleSess.connHandle = ev->connect.conn_handle;
             s_connAtMs = millis();
+            s_connUpdPending = false;
             s_advMode = 0;
             ble_gap_set_data_len(ev->connect.conn_handle, 251, 2120);
             ble_gap_set_prefered_le_phy(ev->connect.conn_handle, BLE_GAP_LE_PHY_2M_MASK | BLE_GAP_LE_PHY_1M_MASK,
@@ -459,6 +463,10 @@ int gapEvent(struct ble_gap_event* ev, void*) {
 
         case BLE_GAP_EVENT_MTU:
             g_bleSess.mtu = ev->mtu.value;
+            return 0;
+
+        case BLE_GAP_EVENT_CONN_UPDATE:
+            s_connUpdPending = false;
             return 0;
 
         case BLE_GAP_EVENT_NOTIFY_TX:
@@ -598,8 +606,16 @@ void bleCoreDisconnect() {
     if (s_running && g_bleSess.connected) ble_gap_terminate(g_bleSess.connHandle, BLE_ERR_REM_USER_CONN_TERM);
 }
 
-void bleCoreSetFast(bool fast) {
-    if (!s_running || !g_bleSess.connected) return;
+bool bleCoreSetFast(bool fast) {
+    if (!s_running || !g_bleSess.connected) return false;
+    // Kontroler BLE w ROM ESP32-S3 asertuje (lld_con.c 3275 -> INT_WDT), gdy
+    // LL_CONNECTION_UPDATE_IND od telefonu trafi na nasza wlasna procedure
+    // zmiany parametrow. iOS sam zmienia parametry 1-2 s po polaczeniu, wiec:
+    // nic nie wysylamy przez pierwsze 6 s i nigdy dwoch procedur naraz
+    // (90DA725129E8 + iPhone, 2026-12-22).
+    const uint32_t now = millis();
+    if (now - s_connAtMs < 6000) return false;
+    if (s_connUpdPending && now - s_connUpdAtMs < 10000) return false;
     struct ble_gap_upd_params p;
     memset(&p, 0, sizeof(p));
     if (fast) {   // transfer: 15–30 ms, latency 0, supervision 5 s
@@ -613,7 +629,10 @@ void bleCoreSetFast(bool fast) {
         p.latency = 4;
         p.supervision_timeout = 600;
     }
-    ble_gap_update_params(g_bleSess.connHandle, &p);
+    if (ble_gap_update_params(g_bleSess.connHandle, &p) != 0) return false;
+    s_connUpdPending = true;
+    s_connUpdAtMs = now;
+    return true;
 }
 
 bool bleCorePairingStart() {

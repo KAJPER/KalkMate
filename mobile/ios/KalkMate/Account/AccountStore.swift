@@ -113,6 +113,18 @@ final class AccountStore {
         try await signInWithApple(identityToken: "demo", nonce: "demo", authorizationCode: nil, fullName: nil)
     }
 
+    /// „Zaloguj się przez Google” (GoogleSignIn.swift) — token ID od Google + surowy nonce (do Google poszedł SHA-256).
+    func signInWithGoogle(idToken: String, nonce: String) async throws {
+        let r = try await api.call(AuthResponse.self, "POST", "/api/mobile/auth/google",
+                                   body: ["idToken": .string(idToken), "nonce": .string(nonce), "deviceName": .string(deviceName)])
+        try await finishSignIn(r)
+    }
+
+    /// Demo: przycisk „Zaloguj się przez Google” bez okna Google.
+    func demoGoogleSignIn() async throws {
+        try await signInWithGoogle(idToken: "demo", nonce: "demo")
+    }
+
     private func finishSignIn(_ r: AuthResponse) async throws {
         let t = AuthTokens(accessToken: r.accessToken, refreshToken: r.refreshToken, expiresIn: r.expiresIn,
                            accessExpiry: Date().addingTimeInterval(TimeInterval(max(60, r.expiresIn - 60))))

@@ -36,3 +36,6 @@ bool accountFetchStatus(AccountStatus& out, WiFiClientSecure* sc = nullptr, HTTP
 bool accountRegisterDone();
 
 bool accountRegisterOnce();
+
+// Zglasza obecny kod AI, jesli serwer go jeszcze nie zna.
+bool accountReportCode();

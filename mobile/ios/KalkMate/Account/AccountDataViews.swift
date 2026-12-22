@@ -154,6 +154,8 @@ struct AssignDeviceSheet: View {
         busy = true
         defer { busy = false }
         do {
+            // Kalkulator najpierw zgłasza serwerowi obecny kod AI (mógł być właśnie zmieniony).
+            if model.canUse { _ = try? await model.run({ try await $0.call("account.refresh") }) }
             try await model.account.assignDevice(deviceId: dev, aiCode: code)
             // Kalkulator pobierze nowy stan konta.
             if model.canUse, let r = try? await model.run({ try await $0.call("account.refresh") }),

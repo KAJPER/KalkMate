@@ -2,7 +2,7 @@ import AuthenticationServices
 import CryptoKit
 import SwiftUI
 
-/// Logowanie do konta KalkMate: e-mail + hasło, „Zaloguj się przez Apple”, zakładanie konta, reset hasła.
+/// Logowanie do konta KalkMate: e-mail + hasło, „Zaloguj się przez Apple” / „przez Google”, zakładanie konta, reset hasła.
 /// Konto jest dobrowolne — funkcje Bluetooth działają bez logowania.
 struct SignInView: View {
     @Environment(AppModel.self) private var model
@@ -169,7 +169,23 @@ struct SignInView: View {
                     }
                 }
             }
+            if GoogleAuth.isConfigured || model.demo { googleButton }
         }
+    }
+
+    /// „Zaloguj się przez Google” — okno systemowe z kontem Google (GoogleSignIn.swift), bez SDK.
+    private var googleButton: some View {
+        Button {
+            Task { await signInWithGoogle() }
+        } label: {
+            HStack(spacing: 10) {
+                Text(verbatim: "G")
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .accessibilityHidden(true)
+                Text("Zaloguj się przez Google")
+            }
+        }
+        .buttonStyle(.kmSecondary)
     }
 
     private var footer: some View {
@@ -249,6 +265,20 @@ struct SignInView: View {
         await perform {
             try await account.resendVerification(email: email)
             info = L("Wysłaliśmy nowy link potwierdzający na %@.", email)
+        }
+    }
+
+    private func signInWithGoogle() async {
+        info = nil
+        let account = model.account
+        if model.demo {
+            await perform { try await account.demoGoogleSignIn() }
+            return
+        }
+        await perform {
+            // nil = użytkownik zamknął okno Google — bez komunikatu.
+            guard let r = try await GoogleSignInFlow().run() else { return }
+            try await account.signInWithGoogle(idToken: r.idToken, nonce: r.nonce)
         }
     }
 

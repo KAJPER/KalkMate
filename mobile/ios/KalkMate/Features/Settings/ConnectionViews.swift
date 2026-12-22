@@ -210,6 +210,7 @@ struct PrivacyView: View {
                 Label("Hasła Wi-Fi trafiają tylko do kalkulatora.", systemImage: "wifi")
                 Label("Konto KalkMate jest opcjonalne. Po zalogowaniu token sesji jest w pęku kluczy iOS, tylko na tym urządzeniu — dane konta pobieramy z kalkmate.pl na bieżąco.", systemImage: "person.crop.circle")
                 Label("„Zaloguj się przez Apple” przekazuje nam tylko identyfikator Apple, e-mail (także ukryty) i — za pierwszym razem — imię.", systemImage: "apple.logo")
+                Label("„Zaloguj się przez Google” przekazuje nam tylko identyfikator Google, e-mail i imię.", systemImage: "globe")
             }
             .kmRow()
             Section {

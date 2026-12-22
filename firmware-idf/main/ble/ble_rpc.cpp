@@ -994,6 +994,7 @@ void hFwInfo(Ctx& c) {
 void hAccountRefresh(Ctx& c) {
     NetScope net;
     if (!net.ok) return c.failS("E_NET", "detail", "offline");
+    if (!accountReportCode()) return c.failS("E_SERVER", "msg", "register");
     AccountStatus st;
     if (!accountFetchStatus(st)) return c.failS("E_SERVER", "msg", st.error.c_str());
     s_acc.have = true;

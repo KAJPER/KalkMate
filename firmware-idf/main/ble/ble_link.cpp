@@ -509,10 +509,9 @@ void linkTask(void*) {
         const bool active = anySlot() && bleState() != BLE_ST_CAMERA;
         if (active) s_lastActive = now;
         const bool wantFast = active || (now - s_lastActive < kIdleSlowMs && bleState() != BLE_ST_CAMERA);
-        if (g_bleSess.connected && wantFast != s_fast) {
-            s_fast = wantFast;
-            bleCoreSetFast(wantFast);
-        }
+        // s_fast zmienia sie dopiero, gdy prosba faktycznie poszla (bleCoreSetFast
+        // odklada ja przez 6 s po polaczeniu / przy procedurze w toku) — ponowi sie.
+        if (g_bleSess.connected && wantFast != s_fast && bleCoreSetFast(wantFast)) s_fast = wantFast;
         if (g_bleSess.helloDone && now - s_lastBattery >= 5000) {
             s_lastBattery = now;
             bleRpcBatteryTick();
@@ -541,7 +540,11 @@ bool bleLinkStart() {
     s_reasm.init(s_reasmBuf, km::kMaxMsg);
     s_stop = false;
     // Stos wewnetrzny: commit OTA pisze flash (Update.write) z tego zadania.
-    if (xTaskCreatePinnedToCore(linkTask, "bleLink", 6144, nullptr, 3, &s_task, 0) != pdPASS) {
+    // 12 KB, nie 6 KB: bleRpcImmediate -> dispatch (handlery inline'owane,
+    // ramka ~2,6 KB) + sendJson zjadaly ~5,1 KB; przepelnienie nadpisywalo
+    // s_txq (alokowana tuz pod stosem) i xQueueSend wisial na spinlocku ->
+    // INT_WDT przy kazdym polaczeniu z aplikacja (90DA725129E8, 2026-12-22).
+    if (xTaskCreatePinnedToCore(linkTask, "bleLink", 12288, nullptr, 3, &s_task, 0) != pdPASS) {
         s_task = nullptr;
         return false;
     }

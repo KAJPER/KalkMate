@@ -454,7 +454,7 @@ struct ProfileView: View {
             Section {
                 if u?.hasPassword == true { Label("E-mail i hasło", systemImage: "key") }
                 if u?.providers.contains("apple") == true { Label("Zaloguj się przez Apple", systemImage: "apple.logo") }
-                if u?.providers.contains("google") == true { Label("Google (na kalkmate.pl)", systemImage: "globe") }
+                if u?.providers.contains("google") == true { Label("Zaloguj się przez Google", systemImage: "globe") }
             } header: { KMHeader {
                 Text("Sposoby logowania")
             }} footer: { KMFooter {

@@ -53,6 +53,10 @@ targets:
           - bluetooth-central
           - remote-notification
         ITSAppUsesNonExemptEncryption: false
+        # „Zaloguj się przez Google” (Account/GoogleSignIn.swift): klient OAuth typu iOS z Google Cloud
+        # (Bundle ID pl.kalkmate.app). Publiczny, nie sekret. Pusty = przycisk Google ukryty. Serwer:
+        # ten identyfikator musi być w GOOGLE_MOBILE_CLIENT_IDS (obok GOOGLE_CLIENT_ID dla Androida/www).
+        KMGoogleClientID: 48402832738-6a8rhsleu9j5sudm501v3fatmaeveqad.apps.googleusercontent.com
     entitlements:
       # XcodeGen generuje ten plik z `properties` — oba uprawnienia muszą być tutaj.
       path: KalkMate/Resources/KalkMate.entitlements

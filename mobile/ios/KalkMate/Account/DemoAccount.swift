@@ -33,6 +33,10 @@ actor DemoAccountTransport: AccountTransport {
             user.providers = ["apple"]
             user.hasPassword = false
             return ok(Auth(user: user))
+        case ("POST", "/api/mobile/auth/google"):
+            user.providers = ["google"]
+            user.hasPassword = false
+            return ok(Auth(user: user))
         case ("POST", "/api/mobile/auth/refresh"):
             return ok(Auth(user: nil))
         case ("POST", "/api/mobile/auth/logout"), ("POST", "/api/mobile/auth/forgot-password"),

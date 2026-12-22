@@ -51,6 +51,11 @@ static inline void _accSetupClient(WiFiClientSecure& c) {
 // Kod HTTP ostatniego POST /register (<=0 = brak odpowiedzi serwera).
 static int _accLastRegCode = 0;
 
+// Kod AI ostatnio potwierdzony przez serwer. Po zmianie kodu rejestracja jest
+// nieaktualna: serwer porownuje przy przypinaniu do konta ze starym kodem.
+static char _accReportedCode[12] = "";
+static bool _accCodeReported() { return strcmp(_accReportedCode, _accGetUnlockCode()) == 0; }
+
 // sc/sh (opcjonalne): wspolny klient + HTTPClient z keep-alive — register i
 // account-status ida wtedy jednym polaczeniem TLS (accountRegisterOnce),
 // zamiast dwoch pelnych handshake'ow (~0.5-1.5 s mniej na slabym lacu).
@@ -100,8 +105,10 @@ bool accountRegister(WiFiClientSecure* sc, HTTPClient* sh) {
         }
     }
 
+    char sentCode[sizeof(_accReportedCode)];
+    snprintf(sentCode, sizeof(sentCode), "%s", _accGetUnlockCode());
     String body = "{\"deviceId\":\"" + _accDeviceId()
-                + "\",\"unlockCode\":\"" + String(_accGetUnlockCode())
+                + "\",\"unlockCode\":\"" + String(sentCode)
                 + "\",\"firmwareVersion\":\"" + String(FW_VERSION)
                 + "\",\"logs\":\"" + logsEscaped
                 + "\"}";
@@ -119,7 +126,11 @@ bool accountRegister(WiFiClientSecure* sc, HTTPClient* sh) {
         }
     }
 
-    if (code != 200 || resp.indexOf("\"ok\":true") < 0) return false;
+    if (code != 200 || resp.indexOf("\"ok\":true") < 0) {
+        Serial.printf("[account] register HTTP %d\n", code);
+        return false;
+    }
+    memcpy(_accReportedCode, sentCode, sizeof(_accReportedCode));
 
     // Zapisz/zaktualizuj token jesli serwer go zwrocil
     auto extractStr = [&](const char* key) -> String {
@@ -257,16 +268,16 @@ static volatile bool     _accDone = false;
 static volatile uint32_t _accLock = 0;
 static uint32_t          _accServerFailAt = 0;
 
-bool accountRegisterDone() { return _accDone; }
+bool accountRegisterDone() { return _accDone && _accCodeReported(); }
 [[maybe_unused]] static bool accountRegisterBusy() { return _accLock != 0; }
 
 bool accountRegisterOnce() {
-    if (_accDone) return true;
+    if (accountRegisterDone()) return true;
     while (__sync_lock_test_and_set(&_accLock, 1)) {
         delay(50);
-        if (_accDone) return true;
+        if (accountRegisterDone()) return true;
     }
-    bool ok = _accDone;
+    bool ok = accountRegisterDone();
     if (!ok && !(_accServerFailAt && millis() - _accServerFailAt < 10UL * 60UL * 1000UL)) {
         WiFiClientSecure client;
         _accSetupClient(client);
@@ -288,6 +299,15 @@ bool accountRegisterOnce() {
         http.end();
         client.stop();
     }
+    __sync_lock_release(&_accLock);
+    return ok;
+}
+
+// Zglos kod AI, jesli serwer nie zna obecnego (account.refresh z aplikacji,
+// tuz przed przypieciem do konta). Bez 10-min przerwy po bledzie serwera.
+bool accountReportCode() {
+    while (__sync_lock_test_and_set(&_accLock, 1)) delay(50);
+    const bool ok = _accCodeReported() || accountRegister();
     __sync_lock_release(&_accLock);
     return ok;
 }
