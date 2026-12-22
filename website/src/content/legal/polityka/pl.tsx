@@ -244,6 +244,10 @@ const doc: LegalDoc = {
             i rozwiązań przechowujemy przez czas prowadzenia konta i usuwamy razem z nim. Usunięcia zdjęć lub
             historii przed tymi terminami możesz zażądać, pisząc na <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
           </P>
+          <P>
+            Jeden kalkulator można przenieść na inne konto najwyżej raz na 30 dni. Aby tego pilnować i zapobiegać obchodzeniu limitów, zapisujemy przy kalkulatorze identyfikator konta, z którym był ostatnio powiązany, oraz datę ostatniej zmiany konta — także po odpięciu kalkulatora (prawnie uzasadniony interes, art. 6 ust. 1 lit. f RODO). Identyfikator usuwamy automatycznie 30 dni po odpięciu, a datę — 30 dni po zmianie konta. Gdy usuniesz konto, identyfikator znika od razu i do końca tego terminu zostaje sama data. Możesz wnieść sprzeciw wobec tego przetwarzania, pisząc na{" "}
+            <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
 
           <SubH>3.10. Zdalna pomoc na kalkulatorze</SubH>
           <P>
@@ -484,6 +488,7 @@ const doc: LegalDoc = {
               ["Aplikacja mobilna KalkMate: przekazywanie zaszyfrowanych zadań przez telefon, ustawienia, notatki i aktualizacje kalkulatora", "Art. 6 ust. 1 lit. b) RODO"],
               ["Informacja o sposobie przesłania zadania (Wi-Fi / telefon, wersja aplikacji) — statystyki, diagnostyka, limity zapytań", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
               ["Przechowywanie i przeglądanie zdjęć zadań w celu diagnozowania błędów, obsługi zgłoszeń i zapobiegania nadużyciom", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
+              ["Ograniczenie zmiany konta kalkulatora (identyfikator ostatniego konta, data zmiany) — zapobieganie obchodzeniu limitów", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
               ["Zdalna pomoc na kalkulatorze (na Twoje żądanie)", "Art. 6 ust. 1 lit. b) RODO"],
               ["Czat z asystentem AI na stronie (rozmowa, e-mail, odpowiedź mailem)", "Art. 6 ust. 1 lit. b) RODO (usługa na Twoje żądanie)"],
               ["Przegląd rozmów z czatu w celu ulepszania obsługi i asystenta", "Art. 6 ust. 1 lit. f) RODO (prawnie uzasadniony interes)"],
@@ -543,6 +548,7 @@ const doc: LegalDoc = {
             <li><B>Zdjęcia zadań z kalkulatora:</B> 180 dni od wykonania zdjęcia, potem usuwane automatycznie; wcześniej — po usunięciu konta lub na Twoje żądanie.</li>
             <li><B>Sposób przesłania zadania</B> (Wi-Fi / telefon, wersja aplikacji)<B>:</B> razem z historią zadań; ostatni sposób połączenia kalkulatora — razem z danymi kalkulatora.</li>
             <li><B>Historia zadań i rozwiązań z kalkulatora</B> (wpisana treść zadania, rozwiązanie, data)<B>:</B> przez czas prowadzenia konta; usuwana razem z kontem lub wcześniej — na Twoje żądanie.</li>
+            <li><B>Powiązanie kalkulatora z kontem:</B> identyfikator ostatniego konta — 30 dni po odpięciu kalkulatora (po usunięciu konta usuwany od razu); data ostatniej zmiany konta — 30 dni od zmiany.</li>
             <li><B>Statystyka odwiedzin</B> (skrót IP, przeglądarka, podstrony, źródło wejścia)<B>:</B> 180 dni, potem usuwana automatycznie.</li>
             <li><B>Anonimowa analityka zakupów:</B> 395 dni (13 miesięcy), potem usuwana automatycznie.</li>
             <li><B>Microsoft Clarity</B> (tylko za zgodą)<B>:</B> zgodnie z zasadami Microsoft — nagrania sesji co do zasady do 30 dni, dane zbiorcze do 13 miesięcy.</li>
@@ -850,7 +856,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Historia zmian</SubH>
           <UL>
-            <li><B>2026-12-22</B> — powiadomienia push na Androidzie przez Firebase Cloud Messaging firmy Google (pkt 3.21, sekcja 6).</li>
+            <li><B>2026-12-22</B> — powiadomienia push na Androidzie przez Firebase Cloud Messaging firmy Google (pkt 3.21, sekcja 6); ograniczenie zmiany konta kalkulatora: identyfikator ostatniego konta i data zmiany (pkt 3.9, sekcje 4 i 5).</li>
             <li><B>2026-12-21</B> — aplikacja mobilna KalkMate: Bluetooth, „Internet przez telefon”, aktualizacje przez telefon, uprawnienia, konto KalkMate w aplikacji iOS z „Zaloguj się przez Apple” i usuwaniem konta (pkt 3.21, sekcje 4, 5 i 10).</li>
             <li><B>2026-12-19</B> — wiadomości automatyczne (serwisowe i marketingowe) i dziennik wysyłek (pkt 3.17), przypomnienie o niedokończonej płatności z kodem −5% dla osób ze zgodą (pkt 3.12), zapis do newslettera formularzem i materiał „30 zadań maturalnych” (pkt 3.11), powiadomienie o dostępności (pkt 3.18), karty podarunkowe (pkt 3.19), program „Poleć znajomemu” (pkt 3.20); nowe okresy przechowywania (sekcja 5).</li>
             <li><B>2026-12-14</B> — statystyka odwiedzin bez cookies, anonimowa analityka zakupów, źródło zamówienia, newsletter i zgoda marketingowa, przypomnienia o płatności, prośby o opinię, Opinie konsumenckie Google, Anthropic (Claude), przewoźnicy i odprawa celna, zdalna pomoc, lista cookies i pamięci przeglądarki; poprawione dane dostawców (poczta e-mail, baza danych).</li>

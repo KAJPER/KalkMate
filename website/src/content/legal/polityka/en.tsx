@@ -208,6 +208,10 @@ const doc: LegalDoc = {
             exists and deleted with it. You can request earlier deletion by writing to{" "}
             <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
           </P>
+          <P>
+            A calculator can be moved to a different account at most once every 30 days. To enforce this and prevent limits from being circumvented, we store with the calculator the identifier of the account it was last linked to and the date of the last account change — also after the calculator is unpaired (legitimate interest, Art. 6(1)(f) GDPR). The identifier is deleted automatically 30 days after unpairing and the date 30 days after the account change. If you delete your account, the identifier is removed immediately and only the date remains until the end of that period. You may object to this processing by writing to{" "}
+            <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
 
           <SubH>3.8. Remote help on the calculator</SubH>
           <P>
@@ -444,6 +448,7 @@ const doc: LegalDoc = {
               ["KalkMate mobile app: forwarding encrypted tasks via the phone, calculator settings, notes and updates", "Art. 6(1)(b) GDPR"],
               ["How a task was sent (Wi-Fi / phone, app version) — statistics, troubleshooting, rate limits", "Art. 6(1)(f) GDPR (legitimate interest)"],
               ["Storing and viewing task photos to diagnose errors, handle requests and prevent abuse", "Art. 6(1)(f) GDPR (legitimate interest)"],
+              ["Limiting account changes of a calculator (identifier of the last account, date of change) — preventing limits from being circumvented", "Art. 6(1)(f) GDPR (legitimate interest)"],
               ["Remote help on the calculator (at your request)", "Art. 6(1)(b) GDPR"],
               ["Chat with the AI assistant on the website (conversation, e-mail, reply by e-mail)", "Art. 6(1)(b) GDPR (service at your request)"],
               ["Reviewing chat conversations to improve support and the assistant", "Art. 6(1)(f) GDPR (legitimate interest)"],
@@ -500,6 +505,7 @@ const doc: LegalDoc = {
             <li><B>Task photos from the calculator:</B> 180 days from when the photo was taken, then deleted automatically; earlier — upon account deletion or at your request.</li>
             <li><B>How a task was sent</B> (Wi-Fi / phone, app version)<B>:</B> together with the task history; the calculator’s last connection method — together with the calculator’s data.</li>
             <li><B>Task and solution history from the calculator</B> (typed task text, solution, date)<B>:</B> while the account exists; deleted with the account or earlier at your request.</li>
+            <li><B>Link between calculator and account:</B> identifier of the last account — 30 days after the calculator is unpaired (removed immediately when the account is deleted); date of the last account change — 30 days from the change.</li>
             <li><B>Visit statistics</B> (IP hash, browser, pages, traffic source)<B>:</B> 180 days, then deleted automatically.</li>
             <li><B>Anonymous purchase analytics:</B> 395 days (13 months), then deleted automatically.</li>
             <li><B>Microsoft Clarity</B> (only with consent)<B>:</B> according to Microsoft’s rules — session recordings generally up to 30 days, aggregated data up to 13 months.</li>
@@ -787,7 +793,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Change history</SubH>
           <UL>
-            <li><B>2026-12-22</B> — push notifications on Android via Google’s Firebase Cloud Messaging (point 3.19, section 6).</li>
+            <li><B>2026-12-22</B> — push notifications on Android via Google’s Firebase Cloud Messaging (point 3.19, section 6); limit on changing a calculator’s account: identifier of the last account and date of change (point 3.7, sections 4 and 5).</li>
             <li><B>2026-12-21</B> — KalkMate mobile app: Bluetooth, “Internet via phone”, updates via the phone, permissions, KalkMate account in the iOS app with “Sign in with Apple” and account deletion (point 3.19, sections 4, 5 and 10).</li>
             <li><B>2026-12-19</B> — automated messages (service and marketing) and the sending log (point 3.15), unfinished-payment reminder with a 5% code for people who have consented (point 3.10), newsletter sign-up form and the “30 matura exam problems” material (point 3.9), back-in-stock notification (point 3.16), gift cards (point 3.17), “Refer a friend” programme (point 3.18); new retention periods (section 5).</li>
             <li><B>2026-12-14</B> — cookie-free visit statistics, anonymous purchase analytics, order source, newsletter and marketing consent, payment reminders, review requests, Google Customer Reviews, Anthropic (Claude), carriers and customs, remote help, list of cookies and browser storage; corrected provider details (e-mail, database).</li>

@@ -207,6 +207,10 @@ const doc: LegalDoc = {
             sprendimų istorija saugoma tol, kol egzistuoja jūsų paskyra, ir ištrinama kartu su ja. Ištrinti anksčiau galite
             paprašyti parašę adresu <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
           </P>
+          <P>
+            Skaičiuotuvą į kitą paskyrą galima perkelti ne dažniau kaip kartą per 30 dienų. Kad to laikytumėmės ir užkirstume kelią apribojimų apėjimui, prie skaičiuotuvo saugome paskutinės su juo susietos paskyros identifikatorių ir paskutinio paskyros pakeitimo datą — taip pat ir atsiejus skaičiuotuvą (teisėtas interesas, BDAR 6 straipsnio 1 dalies f punktas). Identifikatorius automatiškai ištrinamas praėjus 30 dienų po atsiejimo, o data — praėjus 30 dienų po paskyros pakeitimo. Jei ištrinate savo paskyrą, identifikatorius pašalinamas iš karto ir iki šio termino pabaigos lieka tik data. Nesutikimą su šiuo tvarkymu galite pareikšti parašę adresu{" "}
+            <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
 
           <SubH>3.8. Nuotolinė pagalba skaičiuotuve</SubH>
           <P>
@@ -451,6 +455,7 @@ const doc: LegalDoc = {
               ["KalkMate mobilioji programėlė: šifruotų užduočių perdavimas per telefoną, skaičiuotuvo nustatymai, užrašai ir atnaujinimai", "BDAR 6 str. 1 d. b p."],
               ["Užduoties siuntimo būdas (Wi-Fi / telefonas, programėlės versija) — statistika, diagnostika, užklausų limitai", "BDAR 6 str. 1 d. f p. (teisėtas interesas)"],
               ["Užduočių nuotraukų saugojimas ir peržiūra klaidoms diagnozuoti, užklausoms nagrinėti ir piktnaudžiavimui užkirsti", "BDAR 6 str. 1 d. f p. (teisėtas interesas)"],
+              ["Skaičiuotuvo paskyros keitimo ribojimas (paskutinės paskyros identifikatorius, pakeitimo data) — apribojimų apėjimo prevencija", "BDAR 6 str. 1 d. f p. (teisėtas interesas)"],
               ["Nuotolinė pagalba skaičiuotuve (jūsų prašymu)", "BDAR 6 str. 1 d. b p."],
               ["Pokalbis su DI asistentu svetainėje (pokalbis, el. paštas, atsakymas el. laišku)", "BDAR 6 str. 1 d. b p. (paslauga jūsų prašymu)"],
               ["Pokalbių peržiūra siekiant gerinti aptarnavimą ir asistentą", "BDAR 6 str. 1 d. f p. (teisėtas interesas)"],
@@ -507,6 +512,7 @@ const doc: LegalDoc = {
             <li><B>Užduočių nuotraukos iš skaičiuotuvo:</B> 180 dienų nuo nuotraukos padarymo, vėliau ištrinamos automatiškai; anksčiau — ištrynus paskyrą arba jūsų prašymu.</li>
             <li><B>Užduoties siuntimo būdas</B> (Wi-Fi / telefonas, programėlės versija)<B>:</B> kartu su užduočių istorija; paskutinis skaičiuotuvo prisijungimo būdas — kartu su skaičiuotuvo duomenimis.</li>
             <li><B>Skaičiuotuvo užduočių ir sprendimų istorija</B> (įvestas užduoties tekstas, sprendimas, data)<B>:</B> tol, kol egzistuoja paskyra; ištrinama kartu su paskyra arba anksčiau jūsų prašymu.</li>
+            <li><B>Skaičiuotuvo susiejimas su paskyra:</B> paskutinės paskyros identifikatorius — 30 dienų po skaičiuotuvo atsiejimo (ištrynus paskyrą pašalinamas iš karto); paskutinio paskyros pakeitimo data — 30 dienų nuo pakeitimo.</li>
             <li><B>Lankomumo statistika</B> (IP maiša, naršyklė, puslapiai, srauto šaltinis)<B>:</B> 180 dienų, vėliau ištrinama automatiškai.</li>
             <li><B>Anoniminė pirkimų analitika:</B> 395 dienas (13 mėnesių), vėliau ištrinama automatiškai.</li>
             <li><B>Microsoft Clarity</B> (tik gavus sutikimą)<B>:</B> pagal Microsoft taisykles — sesijų įrašai paprastai iki 30 dienų, apibendrinti duomenys iki 13 mėnesių.</li>
@@ -794,7 +800,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Pakeitimų istorija</SubH>
           <UL>
-            <li><B>2026-12-22</B> — push pranešimai Android telefonuose per Google paslaugą Firebase Cloud Messaging (3.19 punktas, 6 skyrius).</li>
+            <li><B>2026-12-22</B> — push pranešimai Android telefonuose per Google paslaugą Firebase Cloud Messaging (3.19 punktas, 6 skyrius); skaičiuotuvo paskyros keitimo ribojimas: paskutinės paskyros identifikatorius ir pakeitimo data (3.7 punktas, 4 ir 5 skyriai).</li>
             <li><B>2026-12-21</B> — KalkMate mobilioji programėlė: Bluetooth, „Internetas per telefoną“, atnaujinimai per telefoną, leidimai, KalkMate paskyra iOS programėlėje su „Prisijungti su Apple“ ir paskyros ištrynimu (3.19 punktas, 4, 5 ir 10 skyriai).</li>
             <li><B>2026-12-19</B> — automatiniai pranešimai (paslaugų ir rinkodaros) ir siuntimo žurnalas (3.15 punktas), priminimas apie neužbaigtą mokėjimą su 5% kodu sutikimą davusiems asmenims (3.10 punktas), registracijos naujienlaiškiui forma ir medžiaga „30 brandos egzamino uždavinių“ (3.9 punktas), pranešimas apie prieinamumą (3.16 punktas), dovanų kortelės (3.17 punktas), programa „Rekomenduok draugui“ (3.18 punktas); nauji saugojimo laikotarpiai (5 skyrius).</li>
             <li><B>2026-12-14</B> — lankomumo statistika be slapukų, anoniminė pirkimų analitika, užsakymo šaltinis, naujienlaiškis ir sutikimas dėl rinkodaros, priminimai apie mokėjimą, prašymai palikti atsiliepimą, Google Customer Reviews, Anthropic (Claude), vežėjai ir muitai, nuotolinė pagalba, slapukų ir naršyklės atminties sąrašas; patikslinti paslaugų teikėjų duomenys (el. paštas, duomenų bazė).</li>

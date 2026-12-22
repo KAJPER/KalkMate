@@ -1,5 +1,5 @@
 //! Urządzenia ESP32: lista, odpinanie, najem, blokady, usuwanie (z wpisaniem ID).
-//! API: GET /api/admin/devices, PATCH (odepnij / `action=rental`), DELETE,
+//! API: GET /api/admin/devices, PATCH (odepnij / `action=rental|reset_token|unlock_switch`), DELETE,
 //! GET /api/admin/devices/{id}/logs (zdarzenia z `src/event_log.h`).
 
 use std::time::{Duration, Instant};
@@ -36,11 +36,18 @@ struct Device {
     /// Surowa wartość `rentalUntil` (do odesłania przy zmianie blokady).
     rental_until: Value,
     rental_locked: bool,
+    /// `switchLockedUntil`: do kiedy nie można przypisać do innego konta (null / brak pola = można).
+    switch_locked_until: Value,
 }
 
 impl Device {
     fn is_active(&self) -> bool {
         fmt::parse_dt(&self.last_seen).is_some_and(|d| (Local::now() - d).num_seconds() < 300)
+    }
+
+    /// Aktywna blokada zmiany konta.
+    fn switch_locked(&self) -> bool {
+        fmt::parse_dt(&self.switch_locked_until).is_some_and(|d| d > Local::now())
     }
 
     fn rental_expired(&self) -> bool {
@@ -83,6 +90,10 @@ fn parse(v: Value) -> Data {
                         name: str_of(&user, "name"),
                         rental_until: d.get("rentalUntil").cloned().unwrap_or(Value::Null),
                         rental_locked: bool_of(d, "rentalLocked"),
+                        switch_locked_until: d
+                            .get("switchLockedUntil")
+                            .cloned()
+                            .unwrap_or(Value::Null),
                     }
                 })
                 .collect()
@@ -151,6 +162,7 @@ enum Pending {
     Rental(Device),
     Lock(Device),
     Unlock(Device),
+    UnlockSwitch(Device),
     Delete(String),
     Logs(String),
 }
@@ -233,11 +245,14 @@ impl DevicesPage {
     }
 
     fn show_logs_dialog(&mut self, ctx: &egui::Context, cx: &mut Ctx) {
-        let Some(id) = self.logs_for.clone() else { return };
+        let Some(id) = self.logs_for.clone() else {
+            return;
+        };
         if self.logs.needs_load() {
             let api = cx.api.clone();
             let url = format!("/api/admin/devices/{}/logs", enc(&id));
-            self.logs.request(ctx, move || api.get::<Value>(&url).map(parse_logs));
+            self.logs
+                .request(ctx, move || api.get::<Value>(&url).map(parse_logs));
         }
         let loading = self.logs.is_loading();
         let error = self.logs.error().map(str::to_string);
@@ -453,6 +468,12 @@ impl Page for DevicesPage {
                         api.patch::<Value, _>(&url, &())
                     });
                 }
+                ConfirmKind::UnlockSwitch => {
+                    let url = path(&id, Some("unlock_switch"));
+                    self.start(ui.ctx(), &id, "Zdjęto blokadę zmiany konta", move || {
+                        api.patch::<Value, _>(&url, &())
+                    });
+                }
                 ConfirmKind::Lock(until) => {
                     let url = path(&id, Some("rental"));
                     self.start(ui.ctx(), &id, "Urządzenie zablokowane", move || {
@@ -490,9 +511,9 @@ impl Page for DevicesPage {
                 None => "Kalkulatory zarejestrowane na serwerze".to_string(),
             };
             ui::page_header(ui, "Urządzenia ESP32", &subtitle, |ui| {
-                    if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
-                        self.data.invalidate();
-                    }
+                if ui::icon_button(ui, icons::ARROW_CLOCKWISE, "Odśwież").clicked() {
+                    self.data.invalidate();
+                }
             });
 
             if let Some(err) = self.data.error().map(str::to_string)
@@ -575,7 +596,7 @@ impl Page for DevicesPage {
                     .column(egui_extras::Column::exact(100.0))
                     .column(egui_extras::Column::exact(90.0))
                     .column(egui_extras::Column::exact(115.0))
-                    .column(egui_extras::Column::exact(152.0))
+                    .column(egui_extras::Column::exact(180.0))
                     .header(ui::HEADER_HEIGHT, |mut h| {
                         h.col(|ui| ui::th(ui, "Device ID (MAC)"));
                         h.col(|ui| ui::th(ui, "Ostatnio"));
@@ -639,6 +660,12 @@ impl Page for DevicesPage {
                                     ui::muted(ui, "sparowane (brak danych konta)");
                                 } else {
                                     ui::faint(ui, "— wolne —");
+                                }
+                                if dev.switch_locked() {
+                                    ui::badge(ui, "Zmiana konta zablokowana", Tone::Warning).on_hover_text(format!(
+                                        "Do innego konta można przypisać od {}",
+                                        fmt::datetime(&dev.switch_locked_until)
+                                    ));
                                 }
                             });
                             row.col(|ui| {
@@ -721,6 +748,16 @@ impl Page for DevicesPage {
                                     {
                                         pending = Some(Pending::ResetToken(dev.device_id.clone()));
                                     }
+                                    if dev.switch_locked()
+                                        && ui::icon_button(
+                                            ui,
+                                            icons::ARROWS_LEFT_RIGHT,
+                                            "Zdejmij blokadę zmiany konta",
+                                        )
+                                        .clicked()
+                                    {
+                                        pending = Some(Pending::UnlockSwitch(dev.clone()));
+                                    }
                                     if (dev.paired || !dev.license.is_empty())
                                         && ui::icon_button(
                                             ui,
@@ -766,6 +803,20 @@ impl Page for DevicesPage {
                     "Zeruj token",
                     true,
                     id,
+                );
+            }
+            Some(Pending::UnlockSwitch(dev)) => {
+                self.set_kind(ConfirmKind::UnlockSwitch);
+                self.confirm.open(
+                    "Zdjąć blokadę zmiany konta?",
+                    &format!(
+                        "{}: kalkulator będzie można od razu przypisać do innego konta (np. kupiony z drugiej ręki, prezent), zamiast dopiero od {}. Kolejna zmiana — znów po 30 dniach.",
+                        dev.device_id,
+                        fmt::datetime(&dev.switch_locked_until)
+                    ),
+                    "Zdejmij blokadę",
+                    false,
+                    dev.device_id,
                 );
             }
             Some(Pending::Lock(dev)) => {
@@ -826,6 +877,7 @@ impl Page for DevicesPage {
 enum ConfirmKind {
     Unpair,
     ResetToken,
+    UnlockSwitch,
     Lock(Value),
 }
 
@@ -836,5 +888,22 @@ impl DevicesPage {
 
     fn confirm_kind(&mut self) -> ConfirmKind {
         std::mem::replace(&mut self.kind, ConfirmKind::Unpair)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn switch_lock_is_optional() {
+        let d = parse(json!({ "devices": [
+            { "deviceId": "A", "switchLockedUntil": "2099-01-01T00:00:00.000Z" },
+            { "deviceId": "B", "switchLockedUntil": null },
+            { "deviceId": "C" },
+            { "deviceId": "D", "switchLockedUntil": "2020-01-01T00:00:00.000Z" }
+        ]}));
+        let locked: Vec<bool> = d.devices.iter().map(Device::switch_locked).collect();
+        assert_eq!(locked, [true, false, false, false]);
     }
 }

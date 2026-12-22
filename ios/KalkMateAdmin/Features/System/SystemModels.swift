@@ -34,6 +34,8 @@ struct SysDevice: JSONModel, Identifiable, Equatable, Hashable {
     var rentalLocked: Bool
     var hasToken: Bool
     var pairLockedUntil: Date?
+    /// Blokada zmiany konta (raz na 30 dni); nil także ze starszego API bez tego pola.
+    var switchLockedUntil: Date?
 
     init(json: JSON) {
         rowId = json["id"].str
@@ -50,6 +52,7 @@ struct SysDevice: JSONModel, Identifiable, Equatable, Hashable {
         rentalLocked = json["rentalLocked"].bool ?? false
         hasToken = json["hasToken"].bool ?? false
         pairLockedUntil = json["pairLockedUntil"].date
+        switchLockedUntil = json["switchLockedUntil"].date
     }
 
     var isPaired: Bool { !userId.isEmpty }

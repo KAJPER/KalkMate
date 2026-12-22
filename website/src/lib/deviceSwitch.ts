@@ -12,6 +12,9 @@
 //                   '' = tamto konto usunieto (nastepne liczy sie jako inne,
 //                   a po usunietym koncie nie zostaje zaden identyfikator)
 //   pairChangedAt — ISO ostatniej ZLICZONEJ zmiany konta (NULL = brak)
+//   pairUnpairedAt — ISO, kiedy cron zauwazyl odpiecie (do retencji nizej)
+//
+// Retencja (polityka prywatnosci §5): purgeDeviceSwitchData w cronie.
 //
 // Kazdy zapis Device.userId innego niz NULL MUSI isc przez claimDeviceForAccount.
 
@@ -34,7 +37,7 @@ async function runEnsure(): Promise<void> {
   const columns = async () =>
     new Set((await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("Device")`)).map((c) => c.name));
   const have = await columns();
-  for (const col of ["pairAccountId", "pairChangedAt"]) {
+  for (const col of ["pairAccountId", "pairChangedAt", "pairUnpairedAt"]) {
     if (have.has(col)) continue;
     try {
       await prisma.$executeRawUnsafe(`ALTER TABLE "Device" ADD COLUMN "${col}" TEXT`);
@@ -80,6 +83,7 @@ export async function claimDeviceForAccount(
       "pairChangedAt" = CASE WHEN "pairAccountId" IS NULL OR "pairAccountId" = ${userId}
                              THEN "pairChangedAt" ELSE ${now.toISOString()} END,
       "pairAccountId" = ${userId},
+      "pairUnpairedAt" = NULL,
       "failedPairs" = 0, "lockedUntil" = NULL
     WHERE "id" = ${id}
       AND ("userId" IS ${expectedOwner} OR "userId" = ${userId})
@@ -105,6 +109,28 @@ export async function liftDeviceSwitchLock(deviceId: string): Promise<void> {
 export async function resetDeviceSwitchHistory(deviceId: string): Promise<void> {
   await ensureDeviceSwitchColumns();
   await prisma.$executeRaw`
-    UPDATE "Device" SET "pairAccountId" = "userId", "pairChangedAt" = NULL WHERE "deviceId" = ${deviceId}
+    UPDATE "Device" SET "pairAccountId" = "userId", "pairChangedAt" = NULL, "pairUnpairedAt" = NULL WHERE "deviceId" = ${deviceId}
   `;
+}
+
+/**
+ * Cron: kasuje to, czego zasada juz nie potrzebuje.
+ * - data zmiany starsza niz 30 dni — nie blokuje, wiec znika;
+ * - identyfikator konta 30 dni po odpieciu -> '' (kalkulator dalej nie jest
+ *   "nowy", wiec wolna pierwsza zmiana nie wraca; powrot tego samego konta po
+ *   tym czasie dziala od razu, ale liczy sie jako zmiana).
+ */
+export async function purgeDeviceSwitchData(now = new Date()): Promise<{ dates: number; accounts: number }> {
+  await ensureDeviceSwitchColumns();
+  const cutoff = new Date(now.getTime() - DEVICE_SWITCH_COOLDOWN_MS).toISOString();
+  const dates = await prisma.$executeRaw`UPDATE "Device" SET "pairChangedAt" = NULL WHERE "pairChangedAt" <= ${cutoff}`;
+  await prisma.$executeRaw`
+    UPDATE "Device" SET "pairUnpairedAt" = ${now.toISOString()}
+    WHERE "userId" IS NULL AND "pairAccountId" <> '' AND "pairUnpairedAt" IS NULL
+  `;
+  const accounts = await prisma.$executeRaw`
+    UPDATE "Device" SET "pairAccountId" = '', "pairUnpairedAt" = NULL
+    WHERE "userId" IS NULL AND "pairAccountId" <> '' AND "pairUnpairedAt" <= ${cutoff}
+  `;
+  return { dates, accounts };
 }

@@ -208,6 +208,43 @@ describe("proby obejscia", () => {
   });
 });
 
+describe("retencja (cron)", () => {
+  it("data i identyfikator znikaja po 30 dniach, wolna pierwsza zmiana nie wraca", async () => {
+    const { purgeDeviceSwitchData } = await import("@/lib/deviceSwitch");
+    const at = (days: number) => new Date(Date.now() + days * DAY);
+    const { b, deviceId } = await locked();
+    const paired = await device();
+    const owner = await user();
+    await pair(owner.id, paired.deviceId);
+
+    await purgeDeviceSwitchData(); // widzi odpiecie
+    await purgeDeviceSwitchData(at(29));
+    expect(await row(deviceId)).toMatchObject({ pairAccountId: b.id, pairChangedAt: expect.any(String) });
+    await purgeDeviceSwitchData(at(30.1));
+    expect(await row(deviceId)).toEqual({ userId: null, pairAccountId: "", pairChangedAt: null });
+    expect((await row(paired.deviceId)).pairAccountId).toBe(owner.id); // sparowany — zostaje
+
+    const c = await user();
+    expect((await pair(c.id, deviceId)).ok).toBe(true); // okno minelo
+    expect((await row(deviceId)).pairChangedAt).toBeTruthy(); // ale to zliczona zmiana
+    await unpair(c.id, deviceId);
+    expect(await pair((await user()).id, deviceId)).toMatchObject({ code: "device_switch_locked" });
+  });
+
+  it("ponowne sparowanie zeruje odliczanie", async () => {
+    const { purgeDeviceSwitchData } = await import("@/lib/deviceSwitch");
+    const a = await user();
+    const { deviceId } = await device();
+    await pair(a.id, deviceId);
+    await unpair(a.id, deviceId);
+    await purgeDeviceSwitchData();
+    await pair(a.id, deviceId);
+    await unpair(a.id, deviceId);
+    await purgeDeviceSwitchData(new Date(Date.now() + 40 * DAY));
+    expect((await row(deviceId)).pairAccountId).toBe(a.id);
+  });
+});
+
 describe("sklep", () => {
   async function rental(deviceId: string | null) {
     const { ensureRentalTable, getRental } = await import("@/lib/rentals");
@@ -271,6 +308,7 @@ describe("migracja istniejacej bazy", () => {
     await prisma.device.update({ where: { id: paired.id }, data: { userId: a.id } });
     await prisma.$executeRawUnsafe(`ALTER TABLE "Device" DROP COLUMN "pairAccountId"`);
     await prisma.$executeRawUnsafe(`ALTER TABLE "Device" DROP COLUMN "pairChangedAt"`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Device" DROP COLUMN "pairUnpairedAt"`);
 
     vi.resetModules(); // swiezy proces
     const fresh = await import("@/lib/deviceSwitch");

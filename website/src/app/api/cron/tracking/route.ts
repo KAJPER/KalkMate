@@ -8,6 +8,7 @@ import { sendAbandonedCheckoutReminders, type AbandonedReminderResult } from "@/
 import { runMailingFlows, type FlowRunResult } from "@/lib/mailing";
 import { ensureDailyBackup } from "@/lib/dbBackup";
 import { purgeOldSupportChats } from "@/lib/supportChat";
+import { purgeDeviceSwitchData } from "@/lib/deviceSwitch";
 import { claimRentalReminders, formatPln, syncRentalPickups } from "@/lib/rentals";
 import { sendMail } from "@/lib/mailer";
 import { rentalReminderEmail, RENTAL_EMAIL_SUBJECTS } from "@/lib/email-templates";
@@ -72,6 +73,14 @@ export async function GET(req: NextRequest) {
     } catch (e) {
       console.error("[cron/tracking] support chat purge failed:", e);
       errors.push(`supportChatPurge: ${(e as Error).message}`);
+    }
+
+    // Blokada zmiany konta kalkulatora: identyfikator i data po 30 dniach (polityka §5).
+    try {
+      await purgeDeviceSwitchData();
+    } catch (e) {
+      console.error("[cron/tracking] device switch purge failed:", e);
+      errors.push(`deviceSwitchPurge: ${(e as Error).message}`);
     }
 
     // Snapshot Clarity (raz na dobe od 06:00 Warsaw; sam pilnuje limitu 10 zapytan/dobe).

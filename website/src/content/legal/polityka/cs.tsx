@@ -209,6 +209,10 @@ const doc: LegalDoc = {
             uchováváme po dobu existence účtu a mažeme ji spolu s ním. Dřívější smazání můžete požadovat e-mailem na{" "}
             <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
           </P>
+          <P>
+            Kalkulačku lze převést na jiný účet nejvýše jednou za 30 dní. Abychom to zajistili a zabránili obcházení limitů, ukládáme u kalkulačky identifikátor účtu, se kterým byla naposledy propojena, a datum poslední změny účtu — i po odpojení kalkulačky (oprávněný zájem, čl. 6 odst. 1 písm. f) GDPR). Identifikátor automaticky mažeme 30 dní po odpojení a datum 30 dní po změně účtu. Pokud svůj účet smažete, identifikátor zmizí okamžitě a do konce této lhůty zůstane jen datum. Proti tomuto zpracování můžete vznést námitku e-mailem na{" "}
+            <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
 
           <SubH>3.8. Vzdálená pomoc na kalkulačce</SubH>
           <P>
@@ -448,6 +452,7 @@ const doc: LegalDoc = {
               ["Mobilní aplikace KalkMate: předávání šifrovaných úloh přes telefon, nastavení, poznámky a aktualizace kalkulačky", "Čl. 6 odst. 1 písm. b) GDPR"],
               ["Způsob odeslání úlohy (Wi-Fi / telefon, verze aplikace) — statistiky, diagnostika, limity požadavků", "Čl. 6 odst. 1 písm. f) GDPR (oprávněný zájem)"],
               ["Uchovávání a prohlížení fotografií úloh za účelem diagnostiky chyb, vyřizování požadavků a předcházení zneužití", "Čl. 6 odst. 1 písm. f) GDPR (oprávněný zájem)"],
+              ["Omezení změny účtu kalkulačky (identifikátor posledního účtu, datum změny) — zabránění obcházení limitů", "Čl. 6 odst. 1 písm. f) GDPR (oprávněný zájem)"],
               ["Vzdálená pomoc na kalkulačce (na vaši žádost)", "Čl. 6 odst. 1 písm. b) GDPR"],
               ["Chat s AI asistentem na stránce (konverzace, e-mail, odpověď e-mailem)", "Čl. 6 odst. 1 písm. b) GDPR (služba na vaši žádost)"],
               ["Kontrola konverzací z chatu za účelem zlepšování podpory a asistenta", "Čl. 6 odst. 1 písm. f) GDPR (oprávněný zájem)"],
@@ -504,6 +509,7 @@ const doc: LegalDoc = {
             <li><B>Fotografie úloh z kalkulačky:</B> 180 dnů od pořízení, poté se automaticky mažou; dříve — se smazáním účtu nebo na vaši žádost.</li>
             <li><B>Způsob odeslání úlohy</B> (Wi-Fi / telefon, verze aplikace)<B>:</B> spolu s historií úloh; poslední způsob připojení kalkulačky — spolu s údaji kalkulačky.</li>
             <li><B>Historie úloh a řešení z kalkulačky</B> (zadaný text úlohy, řešení, datum)<B>:</B> po dobu existence účtu; maže se spolu s účtem nebo dříve na vaši žádost.</li>
+            <li><B>Propojení kalkulačky s účtem:</B> identifikátor posledního účtu — 30 dní po odpojení kalkulačky (při smazání účtu se odstraní okamžitě); datum poslední změny účtu — 30 dní od změny.</li>
             <li><B>Statistiky návštěvnosti</B> (hash IP, prohlížeč, stránky, zdroj návštěvy)<B>:</B> 180 dnů, poté se automaticky mažou.</li>
             <li><B>Anonymní analytika nákupů:</B> 395 dnů (13 měsíců), poté se automaticky maže.</li>
             <li><B>Microsoft Clarity</B> (pouze se souhlasem)<B>:</B> podle pravidel společnosti Microsoft — záznamy relací zpravidla až 30 dnů, agregované údaje až 13 měsíců.</li>
@@ -792,7 +798,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Historie změn</SubH>
           <UL>
-            <li><B>2026-12-22</B> — push oznámení v Androidu přes Firebase Cloud Messaging společnosti Google (bod 3.19, sekce 6).</li>
+            <li><B>2026-12-22</B> — push oznámení v Androidu přes Firebase Cloud Messaging společnosti Google (bod 3.19, sekce 6); omezení změny účtu kalkulačky: identifikátor posledního účtu a datum změny (bod 3.7, sekce 4 a 5).</li>
             <li><B>2026-12-21</B> — mobilní aplikace KalkMate: Bluetooth, „Internet přes telefon“, aktualizace přes telefon, oprávnění, účet KalkMate v aplikaci pro iOS s „Přihlásit se přes Apple“ a mazáním účtu (bod 3.19, sekce 4, 5 a 10).</li>
             <li><B>2026-12-19</B> — automatické zprávy (servisní a marketingové) a záznam o odeslání (bod 3.15), upomínka nedokončené platby s kódem na 5 % pro osoby se souhlasem (bod 3.10), formulář přihlášení k newsletteru a materiál „30 maturitních úloh“ (bod 3.9), upozornění na dostupnost (bod 3.16), dárkové karty (bod 3.17), program „Doporuč kamarádovi“ (bod 3.18); nové doby uchovávání (sekce 5).</li>
             <li><B>2026-12-14</B> — statistiky návštěvnosti bez cookies, anonymní analytika nákupů, zdroj objednávky, newsletter a marketingový souhlas, upomínky platby, žádosti o hodnocení, Zákaznické recenze Google, Anthropic (Claude), přepravci a clo, vzdálená pomoc, seznam cookies a úložiště prohlížeče; opravené údaje poskytovatelů (e-mail, databáze).</li>

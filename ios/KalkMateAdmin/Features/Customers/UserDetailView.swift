@@ -24,6 +24,7 @@ struct UserDetailView: View {
     @State private var confirmDelete = false
     @State private var deviceToUnpair: UserDevice?
     @State private var deviceToToggle: UserDevice?
+    @State private var deviceToUnlockSwitch: UserDevice?
     @State private var toast: ToastMessage?
 
     var body: some View {
@@ -68,6 +69,13 @@ struct UserDetailView: View {
             Button("Anuluj", role: .cancel) {}
         } message: {
             Text("Konto \(user.email) zostanie trwale usunięte razem z powiązanymi danymi. Tej operacji nie można cofnąć.")
+        }
+        .confirmationDialog("Zdjąć blokadę zmiany konta?", isPresented: Binding(get: { deviceToUnlockSwitch != nil }, set: { if !$0 { deviceToUnlockSwitch = nil } }),
+                            titleVisibility: .visible, presenting: deviceToUnlockSwitch) { d in
+            Button("Zdejmij blokadę") { Task { await unlockSwitch(d) } }
+            Button("Anuluj", role: .cancel) {}
+        } message: { _ in
+            Text("Kalkulator będzie można od razu przypisać do innego konta. Kolejna zmiana — znów po 30 dniach.")
         }
         .confirmationDialog("Odpiąć kalkulator?", isPresented: Binding(get: { deviceToUnpair != nil }, set: { if !$0 { deviceToUnpair = nil } }),
                             titleVisibility: .visible, presenting: deviceToUnpair) { d in
@@ -154,9 +162,17 @@ struct UserDetailView: View {
                     if let until = d.rentalUntil {
                         Text("Najem do \(Fmt.date(until))").font(.caption).foregroundStyle(.secondary)
                     }
+                    if let until = d.switchLockedUntil, until > Date() {
+                        Text("Na inne konto od \(Fmt.dateTime(until))").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 .contextMenu {
                     Button("Kopiuj ID", systemImage: "doc.on.doc") { UIPasteboard.general.string = d.deviceId }
+                }
+                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                    if d.switchLockedUntil != nil {
+                        Button("Zmiana konta", systemImage: "arrow.left.arrow.right") { deviceToUnlockSwitch = d }.tint(.blue)
+                    }
                 }
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button("Odepnij", systemImage: "xmark.circle", role: .destructive) { deviceToUnpair = d }
@@ -279,6 +295,16 @@ struct UserDetailView: View {
             _ = try checkOK(try await api.patch("/api/admin/devices?deviceId=\(enc(d.deviceId))&action=unpair", .object([:])))
             devices.removeAll { $0.id == d.id }
             toast = ToastMessage(text: "Odpięto \(d.deviceId)")
+        } catch {
+            toast = ToastMessage(text: APIError.describe(error), isError: true)
+        }
+    }
+
+    private func unlockSwitch(_ d: UserDevice) async {
+        do {
+            _ = try checkOK(try await api.patch("/api/admin/devices?deviceId=\(enc(d.deviceId))&action=unlock_switch", .object([:])))
+            if let i = devices.firstIndex(where: { $0.id == d.id }) { devices[i].switchLockedUntil = nil }
+            toast = ToastMessage(text: "Zdjęto blokadę zmiany konta")
         } catch {
             toast = ToastMessage(text: APIError.describe(error), isError: true)
         }

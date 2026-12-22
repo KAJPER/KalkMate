@@ -41,6 +41,8 @@
     <string name="acc_err_invalid">Incorrect e-mail or password.</string>
     <string name="acc_err_password">The password is incorrect.</string>
     <string name="acc_err_rate">Too many attempts. Wait a few minutes and try again.</string>
+    <string name="acc_err_switch_locked">This calculator was recently moved between accounts. You can link it to a different account from: %1$s. Bought second-hand or received as a gift? Write to kontakt@kalkmate.pl and we will help sooner.</string>
+    <string name="acc_err_switch_locked_no_date">This calculator was recently moved between accounts — it can be linked to a different account once every 30 days. Bought second-hand or received as a gift? Write to kontakt@kalkmate.pl.</string>
     <string name="acc_err_google">Google sign-in failed. Try again or use your e-mail and password.</string>
     <string name="acc_err_server">The KalkMate server is temporarily unavailable. Please try again in a moment.</string>
     <string name="acc_err_generic">The operation failed (error %1$d).</string>

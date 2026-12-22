@@ -16,6 +16,10 @@ object AccountFormat {
         return f.withLocale(locale).withZone(zone).format(Instant.ofEpochMilli(ms))
     }
 
+    /** Moment, od którego coś wolno: w górę do pełnej minuty, żeby o podanej godzinie już działało. */
+    fun availableFrom(d: FlexDate?, locale: Locale = Locale.getDefault(), zone: ZoneId = ZoneId.systemDefault()): String =
+        date(FlexDate(d?.ms?.let { (it + 59_999L) / 60_000L * 60_000L }), time = true, locale, zone)
+
     fun tokens(n: Long, locale: Locale = Locale.getDefault()): String =
         NumberFormat.getIntegerInstance(locale).format(n).replace(' ', NBSP).replace('\u202F', NBSP)
 

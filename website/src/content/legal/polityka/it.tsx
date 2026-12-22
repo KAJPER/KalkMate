@@ -215,6 +215,10 @@ const doc: LegalDoc = {
             l’account e viene cancellata insieme ad esso. Può chiedere una cancellazione anticipata scrivendo a{" "}
             <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
           </P>
+          <P>
+            Una calcolatrice può essere trasferita a un altro account al massimo una volta ogni 30 giorni. Per far rispettare questa regola e impedire l’elusione dei limiti, conserviamo insieme alla calcolatrice l’identificativo dell’ultimo account a cui è stata associata e la data dell’ultimo cambio di account, anche dopo la dissociazione (legittimo interesse, art. 6, par. 1, lett. f), del GDPR). L’identificativo viene cancellato automaticamente 30 giorni dopo la dissociazione e la data 30 giorni dopo il cambio di account. Se elimina il Suo account, l’identificativo scompare subito e fino alla fine di tale termine resta solo la data. Può opporsi a questo trattamento scrivendo a{" "}
+            <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
 
           <SubH>3.8. Assistenza remota sulla calcolatrice</SubH>
           <P>
@@ -474,6 +478,7 @@ const doc: LegalDoc = {
               ["App mobile KalkMate: inoltro di esercizi crittografati tramite il telefono, impostazioni, note e aggiornamenti della calcolatrice", "Art. 6, par. 1, lett. b), del GDPR"],
               ["Modalità di invio dell’esercizio (Wi-Fi / telefono, versione dell’app) — statistiche, diagnosi, limiti di richieste", "Art. 6, par. 1, lett. f), del GDPR (legittimo interesse)"],
               ["Conservazione e consultazione delle foto degli esercizi per diagnosticare errori, gestire richieste e prevenire abusi", "Art. 6, par. 1, lett. f), del GDPR (legittimo interesse)"],
+              ["Limitazione del cambio di account della calcolatrice (identificativo dell’ultimo account, data del cambio) — prevenzione dell’elusione dei limiti", "Art. 6, par. 1, lett. f), del GDPR (legittimo interesse)"],
               ["Assistenza remota sulla calcolatrice (su Sua richiesta)", "Art. 6, par. 1, lett. b), del GDPR"],
               ["Chat con l’assistente IA sul sito (conversazione, e-mail, risposta via e-mail)", "Art. 6, par. 1, lett. b), del GDPR (servizio prestato su Sua richiesta)"],
               ["Analisi delle conversazioni della chat per migliorare l’assistenza e l’assistente", "Art. 6, par. 1, lett. f), del GDPR (legittimo interesse)"],
@@ -531,6 +536,7 @@ const doc: LegalDoc = {
             <li><B>Foto degli esercizi dalla calcolatrice:</B> 180 giorni dallo scatto, poi cancellazione automatica; prima — alla cancellazione dell’account o su Sua richiesta.</li>
             <li><B>Modalità di invio dell’esercizio</B> (Wi-Fi / telefono, versione dell’app)<B>:</B> insieme alla cronologia degli esercizi; l’ultima modalità di connessione della calcolatrice — insieme ai dati della calcolatrice.</li>
             <li><B>Cronologia degli esercizi e delle soluzioni dalla calcolatrice</B> (testo digitato dell’esercizio, soluzione, data)<B>:</B> finché esiste l’account; cancellata insieme all’account o prima su Sua richiesta.</li>
+            <li><B>Associazione della calcolatrice a un account:</B> identificativo dell’ultimo account — 30 giorni dopo la dissociazione della calcolatrice (cancellato subito in caso di eliminazione dell’account); data dell’ultimo cambio di account — 30 giorni dal cambio.</li>
             <li><B>Statistiche delle visite</B> (hash dell’IP, browser, pagine, fonte del traffico)<B>:</B> 180 giorni, poi cancellazione automatica.</li>
             <li><B>Analisi anonima degli acquisti:</B> 395 giorni (13 mesi), poi cancellazione automatica.</li>
             <li><B>Microsoft Clarity</B> (solo previo consenso)<B>:</B> secondo le regole di Microsoft — registrazioni delle sessioni di norma fino a 30 giorni, dati aggregati fino a 13 mesi.</li>
@@ -827,7 +833,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Cronologia delle modifiche</SubH>
           <UL>
-            <li><B>2026-12-22</B> — notifiche push su Android tramite Firebase Cloud Messaging di Google (punto 3.19, sezione 6).</li>
+            <li><B>2026-12-22</B> — notifiche push su Android tramite Firebase Cloud Messaging di Google (punto 3.19, sezione 6); limitazione del cambio di account della calcolatrice: identificativo dell’ultimo account e data del cambio (punto 3.7, sezioni 4 e 5).</li>
             <li><B>2026-12-21</B> — app mobile KalkMate: Bluetooth, «Internet tramite telefono», aggiornamenti tramite telefono, autorizzazioni, account KalkMate nell’app iOS con «Accedi con Apple» e cancellazione dell’account (punto 3.19, sezioni 4, 5 e 10).</li>
             <li><B>2026-12-19</B> — messaggi automatici (di servizio e di marketing) e registro degli invii (punto 3.15), promemoria di pagamento non completato con codice del 5% per chi ha prestato il consenso (punto 3.10), modulo di iscrizione alla newsletter e materiale «30 esercizi della matura» (punto 3.9), avviso di disponibilità (punto 3.16), carte regalo (punto 3.17), programma «Invita un amico» (punto 3.18); nuovi periodi di conservazione (sezione 5).</li>
             <li><B>2026-12-14</B> — statistiche delle visite senza cookie, analisi anonima degli acquisti, fonte dell’ordine, newsletter e consenso al marketing, promemoria di pagamento, richieste di recensione, Recensioni clienti Google, Anthropic (Claude), corrieri e dogana, assistenza remota, elenco dei cookie e della memoria del browser; correzione dei dati dei fornitori (e-mail, database).</li>

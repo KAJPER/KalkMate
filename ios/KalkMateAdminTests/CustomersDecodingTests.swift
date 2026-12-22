@@ -79,6 +79,7 @@ final class CustomersDecodingTests: XCTestCase {
         XCTAssertTrue(list[0].rentalLocked)
         XCTAssertEqual(list[0].requestCount, 37)
         XCTAssertNil(list[0].pairLockedUntil)
+        XCTAssertNil(list[0].switchLockedUntil)
     }
 
     func testTokenFormatting() {

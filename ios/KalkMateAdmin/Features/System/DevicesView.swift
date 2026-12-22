@@ -202,6 +202,11 @@ struct DeviceRow: View {
                 if device.pairLockedUntil != nil {
                     StatusBadge(text: "Blokada parowania", tone: .warning)
                 }
+                if device.switchLockedUntil != nil {
+                    Image(systemName: "arrow.left.arrow.right.circle.fill")
+                        .foregroundStyle(.orange)
+                        .accessibilityLabel("Zmiana konta zablokowana")
+                }
                 Spacer()
                 Text("\(Fmt.int(device.requestCount)) zap.")
                     .font(.caption.monospacedDigit())

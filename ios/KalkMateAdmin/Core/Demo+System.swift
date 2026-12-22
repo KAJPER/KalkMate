@@ -31,7 +31,7 @@ enum DemoSystem {
         case ("PATCH", "/api/admin/devices"):
             let id = (r.query["deviceId"] ?? "").uppercased()
             let action = r.query["action"] ?? "unpair"
-            return DemoReply(["ok": true, "action": .string(action == "reset_token" ? "token_reset" : action), "deviceId": .string(id)])
+            return DemoReply(["ok": true, "action": .string(["reset_token": "token_reset", "unlock_switch": "switch_unlocked"][action] ?? action), "deviceId": .string(id)])
         case ("DELETE", "/api/admin/devices"):
             return DemoReply(["ok": true, "deletedDeviceId": .string((r.query["deviceId"] ?? "").uppercased())])
         case ("GET", "/api/admin/devices/ble-relay"):
@@ -124,6 +124,7 @@ enum DemoSystem {
         var locked = false
         var token = true
         var pairLock = false
+        var switchLock = false
     }
 
     private static let devs: [Dev] = [
@@ -139,7 +140,7 @@ enum DemoSystem {
             lastAgo: 4 * d, firstAgo: 80 * d, requests: 341, ip: "212.87.2.66", rentalDays: -3, locked: true),
         Dev(id: "3C84279A6F37", email: "antek.l@example.com", name: "Antoni", license: "KM-AB12-CD34", fw: "3.1.0",
             lastAgo: 40 * 60, firstAgo: 9 * d, requests: 97, ip: "46.205.199.12"),
-        Dev(id: "3C84279A7A55", fw: "3.0.2", lastAgo: 2 * d, firstAgo: 2 * d, requests: 0, ip: "193.19.165.4", token: false),
+        Dev(id: "3C84279A7A55", fw: "3.0.2", lastAgo: 2 * d, firstAgo: 2 * d, requests: 0, ip: "193.19.165.4", token: false, switchLock: true),
         Dev(id: "3C84279A8B60", email: "natalia.d@example.com", name: "Natalia", license: "KM-9KD2-PL11", fw: "2.0.4",
             lastAgo: 19 * d, firstAgo: 200 * d, requests: 3105, ip: "78.88.240.3"),
         Dev(id: "3C84279A9C73", fw: "1.7.2", lastAgo: 64 * d, firstAgo: 320 * d, requests: 15, ip: "", token: false, pairLock: true),
@@ -163,6 +164,7 @@ enum DemoSystem {
             "rentalLocked": .bool(v.locked),
             "hasToken": .bool(v.token),
             "pairLockedUntil": v.pairLock ? iso(now, -40 * 60) : .null,
+            "switchLockedUntil": v.switchLock ? iso(now, -18 * d) : .null,
         ]
     }
 

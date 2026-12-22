@@ -152,6 +152,8 @@ struct UserDevice: Identifiable, Hashable, JSONModel {
     var rentalUntil: Date?
     var rentalLocked: Bool
     var pairLockedUntil: Date?
+    /// Blokada zmiany konta (raz na 30 dni); nil także ze starszego API bez tego pola.
+    var switchLockedUntil: Date?
 
     init(json: JSON) {
         id = json["id"].string ?? json["deviceId"].str
@@ -164,6 +166,7 @@ struct UserDevice: Identifiable, Hashable, JSONModel {
         rentalUntil = json["rentalUntil"].date
         rentalLocked = json["rentalLocked"].bool ?? false
         pairLockedUntil = json["pairLockedUntil"].date
+        switchLockedUntil = json["switchLockedUntil"].date
     }
 
     static func list(_ json: JSON) -> [UserDevice] {

@@ -28,7 +28,7 @@ struct DeviceDetailView: View {
     @State private var deleteSheet = false
 
     enum Confirm: String, Identifiable {
-        case unpair, resetToken, lock
+        case unpair, resetToken, unlockSwitch, lock
         var id: String { rawValue }
     }
 
@@ -66,6 +66,8 @@ struct DeviceDetailView: View {
                 Button("Odepnij", role: .destructive) { Task { await patch(action: "unpair", body: nil, done: "Urządzenie odpięte") } }
             case .resetToken:
                 Button("Zeruj token", role: .destructive) { Task { await patch(action: "reset_token", body: nil, done: "Token urządzenia wyzerowany") } }
+            case .unlockSwitch:
+                Button("Zdejmij blokadę") { Task { await patch(action: "unlock_switch", body: nil, done: "Zdjęto blokadę zmiany konta") } }
             case .lock:
                 Button("Zablokuj", role: .destructive) { Task { await patch(action: "rental", body: ["rentalLocked": true], done: "Urządzenie zablokowane") } }
             }
@@ -74,6 +76,7 @@ struct DeviceDetailView: View {
             switch c {
             case .unpair: Text("Zeruje konto i licencję — rekord zostaje, kalkulator można sparować ponownie.")
             case .resetToken: Text("Kalkulator dostanie nowy token przy następnej rejestracji. Do tego czasu jego zapytania będą odrzucane.")
+            case .unlockSwitch: Text("Kalkulator będzie można od razu przypisać do innego konta (np. kupiony z drugiej ręki, prezent). Kolejna zmiana — znów po 30 dniach.")
             case .lock: Text("Dostęp do AI zostanie zablokowany natychmiast (do odblokowania).")
             }
         }
@@ -93,6 +96,7 @@ struct DeviceDetailView: View {
         switch confirm {
         case .unpair: return "Odpiąć urządzenie?"
         case .resetToken: return "Wyzerować token urządzenia?"
+        case .unlockSwitch: return "Zdjąć blokadę zmiany konta?"
         case .lock: return "Zablokować urządzenie natychmiast?"
         case nil: return ""
         }
@@ -111,6 +115,9 @@ struct DeviceDetailView: View {
                 }
                 if d.pairLockedUntil != nil {
                     StatusBadge(text: "Blokada parowania", tone: .warning)
+                }
+                if d.switchLockedUntil != nil {
+                    StatusBadge(text: "Zmiana konta zablokowana", tone: .warning)
                 }
             }
             .listRowBackground(Color.clear)
@@ -185,6 +192,12 @@ struct DeviceDetailView: View {
             InfoRow(label: "Dostęp do AI", value: d.rentalLocked ? "Zablokowany ręcznie" : (d.rentalExpired(now: now) ? "Zablokowany (koniec najmu)" : "Aktywny"))
             if let p = d.pairLockedUntil {
                 InfoRow(label: "Blokada parowania do", value: Fmt.dateTime(p))
+            }
+            if let s = d.switchLockedUntil {
+                InfoRow(label: "Zmiana konta możliwa od", value: Fmt.dateTime(s))
+                Button { confirm = .unlockSwitch } label: {
+                    Label("Zdejmij blokadę zmiany konta", systemImage: "arrow.left.arrow.right")
+                }
             }
             Button { rentalSheet = true } label: {
                 Label("Ustaw / zmień najem", systemImage: "calendar.badge.clock")

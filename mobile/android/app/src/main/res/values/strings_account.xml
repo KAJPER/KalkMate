@@ -41,6 +41,8 @@
     <string name="acc_err_invalid">Nieprawidłowy e-mail lub hasło.</string>
     <string name="acc_err_password">Hasło jest nieprawidłowe.</string>
     <string name="acc_err_rate">Za dużo prób. Odczekaj kilka minut i spróbuj ponownie.</string>
+    <string name="acc_err_switch_locked">Ten kalkulator był niedawno przenoszony między kontami. Do innego konta możesz go przypisać od: %1$s. Kupiony z drugiej ręki albo w prezencie? Napisz na kontakt@kalkmate.pl — pomożemy wcześniej.</string>
+    <string name="acc_err_switch_locked_no_date">Ten kalkulator był niedawno przenoszony między kontami — do innego konta można go przypisać raz na 30 dni. Kupiony z drugiej ręki albo w prezencie? Napisz na kontakt@kalkmate.pl.</string>
     <string name="acc_err_google">Logowanie przez Google nie powiodło się. Spróbuj ponownie albo użyj e-maila i hasła.</string>
     <string name="acc_err_server">Serwer KalkMate chwilowo nie odpowiada. Spróbuj ponownie za chwilę.</string>
     <string name="acc_err_generic">Nie udało się wykonać operacji (błąd %1$d).</string>

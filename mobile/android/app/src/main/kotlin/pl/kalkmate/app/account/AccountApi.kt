@@ -35,8 +35,14 @@ sealed class AccountException(message: String) : Exception(message) {
     class InvalidResponse : AccountException("invalid_response")
 
     /** Błąd zgłoszony przez serwer: kod maszynowy (`code`/`reason`) i komunikat dla człowieka. */
-    class Server(val status: Int, val code: String?, val text: String, val retryAfterSec: Int? = null) :
-        AccountException("http_$status${code?.let { "/$it" } ?: ""}")
+    class Server(
+        val status: Int,
+        val code: String?,
+        val text: String,
+        val retryAfterSec: Int? = null,
+        /** `device_switch_locked`: od kiedy kalkulator można przypisać do innego konta. */
+        val availableAt: FlexDate? = null,
+    ) : AccountException("http_$status${code?.let { "/$it" } ?: ""}")
 }
 
 class LiveAccountTransport(private val base: String) : AccountTransport {
@@ -97,7 +103,8 @@ class AccountApi(private val transport: AccountTransport) {
         if (r.status !in 200..299) {
             val o = runCatching { KmJson.json.parseToJsonElement(r.body).jsonObject }.getOrNull()
             fun s(k: String) = (o?.get(k) as? JsonPrimitive)?.contentOrNull
-            throw AccountException.Server(r.status, s("code") ?: s("reason"), s("error").orEmpty(), r.retryAfterSec)
+            throw AccountException.Server(r.status, s("code") ?: s("reason"), s("error").orEmpty(), r.retryAfterSec,
+                s("availableAt")?.let(FlexDate::parse))
         }
         return r.body
     }

@@ -213,6 +213,10 @@ const doc: LegalDoc = {
             Verlauf der Aufgaben und Lösungen speichern wir für die Dauer des Kontos und löschen ihn mit diesem. Eine frühere
             Löschung können Sie unter <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A> verlangen.
           </P>
+          <P>
+            Ein Rechner kann höchstens einmal in 30 Tagen auf ein anderes Konto übertragen werden. Um dies durchzusetzen und die Umgehung von Limits zu verhindern, speichern wir beim Rechner die Kennung des zuletzt verknüpften Kontos und das Datum des letzten Kontowechsels — auch nach dem Entkoppeln des Rechners (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Die Kennung löschen wir automatisch 30 Tage nach dem Entkoppeln, das Datum 30 Tage nach dem Kontowechsel. Löschen Sie Ihr Konto, wird die Kennung sofort entfernt und bis zum Ende dieser Frist bleibt nur das Datum. Sie können dieser Verarbeitung widersprechen — schreiben Sie an{" "}
+            <A href="mailto:kontakt@kalkmate.pl">kontakt@kalkmate.pl</A>.
+          </P>
 
           <SubH>3.8. Fernhilfe am Rechner</SubH>
           <P>
@@ -466,6 +470,7 @@ const doc: LegalDoc = {
               ["KalkMate-App: Weiterleitung verschlüsselter Aufgaben über das Smartphone, Einstellungen, Notizen und Updates des Rechners", "Art. 6 Abs. 1 lit. b DSGVO"],
               ["Art der Übermittlung einer Aufgabe (WLAN / Smartphone, App-Version) — Statistiken, Fehlerdiagnose, Anfragelimits", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
               ["Speichern und Ansehen von Aufgabenfotos zur Fehlerdiagnose, Bearbeitung von Anfragen und Missbrauchsverhinderung", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
+              ["Begrenzung des Kontowechsels eines Rechners (Kennung des letzten Kontos, Datum des Wechsels) — Verhinderung der Umgehung von Limits", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
               ["Fernhilfe am Rechner (auf Ihren Wunsch)", "Art. 6 Abs. 1 lit. b DSGVO"],
               ["Chat mit dem KI-Assistenten auf der Website (Gespräch, E-Mail, Antwort per E-Mail)", "Art. 6 Abs. 1 lit. b DSGVO (Dienst auf Ihren Wunsch)"],
               ["Auswertung der Chat-Gespräche zur Verbesserung des Supports und des Assistenten", "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)"],
@@ -523,6 +528,7 @@ const doc: LegalDoc = {
             <li><B>Aufgabenfotos aus dem Rechner:</B> 180 Tage ab Aufnahme, danach automatische Löschung; früher — bei Löschung des Kontos oder auf Ihren Wunsch.</li>
             <li><B>Art der Übermittlung einer Aufgabe</B> (WLAN / Smartphone, App-Version)<B>:</B> zusammen mit dem Aufgabenverlauf; die letzte Verbindungsart des Rechners — zusammen mit den Daten des Rechners.</li>
             <li><B>Aufgaben- und Lösungsverlauf aus dem Rechner</B> (eingegebener Aufgabentext, Lösung, Datum)<B>:</B> für die Dauer des Kontos; Löschung mit dem Konto oder früher auf Ihren Wunsch.</li>
+            <li><B>Verknüpfung des Rechners mit einem Konto:</B> Kennung des letzten Kontos — 30 Tage nach dem Entkoppeln des Rechners (bei Kontolöschung sofort entfernt); Datum des letzten Kontowechsels — 30 Tage ab dem Wechsel.</li>
             <li><B>Besuchsstatistik</B> (IP-Hash, Browser, Seiten, Besuchsquelle)<B>:</B> 180 Tage, danach automatische Löschung.</li>
             <li><B>Anonyme Kaufanalyse:</B> 395 Tage (13 Monate), danach automatische Löschung.</li>
             <li><B>Microsoft Clarity</B> (nur mit Einwilligung)<B>:</B> gemäß den Regeln von Microsoft — Sitzungsaufzeichnungen in der Regel bis zu 30 Tage, aggregierte Daten bis zu 13 Monate.</li>
@@ -816,7 +822,7 @@ const doc: LegalDoc = {
           </Gap>
           <SubH>Änderungshistorie</SubH>
           <UL>
-            <li><B>2026-12-22</B> — Push-Benachrichtigungen unter Android über Firebase Cloud Messaging von Google (Punkt 3.19, Abschnitt 6).</li>
+            <li><B>2026-12-22</B> — Push-Benachrichtigungen unter Android über Firebase Cloud Messaging von Google (Punkt 3.19, Abschnitt 6); Begrenzung des Kontowechsels eines Rechners: Kennung des letzten Kontos und Datum des Wechsels (Punkt 3.7, Abschnitte 4 und 5).</li>
             <li><B>2026-12-21</B> — KalkMate-App: Bluetooth, „Internet über das Smartphone“, Updates über das Smartphone, Berechtigungen, KalkMate-Konto in der iOS-App mit „Mit Apple anmelden“ und Kontolöschung (Punkt 3.19, Abschnitte 4, 5 und 10).</li>
             <li><B>2026-12-19</B> — automatische Nachrichten (Service und Werbung) und Versandprotokoll (Punkt 3.15), Zahlungserinnerung mit 5-%-Code für Personen mit Einwilligung (Punkt 3.10), Newsletter-Anmeldeformular und Material „30 Matura-Aufgaben“ (Punkt 3.9), Benachrichtigung bei Verfügbarkeit (Punkt 3.16), Geschenkkarten (Punkt 3.17), „Freunde werben“ (Punkt 3.18); neue Speicherfristen (Abschnitt 5).</li>
             <li><B>2026-12-14</B> — Besuchsstatistik ohne Cookies, anonyme Kaufanalyse, Bestellherkunft, Newsletter und Werbeeinwilligung, Zahlungserinnerungen, Bewertungsanfragen, Google Kundenrezensionen, Anthropic (Claude), Versanddienstleister und Zoll, Fernhilfe, Liste der Cookies und des Browserspeichers; korrigierte Angaben zu Anbietern (E-Mail, Datenbank).</li>

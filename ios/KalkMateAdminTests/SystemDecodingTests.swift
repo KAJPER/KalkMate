@@ -51,7 +51,8 @@ final class SystemDecodingTests: XCTestCase {
              "firstSeen": null, "lastSeen": "2026-12-01T08:00:00.000Z", "requestCount": null,
              "firmwareVersion": null, "lastIp": null, "User": null,
              "rentalUntil": null, "rentalLocked": 1, "hasToken": false,
-             "pairLockedUntil": "2099-01-01T00:00:00.000Z"}
+             "pairLockedUntil": "2099-01-01T00:00:00.000Z",
+             "switchLockedUntil": "2099-01-21T13:01:00.000Z"}
           ],
           "total": 412, "limit": 100, "offset": 0, "hasMore": true
         }
@@ -73,6 +74,8 @@ final class SystemDecodingTests: XCTestCase {
         XCTAssertTrue(b.rentalLocked)
         XCTAssertTrue(b.aiBlocked())
         XCTAssertNotNil(b.pairLockedUntil)
+        XCTAssertNil(a.switchLockedUntil) // starsze API: brak pola
+        XCTAssertNotNil(b.switchLockedUntil)
         XCTAssertEqual(b.firmwareVersion, "")
         XCTAssertEqual(SysFmt.mac(a.deviceId), "3C:84:27:9A:1F:20")
     }

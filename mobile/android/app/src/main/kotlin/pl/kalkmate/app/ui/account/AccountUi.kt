@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import pl.kalkmate.app.R
 import pl.kalkmate.app.account.AccountException
+import pl.kalkmate.app.account.AccountFormat
 import pl.kalkmate.app.ui.AppViewModel
 import pl.kalkmate.app.ui.LinkButton
 import pl.kalkmate.app.ui.Loading
@@ -78,6 +79,9 @@ fun accountError(e: AccountException): String = when (e) {
         "invalid" -> stringResource(R.string.acc_err_invalid)
         "wrong_password" -> stringResource(R.string.acc_err_password)
         "rate_limited" -> stringResource(R.string.acc_err_rate)
+        "device_switch_locked" ->
+            if (e.availableAt?.ms != null) stringResource(R.string.acc_err_switch_locked, AccountFormat.availableFrom(e.availableAt))
+            else stringResource(R.string.acc_err_switch_locked_no_date)
         "not_configured" -> stringResource(R.string.acc_err_google)
         else -> when {
             e.status == 429 -> stringResource(R.string.acc_err_rate)
