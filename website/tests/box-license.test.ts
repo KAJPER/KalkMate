@@ -134,12 +134,20 @@ describe("przyznanie przy przypieciu", () => {
   it("blad przyznania nie psuje przypiecia, a ponowna proba dodaje tokeny", async () => {
     const { deviceId } = await boxed();
     const u = await user();
-    const spy = vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(new Error("database is locked"));
+    // Bez vi.spyOn: klient Prisma to Proxy i mockRestore() kasowal $transaction
+    // dla wszystkich kolejnych testow w pliku.
+    const original = prisma.$transaction;
+    const failing = vi.fn().mockRejectedValue(new Error("database is locked"));
+    prisma.$transaction = failing as unknown as typeof prisma.$transaction;
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await pair(u.id, deviceId)).toMatchObject({ ok: true, tokensGranted: 0 });
-    expect(log).toHaveBeenCalled();
-    spy.mockRestore();
-    log.mockRestore();
+    try {
+      expect(await pair(u.id, deviceId)).toMatchObject({ ok: true, tokensGranted: 0 });
+      expect(failing).toHaveBeenCalledTimes(1);
+      expect(log).toHaveBeenCalled();
+    } finally {
+      prisma.$transaction = original;
+      log.mockRestore();
+    }
     expect(await pair(u.id, deviceId)).toMatchObject({ ok: true, tokensGranted: LICENSE_TOKENS });
   });
 

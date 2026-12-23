@@ -103,7 +103,7 @@ beforeAll(async () => {
 
 describe("paymentRecoveryReport", () => {
   it("liczy odzysk per dostawca, pomija 'skipped' i 'p24-settled' jako przypomnienia", async () => {
-    const r = await paymentRecoveryReport(30, NOW + 1000);
+    const r = await paymentRecoveryReport(30, Date.now() + 1000);
     const p24 = r.providers.find((p) => p.provider === "p24")!;
     expect(p24.ordersCreated).toBe(5);
     expect(p24.paid).toBe(3);
@@ -135,7 +135,7 @@ describe("paymentRecoveryReport", () => {
   });
 
   it("rozklad powrotow z bramek — tylko poprawne detail z providerem", async () => {
-    const r = await paymentRecoveryReport(30, NOW + 1000);
+    const r = await paymentRecoveryReport(30, Date.now() + 1000);
     expect(r.returns.find((x) => x.provider === "p24")).toMatchObject({ paid: 1, pending: 1, failed: 0, total: 2 });
     expect(r.returns.find((x) => x.provider === "stripe")).toMatchObject({ paid: 0, pending: 0, failed: 1, total: 1 });
   });
