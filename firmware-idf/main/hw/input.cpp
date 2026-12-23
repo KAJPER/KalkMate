@@ -262,6 +262,19 @@ static void _inMcpSetup() {
     for (uint8_t i = 0; i < 10; i++) {
         _inMcp.pinMode(_IN_KB_PINS[i], INPUT_PULLUP);
     }
+    // Kamera wylaczona od razu po starcie: GPA6 = PWDN, HIGH = uspiona. Bez tego
+    // pin zostawal wejsciem (nikt nim nie sterowal) i kamera byla wlaczona, grzala
+    // sie i zjadala baterie az do zakonczenia pierwszego zdjecia. Najpierw stan,
+    // potem kierunek — bez krotkiego LOW. Przed blokiem OLAT ponizej, bo
+    // digitalWrite() biblioteki moze wpisac 1 w bity klawiatury.
+    {
+        uint8_t dA = 0, dB = 0, gA = 0, gB = 0;   // stan PWDN zastany po starcie (diagnostyka)
+        if (_inMcpRead2(_IN_MCP_IODIRA, dA, dB) && _inMcpRead2(_IN_MCP_GPIOA, gA, gB))
+            Serial.printf("[CAM] PWDN przed startem: %s, %s\n", (dA & 0x40) ? "niesterowany" : "sterowany",
+                          (gA & 0x40) ? "HIGH (kamera spi)" : "LOW (kamera wlaczona)");
+    }
+    _inMcp.digitalWrite(6, HIGH);
+    _inMcp.pinMode(6, OUTPUT);
     // OLAT klawiatury = 0 — szybki skan (KALK_KB_FAST_SCAN) steruje linia tylko
     // kierunkiem (IODIR), wiec wyjscie musi od razu dawac LOW. Bity kamery
     // (GPA5/GPA6) bez zmian.

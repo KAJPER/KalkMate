@@ -1,8 +1,6 @@
 import Foundation
 import Observation
-#if canImport(UIKit)
 import UIKit
-#endif
 
 /// Konto KalkMate w aplikacji: logowanie (e-mail + hasło, Sign in with Apple), sesja (tokeny w Keychain,
 /// automatyczne odświeżanie), dane konta z `/api/mobile/**`. W trybie demo — dane przykładowe bez sieci.
@@ -25,6 +23,11 @@ final class AccountStore {
     /// Numer sesji: rośnie przy każdym logowaniu i wylogowaniu. Odpowiedź na żądanie wysłane w poprzedniej
     /// sesji (np. spóźnione odświeżenie) nie może przywrócić jej tokenów ani wylogować następnej.
     @ObservationIgnored private var session = 0
+    @ObservationIgnored private let photoCache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = 12
+        return c
+    }()
 
     var isSignedIn: Bool { user != nil }
 
@@ -209,6 +212,12 @@ final class AccountStore {
     /// Żądanie z tokenem; wygasły token odświeża raz i ponawia. 401 po odświeżeniu = wylogowanie.
     func authorized<T: Decodable & Sendable>(_ type: T.Type, _ method: String = "GET", _ path: String,
                                   body: RequestBody? = nil) async throws -> T {
+        let api = self.api
+        return try await withAccess { try await api.call(type, method, path, body: body, token: $0) }
+    }
+
+    /// Żądanie z ważnym tokenem: odświeża sesję, gdy wygasła, i ponawia raz po 401.
+    private func withAccess<T: Sendable>(_ send: @Sendable (String) async throws -> T) async throws -> T {
         guard var t = tokens else { throw AccountError.unauthorized }
         let started = session
         if let exp = t.accessExpiry, exp < Date() {
@@ -216,14 +225,14 @@ final class AccountStore {
             t = tokens ?? t
         }
         do {
-            return try await api.call(type, method, path, body: body, token: t.accessToken)
+            return try await send(t.accessToken)
         } catch AccountError.unauthorized {
             // Inna sesja = może inne konto: nie ponawiaj na nim żądania z poprzedniego.
             guard session == started, await refreshTokens(), session == started, let fresh = tokens else {
                 throw AccountError.unauthorized
             }
             do {
-                return try await api.call(type, method, path, body: body, token: fresh.accessToken)
+                return try await send(fresh.accessToken)
             } catch AccountError.unauthorized {
                 if session == started, tokens?.accessToken == fresh.accessToken { signOutLocally() }
                 throw AccountError.unauthorized
@@ -335,6 +344,35 @@ final class AccountStore {
         }
         return try await authorized(SolvesPage.self, "GET", path)
     }
+
+    /// Zdjęcie zadania — trzymane tylko w pamięci, czyszczone przez system i przy zmianie konta.
+    func taskPhoto(_ file: String) async throws -> UIImage {
+        let key = "\(session)/\(file)" as NSString
+        if let hit = photoCache.object(forKey: key) { return hit }
+        let q = file.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? file
+        let api = self.api
+        let data = try await withAccess { try await api.data("/api/mobile/captures/\(q)", token: $0) }
+        guard let image = UIImage(data: data) else { throw AccountError.invalidResponse }
+        photoCache.setObject(image, forKey: key)
+        return image
+    }
+
+    /// Zdjęcie do wpisu z historii kalkulatora: kalkulator go nie przechowuje, więc szukamy na koncie
+    /// zadania z tego samego kalkulatora z taką samą odpowiedzią.
+    func photoFile(deviceId: String, answer: String) async -> String? {
+        guard isSignedIn, let page = try? await solves() else { return nil }
+        let key = Self.answerKey(answer)
+        guard !key.isEmpty else { return nil }
+        let id = normalizedDeviceID(deviceId)
+        let hits = page.items.filter {
+            $0.photo != nil && normalizedDeviceID($0.deviceId ?? "") == id && Self.answerKey($0.answer) == key
+        }
+        // Bardzo krótka odpowiedź („x=2”) mogła paść w kilku zadaniach — lepiej nie pokazać nic niż cudze zadanie.
+        if key.count < 12, hits.count > 1 { return nil }
+        return hits.first?.photo
+    }
+
+    static func answerKey(_ s: String) -> String { String(s.filter { !$0.isWhitespace }) }
 
     func notes() async throws -> [AccountNote] {
         try await authorized(NotesBox.self, "GET", "/api/mobile/notes").notes

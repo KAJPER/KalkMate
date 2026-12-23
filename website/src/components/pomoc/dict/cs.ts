@@ -33,7 +33,7 @@ export const cs: Dict = {
     videoLabel: "Video: první spuštění",
     steps: [
       { title: "Nabij ji", body: "Připoj přiložený kabel USB-C ke kalkulačce a k nabíječce ≥5V/1A. Plné nabití trvá ~2 h. LED na desce během nabíjení svítí." },
-      { title: "Zapni ji", body: "Posuň přepínač na boku do polohy ON. Asi po 2 s uvidíš úvodní obrazovku KalkMate a potom **obrazovku kalkulačky** (digitální displej)." },
+      { title: "Zapni ji", body: "Posuň přepínač „F 5/4 CUT“ nad klávesou MC doprava. Asi po 2 s uvidíš úvodní obrazovku KalkMate a potom **obrazovku kalkulačky** (digitální displej)." },
       { title: "Otevři menu AI", body: "Na klávesnici kalkulačky zadej **odemykací kód** (výchozí `1111`) — jen číslice, bez operátorů mezi nimi. Displej na chvíli ukáže „AI\" a otevře hlavní menu. Teprve teď jsou dostupná Nastaveni a další funkce." },
       { title: "Nastav WiFi", body: "Nastaveni → WiFi a ucet → Sit WiFi → vyber síť ze seznamu → zadej heslo (klávesnice na displeji). Nutné pro AI, synchronizaci poznámek a OTA aktualizace." },
       { title: "Spáruj účet", body: "Založ si účet na kalkmate.pl (potvrď e-mail). Na kalkulačce: Nastaveni → WiFi a ucet → ID zarizeni + QR — zaregistruje se na serveru a zobrazí QR kód ke skenování. Spárování potvrď v panelu kalkmate.pl. Bez toho kalkulačka běží v offline režimu." },
@@ -99,7 +99,7 @@ export const cs: Dict = {
   s7: {
     eyebrow: "07 · Problémy", title: "Řešení běžných problémů.", accent: "problémů",
     problems: [
-      { issue: "Displej se nezapne / zůstává černý", fix: "1) Zkontroluj přepínač (má být v poloze ON). 2) Nabíjej 30+ minut — baterie může být úplně vybitá. 3) Pokud LED nabíjení po připojení USB-C nesvítí — je poškozený kabel/port." },
+      { issue: "Displej se nezapne / zůstává černý", fix: "1) Zkontroluj přepínač „F 5/4 CUT“ nad klávesou MC (má být posunutý doprava). 2) Nabíjej 30+ minut — baterie může být úplně vybitá. 3) Pokud LED nabíjení po připojení USB-C nesvítí — je poškozený kabel/port." },
       { issue: "WiFi nenachází sítě / prázdný seznam", fix: "Nastaveni → WiFi a ucet → Sit WiFi → OK Hledat. Pokud je prázdný — kalkulačka před skenováním sama resetuje rádio. Zkus to znovu po 5 sekundách. Sítě 5 GHz nejsou podporovány (ESP32 = jen 2,4 GHz)." },
       { issue: "AI Chat: 'AI error 400' nebo timeout", fix: "1) Zkontroluj WiFi (Nastaveni → WiFi a ucet → Stav uctu — má ukazovat 'Stav: PROPOJENO'). 2) Účet musí mít AI tokeny — zůstatek zkontroluješ a dobiješ v panelu, v záložce AI. 3) Zkus kratší úlohu — limit je ~2000 znaků." },
       { issue: "Některé klávesy nereagují", fix: "Nastaveni → Diagnostika → Test klavesnice. Pokud se klávesa při stisku rozsvítí — funguje (problém je jinde). Pokud ne — jde o fyzickou závadu (studený spoj, kabel FFC). Napiš nám přes formulář." },

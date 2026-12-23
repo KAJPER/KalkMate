@@ -31,7 +31,7 @@ export const en: Dict = {
     videoLabel: "Video: first setup",
     steps: [
       { title: "Charge it", body: "Connect the included USB-C cable to the calculator and a ≥5V/1A charger. A full charge takes ~2h. The LED on the board lights up while charging." },
-      { title: "Turn it on", body: "Slide the switch on the side to ON. After ~2s you'll see the KalkMate splash screen, then the **calculator screen** (digital display)." },
+      { title: "Turn it on", body: "Slide the “F 5/4 CUT” switch above the MC key to the right. After ~2s you'll see the KalkMate splash screen, then the **calculator screen** (digital display)." },
       { title: "Open the AI menu", body: "On the calculator keypad, type the **unlock code** (default `1111`) — digits only, no operators in between. The screen briefly shows „AI\" and opens the main menu. Only now are Settings and other features available." },
       { title: "Set up WiFi", body: "Settings → WiFi & account → WiFi network → pick a network from the list → enter the password (on-screen keyboard). Required for AI, note sync and OTA updates." },
       { title: "Pair your account", body: "Create an account at kalkmate.pl (confirm your email). On the calculator: Settings → WiFi & account → Device ID + QR — it registers with the server and shows a QR code to scan. Confirm the pairing in the kalkmate.pl panel. Without this, the calculator runs in offline mode." },
@@ -97,7 +97,7 @@ export const en: Dict = {
   s7: {
     eyebrow: "07 · Issues", title: "Troubleshooting common issues.", accent: "issues",
     problems: [
-      { issue: "Screen won't turn on / stays black", fix: "1) Check the switch (should be in the ON position). 2) Charge for 30+ minutes — the battery may be fully drained. 3) If the charging LED doesn't light up when you plug in USB-C — the cable/port is damaged." },
+      { issue: "Screen won't turn on / stays black", fix: "1) Check the “F 5/4 CUT” switch above the MC key (it should be slid to the right). 2) Charge for 30+ minutes — the battery may be fully drained. 3) If the charging LED doesn't light up when you plug in USB-C — the cable/port is damaged." },
       { issue: "WiFi can't find networks / empty list", fix: "Settings → WiFi & account → WiFi network → Scan. If it's empty — the calculator resets its radio automatically before scanning. Try again after 5 seconds. Some 5GHz networks aren't supported (ESP32 = 2.4GHz only)." },
       { issue: "AI Chat: 'AI error 400' or timeout", fix: "1) Check WiFi (Settings → WiFi & account → Account status — should show 'Connected'). 2) Your account needs AI tokens — check and top up your balance in the panel, under the AI tab. 3) Try a shorter problem — limit is ~2000 characters." },
       { issue: "Some keys don't respond", fix: "Settings → Diagnostics → Keyboard test. If the key lights up when pressed — it's working fine (the issue is elsewhere). If it doesn't light up — it's a physical problem (cold solder joint, FFC cable). Contact us through the form." },

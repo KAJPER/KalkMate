@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { parseOrderUnitsRow } from "@/lib/orderPersonalization";
 import { resolveCarrier } from "@/lib/carriers";
 import { listNotes } from "@/lib/notes";
+import { capturesForSolves } from "@/lib/captures";
 import { listTokenPurchasesByUser } from "@/lib/tokenPurchases";
 import { readLicenseTokensGrantedAt } from "@/lib/licenseTokens";
 import { LICENSE_TOKENS, MIN_TOKENS_FOR_AI } from "@/lib/tokenGrants";
@@ -258,7 +259,14 @@ export async function mobileSolves(userId: string, limitRaw: string | null, befo
   });
   const more = items.length > limit;
   const page = items.slice(0, limit);
-  return { items: page, nextBefore: more ? page[page.length - 1].createdAt.toISOString() : null };
+  // Zdjecie zadania: nazwa pliku dla GET /api/mobile/captures/<plik>; null = zadanie
+  // z tekstu albo zdjecie juz skasowane (retencja). Blad nie blokuje historii.
+  const photos = await capturesForSolves(userId, items.filter((s) => s.mode !== "text")).catch((e) => {
+    console.error("[mobile/solves] captures failed:", e);
+    return new Map<string, string>();
+  });
+  const withPhotos = page.map((s) => ({ ...s, photo: photos.get(s.id) ?? null }));
+  return { items: withPhotos, nextBefore: more ? page[page.length - 1].createdAt.toISOString() : null };
 }
 
 export async function mobileNotes(userId: string) {

@@ -24,7 +24,7 @@ To jest plan do akceptacji. Nic z niego nie jest jeszcze zrobione, chyba że w t
 | # | Telefon | Kalkulator | Co robi klient | Pominąć? |
 |---|---|---|---|---|
 | 1 | Powitanie, kręcący się kalkulator, „Zaczynamy” | wyłączony | stuka przycisk | – |
-| 2 | „Włącz kalkulator” | `0` | przesuwa przełącznik z boku na ON | – |
+| 2 | „Włącz kalkulator” | `0` | przesuwa w prawo suwak F 5/4 CUT nad MC | – |
 | 3 | „Wpisz kod AI na kalkulatorze” | błysk `AI`, potem **nowy ekran** „Połączyć z telefonem?” | wpisuje kod, naciska OK | – |
 | 4 | Szuka i łączy się sam, potem „Przepisz 6 cyfr” | duży kod, np. `042 917` | przepisuje cyfry do okienka iPhone'a | – |
 | 5 | „Wpisz kod AI”, propozycja Face ID | `Sparowano` | wpisuje ten sam kod AI w aplikacji | – |
@@ -112,14 +112,26 @@ Warunek startu: aplikacja musi być w App Store i Google Play, a nowe kalkulator
 | | Film | Co widać i jaki ruch | Pętla | Potrzebny |
 |---|---|---|---|---|
 | F1 | Obrót | pełny powolny obrót, na ekranie `KalkMate`, z tyłu widać kamerę | 8 s | **tak** (krok 1) |
-| F2 | Włączanie | zbliżenie na przełącznik z boku, przesuwa się na ON, ekran zapala się z `0` | 4 s | **tak** (krok 2) |
+| F2 | Włączanie | zbliżenie na suwak F 5/4 CUT nad MC, przesuwa się w prawo, ekran zapala się z `0` | 4 s | **tak** (krok 2) |
 | F3 | Kod AI | wciskają się kolejno 4 klawisze, błysk `AI`, potem pytanie o telefon i wciśnięty OK | 6 s | **tak** (krok 3) |
 | F4 | Kod parowania | kalkulator obok telefonu, 6 cyfr „przelatuje” z ekranu do okienka w telefonie | 6 s | **tak** (krok 4) |
 | F5 | Zdjęcie zadania | kalkulator zjeżdża nad kartkę, ramka łapie zadanie, OK, na ekranie pojawia się rozwiązanie | 8 s | **tak** (krok 11) |
-| F6 | Ładowanie | tył: 2 śrubki, zdjęta klapka, wpinany kabel USB-C, bez pokazywania elektroniki | 7 s | opcjonalny, ale zrób go jako pierwszy z opcjonalnych |
-| F7 | Nowy kod | wciskają się klawisze, na ekranie gwiazdki, na końcu `=` | 5 s | opcjonalny (krok 7) |
-| F8 | Internet | fale WiFi spływają do kalkulatora, ikona sieci się zapala | 4 s | opcjonalny (krok 9) |
-| F9 | Gotowe | lekki podskok i obrót, na ekranie ptaszek | 3 s, bez pętli | opcjonalny (krok 12) |
+**Stan 2026-12-23:** F2–F5 po polsku są w aplikacji. F1, F7, F8 i F9 odpadają, bo w aplikacji za dużo się ruszało. Zamiast nich nieruchome rendery.
+
+### Nieruchome rendery
+
+PNG 1600 × 1600 z przezroczystym tłem, światło jak w filmach, całe przedmioty w kadrze (bez miękkich, uciętych brzegów), 8% marginesu.
+
+| | Render | Co widać | Gdzie w aplikacji | Potrzebny |
+|---|---|---|---|---|
+| R1 | Okładka | kalkulator obrócony ok. 25° w lewo i lekko odchylony do tyłu, na ekranie `F5_6_rozwiazanie.png` | ekran powitalny i karta na stronie głównej | **tak** |
+| R2 | Ładowanie | tył, 2 śrubki obok, klapka odłożona na bok, wpięty kabel USB-C, wnętrze ciemne i rozmyte | „Nic się nie świeci?”, niska bateria | **tak** |
+| R3 | Kamera | kalkulator od tyłu pod kątem nad kartką z `2x² + 3x − 5 = 0`, kamera wyraźnie widoczna | „Zrób pierwsze zdjęcie” | **tak** |
+| R4 | Internet przez telefon | kalkulator i telefon obok siebie, między nimi cienka limonkowa linia `#D8FF3D` | „Internet przez telefon” | opcjonalny |
+
+Do czasu R1 aplikacja pokazuje klatkę z filmu F2 (`Resources/Renders/render_przod.webp`).
+
+**Wersje angielskie filmów:** F3, F4 i F5 z ekranami z folderu `EN`. F2 nie ma napisów, więc zostaje wspólny.
 
 W F3 nie pokazuj konkretnych cyfr kodu, bo klienci mają różne. W F4 użyj cyfr `042 917`, a aplikacja dopisze „Twój kod będzie inny”.
 

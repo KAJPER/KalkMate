@@ -31,7 +31,7 @@ export const fr: Dict = {
     videoLabel: "Vidéo : première mise en route",
     steps: [
       { title: "Rechargez-la", body: "Branchez le câble USB-C fourni sur la calculatrice et sur un chargeur ≥5V/1A. Une recharge complète prend ~2 h. La LED de la carte s'allume pendant la charge." },
-      { title: "Allumez-la", body: "Faites glisser l'interrupteur latéral sur ON. Après ~2 s, vous verrez l'écran d'accueil KalkMate, puis l'**écran de la calculatrice** (affichage numérique)." },
+      { title: "Allumez-la", body: "Poussez vers la droite le curseur « F 5/4 CUT » au-dessus de la touche MC. Après ~2 s, vous verrez l'écran d'accueil KalkMate, puis l'**écran de la calculatrice** (affichage numérique)." },
       { title: "Ouvrez le menu IA", body: "Sur le clavier de la calculatrice, tapez le **code de déverrouillage** (par défaut `1111`) — uniquement des chiffres, sans opérateur entre eux. L'écran affiche brièvement „AI\" puis ouvre le menu principal. C'est seulement maintenant que Parametres et les autres fonctions sont disponibles." },
       { title: "Configurez le WiFi", body: "Parametres → WiFi et compte → Reseau WiFi → choisissez un réseau dans la liste → saisissez le mot de passe (clavier à l'écran). Nécessaire pour l'IA, la synchronisation des notes et les mises à jour OTA." },
       { title: "Associez votre compte", body: "Créez un compte sur kalkmate.pl (confirmez votre e-mail). Sur la calculatrice : Parametres → WiFi et compte → ID appareil + QR — elle s'enregistre sur le serveur et affiche un QR code à scanner. Confirmez l'association dans l'espace client kalkmate.pl. Sans cela, la calculatrice fonctionne hors ligne." },
@@ -97,7 +97,7 @@ export const fr: Dict = {
   s7: {
     eyebrow: "07 · Problèmes", title: "Résoudre les problèmes courants.", accent: "problèmes",
     problems: [
-      { issue: "L'écran ne s'allume pas / reste noir", fix: "1) Vérifiez l'interrupteur (il doit être sur ON). 2) Rechargez 30+ minutes — la batterie est peut-être complètement vide. 3) Si la LED de charge ne s'allume pas en branchant l'USB-C — le câble/port est endommagé." },
+      { issue: "L'écran ne s'allume pas / reste noir", fix: "1) Vérifiez le curseur « F 5/4 CUT » au-dessus de la touche MC (il doit être poussé vers la droite). 2) Rechargez 30+ minutes — la batterie est peut-être complètement vide. 3) Si la LED de charge ne s'allume pas en branchant l'USB-C — le câble/port est endommagé." },
       { issue: "Le WiFi ne trouve aucun réseau / liste vide", fix: "Parametres → WiFi et compte → Reseau WiFi → OK Scanner. Si elle reste vide — la calculatrice réinitialise automatiquement la radio avant le scan. Réessayez après 5 secondes. Les réseaux 5 GHz ne sont pas pris en charge (ESP32 = 2,4 GHz uniquement)." },
       { issue: "AI Chat : 'AI error 400' ou délai dépassé", fix: "1) Vérifiez le WiFi (Parametres → WiFi et compte → Etat du compte — doit afficher 'Statut: LIE'). 2) Le compte doit disposer de tokens IA — consultez et rechargez le solde dans l'espace client, onglet AI. 3) Essayez un exercice plus court — limite d'environ 2000 caractères." },
       { issue: "Certaines touches ne répondent pas", fix: "Parametres → Diagnostic → Test clavier. Si la touche s'allume quand vous appuyez — elle fonctionne (le problème est ailleurs). Sinon — c'est un défaut physique (soudure froide, câble FFC). Écrivez-nous via le formulaire." },

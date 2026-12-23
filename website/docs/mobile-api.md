@@ -99,7 +99,8 @@ Sekret klienta (`GOOGLE_CLIENT_SECRET`) nie jest potrzebny aplikacji i nie może
 | POST | `/api/mobile/devices` | `{deviceId, unlockCode}` — przypisanie kodem AI (te same limity i blokady co www, `lib/userDevices.ts`). Na **inne** konto kalkulator przechodzi najwyżej raz na 30 dni (pierwsza zmiana od razu, powrót na ostatnie konto zawsze — `lib/deviceSwitch.ts`); po poprawnym kodzie: 409 `{code:"device_switch_locked", availableAt: ISO, error}` — `error` po polsku, aplikacja w innym języku buduje własny tekst z `availableAt` |
 | DELETE | `/api/mobile/devices?deviceId=` | odpięcie od konta |
 | GET | `/api/mobile/tokens` | `balance`, `estimatedTasks`, `credits[]` (`license`/`topup`/`affiliate`), `referralTokens`, `usage[]` (liczba rozwiązań dziennie, 30 dni). **Tylko odczyt** — aplikacja iOS nie sprzedaje tokenów i nie linkuje do płatności (App Store 3.1.1) |
-| GET | `/api/mobile/solves?limit=30&before=ISO` | historia rozwiązań z kalkulatora zapisana na koncie (`question`/`answer` z LaTeX-em), stronicowanie `nextBefore` |
+| GET | `/api/mobile/solves?limit=30&before=ISO` | historia rozwiązań z kalkulatora zapisana na koncie (`question`/`answer` z LaTeX-em), stronicowanie `nextBefore`; `mode` = `text`/`image`, `photo` = nazwa pliku zdjęcia zadania albo `null` |
+| GET | `/api/mobile/captures/<photo>` | zdjęcie zadania (JPEG) — tylko z własnego konta, inaczej 404 |
 | GET | `/api/mobile/notes` | notatki z konta |
 | GET | `/api/mobile/tests` | sprawdziany z konta |
 | GET | `/api/mobile/referral` | „Poleć znajomemu”: kod (po pierwszym opłaconym zamówieniu), `shareUrl`, statystyki, zasady |

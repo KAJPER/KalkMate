@@ -500,7 +500,11 @@ struct SolveDetailView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Eyebrow(text: L("Zadanie"))
                     if solve.isPhoto {
-                        Label("Zadanie ze zdjęcia", systemImage: "camera")
+                        if let file = solve.photo {
+                            TaskPhoto(file: file)
+                        } else {
+                            Label("Zadanie ze zdjęcia", systemImage: "camera")
+                        }
                     } else {
                         MathText(source: solve.question, font: .headline)
                     }

@@ -31,7 +31,7 @@ export const it: Dict = {
     videoLabel: "Video: primo avvio",
     steps: [
       { title: "Caricala", body: "Collega il cavo USB-C in dotazione alla calcolatrice e a un caricatore ≥5V/1A. La ricarica completa richiede ~2 h. Il LED sulla scheda si accende durante la ricarica." },
-      { title: "Accendila", body: "Sposta l'interruttore laterale su ON. Dopo ~2 s vedrai la schermata di benvenuto KalkMate e poi la **schermata della calcolatrice** (display digitale)." },
+      { title: "Accendila", body: "Sposta a destra l'interruttore «F 5/4 CUT» sopra il tasto MC. Dopo ~2 s vedrai la schermata di benvenuto KalkMate e poi la **schermata della calcolatrice** (display digitale)." },
       { title: "Apri il menu IA", body: "Sulla tastiera della calcolatrice digita il **codice di sblocco** (predefinito `1111`) — solo cifre, senza operatori in mezzo. Lo schermo mostra per un attimo „AI\" e apre il menu principale. Solo ora sono disponibili Impostazioni e le altre funzioni." },
       { title: "Configura il WiFi", body: "Impostazioni → WiFi e account → Rete WiFi → scegli una rete dall'elenco → inserisci la password (tastiera su schermo). Necessario per l'IA, la sincronizzazione delle note e gli aggiornamenti OTA." },
       { title: "Collega il tuo account", body: "Crea un account su kalkmate.pl (conferma l'email). Sulla calcolatrice: Impostazioni → WiFi e account → ID disposit. + QR — si registra sul server e mostra un codice QR da scansionare. Conferma il collegamento nel pannello kalkmate.pl. Senza questo passaggio la calcolatrice funziona in modalità offline." },
@@ -97,7 +97,7 @@ export const it: Dict = {
   s7: {
     eyebrow: "07 · Problemi", title: "Risoluzione dei problemi comuni.", accent: "problemi",
     problems: [
-      { issue: "Lo schermo non si accende / resta nero", fix: "1) Controlla l'interruttore (deve essere su ON). 2) Ricarica per 30+ minuti — la batteria potrebbe essere completamente scarica. 3) Se il LED di ricarica non si accende collegando l'USB-C — il cavo/la porta è danneggiato." },
+      { issue: "Lo schermo non si accende / resta nero", fix: "1) Controlla l'interruttore «F 5/4 CUT» sopra il tasto MC (deve essere spostato a destra). 2) Ricarica per 30+ minuti — la batteria potrebbe essere completamente scarica. 3) Se il LED di ricarica non si accende collegando l'USB-C — il cavo/la porta è danneggiato." },
       { issue: "Il WiFi non trova reti / elenco vuoto", fix: "Impostazioni → WiFi e account → Rete WiFi → OK Cerca. Se resta vuoto — la calcolatrice resetta automaticamente la radio prima della ricerca. Riprova dopo 5 secondi. Le reti a 5 GHz non sono supportate (ESP32 = solo 2,4 GHz)." },
       { issue: "AI Chat: 'AI error 400' o timeout", fix: "1) Controlla il WiFi (Impostazioni → WiFi e account → Stato account — deve mostrare 'Stato: COLLEGATO'). 2) L'account deve avere token IA — controlla e ricarica il saldo nel pannello, scheda AI. 3) Prova un esercizio più breve — il limite è di ~2000 caratteri." },
       { issue: "Alcuni tasti non rispondono", fix: "Impostazioni → Diagnostica → Test tastiera. Se il tasto si illumina quando lo premi — funziona (il problema è altrove). Se non si illumina — è un guasto fisico (saldatura fredda, cavo FFC). Scrivici tramite il modulo." },

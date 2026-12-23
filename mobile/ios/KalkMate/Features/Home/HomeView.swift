@@ -4,12 +4,19 @@ import SwiftUI
 /// Ekran główny: stan kalkulatora, bateria, wersja, Internet przez telefon, kolejka, konto, aktualizacja.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    /// Pierwsze zadanie rozwiązane albo karta zamknięta.
+    @AppStorage("firstPhotoDone") private var firstPhotoDone = false
+    @State private var showFirstPhoto = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
                 DeviceCard()
                 if model.isReady && !model.locked {
+                    if !firstPhotoDone {
+                        FirstPhotoCard(open: { showFirstPhoto = true }, hide: { firstPhotoDone = true })
+                    }
                     QuickActions()
                 }
                 if let n = model.notice {
@@ -33,8 +40,14 @@ struct HomeView: View {
         }
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Kalkulator")
-        .defaultScrollAnchor(model.demoScreen == "kalkulator-dol" ? .bottom : .top)
-        .refreshable { await model.refreshStatus() }
+        .defaultScrollAnchor(model.demoScreen == "kalkulator-dol" ? .bottom : nil)
+        // Bez „pociągnij, aby odświeżyć”: odpowiedź po Bluetooth przychodzi, zanim palec puści listę, i wtedy
+        // pod tytułem zostawało puste miejsce. Stan odświeża się przy wejściu i po powrocie do aplikacji.
+        .task(id: scenePhase) { if scenePhase == .active { await model.refreshStatus() } }
+        .sheet(isPresented: $showFirstPhoto) { FirstPhotoView() }
+        .onChange(of: model.solves.first?.phase) { _, phase in
+            if phase == "done" { firstPhotoDone = true }
+        }
         .sensoryFeedback(.success, trigger: model.locked) { old, new in old && !new }
         .sensoryFeedback(.impact(weight: .light), trigger: model.connection == .ready) { _, ready in ready }
     }
@@ -89,14 +102,14 @@ private struct DeviceCard: View {
             if typeSize.isAccessibilitySize {
                 // Duży tekst: nazwa i stan pod znakiem — bez dzielenia słów w wąskiej kolumnie.
                 HStack {
-                    SpinningCalculator().frame(height: 96)
+                    CalculatorRender().frame(height: 96)
                     Spacer(minLength: 0)
                     if let b = model.status?.bat { BatteryGauge(battery: b) }
                 }
                 titleBlock
             } else {
                 HStack(alignment: .center, spacing: 14) {
-                    SpinningCalculator().frame(height: 96)
+                    CalculatorRender().frame(height: 96)
                     titleBlock
                     Spacer(minLength: 0)
                     if let b = model.status?.bat { BatteryGauge(battery: b) }

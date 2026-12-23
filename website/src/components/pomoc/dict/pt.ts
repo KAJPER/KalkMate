@@ -31,7 +31,7 @@ export const pt: Dict = {
     videoLabel: "Vídeo: primeira configuração",
     steps: [
       { title: "Carregue", body: "Ligue o cabo USB-C incluído à calculadora e a um carregador de ≥5V/1A. O carregamento completo demora ~2 h. O LED da placa acende durante o carregamento." },
-      { title: "Ligue", body: "Deslize o interruptor lateral para ON. Após ~2 s verá o ecrã de boas-vindas KalkMate e depois o **ecrã da calculadora** (visor digital)." },
+      { title: "Ligue", body: "Deslize para a direita o interruptor «F 5/4 CUT», por cima da tecla MC. Após ~2 s verá o ecrã de boas-vindas KalkMate e depois o **ecrã da calculadora** (visor digital)." },
       { title: "Abra o menu de IA", body: "No teclado da calculadora, escreva o **código de desbloqueio** (predefinido `1111`) — apenas dígitos, sem operadores entre eles. O ecrã mostra brevemente „AI\" e abre o menu principal. Só então ficam disponíveis Definicoes e as restantes funções." },
       { title: "Configure o WiFi", body: "Definicoes → WiFi e conta → Rede WiFi → escolha uma rede da lista → introduza a palavra-passe (teclado no ecrã). Necessário para a IA, a sincronização de notas e as atualizações OTA." },
       { title: "Associe a sua conta", body: "Crie uma conta em kalkmate.pl (confirme o email). Na calculadora: Definicoes → WiFi e conta → ID aparelho + QR — regista-se no servidor e mostra um código QR para digitalizar. Confirme a associação no painel kalkmate.pl. Sem isto, a calculadora funciona em modo offline." },
@@ -97,7 +97,7 @@ export const pt: Dict = {
   s7: {
     eyebrow: "07 · Problemas", title: "Resolução de problemas comuns.", accent: "problemas",
     problems: [
-      { issue: "O ecrã não liga / fica preto", fix: "1) Verifique o interruptor (deve estar em ON). 2) Carregue 30+ minutos — a bateria pode estar totalmente descarregada. 3) Se o LED de carregamento não acender ao ligar o USB-C — o cabo/porta está danificado." },
+      { issue: "O ecrã não liga / fica preto", fix: "1) Verifique o interruptor «F 5/4 CUT», por cima da tecla MC (deve estar deslizado para a direita). 2) Carregue 30+ minutos — a bateria pode estar totalmente descarregada. 3) Se o LED de carregamento não acender ao ligar o USB-C — o cabo/porta está danificado." },
       { issue: "O WiFi não encontra redes / lista vazia", fix: "Definicoes → WiFi e conta → Rede WiFi → OK Procurar. Se continuar vazia — a calculadora reinicia o rádio automaticamente antes de procurar. Tente novamente após 5 segundos. As redes de 5 GHz não são suportadas (ESP32 = apenas 2,4 GHz)." },
       { issue: "AI Chat: 'AI error 400' ou tempo esgotado", fix: "1) Verifique o WiFi (Definicoes → WiFi e conta → Estado da conta — deve mostrar 'Estado: ASSOCIADO'). 2) A conta precisa de tokens de IA — consulte e carregue o saldo no painel, no separador AI. 3) Experimente um exercício mais curto — o limite é ~2000 caracteres." },
       { issue: "Algumas teclas não respondem", fix: "Definicoes → Diagnostico → Teste teclado. Se a tecla acender quando a prime — funciona (o problema está noutro lado). Se não acender — é uma avaria física (soldadura fria, cabo FFC). Contacte-nos através do formulário." },

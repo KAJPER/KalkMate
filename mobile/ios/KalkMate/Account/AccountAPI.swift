@@ -142,6 +142,17 @@ struct AccountAPI: Sendable {
         }
     }
 
+    /// Plik (np. zdjęcie zadania) — surowa treść odpowiedzi.
+    func data(_ path: String, token: String) async throws -> Data {
+        let (status, data) = try await transport.send(AccountRequest(method: "GET", path: path, body: nil, token: token))
+        if status == 401 { throw AccountError.unauthorized }
+        guard (200..<300).contains(status) else {
+            let e = try? JSONDecoder().decode(ErrorBody.self, from: data)
+            throw AccountError.server(status: status, code: e?.code, message: e?.error ?? "")
+        }
+        return data
+    }
+
     /// Wywołanie, którego treść odpowiedzi nas nie interesuje.
     func callVoid(_ method: String, _ path: String, body: RequestBody? = nil, token: String? = nil) async throws {
         _ = try await call(Empty.self, method, path, body: body, token: token)

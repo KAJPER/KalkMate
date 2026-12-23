@@ -177,8 +177,11 @@ struct AccountSolve: Codable, Hashable, Identifiable, Sendable {
     var question: String
     var answer: String
     var createdAt: FlexDate?
+    /// Plik zdjęcia zadania (`/api/mobile/captures/<photo>`); `nil` — zadanie z tekstu albo zdjęcie już usunięte.
+    var photo: String?
 
-    var isPhoto: Bool { question == "[Zdjecie]" || question.hasPrefix("[Zdjecie]") }
+    /// Serwer zapisuje „[zdjecie kamery]”, kalkulator „[Zdjecie]”.
+    var isPhoto: Bool { mode == "image" || mode == "photo" || question.lowercased().hasPrefix("[zdjecie") }
 }
 
 struct SolvesPage: Codable, Sendable {

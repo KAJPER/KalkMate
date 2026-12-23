@@ -5,6 +5,8 @@ import UIKit
 struct PairingView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// Przygotowanie kalkulatora: `false` = film „Włącz”, `true` = film „Wpisz kod AI”.
+    @State private var poweredOn = false
 
     var body: some View {
         NavigationStack {
@@ -16,6 +18,10 @@ struct PairingView: View {
                 .kmAnimation(.smooth, value: stepIndex)
             }
             .background(Color.kmBackground.ignoresSafeArea())
+            // Główna akcja zawsze widoczna (mały iPhone, duży tekst).
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if (model.pairing ?? .instructions) == .instructions { instructionsBar }
+            }
             .navigationTitle("Dodaj kalkulator")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -73,38 +79,67 @@ struct PairingView: View {
     private var instructions: some View {
         VStack(alignment: .leading, spacing: 18) {
             PairingProgress(step: stepIndex)
-            CalculatorIllustration(keys: false) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Ustawienia › WiFi i konto › Telefon").font(.system(size: 12, weight: .regular, design: .monospaced)).opacity(0.7)
-                    Text("▸ Połącz z telefonem").font(.system(size: 16, weight: .semibold, design: .monospaced))
+            FilmLoop(name: poweredOn ? "film_kod_ai" : "film_wlaczanie")
+                .id(poweredOn)
+                .frame(maxWidth: 380)
+                .frame(maxWidth: .infinity)
+            if poweredOn {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Wpisz kod AI na kalkulatorze").font(.kmTitle2)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("To kod podany w zamówieniu albo fabryczny **1111**. Gdy kalkulator zapyta o telefon, naciśnij **5** (OK).")
+                        .foregroundStyle(Color.kmMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Help(title: "Kalkulator nie pyta o telefon?",
+                     text: "Otwórz na nim Ustawienia → WiFi i konto → Telefon → Połącz z telefonem. Nie ma takiej pozycji? Kalkulator potrzebuje oprogramowania 3.0.0 lub nowszego.")
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Włącz kalkulator").font(.kmTitle2)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Przesuń w prawo suwak **F 5/4 CUT** nad klawiszem MC. Na ekranie pojawi się **0**.")
+                        .foregroundStyle(Color.kmMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Help(title: "Nic się nie świeci?",
+                     text: "Bateria może być rozładowana. Odkręć 2 śrubki z tyłu, podłącz ładowarkę USB-C i spróbuj ponownie po kilku minutach.")
             }
-            .frame(maxWidth: 360)
-            .frame(maxWidth: .infinity)
-            VStack(alignment: .leading, spacing: 0) {
-                Step(n: 1, symbol: "keyboard", text: "Na kalkulatorze wpisz kod AI. Gdy zapyta **„Połączyć z telefonem?”**, naciśnij **OK**. Nie pyta? Otwórz Ustawienia → WiFi i konto → Telefon → Połącz z telefonem.")
-                Divider().overlay(Color.kmStroke).padding(.leading, 56)
-                Step(n: 2, symbol: "dot.radiowaves.left.and.right", text: "Kalkulator pokaże swoją nazwę, np. **KalkMate-3B94**, i będzie czekał 2 minuty.")
-                Divider().overlay(Color.kmStroke).padding(.leading, 56)
-                Step(n: 3, symbol: "number", text: "Wybierz go na liście, a potem wpisz w okienku iOS **6-cyfrowy kod z ekranu kalkulatora**.")
-            }
-            .kmCard(padding: 4)
-            SecurityNote()
             if model.radio == .poweredOff {
                 ErrorBanner(message: L("Włącz Bluetooth w Centrum sterowania."))
             } else if model.radio == .unauthorized {
                 ErrorBanner(message: L("Zezwól aplikacji KalkMate na Bluetooth w Ustawieniach iOS."))
             }
-            Button {
-                model.startScan()
-            } label: {
-                Label("Szukaj kalkulatora", systemImage: "magnifyingglass")
+        }
+        .kmAnimation(.smooth, value: poweredOn)
+    }
+
+    private var instructionsBar: some View {
+        VStack(spacing: 4) {
+            if poweredOn {
+                Button {
+                    model.startScan()
+                } label: {
+                    Label("Szukaj kalkulatora", systemImage: "magnifyingglass")
+                }
+                .buttonStyle(.kmPrimary)
+                .disabled(model.radio == .poweredOff || model.radio == .unauthorized)
+                Button { poweredOn = false } label: {
+                    Text("Wstecz").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .font(.callout.weight(.semibold))
+                .tint(.kmLime)
+            } else {
+                Button("Dalej") { poweredOn = true }
+                    .buttonStyle(.kmPrimary)
             }
-            .buttonStyle(.kmPrimary)
-            .disabled(model.radio == .poweredOff || model.radio == .unauthorized)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .background {
+            Color.kmBackground
+                .overlay(alignment: .top) { Rectangle().fill(Color.kmStroke).frame(height: 1) }
+                .ignoresSafeArea(edges: .bottom)
         }
     }
 
@@ -112,7 +147,7 @@ struct PairingView: View {
         VStack(alignment: .leading, spacing: 18) {
             PairingProgress(step: stepIndex)
             VStack(spacing: 14) {
-                RadarPulse()
+                ProgressView().tint(.kmLime).controlSize(.large)
                 Text("Szukam kalkulatorów w trybie parowania…")
                     .font(.headline)
                     .multilineTextAlignment(.center)
@@ -127,6 +162,17 @@ struct PairingView: View {
             .padding(.vertical, 8)
             if !model.discovered.isEmpty {
                 Eyebrow(text: L("Znalezione kalkulatory"), color: .kmMuted)
+            }
+            if model.discovered.isEmpty {
+                // Okienko iOS zasłoni później ekran z kodem — pokaż zawczasu, co się wydarzy.
+                Eyebrow(text: L("Co będzie dalej"), color: .kmMuted)
+                FilmLoop(name: "film_parowanie")
+                    .frame(maxWidth: 380)
+                    .frame(maxWidth: .infinity)
+                Text("Wybierzesz kalkulator, a potem przepiszesz do telefonu 6 cyfr z jego ekranu.")
+                    .font(.callout)
+                    .foregroundStyle(Color.kmMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(model.discovered) { calc in
                 Button {
@@ -172,28 +218,10 @@ struct PairingView: View {
                     .foregroundStyle(Color.kmMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // Kod pokazuje wyłącznie OLED kalkulatora — tu tylko przykład, jak wygląda.
-            VStack(spacing: 10) {
-                CalculatorIllustration(keys: false) {
-                    VStack(spacing: 2) {
-                        Text("Kod parowania").font(.system(size: 11, design: .monospaced)).opacity(0.7)
-                        Text(verbatim: "042 917")
-                            .font(.system(size: 34, weight: .bold, design: .monospaced))
-                            .tracking(4)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .frame(maxWidth: .infinity)
-                }
-                Image(systemName: "arrow.down")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(Color.kmLime)
-                SystemDialogMock(name: name)
-            }
-            .frame(maxWidth: 360)
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L("Przykład — Twój kod będzie inny."))
+            // Kod pokazuje wyłącznie OLED kalkulatora — w filmie jest tylko przykład.
+            FilmLoop(name: "film_parowanie")
+                .frame(maxWidth: 380)
+                .frame(maxWidth: .infinity)
             Text("Przykład — Twój kod będzie inny.").font(.caption).foregroundStyle(Color.kmMuted)
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
@@ -312,56 +340,6 @@ private struct BLESignalBars: View {
     }
 }
 
-/// Rozchodzące się fale wokół znaku (wyszukiwanie). Bez animacji przy „Ogranicz ruch”.
-private struct RadarPulse: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var go = false
-
-    var body: some View {
-        ZStack {
-            ForEach(0..<3, id: \.self) { i in
-                Circle()
-                    .strokeBorder(Color.kmLime.opacity(0.5), lineWidth: 1.5)
-                    .scaleEffect(reduceMotion ? 0.55 + 0.22 * Double(i) : (go ? 1 : 0.35))
-                    .opacity(reduceMotion ? 0.6 - 0.18 * Double(i) : (go ? 0 : 0.9))
-                    .animation(reduceMotion ? nil : .easeOut(duration: 2.2).repeatForever(autoreverses: false)
-                        .delay(Double(i) * 0.7), value: go)
-            }
-            KalkMateMark(size: 52)
-        }
-        .frame(width: 150, height: 150)
-        .onAppear { go = true }
-        .accessibilityHidden(true)
-    }
-}
-
-/// Uproszczony obraz systemowego okienka iOS z polem na kod (instrukcja, nie prawdziwy dialog).
-private struct SystemDialogMock: View {
-    let name: String
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Text("Prośba o parowanie Bluetooth").font(.subheadline.weight(.semibold))
-                .multilineTextAlignment(.center)
-            Text(verbatim: name).font(.caption).foregroundStyle(Color.kmMuted)
-            HStack(spacing: 6) {
-                ForEach(Array("042917".enumerated()), id: \.offset) { _, ch in
-                    Text(String(ch))
-                        .font(.system(.title3, design: .monospaced).weight(.semibold))
-                        .frame(width: 30, height: 38)
-                        .background(Color.kmCardHigh, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.kmMuted.opacity(0.45)))
-                }
-            }
-            .padding(.top, 2)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.kmStroke))
-    }
-}
-
 /// Animowany znacznik sukcesu (odbicie symbolu; statyczny przy „Ogranicz ruch”).
 private struct SuccessBadge: View {
     @State private var shown = false
@@ -381,29 +359,25 @@ private struct SuccessBadge: View {
     }
 }
 
-private struct Step: View {
-    let n: Int
-    let symbol: String
+/// Rozwijana podpowiedź pod filmem.
+private struct Help: View {
+    let title: LocalizedStringKey
     let text: LocalizedStringKey
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Text(verbatim: "\(n)")
-                .font(.headline)
-                .foregroundStyle(Color.kmInk)
-                .frame(width: 30, height: 30)
-                .background(Color.kmSignal, in: Circle())
-                .accessibilityHidden(true)
+        DisclosureGroup {
             Text(text)
+                .font(.callout)
+                .foregroundStyle(Color.kmMuted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: symbol)
-                .foregroundStyle(Color.kmMuted)
-                .accessibilityHidden(true)
+                .padding(.top, 8)
+        } label: {
+            Text(title).font(.callout.weight(.semibold)).foregroundStyle(Color.kmText)
+                .multilineTextAlignment(.leading)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 14)
-        .accessibilityElement(children: .combine)
+        .tint(.kmLime)
+        .kmCard(padding: 14)
     }
 }
 

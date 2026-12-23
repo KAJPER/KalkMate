@@ -31,7 +31,7 @@ export const lt: Dict = {
     videoLabel: "Vaizdo įrašas: pirmasis paleidimas",
     steps: [
       { title: "Įkraukite", body: "Prijunkite pridėtą USB-C laidą prie skaičiuotuvo ir ≥5V/1A įkroviklio. Visiškas įkrovimas trunka ~2 val. Įkraunant šviečia plokštės šviesos diodas." },
-      { title: "Įjunkite", body: "Pastumkite šoninį jungiklį į padėtį ON. Po ~2 s pamatysite KalkMate pradžios ekraną, o tada **skaičiuotuvo ekraną** (skaitmeninį ekraną)." },
+      { title: "Įjunkite", body: "Pastumkite jungiklį „F 5/4 CUT“ virš klavišo MC į dešinę. Po ~2 s pamatysite KalkMate pradžios ekraną, o tada **skaičiuotuvo ekraną** (skaitmeninį ekraną)." },
       { title: "Atidarykite DI meniu", body: "Skaičiuotuvo klaviatūra įveskite **atrakinimo kodą** (numatytasis `1111`) — tik skaitmenis, be veiksmų ženklų tarp jų. Ekrane trumpam pasirodys „AI\" ir atsidarys pagrindinis meniu. Tik dabar pasiekiami Nustatymai ir kitos funkcijos." },
       { title: "Nustatykite WiFi", body: "Nustatymai → WiFi ir paskyra → WiFi tinklas → pasirinkite tinklą iš sąrašo → įveskite slaptažodį (ekraninė klaviatūra). Reikalinga DI, užrašų sinchronizacijai ir OTA atnaujinimams." },
       { title: "Susiekite paskyrą", body: "Susikurkite paskyrą kalkmate.pl (patvirtinkite el. paštą). Skaičiuotuve: Nustatymai → WiFi ir paskyra → Irenginio ID + QR — jis užsiregistruos serveryje ir parodys QR kodą nuskaitymui. Susiejimą patvirtinkite kalkmate.pl panelėje. Be to skaičiuotuvas veikia neprisijungus." },
@@ -97,7 +97,7 @@ export const lt: Dict = {
   s7: {
     eyebrow: "07 · Problemos", title: "Dažnų problemų sprendimas.", accent: "problemų",
     problems: [
-      { issue: "Ekranas neįsijungia / lieka juodas", fix: "1) Patikrinkite jungiklį (turi būti padėtyje ON). 2) Kraukite 30+ minučių — baterija gali būti visiškai išsikrovusi. 3) Jei prijungus USB-C įkrovimo diodas nešviečia — pažeistas laidas/lizdas." },
+      { issue: "Ekranas neįsijungia / lieka juodas", fix: "1) Patikrinkite jungiklį „F 5/4 CUT“ virš klavišo MC (turi būti pastumtas į dešinę). 2) Kraukite 30+ minučių — baterija gali būti visiškai išsikrovusi. 3) Jei prijungus USB-C įkrovimo diodas nešviečia — pažeistas laidas/lizdas." },
       { issue: "WiFi neranda tinklų / tuščias sąrašas", fix: "Nustatymai → WiFi ir paskyra → WiFi tinklas → OK Ieskoti. Jei tuščia — skaičiuotuvas prieš skenavimą pats atstato radijo modulį. Bandykite dar kartą po 5 sekundžių. 5 GHz tinklai nepalaikomi (ESP32 = tik 2,4 GHz)." },
       { issue: "AI Chat: 'AI error 400' arba skirtasis laikas baigėsi", fix: "1) Patikrinkite WiFi (Nustatymai → WiFi ir paskyra → Paskyros busena — turi rodyti 'Busena: SUSIETAS'). 2) Paskyroje turi būti DI žetonų — likutį patikrinsite ir papildysite panelėje, skirtuke AI. 3) Pabandykite trumpesnį uždavinį — riba ~2000 simbolių." },
       { issue: "Kai kurie klavišai nereaguoja", fix: "Nustatymai → Diagnostika → Klaviat. testas. Jei paspaustas klavišas užsidega — jis veikia (problema kitur). Jei ne — fizinis gedimas (šaltas litavimas, FFC laidas). Parašykite mums per formą." },

@@ -102,7 +102,6 @@
 "Kalkulator nie rozpoznaje już tego telefonu." = "The calculator no longer recognises this phone.";
 "Kalkulator obsługuje tylko sieci 2,4 GHz." = "The calculator supports 2.4 GHz networks only.";
 "Kalkulator odrzucił plik firmware (zły obraz)." = "The calculator rejected the firmware file (invalid image).";
-"Kalkulator pokaże swoją nazwę, np. **KalkMate-3B94**, i będzie czekał 2 minuty." = "The calculator shows its name, e.g. **KalkMate-3B94**, and waits for 2 minutes.";
 "Kalkulator poprosi o potwierdzenie klawiszem OK. Instalacja działa bez internetu." = "The calculator will ask you to confirm with the OK key. Installation works without internet.";
 "Kalkulator połączy się sam, gdy będzie w trybie AI i w zasięgu telefonu." = "The calculator will connect by itself when it is in AI mode and within range.";
 "Kalkulator przechowuje 5 ostatnich rozwiązań." = "The calculator keeps the 5 most recent solutions.";
@@ -135,7 +134,6 @@
 "Moje kalkulatory" = "My calculators";
 "Możesz wyjść z aplikacji — pobieranie trwa w tle." = "You can leave the app — the download continues in the background.";
 "Na kalkulatorze wpisz NOWY kod AI i naciśnij „=”.\nC/CE anuluje." = "On the calculator, type the NEW AI code and press “=”.\nC/CE cancels.";
-"Na kalkulatorze wpisz kod AI. Gdy zapyta **„Połączyć z telefonem?”**, naciśnij **OK**. Nie pyta? Otwórz Ustawienia → WiFi i konto → Telefon → Połącz z telefonem." = "Enter the AI code on the calculator. When it asks **“Connect to your phone?”**, press **OK**. No question? Open Settings → WiFi & account → Phone → Connect phone.";
 "Naciśnij na kalkulatorze klawisz %@.\nC/CE anuluje." = "Press the %@ key on the calculator.\nC/CE cancels.";
 "Najnowsze" = "Latest";
 "Najpierw odblokuj kalkulator kodem AI." = "Unlock the calculator with the AI code first.";
@@ -303,7 +301,6 @@
 "Wpisz kod AI" = "Enter AI code";
 "Wpisz kod z kalkulatora" = "Enter the code from the calculator";
 "Wróć do menu głównego na kalkulatorze i spróbuj ponownie." = "Go back to the main menu on the calculator and try again.";
-"Wybierz go na liście, a potem wpisz w okienku iOS **6-cyfrowy kod z ekranu kalkulatora**." = "Pick it from the list, then type the **6-digit code from the calculator screen** in the iOS prompt.";
 "Wymaga ponownego parowania" = "Needs pairing again";
 "Kalkulator musi być naładowany albo podłączony do ładowarki." = "The calculator must be charged or connected to a charger.";
 "Wypróbuj bez kalkulatora" = "Try without a calculator";
@@ -617,14 +614,38 @@
 "Saldo tokenów AI" = "AI token balance";
 "Szczegóły salda i zużycia" = "Balance and usage details";
 "Twój KalkMate" = "Your KalkMate";
-"Ustawienia › WiFi i konto › Telefon" = "Settings › WiFi & account › Phone";
 "Wpisz kod" = "Enter code";
 "Wybierz" = "Choose";
 "Znalezione kalkulatory" = "Calculators found";
 "w telefonie" = "on your phone";
-"▸ Połącz z telefonem" = "▸ Connect to phone";
 "Ten kalkulator był niedawno przenoszony między kontami. Do innego konta możesz go przypisać od: %@. Kupiony z drugiej ręki albo w prezencie? Napisz na kontakt@kalkmate.pl — pomożemy wcześniej." = "This calculator was recently moved between accounts. You can link it to a different account from: %@. Bought second-hand or received as a gift? Write to kontakt@kalkmate.pl and we will help sooner.";
 "Ten kalkulator był niedawno przenoszony między kontami — do innego konta można go przypisać raz na 30 dni. Kupiony z drugiej ręki albo w prezencie? Napisz na kontakt@kalkmate.pl." = "This calculator was recently moved between accounts — it can be linked to a different account once every 30 days. Bought second-hand or received as a gift? Write to kontakt@kalkmate.pl.";
 "Zaloguj się przez Google" = "Sign in with Google";
 "Logowanie przez Google nie powiodło się. Spróbuj ponownie." = "Sign in with Google failed. Please try again.";
 "„Zaloguj się przez Google” przekazuje nam tylko identyfikator Google, e-mail i imię." = "“Sign in with Google” only shares your Google identifier, e-mail and name with us.";
+
+/* Parowanie: filmy „Włącz” i „Wpisz kod AI” */
+"Włącz kalkulator" = "Turn on the calculator";
+"Przesuń w prawo suwak **F 5/4 CUT** nad klawiszem MC. Na ekranie pojawi się **0**." = "Slide the **F 5/4 CUT** switch above the MC key to the right. The screen will show **0**.";
+"Nic się nie świeci?" = "Nothing lights up?";
+"Bateria może być rozładowana. Odkręć 2 śrubki z tyłu, podłącz ładowarkę USB-C i spróbuj ponownie po kilku minutach." = "The battery may be empty. Remove the 2 screws on the back, connect a USB-C charger and try again in a few minutes.";
+"Wpisz kod AI na kalkulatorze" = "Enter the AI code on the calculator";
+"To kod podany w zamówieniu albo fabryczny **1111**. Gdy kalkulator zapyta o telefon, naciśnij **5** (OK)." = "It is the code you chose when ordering, or the factory code **1111**. When the calculator asks about your phone, press **5** (OK).";
+"Kalkulator nie pyta o telefon?" = "Calculator doesn’t ask about the phone?";
+"Otwórz na nim Ustawienia → WiFi i konto → Telefon → Połącz z telefonem. Nie ma takiej pozycji? Kalkulator potrzebuje oprogramowania 3.0.0 lub nowszego." = "On the calculator, open Settings → WiFi & account → Phone → Connect phone. Not there? The calculator needs software 3.0.0 or newer.";
+"Dalej" = "Next";
+"Wstecz" = "Back";
+"Naciśnij 5, 5, wyceluj i jeszcze raz 5" = "Press 5, 5, aim, then 5 again";
+"Trzymaj kalkulator nad zadaniem, aż będzie widać je na ekranie. Po zdjęciu nie ruszaj nim, dopóki ekran nie błyśnie." = "Hold the calculator over the problem until you see it on the screen. After taking the photo, keep still until the screen flashes.";
+"Pierwsze zdjęcie" = "First photo";
+"Działa! Przewijaj rozwiązanie klawiszami 8 i 2." = "It works! Scroll the solution with keys 8 and 2.";
+"Sprawdź komunikat na kalkulatorze i spróbuj jeszcze raz." = "Check the message on the calculator and try again.";
+"Zrób pierwsze zdjęcie" = "Take your first photo";
+"Krótki film pokaże, jak sfotografować zadanie i dostać rozwiązanie." = "A short video shows how to photograph a problem and get the solution.";
+"Pokaż, jak to zrobić" = "Show me how";
+"Już umiem" = "I already know";
+"Co będzie dalej" = "What happens next";
+"Wybierzesz kalkulator, a potem przepiszesz do telefonu 6 cyfr z jego ekranu." = "You will pick the calculator, then type the 6 digits from its screen into the phone.";
+"Zdjęcie zadania" = "Photo of the problem";
+"Otwiera na pełnym ekranie" = "Opens full screen";
+"Zaloguj się na konto, aby zobaczyć zdjęcie." = "Sign in to your account to see the photo.";

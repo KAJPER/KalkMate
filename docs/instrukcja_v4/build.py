@@ -233,7 +233,7 @@ def calc_front(x, y, w, hl=None, screen=None, overlay=None, labels=True, wordmar
     # maly rzad
     sr_top = y + 0.445 * u
     sr_h = 0.075 * u
-    # suwak (oryginalny przelacznik kalkulatora — tylko ozdoba)
+    # suwak F 5/4 CUT = wlacznik zasilania (w prawo = wlaczony)
     cx0 = x + m + kw / 2
     o.append(R(cx0 - kw / 2, sr_top + 0.012 * u, kw * 1.2, sr_h * 0.7, r=sr_h * 0.35, fill=INK, stroke=INK, sw=0.5))
     for i, kid in [(2, "sqrt"), (3, "%"), (4, "MU")]:
@@ -655,12 +655,12 @@ def art_charge(t, d):
 
 def art_power(t, d):
     o = []
-    # bok urzadzenia z suwakiem (zblizenie)
+    # suwak F 5/4 CUT z przodu, nad MC (zblizenie): w prawo = wlaczony
     o.append(R(4, 18, 150, 42, r=10, fill=G1, stroke=INK, sw=1.7))
     o.append(R(36, 29, 70, 20, r=10, fill=INK, stroke=INK, sw=1))
     o.append(R(80, 25, 28, 28, r=5, fill=ACC, stroke=INK, sw=1.6))
-    o.append(T(44, 12, t["lbl_off"], size=9, weight=600, fill=G3))
-    o.append(T(94, 12, t["lbl_on"], size=11, weight=700, anchor="middle"))
+    for lx, lbl in ((46, "F"), (70, "5/4"), (94, "CUT")):
+        o.append(T(lx, 12, lbl, size=10, weight=700, anchor="middle"))
     o.append(A(40, 74, 104, 74, sw=2.2, size=7))
     # kalkulator z "0"
     scr = lambda sx, sy, sw_, sh: T(sx + sw_ - 5, sy + sh * 0.82, "0", size=sh * 0.8, weight=600,

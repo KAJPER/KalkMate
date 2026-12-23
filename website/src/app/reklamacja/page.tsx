@@ -197,7 +197,7 @@ export default function ReklamacjaPage() {
                 rows={6}
                 minLength={5}
                 maxLength={4000}
-                placeholder="Np.: Urządzenie nie włącza się od wczoraj / ekran jest pusty po naciśnięciu ON / kamera nie robi zdjęć / urządzenie zablokowało się po błędnym kodzie / inne..."
+                placeholder="Np.: Urządzenie nie włącza się od wczoraj / ekran jest pusty po włączeniu suwakiem / kamera nie robi zdjęć / urządzenie zablokowało się po błędnym kodzie / inne..."
                 value={form.opis}
                 onChange={(e) => set("opis", e.target.value)}
                 required

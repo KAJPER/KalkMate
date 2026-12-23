@@ -31,7 +31,7 @@ export const de: Dict = {
     videoLabel: "Video: Erste Inbetriebnahme",
     steps: [
       { title: "Aufladen", body: "Verbinde das mitgelieferte USB-C-Kabel mit dem Rechner und einem Ladegerät mit ≥5V/1A. Volle Ladung dauert ~2h. Die LED auf der Platine leuchtet während des Ladens." },
-      { title: "Einschalten", body: "Schiebe den Schalter an der Seite auf ON. Nach ~2s siehst du den KalkMate-Startbildschirm, danach den **Taschenrechner-Bildschirm** (Digitalanzeige)." },
+      { title: "Einschalten", body: "Schiebe den Schalter „F 5/4 CUT“ über der Taste MC nach rechts. Nach ~2s siehst du den KalkMate-Startbildschirm, danach den **Taschenrechner-Bildschirm** (Digitalanzeige)." },
       { title: "KI-Menü öffnen", body: "Gib auf der Tastatur den **Entsperrcode** ein (Standard `1111`) — nur Ziffern, ohne Rechenzeichen dazwischen. Der Bildschirm zeigt kurz „AI\" und öffnet das Hauptmenü. Erst jetzt sind Einstellungen und weitere Funktionen verfügbar." },
       { title: "WLAN einrichten", body: "Einstellungen → WLAN & Konto → WLAN-Netz → Netzwerk aus der Liste wählen → Passwort eingeben (Bildschirmtastatur). Erforderlich für KI, Notizen-Sync und OTA-Updates." },
       { title: "Konto verknüpfen", body: "Erstelle ein Konto auf kalkmate.pl (E-Mail bestätigen). Auf dem Rechner: Einstellungen → WLAN & Konto → Geräte-ID + QR — registriert sich beim Server und zeigt einen QR-Code zum Scannen. Bestätige die Verknüpfung im kalkmate.pl-Panel. Ohne das läuft der Rechner im Offline-Modus." },
@@ -97,7 +97,7 @@ export const de: Dict = {
   s7: {
     eyebrow: "07 · Probleme", title: "Häufige Probleme lösen.", accent: "Probleme",
     problems: [
-      { issue: "Bildschirm geht nicht an / bleibt schwarz", fix: "1) Schalter prüfen (sollte auf ON stehen). 2) 30+ Minuten laden — der Akku könnte leer sein. 3) Leuchtet die Lade-LED beim Anschließen von USB-C nicht — Kabel/Anschluss defekt." },
+      { issue: "Bildschirm geht nicht an / bleibt schwarz", fix: "1) Schalter „F 5/4 CUT“ über der Taste MC prüfen (sollte nach rechts geschoben sein). 2) 30+ Minuten laden — der Akku könnte leer sein. 3) Leuchtet die Lade-LED beim Anschließen von USB-C nicht — Kabel/Anschluss defekt." },
       { issue: "WLAN findet keine Netzwerke / leere Liste", fix: "Einstellungen → WLAN & Konto → WLAN-Netz → Scannen. Bleibt es leer — der Rechner setzt das Funkmodul vor dem Scan automatisch zurück. Nach 5 Sekunden erneut versuchen. Manche 5-GHz-Netzwerke werden nicht unterstützt (ESP32 = nur 2,4 GHz)." },
       { issue: "KI-Chat: „AI error 400\" oder Timeout", fix: "1) WLAN prüfen (Einstellungen → WLAN & Konto → Kontostatus — sollte „Verbunden\" zeigen). 2) Das Konto braucht KI-Tokens — Guthaben prüfen und aufladen im Panel, Tab AI. 3) Kürzere Aufgabe versuchen — Limit ~2000 Zeichen." },
       { issue: "Manche Tasten reagieren nicht", fix: "Einstellungen → Diagnose → Tastaturtest. Leuchtet die Taste beim Drücken — funktioniert sie einwandfrei (Problem liegt anderswo). Leuchtet sie nicht — physisches Problem (kalte Lötstelle, FFC-Kabel). Melde dich über das Formular." },

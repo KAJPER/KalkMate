@@ -90,7 +90,7 @@ struct WelcomeView: View {
         }
     }
 
-    /// Obracający się kalkulator i znak marki — „okładka” jak na kalkmate.pl.
+    /// Render kalkulatora i znak marki — „okładka” jak na kalkmate.pl.
     private var hero: some View {
         ZStack(alignment: .topLeading) {
             HeroBackground(glow: 0.32)
@@ -113,7 +113,7 @@ struct WelcomeView: View {
                     .font(.callout)
                     .foregroundStyle(Color.white.opacity(0.75))
                 }
-                SpinningCalculator(playing: model.pairing == nil && !model.account.showSignIn && !model.account.showAccount)
+                CalculatorRender()
                     .frame(height: 270)
                     .frame(maxWidth: .infinity)
             }

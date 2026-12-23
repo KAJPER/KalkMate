@@ -138,6 +138,59 @@ describe("tokeny, historia, notatki, sprawdziany", () => {
   });
 });
 
+describe("zdjecia zadan", () => {
+  it("solves podaje zdjecie zrobione przed rozwiazaniem; plik tylko dla wlasciciela", async () => {
+    const { mkdir, writeFile, unlink } = await import("fs/promises");
+    const path = (await import("path")).default;
+    const { CAPTURES_DIR, ensureCaptureTable } = await import("@/lib/captures");
+    const a = await account();
+    const b = await account();
+    const dev = uniq("D").replace(/[^A-Za-z0-9]/g, "").slice(-12);
+    await prisma.device.create({ data: { deviceId: dev, userId: a.id } });
+    await ensureCaptureTable();
+    const now = Date.now();
+    const cap = async (name: string, at: number, user: string) => {
+      await prisma.$executeRaw`INSERT INTO "Capture" ("filename","deviceId","userId","createdAt","size","legacy")
+        VALUES (${name}, ${dev}, ${user}, ${at}, 3, 0)`;
+      return name;
+    };
+    const solve = (question: string, mode: string, at: number) =>
+      prisma.deviceSolve.create({ data: { deviceId: dev, userId: a.id, mode, question, answer: "x", createdAt: new Date(at) } });
+    const f1 = await cap(`t1_${dev}.jpg`, now - 600_000, a.id);
+    await solve("[zdjecie kamery]", "image", now - 580_000);
+    // zdjecie bez rozwiazania (blad AI), potem ponowienie — liczy sie ostatnie
+    await cap(`t2_${dev}.jpg`, now - 100_000, a.id);
+    const f3 = await cap(`t3_${dev}.jpg`, now - 60_000, a.id);
+    await solve("[zdjecie kamery]", "image", now - 30_000);
+    await solve("2+2", "text", now - 20_000);
+    await cap(`t4_${dev}.jpg`, now - 5_000, b.id); // zdjecie innego konta z tego samego urzadzenia
+    await solve("[zdjecie kamery]", "image", now - 1_000);
+
+    const { GET: solves } = await import("@/app/api/mobile/solves/route");
+    const { items } = await (await solves(req("/api/mobile/solves", a.token))).json();
+    expect(items.map((s: { photo: string | null }) => s.photo)).toEqual([null, null, f3, f1]);
+
+    await mkdir(CAPTURES_DIR, { recursive: true });
+    const file = path.join(CAPTURES_DIR, f3);
+    await writeFile(file, Buffer.from([0xff, 0xd8, 0xff]));
+    try {
+      const { GET } = await import("@/app/api/mobile/captures/[filename]/route");
+      const get = (token: string | undefined, filename: string) =>
+        GET(req(`/api/mobile/captures/${filename}`, token), { params: Promise.resolve({ filename }) });
+      const ok = await get(a.token, f3);
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get("content-type")).toBe("image/jpeg");
+      expect((await ok.arrayBuffer()).byteLength).toBe(3);
+      expect((await get(b.token, f3)).status).toBe(404);
+      expect((await get(undefined, f3)).status).toBe(401);
+      expect((await get(a.token, "../../.env")).status).toBe(404);
+      expect((await get(a.token, f1)).status).toBe(404); // wiersz jest, plik skasowany
+    } finally {
+      await unlink(file).catch(() => {});
+    }
+  });
+});
+
 describe("polecenia, partner, powiadomienia, profil", () => {
   it("referral bez oplaconego zamowienia: brak kodu; z zamowieniem — kod i link", async () => {
     const a = await account();

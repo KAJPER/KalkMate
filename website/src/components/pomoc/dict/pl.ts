@@ -31,7 +31,7 @@ export const pl: Dict = {
     videoLabel: "Wideo: pierwsze uruchomienie",
     steps: [
       { title: "Naładuj", body: "Podłącz dołączony kabel USB-C do kalkulatora i ładowarki ≥5V/1A. Pełne ładowanie ~2h. LED na płytce świeci podczas ładowania." },
-      { title: "Włącz", body: "Przesuń przełącznik suwakowy na boku w pozycję ON. Po ~2s zobaczysz ekran powitalny KalkMate, a następnie **ekran kalkulatora** (cyfrowy wyświetlacz)." },
+      { title: "Włącz", body: "Przesuń suwak „F 5/4 CUT” nad klawiszem MC w prawo. Po ~2s zobaczysz ekran powitalny KalkMate, a następnie **ekran kalkulatora** (cyfrowy wyświetlacz)." },
       { title: "Wejdź do menu AI", body: "Na klawiaturze kalkulatora wpisz **kod odblokowujący** (domyślnie `1111`) — same cyfry, bez operatorów między nimi. Ekran na chwilę pokaże „AI\" i otworzy menu główne. Dopiero teraz dostępne są Ustawienia i inne funkcje." },
       { title: "Skonfiguruj WiFi", body: "Ustawienia → WiFi i konto → Sieć WiFi → wybierz sieć z listy → wpisz hasło (klawiatura ekranowa). To wymagane do działania AI, sync notatek i OTA." },
       { title: "Sparuj konto", body: "Załóż konto na kalkmate.pl (potwierdź email). Na kalkulatorze: Ustawienia → WiFi i konto → Device ID + QR — zarejestruje się na serwerze i wyświetli QR do skanowania. W panelu kalkmate.pl potwierdź sparowanie. Bez tego — kalkulator działa w trybie offline." },
@@ -97,7 +97,7 @@ export const pl: Dict = {
   s7: {
     eyebrow: "07 · Problemy", title: "Rozwiązywanie problemów.", accent: "problemów",
     problems: [
-      { issue: "Ekran się nie włącza / czarny", fix: "1) Sprawdź switch (powinien być w pozycji ON). 2) Naładuj 30+ minut — bateria może być zerowa. 3) Jeśli LED ładowania nie świeci po podłączeniu USB-C — uszkodzony kabel/port." },
+      { issue: "Ekran się nie włącza / czarny", fix: "1) Sprawdź suwak „F 5/4 CUT” nad klawiszem MC (powinien być przesunięty w prawo). 2) Naładuj 30+ minut — bateria może być zerowa. 3) Jeśli LED ładowania nie świeci po podłączeniu USB-C — uszkodzony kabel/port." },
       { issue: "WiFi nie znajduje sieci / pusta lista", fix: "Ustawienia → WiFi i konto → Sieć WiFi → Skanuj. Jeśli pusto — kalkulator sam resetuje radio przed skanowaniem. Spróbuj jeszcze raz po 5 sekundach. Niektóre sieci 5GHz nie są wspierane (ESP32 = 2.4GHz only)." },
       { issue: "AI Chat: 'AI error 400' lub timeout", fix: "1) Sprawdź WiFi (Ustawienia → WiFi i konto → Status konta — pokaże 'Podłączone'). 2) Konto musi mieć tokeny AI — saldo sprawdzisz i doładujesz w panelu, w zakładce AI. 3) Spróbuj krótszego zadania — limit ~2000 znaków." },
       { issue: "Niektóre klawisze nie reagują", fix: "Ustawienia → Diagnostyka → Test klawiatury. Jeśli klawisz świeci się gdy wciskasz — działa OK (problem w innym miejscu). Jeśli nie świeci — fizyczny problem (zimna lutka, FFC). Pisz przez formularz." },

@@ -248,6 +248,51 @@ export async function listUserCaptures(
   return { items, nextBefore: cursorOf(rows, page.limit) };
 }
 
+// Zdjecie nalezace do rozwiazania. DeviceSolve nie zapisuje nazwy pliku, ale
+// saveCapture() dziala tuz PRZED wywolaniem AI, a wiersz DeviceSolve powstaje
+// zaraz po odpowiedzi (timeout 240 s) — wiec to ostatnie zdjecie z tego samego
+// urzadzenia z okna przed rozwiazaniem. Kazde zdjecie trafia do jednego zadania.
+const SOLVE_CAPTURE_WINDOW_MS = 6 * 60_000;
+
+export async function capturesForSolves(
+  userId: string,
+  solves: { id: string; deviceId: string; createdAt: Date }[]
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!solves.length) return out;
+  await ensureCapturesIndexed();
+  const times = solves.map((s) => s.createdAt.getTime());
+  const devices = [...new Set(solves.map((s) => s.deviceId))];
+  const owned = (await prisma.device.findMany({
+    where: { userId, deviceId: { in: devices } },
+    select: { deviceId: true },
+  })).map((d) => d.deviceId);
+  const legacy = owned.length
+    ? ` OR ("legacy" = 1 AND "userId" IS NULL AND "deviceId" IN (${owned.map(() => "?").join(",")}))`
+    : "";
+  const rows = await prisma.$queryRawUnsafe<{ filename: string; deviceId: string; createdAt: number | bigint }[]>(
+    `SELECT "filename", "deviceId", "createdAt" FROM "Capture"
+     WHERE ("userId" = ?${legacy}) AND "createdAt" BETWEEN ? AND ?
+     ORDER BY "createdAt" DESC`,
+    userId,
+    ...owned,
+    Math.min(...times) - SOLVE_CAPTURE_WINDOW_MS,
+    Math.max(...times)
+  );
+  const used = new Set<string>();
+  for (const s of [...solves].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+    const t = s.createdAt.getTime();
+    const hit = rows.find((r) => {
+      const c = Number(r.createdAt);
+      return r.deviceId === s.deviceId && c <= t && c >= t - SOLVE_CAPTURE_WINDOW_MS;
+    });
+    if (!hit || used.has(hit.filename)) continue;
+    used.add(hit.filename);
+    out.set(s.id, hit.filename);
+  }
+  return out;
+}
+
 // Czy user moze zobaczyc dany plik. Wiersz w Capture rozstrzyga; brak
 // wiersza (plik jeszcze niezaindeksowany) -> regula legacy: deviceId z nazwy
 // pliku musi byc urzadzeniem usera.

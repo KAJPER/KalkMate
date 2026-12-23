@@ -100,6 +100,8 @@ struct HistoryDetailView: View {
     @Environment(AppModel.self) private var model
     let idx: Int
     @State private var entry: HistoryEntry?
+    /// Zdjęcie zadania z konta (kalkulator przechowuje tylko tekst).
+    @State private var photo: String?
     @State private var progress: Double = 0
     @State private var error: String?
 
@@ -111,7 +113,15 @@ struct HistoryDetailView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Eyebrow(text: L("Zadanie"))
                         if e.q == "[Zdjecie]" {
-                            Label("Zadanie ze zdjęcia", systemImage: "camera")
+                            if let photo {
+                                TaskPhoto(file: photo)
+                            } else {
+                                Label("Zadanie ze zdjęcia", systemImage: "camera")
+                                if !model.account.isSignedIn {
+                                    Text("Zaloguj się na konto, aby zobaczyć zdjęcie.")
+                                        .font(.footnote).foregroundStyle(Color.kmMuted)
+                                }
+                            }
                         } else {
                             MathText(source: e.q, font: .headline)
                         }
@@ -142,6 +152,10 @@ struct HistoryDetailView: View {
             }
         }
         .task(id: model.canUse) { if model.canUse { await load() } }
+        .task(id: entry?.a) {
+            guard let e = entry, e.q == "[Zdjecie]", let dev = model.hello?.dev else { return }
+            photo = await model.account.photoFile(deviceId: dev, answer: e.a)
+        }
     }
 
     private func load() async {

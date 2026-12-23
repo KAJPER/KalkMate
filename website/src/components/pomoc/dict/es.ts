@@ -31,7 +31,7 @@ export const es: Dict = {
     videoLabel: "Vídeo: primera puesta en marcha",
     steps: [
       { title: "Cárgala", body: "Conecta el cable USB-C incluido a la calculadora y a un cargador de ≥5V/1A. La carga completa tarda ~2 h. El LED de la placa se enciende mientras carga." },
-      { title: "Enciéndela", body: "Desliza el interruptor lateral a ON. Tras ~2 s verás la pantalla de bienvenida de KalkMate y después la **pantalla de calculadora** (display digital)." },
+      { title: "Enciéndela", body: "Desliza a la derecha el interruptor «F 5/4 CUT», encima de la tecla MC. Tras ~2 s verás la pantalla de bienvenida de KalkMate y después la **pantalla de calculadora** (display digital)." },
       { title: "Abre el menú de IA", body: "En el teclado de la calculadora escribe el **código de desbloqueo** (por defecto `1111`) — solo dígitos, sin operadores entre ellos. La pantalla mostrará brevemente „AI\" y abrirá el menú principal. Solo entonces están disponibles Ajustes y las demás funciones." },
       { title: "Configura el WiFi", body: "Ajustes → WiFi y cuenta → Red WiFi → elige una red de la lista → introduce la contraseña (teclado en pantalla). Necesario para la IA, la sincronización de notas y las actualizaciones OTA." },
       { title: "Vincula tu cuenta", body: "Crea una cuenta en kalkmate.pl (confirma tu email). En la calculadora: Ajustes → WiFi y cuenta → ID equipo + QR — se registrará en el servidor y mostrará un código QR para escanear. Confirma la vinculación en el panel de kalkmate.pl. Sin esto, la calculadora funciona en modo offline." },
@@ -97,7 +97,7 @@ export const es: Dict = {
   s7: {
     eyebrow: "07 · Problemas", title: "Solución de problemas habituales.", accent: "problemas",
     problems: [
-      { issue: "La pantalla no se enciende / sigue en negro", fix: "1) Revisa el interruptor (debe estar en ON). 2) Carga 30+ minutos — la batería puede estar totalmente descargada. 3) Si el LED de carga no se enciende al conectar el USB-C — el cable o el puerto están dañados." },
+      { issue: "La pantalla no se enciende / sigue en negro", fix: "1) Revisa el interruptor «F 5/4 CUT», encima de la tecla MC (debe estar deslizado a la derecha). 2) Carga 30+ minutos — la batería puede estar totalmente descargada. 3) Si el LED de carga no se enciende al conectar el USB-C — el cable o el puerto están dañados." },
       { issue: "El WiFi no encuentra redes / lista vacía", fix: "Ajustes → WiFi y cuenta → Red WiFi → OK Buscar. Si sigue vacía — la calculadora reinicia la radio automáticamente antes de buscar. Vuelve a intentarlo tras 5 segundos. Las redes de 5 GHz no son compatibles (ESP32 = solo 2,4 GHz)." },
       { issue: "AI Chat: 'AI error 400' o tiempo de espera agotado", fix: "1) Revisa el WiFi (Ajustes → WiFi y cuenta → Estado de cuenta — debe mostrar 'Estado: VINCULADO'). 2) La cuenta necesita tokens de IA — consulta y recarga el saldo en el panel, en la pestaña AI. 3) Prueba con un ejercicio más corto — el límite es de ~2000 caracteres." },
       { issue: "Algunas teclas no responden", fix: "Ajustes → Diagnostico → Prueba teclado. Si la tecla se ilumina al pulsarla — funciona (el problema está en otro sitio). Si no — es un fallo físico (soldadura fría, cable FFC). Escríbenos mediante el formulario." },
