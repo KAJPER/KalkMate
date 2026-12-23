@@ -1,3 +1,4 @@
+import LoopVideo from "@/components/LoopVideo";
 import Reveal from "@/components/Reveal";
 import { type Locale } from "@/lib/i18n";
 import type { ReactNode } from "react";
@@ -38,8 +39,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Optyka",
         rows: [
-          ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Ostrość", "Stała"],
+          ["Sensor", "OmniVision OV5640"],
+          ["Ostrość", "Autofocus"],
+          ["Zdjęcia", "do 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -81,8 +83,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Optics",
         rows: [
-          ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Focus", "Fixed"],
+          ["Sensor", "OmniVision OV5640"],
+          ["Focus", "Autofocus"],
+          ["Photos", "up to 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -124,8 +127,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Optik",
         rows: [
-          ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Fokus", "Fixfokus"],
+          ["Sensor", "OmniVision OV5640"],
+          ["Fokus", "Autofokus"],
+          ["Fotos", "bis 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -167,8 +171,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Optika",
         rows: [
-          ["Snímač", "OmniVision OV2640 · 2 MP"],
-          ["Ostření", "Pevné"],
+          ["Snímač", "OmniVision OV5640"],
+          ["Ostření", "Automatické"],
+          ["Fotky", "až 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -210,8 +215,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Optika",
         rows: [
-          ["Snímač", "OmniVision OV2640 · 2 MP"],
-          ["Ostrenie", "Pevné"],
+          ["Snímač", "OmniVision OV5640"],
+          ["Ostrenie", "Automatické"],
+          ["Fotky", "až 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -253,8 +259,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Optika",
         rows: [
-          ["Jutiklis", "OmniVision OV2640 · 2 MP"],
-          ["Fokusas", "Fiksuotas"],
+          ["Jutiklis", "OmniVision OV5640"],
+          ["Fokusas", "Automatinis"],
+          ["Nuotraukos", "iki 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -296,8 +303,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Оптыка",
         rows: [
-          ["Сэнсар", "OmniVision OV2640 · 2 MP"],
-          ["Фокус", "Фіксаваны"],
+          ["Сэнсар", "OmniVision OV5640"],
+          ["Фокус", "Аўтаматычны"],
+          ["Здымкі", "да 2048 × 1536 px (3 МП)"],
         ],
       },
       {
@@ -339,8 +347,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Óptica",
         rows: [
-          ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Enfoque", "Fijo"],
+          ["Sensor", "OmniVision OV5640"],
+          ["Enfoque", "Automático"],
+          ["Fotos", "hasta 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -382,8 +391,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Ótica",
         rows: [
-          ["Sensor", "OmniVision OV2640 · 2 MP"],
-          ["Foco", "Fixo"],
+          ["Sensor", "OmniVision OV5640"],
+          ["Foco", "Automático"],
+          ["Fotos", "até 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -425,8 +435,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Optique",
         rows: [
-          ["Capteur", "OmniVision OV2640 · 2 MP"],
-          ["Mise au point", "Fixe"],
+          ["Capteur", "OmniVision OV5640"],
+          ["Mise au point", "Automatique"],
+          ["Photos", "jusqu’à 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -468,8 +479,9 @@ const content: Record<Locale, Content> = {
       {
         label: "Ottica",
         rows: [
-          ["Sensore", "OmniVision OV2640 · 2 MP"],
-          ["Messa a fuoco", "Fissa"],
+          ["Sensore", "OmniVision OV5640"],
+          ["Messa a fuoco", "Automatica"],
+          ["Foto", "fino a 2048 × 1536 px (3 MP)"],
         ],
       },
       {
@@ -491,6 +503,20 @@ const content: Record<Locale, Content> = {
   },
 };
 
+const PARTS_ALT: Record<Locale, string> = {
+  pl: "KalkMate rozłożony na części: ekran, obudowa, klawiatura, płytka i bateria",
+  en: "KalkMate taken apart: display, housing, keypad, circuit board and battery",
+  de: "KalkMate in Einzelteilen: Display, Gehäuse, Tastatur, Platine und Akku",
+  cs: "KalkMate rozložený na díly: displej, kryt, klávesnice, deska a baterie",
+  sk: "KalkMate rozložený na diely: displej, kryt, klávesnica, doska a batéria",
+  lt: "Išardytas „KalkMate“: ekranas, korpusas, klaviatūra, plokštė ir baterija",
+  be: "KalkMate у разабраным выглядзе: экран, корпус, клавіятура, плата і батарэя",
+  es: "KalkMate desmontada: pantalla, carcasa, teclado, placa y batería",
+  pt: "KalkMate desmontada: ecrã, caixa, teclado, placa e bateria",
+  fr: "KalkMate en pièces détachées : écran, boîtier, clavier, carte et batterie",
+  it: "KalkMate smontata: display, scocca, tastiera, scheda e batteria",
+};
+
 export default function Specs({ lang = "pl" }: { lang?: Locale }) {
   const t = content[lang];
   return (
@@ -509,6 +535,13 @@ export default function Specs({ lang = "pl" }: { lang?: Locale }) {
             </p>
           </div>
         </div>
+
+        <LoopVideo
+          name="czesci"
+          lang={lang}
+          alt={PARTS_ALT[lang]}
+          className="aspect-[4/3] w-full max-w-[960px] mx-auto mb-12 lg:-mt-6"
+        />
 
         <div className="grid lg:grid-cols-2 gap-px bg-[rgba(242,237,227,0.10)] border border-[rgba(242,237,227,0.10)]">
           {t.groups.map((g, i) => (
@@ -550,13 +583,13 @@ export default function Specs({ lang = "pl" }: { lang?: Locale }) {
                 kalkmate@firmware ~ % esptool --port COM4 read_mac
               </span>
             </div>
-            <span className="km-mono-eyebrow text-[#F2EDE3]/55 hidden md:inline">FW 2.1.8</span>
+            <span className="km-mono-eyebrow text-[#F2EDE3]/55 hidden md:inline">FW 2.4.0</span>
           </div>
           <div className="p-5 lg:p-6 font-mono text-[12.5px] leading-[1.7] text-[#F2EDE3]/65 overflow-x-auto km-no-scrollbar">
             <p><span className="text-[#F2EDE3]/55">[boot]</span> Chip is ESP32-S3 (QFN56)</p>
             <p><span className="text-[#F2EDE3]/55">[boot]</span> Features: WiFi, BLE, Dual Core, PSRAM 8 MB</p>
             <p><span className="text-[#F2EDE3]/55">[boot]</span> MAC: 24:62:ab:f1:9c:4a</p>
-            <p><span className="text-[#D8FF3D]">[ok]</span> Camera OV2640 · 2 MP · ready</p>
+            <p><span className="text-[#D8FF3D]">[ok]</span> Camera OV5640 · autofocus · ready</p>
             <p><span className="text-[#D8FF3D]">[ok]</span> Display SSD1322 256×64 · ready</p>
             <p><span className="text-[#D8FF3D]">[ok]</span> Keypad MCP23017 · 27 keys · ready</p>
             <p><span className="text-[#F2EDE3]/55">[ok]</span> Boost MT3608 @12.04 V · in regulation</p>

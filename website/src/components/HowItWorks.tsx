@@ -1,3 +1,4 @@
+import LoopVideo from "@/components/LoopVideo";
 import Reveal from "@/components/Reveal";
 import { type ReactNode } from "react";
 import { type Locale } from "@/lib/i18n";
@@ -37,8 +38,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Wyceluj",
         head: "Kierujesz kamerę.",
-        desc: "Wbudowana kamera 2 MP robi zdjęcie zadania — z podręcznika, zbioru zadań, zeszytu albo ekranu. Wystarczy, że tekst jest wyraźnie widoczny.",
-        tag: "OV2640 · 2 MP",
+        desc: "Wbudowana kamera z autofocusem robi zdjęcie zadania — z podręcznika, zbioru zadań, zeszytu albo ekranu. Wystarczy, że tekst jest wyraźnie widoczny.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -73,8 +74,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Aim",
         head: "Point the camera.",
-        desc: "The built-in 2 MP camera takes a photo of the problem — from a textbook, workbook, notebook or screen. All it needs is clearly visible text.",
-        tag: "OV2640 · 2 MP",
+        desc: "The built-in autofocus camera takes a photo of the problem — from a textbook, workbook, notebook or screen. All it needs is clearly visible text.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -109,8 +110,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Zielen",
         head: "Kamera draufhalten.",
-        desc: "Die eingebaute 2-MP-Kamera fotografiert die Aufgabe — aus dem Schulbuch, dem Übungsheft, deinem Heft oder vom Bildschirm. Hauptsache, der Text ist gut lesbar.",
-        tag: "OV2640 · 2 MP",
+        desc: "Die eingebaute Autofokus-Kamera fotografiert die Aufgabe — aus dem Schulbuch, dem Übungsheft, deinem Heft oder vom Bildschirm. Hauptsache, der Text ist gut lesbar.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -145,8 +146,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Zamiř",
         head: "Namíříš kameru.",
-        desc: "Vestavěná 2MP kamera vyfotí úlohu — z učebnice, sbírky úloh, sešitu nebo obrazovky. Stačí, když je text dobře vidět.",
-        tag: "OV2640 · 2 MP",
+        desc: "Vestavěná kamera s automatickým ostřením vyfotí úlohu — z učebnice, sbírky úloh, sešitu nebo obrazovky. Stačí, když je text dobře vidět.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -181,8 +182,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Zamier",
         head: "Namieriš kameru.",
-        desc: "Vstavaná 2MP kamera odfotí úlohu — z učebnice, zbierky úloh, zošita alebo obrazovky. Stačí, aby bol text dobre viditeľný.",
-        tag: "OV2640 · 2 MP",
+        desc: "Vstavaná kamera s automatickým ostrením odfotí úlohu — z učebnice, zbierky úloh, zošita alebo obrazovky. Stačí, aby bol text dobre viditeľný.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -217,8 +218,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Nusitaikyk",
         head: "Nukreipi kamerą.",
-        desc: "Įmontuota 2 MP kamera nufotografuoja užduotį — iš vadovėlio, uždavinyno, sąsiuvinio ar ekrano. Svarbu, kad tekstas būtų aiškiai matomas.",
-        tag: "OV2640 · 2 MP",
+        desc: "Įmontuota automatinio fokusavimo kamera nufotografuoja užduotį — iš vadovėlio, uždavinyno, sąsiuvinio ar ekrano. Svarbu, kad tekstas būtų aiškiai matomas.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -253,8 +254,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Навядзі",
         head: "Наводзіш камеру.",
-        desc: "Убудаваная камера 2 MP фатаграфуе задачу — з падручніка, зборніка задач, сшытка ці экрана. Галоўнае, каб тэкст быў выразна бачны.",
-        tag: "OV2640 · 2 MP",
+        desc: "Убудаваная камера з аўтафокусам фатаграфуе задачу — з падручніка, зборніка задач, сшытка ці экрана. Галоўнае, каб тэкст быў выразна бачны.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -289,8 +290,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Apunta",
         head: "Apunta, dispara.",
-        desc: "La cámara integrada de 2 MP fotografía el problema — de un libro de texto, un cuaderno de ejercicios, tus apuntes o una pantalla. Basta con que el texto se vea con claridad.",
-        tag: "OV2640 · 2 MP",
+        desc: "La cámara integrada con enfoque automático fotografía el problema — de un libro de texto, un cuaderno de ejercicios, tus apuntes o una pantalla. Basta con que el texto se vea con claridad.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -325,8 +326,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Aponta",
         head: "Aponta, dispara.",
-        desc: "A câmara integrada de 2 MP fotografa o exercício — de um manual, de um caderno de exercícios, dos teus apontamentos ou de um ecrã. Basta que o texto se veja com nitidez.",
-        tag: "OV2640 · 2 MP",
+        desc: "A câmara integrada com focagem automática fotografa o exercício — de um manual, de um caderno de exercícios, dos teus apontamentos ou de um ecrã. Basta que o texto se veja com nitidez.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -361,8 +362,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Vise",
         head: "Vise, déclenche.",
-        desc: "La caméra intégrée de 2 MP photographie l’exercice — dans un manuel, un cahier d’exercices, ton cahier ou sur un écran. Il suffit que le texte soit bien lisible.",
-        tag: "OV2640 · 2 MP",
+        desc: "La caméra autofocus intégrée photographie l’exercice — dans un manuel, un cahier d’exercices, ton cahier ou sur un écran. Il suffit que le texte soit bien lisible.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -397,8 +398,8 @@ const content: Record<Locale, HowItWorksContent> = {
         n: "01",
         title: "Inquadra",
         head: "Inquadra, scatta.",
-        desc: "La fotocamera integrata da 2 MP fotografa l’esercizio — dal libro di testo, dall’eserciziario, dal quaderno o da uno schermo. Basta che il testo sia ben visibile.",
-        tag: "OV2640 · 2 MP",
+        desc: "La fotocamera autofocus integrata fotografa l’esercizio — dal libro di testo, dall’eserciziario, dal quaderno o da uno schermo. Basta che il testo sia ben visibile.",
+        tag: "OV5640 · AUTOFOCUS",
       },
       {
         n: "02",
@@ -420,6 +421,9 @@ const content: Record<Locale, HowItWorksContent> = {
 
 export default function HowItWorks({ lang = "pl" }: { lang?: Locale }) {
   const t = content[lang];
+  // Rendery do krokow 01-03 (public/filmy/strona); ekran kalkulatora PL albo EN.
+  const screen = lang === "pl" ? "pl" : "en";
+  const videos = ["autofocus", `analiza_${screen}`, `odpowiedz_${screen}`];
 
   return (
     <section id="jak-dziala" className="relative py-24 lg:py-36">
@@ -449,8 +453,15 @@ export default function HowItWorks({ lang = "pl" }: { lang?: Locale }) {
               amount={0.4}
               duration={0.6}
               delay={i * 0.1}
-              className="bg-[#0B0B0B] p-8 lg:p-10 group relative hover:bg-[#111] transition-colors"
+              className="bg-[#0B0B0B] group relative hover:bg-[#111] transition-colors"
             >
+              <LoopVideo
+                name={videos[i]}
+                lang={lang}
+                alt={s.head}
+                className="aspect-square bg-[#0B0B0B] overflow-hidden border-b border-[rgba(242,237,227,0.10)]"
+              />
+              <div className="p-8 lg:p-10">
               <div className="flex items-start justify-between">
                 <span className="km-display text-7xl text-[#F2EDE3]/40 group-hover:text-[#D8FF3D] transition-colors">
                   {s.n}
@@ -475,6 +486,7 @@ export default function HowItWorks({ lang = "pl" }: { lang?: Locale }) {
               <p className="km-mono-eyebrow text-[#F2EDE3]/55 mt-10">
                 {t.stepLabel} / {s.title.toUpperCase()}
               </p>
+              </div>
             </Reveal>
           ))}
         </div>
@@ -484,7 +496,7 @@ export default function HowItWorks({ lang = "pl" }: { lang?: Locale }) {
             <span className="text-[#F2EDE3]/55">$</span>{" "}
             <span className="text-[#D8FF3D]">kalkmate</span> --capture --solve
           </p>
-          <p className="text-[#F2EDE3]/55">[ok] zdjęcie · 1600×1200 · 218 KB</p>
+          <p className="text-[#F2EDE3]/55">[ok] zdjęcie · 2048×1536</p>
           <p className="text-[#F2EDE3]/55">[ok] klasyfikator: matematyka / całki / oznaczone</p>
           <p className="text-[#F2EDE3]/55">[ok] model: Gemini (OpenRouter) · prompt maturalny</p>
           <p>

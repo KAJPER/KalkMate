@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Reveal from "@/components/Reveal";
 import { type Locale } from "@/lib/i18n";
 import type { ReactNode } from "react";
@@ -787,6 +788,9 @@ const content: Record<Locale, Content> = {
   },
 };
 
+// Zblizenia ekranu z przykladowym rozwiazaniem — kolejnosc jak w `subjects`.
+const SUBJECT_IMAGES = ["matematyka", "fizyka", "chemia", "biologia"];
+
 export default function ExamBenefits({ lang = "pl" }: { lang?: Locale }) {
   const t = content[lang];
   return (
@@ -795,7 +799,7 @@ export default function ExamBenefits({ lang = "pl" }: { lang?: Locale }) {
         <div className="grid lg:grid-cols-12 gap-8 items-end mb-16">
           <div className="lg:col-span-8">
             <p className="km-mono-eyebrow text-[#D8FF3D]">{t.eyebrow}</p>
-            <h2 className="km-display text-[clamp(40px,7vw,108px)] text-[#F2EDE3] mt-4">
+            <h2 className="km-display text-[clamp(min(40px,10.4vw),7vw,108px)] text-[#F2EDE3] mt-4">
               {t.heading}
             </h2>
           </div>
@@ -806,7 +810,7 @@ export default function ExamBenefits({ lang = "pl" }: { lang?: Locale }) {
           </div>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-px bg-[rgba(242,237,227,0.10)] border border-[rgba(242,237,227,0.10)]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[rgba(242,237,227,0.10)] border border-[rgba(242,237,227,0.10)]">
           {t.subjects.map((s, i) => (
             <Reveal
               key={s.code}
@@ -819,15 +823,23 @@ export default function ExamBenefits({ lang = "pl" }: { lang?: Locale }) {
               }`}
             >
               <div className="flex items-start justify-between gap-6">
-                <div>
-                  <p className="km-mono-eyebrow text-[#D8FF3D]">{s.code} · {s.sub}</p>
-                  <h3 className="km-display text-[clamp(40px,5vw,72px)] text-[#F2EDE3] mt-3 leading-none">
-                    {s.name}
-                  </h3>
-                </div>
+                <p className="km-mono-eyebrow text-[#D8FF3D]">{s.code} · {s.sub}</p>
                 <span className="km-mono-eyebrow text-[#F2EDE3]/55 border border-[rgba(242,237,227,0.18)] px-2 py-1 whitespace-nowrap">
                   0{i + 1}/04
                 </span>
+              </div>
+              <h3 className="km-display text-[clamp(40px,5vw,72px)] text-[#F2EDE3] mt-3 leading-none">
+                {s.name}
+              </h3>
+
+              <div className="relative mt-8 aspect-[16/9] overflow-hidden bg-[#0B0B0B] border border-[rgba(242,237,227,0.10)]">
+                <Image
+                  src={`/filmy/strona/${SUBJECT_IMAGES[i]}_${lang === "pl" ? "pl" : "en"}.webp`}
+                  alt={`KalkMate · ${s.name} · ${t.exampleLabel}`}
+                  fill
+                  sizes="(min-width: 768px) 45vw, 90vw"
+                  className="object-cover"
+                />
               </div>
 
               <div className="mt-8 border-l-2 border-[#D8FF3D]/60 pl-4">

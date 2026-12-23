@@ -18,6 +18,7 @@ import { parseTransport, recordDeviceTransport, recordSolveTransport } from "@/l
 import { checkRentalLock } from "@/lib/deviceRental";
 import { verifyDeviceAuth } from "@/lib/device-auth";
 import { saveCapture } from "@/lib/captures";
+import { FIGURE_RULES, figureLineToWire, isFigureLine } from "@/lib/figures";
 
 // Endpoint dla kalkulatora ESP32 — rozwiązywanie zadań przez AI
 // POST /api/device/solve
@@ -31,6 +32,8 @@ import { saveCapture } from "@/lib/captures";
 //          rozwiazanie trwa > ~3 s, serwer od razu odpowiada HTTP 200 i co 10 s
 //          wysyla spacje, a na koncu JSON z polem "status" = prawdziwy kod;
 //          patrz respondSolve). Bez naglowka — zachowanie jak dotad.
+//          x-figures: 1 (opcjonalny — kalkulator umie pokazac rysunek: linia
+//          "@IMG <szer> <wys> <base64 XBM>" w tresci rozwiazania, lib/figures).
 //          x-transport: wifi|ble, x-relay-app: <platforma>/<wersja> (fw >= 3.0.0,
 //          "Internet przez telefon" — tylko statystyka, lib/deviceTransport.ts).
 // Body (JSON):
@@ -275,7 +278,7 @@ class SolveLineEmitter {
   private pending = "";
   private started = false;
   private lastEmpty = false;
-  constructor(private channel: SolveTextChannel, private mathFont: boolean, private math2d = false) {}
+  constructor(private channel: SolveTextChannel, private mathFont: boolean, private math2d = false, private figures = false) {}
   add(delta: string): void {
     this.pending += delta;
     let i: number;
@@ -289,6 +292,14 @@ class SolveLineEmitter {
     this.pending = "";
   }
   private emit(raw: string, newline: boolean): void {
+    if (isFigureLine(raw)) {
+      const img = this.figures ? figureLineToWire(raw) : "";
+      if (!img) return;
+      this.started = true;
+      this.lastEmpty = false;
+      this.channel.push(img + "\n");
+      return;
+    }
     // Znaki sterujace (w tym \x02 \x03 \x16 ramek) nie moga trafic do tresci.
     const norm = this.math2d ? normalizeForCalc2D(raw, this.mathFont) : normalizeForCalc(raw, this.mathFont);
     const line = norm.replace(/[\x00-\x09\x0B-\x1F\x7F]/g, "");
@@ -375,8 +386,8 @@ const SUPPORTED_LANGUAGES = new Set(Object.keys(LANGUAGE_NAMES));
 // framing ORAZ poziom szczegolowosci (solveMode z kalkulatora pomijany — user
 // opisuje to sam). FORMAT_RULES i jezyk zostaja, bo wynikaja z ograniczen
 // ekranu/fontu OLED, nie z preferencji.
-function buildSystemPrompt(aiMode: string, solveMode: number, language: string, customPrompt = "", math2d = false): string {
-  const rules = math2d ? FORMAT_RULES_2D : FORMAT_RULES;
+function buildSystemPrompt(aiMode: string, solveMode: number, language: string, customPrompt = "", math2d = false, figures = false): string {
+  const rules = (math2d ? FORMAT_RULES_2D : FORMAT_RULES) + (figures ? `\n\n${FIGURE_RULES}` : "");
   const langName = LANGUAGE_NAMES[language] ?? LANGUAGE_NAMES.pl;
   const langRule = language === "pl"
     ? ""
@@ -601,6 +612,24 @@ function normalizeForCalc2D(input: string, mathFont: boolean): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+// Linie "@RYS {...}" od modelu: dla kalkulatora -> "@IMG ...", do historii na
+// serwerze -> "[Rysunek]" (bez base64). Reszta tekstu przez zwykla normalizacje.
+function finishSolution(raw: string, mathFont: boolean, math2d: boolean, figure: (line: string) => string): string {
+  const norm = (t: string) => (math2d ? normalizeForCalc2D(t, mathFont) : normalizeForCalc(t, mathFont));
+  if (!raw.includes("@RYS")) return norm(raw);
+  const out: string[] = [];
+  let text: string[] = [];
+  const flush = () => { const t = norm(text.join("\n")); if (t) out.push(t); text = []; };
+  for (const line of raw.split("\n")) {
+    if (!isFigureLine(line)) { text.push(line); continue; }
+    flush();
+    const f = figure(line);
+    if (f) out.push(f);
+  }
+  flush();
+  return out.join("\n");
 }
 
 // === K3: idempotencja ponowien =============================================
@@ -939,7 +968,8 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
   const langHeader = (request.headers.get("x-language") || "pl").trim().toLowerCase().split(/[-_]/)[0];
   const language = SUPPORTED_LANGUAGES.has(langHeader) ? langHeader : "pl";
   const math2d = fwAtLeast(fwVersion, MATH2D_FW);
-  const systemPrompt = buildSystemPrompt(aiMode, solveMode, language, customPrompt, math2d);
+  const figures = request.headers.get("x-figures")?.trim() === "1";
+  const systemPrompt = buildSystemPrompt(aiMode, solveMode, language, customPrompt, math2d, figures);
   // Stary zapisany model (usuniety z listy) -> nastepca (lib/aiModels.ts MODEL_UPGRADES).
   aiModel = resolveModelId(aiModel);
   let modelToUse = (aiModel !== "default" && aiModel.includes("/") && AI_MODEL_IDS.includes(aiModel))
@@ -1080,13 +1110,14 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
     // z x-resp-stream: 2 pokazuje je od razu); pozostali klienci i tak
     // dostaja cale rozwiazanie na koncu, jak dotad.
     const mathFont = fwAtLeast(fwVersion, MATH_FONT_FW);
-    const lines = channel ? new SolveLineEmitter(channel, mathFont, math2d) : null;
+    const lines = channel ? new SolveLineEmitter(channel, mathFont, math2d, figures) : null;
     const effortHdr = (request.headers.get("x-ai-effort") || "").trim().toLowerCase();
     const reasoningEffort = REASONING_EFFORTS.includes(effortHdr) ? effortHdr : SOLVE_REASONING_EFFORT;
     const r = await callOpenRouter(modelToUse, systemPrompt, mode, (text || "").trim(), base64Data, imgMime, maxTokens,
       lines ? (d) => lines.add(d) : undefined, reasoningEffort);
     lines?.end();
-    const solution = r.ok && r.solution && r.finishReason !== "error" ? (math2d ? normalizeForCalc2D(r.solution, mathFont) : normalizeForCalc(r.solution, mathFont)) : "";
+    const rawSolution = r.ok && r.solution && r.finishReason !== "error" ? r.solution : "";
+    const solution = finishSolution(rawSolution, mathFont, math2d, (l) => (figures ? figureLineToWire(l) : ""));
     if (!r.ok || !solution) {
       // Nie rozliczaj bledu ani pustej odpowiedzi — zwrot calej rezerwacji.
       if (reserved) await refundTokens(ownerUserId, reserved);
@@ -1137,7 +1168,7 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
             userId: ownerUserId,
             mode,
             question: mode === "text" ? (text || "") : "[zdjecie kamery]",
-            answer: solution,
+            answer: finishSolution(rawSolution, mathFont, math2d, (l) => (figureLineToWire(l) ? "[Rysunek]" : "")) || solution,
           },
           select: { id: true },
         })

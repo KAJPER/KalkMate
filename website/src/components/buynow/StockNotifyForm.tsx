@@ -54,7 +54,7 @@ export default function StockNotifyForm({ lang, productKey }: { lang: Locale; pr
             tabIndex={-1} autoComplete="off" aria-hidden="true"
             className="absolute -left-[9999px] w-px h-px opacity-0"
           />
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
               placeholder={t.emailPlaceholder} autoComplete="email" maxLength={254}

@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { getImageProps } from "next/image";
+import LoopVideo from "@/components/LoopVideo";
 import { type Locale } from "@/lib/i18n";
 import { RENTAL_FROM_PLN } from "@/lib/content/rentalPlans";
 import { DEFAULT_PRODUCT_CENTS, formatMoney, type ShopCurrency } from "@/lib/content/shop";
@@ -8,7 +8,7 @@ import { DEFAULT_PRODUCT_CENTS, formatMoney, type ShopCurrency } from "@/lib/con
 // z fraza (nauka / przedmioty), cena + "Kup teraz" (#kup-teraz) i linia zaufania.
 // Teksty tylko z faktow podanych gdzie indziej na stronie (gwarancja 24 mc,
 // wysylka InPost PL gratis / UE 20 EUR / swiat 35 EUR, 2 mln tokenow bez
-// abonamentu, kamera 2MP). Bez "ukryta kamera" / "wyglada jak zwykly kalkulator"
+// abonamentu, kamera z autofocusem). Bez "ukryta kamera" / "wyglada jak zwykly kalkulator"
 // — pozycjonowanie: pomoc w nauce, alternatywa dla korepetycji.
 // UWAGA <br />: przed kazdym {" "} — inaczej tekst H1 skleja sie przy ekstrakcji
 // (Google / czytniki ekranu widzialy "Zróbzdjęcie.").
@@ -50,7 +50,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "Kalkulator AI z kamerą do nauki matematyki, fizyki, chemii i biologii — rozwiązanie krok po kroku zamiast drogich korepetycji.",
     para1:
-      "KalkMate to kalkulator z wbudowaną kamerą 2MP i AI przygotowanym pod zadania maturalne. Pokazuje cały tok rozumowania, nie tylko wynik — żebyś rozumiał(a), skąd bierze się odpowiedź.",
+      "KalkMate to kalkulator z wbudowaną kamerą z autofocusem oraz AI przygotowanym pod zadania maturalne. Pokazuje cały tok rozumowania, nie tylko wynik — żebyś rozumiał(a), skąd bierze się odpowiedź.",
     para2:
       "Nic nie przepisujesz. Kierujesz obiektyw na zadanie z arkusza albo podręcznika — po kilku sekundach widzisz rozwiązanie krok po kroku na ekranie OLED.",
     ctaBuy: "Kup teraz",
@@ -61,8 +61,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Kamera",
     specSubjects: "Przedmioty",
     imageAlt: "KalkMate — kalkulator AI z wbudowaną kamerą do nauki do matury",
-    labelCamera: "Kamera OV2640",
-    labelCameraSub: "WBUDOWANA · 2MP",
+    labelCamera: "Kamera OV5640",
+    labelCameraSub: "WBUDOWANA · AUTOFOCUS",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATYKA · ROZSZ.",
@@ -88,7 +88,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "The AI camera calculator for studying maths, physics, chemistry and biology — step-by-step solutions, a cheaper alternative to private tutoring.",
     para1:
-      "KalkMate is a calculator with a built-in 2MP camera and AI prepared for exam-style problems. It shows the full reasoning, not just the result — so you understand where the answer comes from.",
+      "KalkMate is a calculator with a built-in autofocus camera and AI prepared for exam-style problems. It shows the full reasoning, not just the result — so you understand where the answer comes from.",
     para2:
       "No retyping. Point the lens at a problem from your worksheet or textbook — within seconds the step-by-step solution appears on the OLED screen.",
     ctaBuy: "Buy now",
@@ -98,8 +98,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Camera",
     specSubjects: "Subjects",
     imageAlt: "KalkMate — AI calculator with a built-in camera for studying",
-    labelCamera: "OV2640 camera",
-    labelCameraSub: "BUILT-IN · 2MP",
+    labelCamera: "OV5640 camera",
+    labelCameraSub: "BUILT-IN · AUTOFOCUS",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATHEMATICS · ADV.",
@@ -126,7 +126,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "Der KI-Taschenrechner mit Kamera zum Lernen für Mathe, Physik, Chemie und Bio — Lösungswege Schritt für Schritt statt teurer Nachhilfe.",
     para1:
-      "KalkMate ist ein Taschenrechner mit eingebauter 2-MP-Kamera und einer KI, die auf Prüfungsaufgaben ausgelegt ist. Er zeigt dir den kompletten Lösungsweg, nicht nur das Ergebnis — so verstehst du, wie man auf die Antwort kommt.",
+      "KalkMate ist ein Taschenrechner mit eingebauter Autofokus-Kamera und einer KI, die auf Prüfungsaufgaben ausgelegt ist. Er zeigt dir den kompletten Lösungsweg, nicht nur das Ergebnis — so verstehst du, wie man auf die Antwort kommt.",
     para2:
       "Nichts abtippen. Richte die Kamera auf die Aufgabe im Arbeitsblatt oder Schulbuch — nach wenigen Sekunden steht die Lösung Schritt für Schritt auf dem OLED-Display.",
     ctaBuy: "Jetzt kaufen",
@@ -136,8 +136,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Kamera",
     specSubjects: "Fächer",
     imageAlt: "KalkMate — KI-Taschenrechner mit eingebauter Kamera zum Lernen",
-    labelCamera: "Kamera OV2640",
-    labelCameraSub: "EINGEBAUT · 2MP",
+    labelCamera: "Kamera OV5640",
+    labelCameraSub: "EINGEBAUT · AUTOFOKUS",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATHEMATIK · ERW.",
@@ -163,7 +163,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "AI kalkulačka s kamerou pro učení matematiky, fyziky, chemie a biologie — řešení krok za krokem jako levnější alternativa k doučování.",
     para1:
-      "KalkMate je kalkulačka s vestavěnou 2MP kamerou a AI připravenou na maturitní úlohy. Ukáže celý postup, ne jen výsledek — abys pochopil(a), odkud se odpověď bere.",
+      "KalkMate je kalkulačka s vestavěnou kamerou s automatickým ostřením a AI připravenou na maturitní úlohy. Ukáže celý postup, ne jen výsledek — abys pochopil(a), odkud se odpověď bere.",
     para2:
       "Nic nepřepisuješ. Namíříš objektiv na úlohu z pracovního listu nebo učebnice — a za pár sekund uvidíš na OLED displeji řešení krok za krokem.",
     ctaBuy: "Koupit nyní",
@@ -173,8 +173,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Kamera",
     specSubjects: "Předměty",
     imageAlt: "KalkMate — AI kalkulačka s vestavěnou kamerou pro učení",
-    labelCamera: "Kamera OV2640",
-    labelCameraSub: "VESTAVĚNÁ · 2MP",
+    labelCamera: "Kamera OV5640",
+    labelCameraSub: "VESTAVĚNÁ · AUTOFOKUS",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATIKA",
@@ -200,7 +200,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "AI kalkulačka s kamerou na učenie matematiky, fyziky, chémie a biológie — riešenie krok za krokom ako lacnejšia alternatíva k doučovaniu.",
     para1:
-      "KalkMate je kalkulačka so zabudovanou 2MP kamerou a AI pripravenou na maturitné úlohy. Ukáže celý postup, nielen výsledok — aby si pochopil(a), odkiaľ sa odpoveď berie.",
+      "KalkMate je kalkulačka so zabudovanou kamerou s automatickým ostrením a AI pripravenou na maturitné úlohy. Ukáže celý postup, nielen výsledok — aby si pochopil(a), odkiaľ sa odpoveď berie.",
     para2:
       "Nič neprepisuješ. Namieriš objektív na úlohu z pracovného listu alebo učebnice — a o pár sekúnd uvidíš na OLED displeji riešenie krok za krokom.",
     ctaBuy: "Kúpiť teraz",
@@ -210,8 +210,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Kamera",
     specSubjects: "Predmety",
     imageAlt: "KalkMate — AI kalkulačka so zabudovanou kamerou na učenie",
-    labelCamera: "Kamera OV2640",
-    labelCameraSub: "ZABUDOVANÁ · 2MP",
+    labelCamera: "Kamera OV5640",
+    labelCameraSub: "ZABUDOVANÁ · AUTOFOKUS",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATIKA",
@@ -237,7 +237,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "DI skaičiuotuvas su kamera matematikos, fizikos, chemijos ir biologijos mokymuisi — sprendimai žingsnis po žingsnio kaip pigesnė alternatyva korepetitoriui.",
     para1:
-      "KalkMate — tai skaičiuotuvas su įmontuota 2MP kamera ir DI, paruoštu brandos egzaminų užduotims. Jis parodo visą sprendimo eigą, ne tik rezultatą, kad suprastum, iš kur gaunamas atsakymas.",
+      "KalkMate — tai skaičiuotuvas su įmontuota automatinio fokusavimo kamera ir DI, paruoštu brandos egzaminų užduotims. Jis parodo visą sprendimo eigą, ne tik rezultatą, kad suprastum, iš kur gaunamas atsakymas.",
     para2:
       "Nieko neperrašinėji. Nukreipi objektyvą į užduotį iš darbo lapo ar vadovėlio — ir po kelių sekundžių OLED ekrane matai sprendimą žingsnis po žingsnio.",
     ctaBuy: "Pirkti dabar",
@@ -247,8 +247,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Kamera",
     specSubjects: "Dalykai",
     imageAlt: "KalkMate — DI skaičiuotuvas su įmontuota kamera mokymuisi",
-    labelCamera: "Kamera OV2640",
-    labelCameraSub: "ĮMONTUOTA · 2MP",
+    labelCamera: "Kamera OV5640",
+    labelCameraSub: "ĮMONTUOTA · AUTOFOKUSAS",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATIKA",
@@ -274,7 +274,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "Калькулятар ШІ з камерай для вучобы па матэматыцы, фізіцы, хіміі і біялогіі — рашэнне крок за крокам як танейшая альтэрнатыва рэпетытару.",
     para1:
-      "KalkMate — гэта калькулятар з убудаванай камерай 2 МП і ШІ, падрыхтаваным пад экзаменацыйныя задачы. Ён паказвае ўвесь ход рашэння, а не толькі вынік, — каб ты разумеў, адкуль бярэцца адказ.",
+      "KalkMate — гэта калькулятар з убудаванай камерай з аўтафокусам і ШІ, падрыхтаваным пад экзаменацыйныя задачы. Ён паказвае ўвесь ход рашэння, а не толькі вынік, — каб ты разумеў, адкуль бярэцца адказ.",
     para2:
       "Нічога не перапісваеш. Наводзіш аб’ектыў на задачу з аркуша або падручніка — і праз некалькі секунд бачыш на OLED-экране рашэнне крок за крокам.",
     ctaBuy: "Купіць зараз",
@@ -284,8 +284,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Камера",
     specSubjects: "Прадметы",
     imageAlt: "KalkMate — калькулятар ШІ з убудаванай камерай для вучобы",
-    labelCamera: "Камера OV2640",
-    labelCameraSub: "УБУДАВАНАЯ · 2MP",
+    labelCamera: "Камера OV5640",
+    labelCameraSub: "УБУДАВАНАЯ · АЎТАФОКУС",
     labelOled: "OLED · 256×64",
     ticker: [
       "МАТЭМАТЫКА",
@@ -311,7 +311,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "La calculadora con IA y cámara para estudiar matemáticas, física, química y biología: soluciones paso a paso, una alternativa más barata a las clases particulares.",
     para1:
-      "KalkMate es una calculadora con cámara integrada de 2 MP e IA preparada para problemas de examen. Muestra todo el razonamiento, no solo el resultado, para que entiendas de dónde sale la respuesta.",
+      "KalkMate es una calculadora con cámara integrada de enfoque automático e IA preparada para problemas de examen. Muestra todo el razonamiento, no solo el resultado, para que entiendas de dónde sale la respuesta.",
     para2:
       "No copias nada a mano. Apuntas el objetivo al problema de la hoja o del libro y, en pocos segundos, ves la solución paso a paso en la pantalla OLED.",
     ctaBuy: "Comprar ahora",
@@ -321,8 +321,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Cámara",
     specSubjects: "Asignaturas",
     imageAlt: "KalkMate — calculadora con IA y cámara integrada para estudiar",
-    labelCamera: "Cámara OV2640",
-    labelCameraSub: "INTEGRADA · 2MP",
+    labelCamera: "Cámara OV5640",
+    labelCameraSub: "INTEGRADA · AUTOFOCO",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMÁTICAS",
@@ -348,7 +348,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "A calculadora com IA e câmara para estudar matemática, física, química e biologia — resoluções passo a passo, uma alternativa mais barata às explicações.",
     para1:
-      "O KalkMate é uma calculadora com câmara integrada de 2 MP e IA preparada para exercícios de exame. Mostra todo o raciocínio, não só o resultado — para perceberes de onde vem a resposta.",
+      "O KalkMate é uma calculadora com câmara integrada de focagem automática e IA preparada para exercícios de exame. Mostra todo o raciocínio, não só o resultado — para perceberes de onde vem a resposta.",
     para2:
       "Não copias nada. Apontas a objetiva ao exercício da ficha ou do manual — e, em poucos segundos, vês a resolução passo a passo no ecrã OLED.",
     ctaBuy: "Comprar agora",
@@ -358,8 +358,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Câmara",
     specSubjects: "Disciplinas",
     imageAlt: "KalkMate — calculadora com IA e câmara integrada para estudar",
-    labelCamera: "Câmara OV2640",
-    labelCameraSub: "INTEGRADA · 2MP",
+    labelCamera: "Câmara OV5640",
+    labelCameraSub: "INTEGRADA · AUTOFOCO",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMÁTICA",
@@ -385,7 +385,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "La calculatrice IA avec caméra pour réviser les maths, la physique, la chimie et la biologie — des solutions étape par étape, une alternative plus abordable aux cours particuliers.",
     para1:
-      "KalkMate est une calculatrice avec caméra intégrée de 2 MP et une IA préparée pour les exercices d’examen. Elle montre tout le raisonnement, pas seulement le résultat — pour que tu comprennes d’où vient la réponse.",
+      "KalkMate est une calculatrice avec caméra autofocus intégrée et une IA préparée pour les exercices d’examen. Elle montre tout le raisonnement, pas seulement le résultat — pour que tu comprennes d’où vient la réponse.",
     para2:
       "Rien à recopier. Tu vises l’exercice de ta fiche ou de ton manuel — et en quelques secondes, la solution étape par étape s’affiche sur l’écran OLED.",
     ctaBuy: "Acheter maintenant",
@@ -395,8 +395,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Caméra",
     specSubjects: "Matières",
     imageAlt: "KalkMate — calculatrice IA avec caméra intégrée pour réviser",
-    labelCamera: "Caméra OV2640",
-    labelCameraSub: "INTÉGRÉE · 2MP",
+    labelCamera: "Caméra OV5640",
+    labelCameraSub: "INTÉGRÉE · AUTOFOCUS",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATHÉMATIQUES",
@@ -422,7 +422,7 @@ const content: Record<Locale, HeroContent> = {
     subline:
       "La calcolatrice con IA e fotocamera per studiare matematica, fisica, chimica e biologia — soluzioni passo dopo passo, un’alternativa più economica alle ripetizioni.",
     para1:
-      "KalkMate è una calcolatrice con fotocamera integrata da 2 MP e un’IA preparata per gli esercizi d’esame. Mostra tutto il ragionamento, non solo il risultato — così capisci da dove arriva la risposta.",
+      "KalkMate è una calcolatrice con fotocamera autofocus integrata e un’IA preparata per gli esercizi d’esame. Mostra tutto il ragionamento, non solo il risultato — così capisci da dove arriva la risposta.",
     para2:
       "Niente da ricopiare. Punti l’obiettivo sull’esercizio della scheda o del libro — e in pochi secondi vedi la soluzione passo dopo passo sul display OLED.",
     ctaBuy: "Acquista ora",
@@ -432,8 +432,8 @@ const content: Record<Locale, HeroContent> = {
     specCamera: "Fotocamera",
     specSubjects: "Materie",
     imageAlt: "KalkMate — calcolatrice con IA e fotocamera integrata per studiare",
-    labelCamera: "Fotocamera OV2640",
-    labelCameraSub: "INTEGRATA · 2MP",
+    labelCamera: "Fotocamera OV5640",
+    labelCameraSub: "INTEGRATA · AUTOFOCUS",
     labelOled: "OLED · 256×64",
     ticker: [
       "MATEMATICA",
@@ -451,37 +451,19 @@ const content: Record<Locale, HeroContent> = {
 // Waluta ceny w Hero — jak domyslny kraj w BuyNow / StickyBuyBar (/ i /be = PL).
 const heroCurrency = (lang: Locale): ShopCurrency => (lang === "pl" || lang === "be" ? "PLN" : "EUR");
 
-const HERO_IMAGE = "/galeria/kalkulator-kalkmate-gotowy-egzemplarz.webp";
-// 1x1 przezroczysty GIF — <img> na mobile (zdjecie i tak jest display:none < lg),
-// zeby telefon nie pobieral ani nie preloadowal obrazka, ktorego nie pokazuje.
-const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-const DESKTOP_MQ = "(min-width: 1024px)";
-
 // price: aktualna cena z panelu (lib/shopPrice.ts getProductCents) — podaje strona glowna.
 export default function Hero({ lang = "pl", price }: { lang?: Locale; price?: { pln: number; eur: number } | null }) {
   const t = content[lang];
   const currency = heroCurrency(lang);
   const priceCents = price ? (currency === "PLN" ? price.pln : price.eur) : DEFAULT_PRODUCT_CENTS[currency];
 
-  // Zdjecie urzadzenia tylko na desktopie (lg+): <picture> z <source media> +
-  // preload z media — wczesniej next/image `priority` z sizes "..., 0px"
-  // preloadowal (najmniejszy) wariant takze na telefonach.
-  const {
-    props: { srcSet: heroSrcSet, sizes: heroSizes, src: _heroSrc, ...heroImg },
-  } = getImageProps({ src: HERO_IMAGE, alt: t.imageAlt, fill: true, sizes: "460px", loading: "eager" });
-  void _heroSrc;
+  // Ekran kalkulatora w renderach jest po polsku albo po angielsku.
+  const video = lang === "pl" ? "hero_pl" : "hero_en";
 
   return (
     <section id="top" className="relative pt-28 lg:pt-32 pb-12 lg:pb-24 overflow-hidden">
-      {/* Preload zdjecia Hero tylko dla desktopu (React 19 przenosi <link> do <head>). */}
-      <link
-        rel="preload"
-        as="image"
-        imageSrcSet={heroSrcSet}
-        imageSizes={heroSizes}
-        media={DESKTOP_MQ}
-        fetchPriority="high"
-      />
+      {/* Plakat renderu — na telefonie i na desktopie w pierwszym ekranie (React 19 przenosi <link> do <head>). */}
+      <link rel="preload" as="image" href={`/filmy/strona/${video}.webp`} type="image/webp" />
       {/* Backdrop atmosphere — hidden on mobile (expensive GPU blur) */}
       <div className="hidden lg:block pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-40 right-[-10%] w-[680px] h-[680px] rounded-full bg-[#D8FF3D] opacity-[0.06] blur-[140px]" />
@@ -509,7 +491,8 @@ export default function Hero({ lang = "pl", price }: { lang?: Locale; price?: { 
             {t.section}
           </p>
 
-          <h1 className="km-display text-[clamp(44px,9.4vw,148px)] text-[#F2EDE3] mt-4 lg:mt-6">
+          {/* DE: "Fotografieren." nie miesci sie w kolumnie w pelnym rozmiarze (wchodzilo pod ramke obok). */}
+          <h1 className={`km-display ${lang === "de" ? "text-[clamp(40px,8vw,115px)]" : lang === "lt" ? "text-[clamp(44px,9.4vw,134px)]" : "text-[clamp(44px,9.4vw,148px)]"} text-[#F2EDE3] mt-4 lg:mt-6`}>
             {t.h1}
           </h1>
 
@@ -543,6 +526,11 @@ export default function Hero({ lang = "pl", price }: { lang?: Locale; price?: { 
               </li>
             ))}
           </ul>
+
+          {/* Telefon/tablet: kalkulator zaraz pod cena, zeby ekran z rozwiazaniem bylo widac bez przewijania. */}
+          <div className="lg:hidden mt-6 mx-auto w-full max-w-[300px] sm:max-w-[360px]">
+            <LoopVideo name={video} lang={lang} alt={t.imageAlt} priority className="aspect-[4/5]" />
+          </div>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
@@ -581,7 +569,7 @@ export default function Hero({ lang = "pl", price }: { lang?: Locale; price?: { 
             </div>
             <div>
               <p className="km-mono-eyebrow text-[#F2EDE3]/55">{t.specCamera}</p>
-              <p className="km-display text-3xl text-[#F2EDE3] mt-1">2<span className="text-[#F2EDE3]/55 text-xl">MP</span></p>
+              <p className="km-display text-3xl text-[#F2EDE3] mt-1">3<span className="text-[#F2EDE3]/55 text-xl">MP</span></p>
             </div>
             <div>
               <p className="km-mono-eyebrow text-[#F2EDE3]/55">{t.specSubjects}</p>
@@ -600,20 +588,7 @@ export default function Hero({ lang = "pl", price }: { lang?: Locale; price?: { 
             <div className="absolute -bottom-2 -right-2 w-5 h-5 border-r border-b border-[#D8FF3D]" />
 
             <div className="absolute inset-0 overflow-hidden bg-[#0B0B0B]">
-              <picture>
-                <source media={DESKTOP_MQ} srcSet={heroSrcSet} sizes={heroSizes} />
-                {/* art direction (getImageProps) — patrz komentarz przy getImageProps */}
-                <img
-                  {...heroImg}
-                  src={BLANK_GIF}
-                  alt={t.imageAlt}
-                  fetchPriority="high"
-                  className="object-cover"
-                  style={{ ...heroImg.style, objectPosition: "center 82%" }}
-                />
-              </picture>
-              <div className="hidden lg:block absolute inset-0 bg-gradient-to-b from-[#0B0B0B] via-transparent to-transparent" />
-              <div className="hidden lg:block absolute inset-0 bg-gradient-to-t from-[#0B0B0B] via-transparent to-transparent" />
+              <LoopVideo name={video} lang={lang} alt={t.imageAlt} priority className="w-full h-full" />
             </div>
 
             {/* Floating labels */}

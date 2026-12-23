@@ -112,7 +112,7 @@ export function productJsonLd(locale: Locale, siteUrl: string = SITE_URL, verifi
       // Merchant Center (Jakosc sklepu): "liczba zdjec na oferte" — wiecej
       // prawdziwych zdjec produktu (bez prototypow/PCB).
       `${siteUrl}/galeria/kalkulator-kalkmate-ekran-rozwiaz-zadanie.webp`,
-      `${siteUrl}/galeria/kalkulator-kalkmate-etykieta-certyfikaty.webp`,
+      `${siteUrl}/galeria/kalkulator-kalkmate-etykieta-kod-kreskowy.webp`,
     ],
     sku: "KM-V3",
     mpn: "KM-V3",

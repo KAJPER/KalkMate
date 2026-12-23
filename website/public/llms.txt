@@ -3,7 +3,7 @@
 > KalkMate is a physical, AI-powered calculator for studying — built for Polish high-school students preparing for the "matura" (and international equivalents) at home, as an alternative to private tutoring. It has a built-in camera and OLED screen: photograph a math, physics, chemistry, or biology problem from a textbook or workbook and it shows a full step-by-step solution — no phone or app required.
 
 - Made in Poland by KAJPA Kacper Popko (NIP 9662222951).
-- Hardware: ESP32-S3-based device, OV2640 2 MP fixed-focus camera, 256×64 OLED display, Li-Po 1250 mAh battery (USB-C charging, about 2 h). The AI runs in the cloud: by default Google Gemini via OpenRouter with KalkMate's own prompt prepared for matura-style problems — KalkMate does not train its own model.
+- Hardware: ESP32-S3-based device, OV5640 camera with autofocus (photos up to 2048×1536), 256×64 OLED display, Li-Po 1250 mAh battery (USB-C charging, about 2 h). The AI runs in the cloud: by default Google Gemini via OpenRouter with KalkMate's own prompt prepared for matura-style problems — KalkMate does not train its own model.
 - Subjects covered: mathematics, physics, chemistry, biology (answers follow the Polish CKE marking standards); a general AI mode handles other subjects.
 - Pricing: 699 PLN (Poland) / 169 EUR (EU/international), one-time (temporary promotions may lower it — the live price is on the site). The price includes 2 million AI tokens — there is no subscription and no monthly fee.
 - Orders: each unit is made to order and personalised (AI unlock code + name on the label), usually shipped 1–2 weeks after payment (max. 4 weeks). Because it is personalised, the 14-day right of withdrawal does not apply to the device (see the terms, §5); 24-month warranty.

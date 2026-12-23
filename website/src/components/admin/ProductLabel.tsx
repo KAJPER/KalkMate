@@ -291,7 +291,7 @@ export function ProductLabelBack({ sn, name }: { sn: string; name: string }) {
       <div className="section-title"><Px ico="gear" />Dane techniczne</div>
       <div className="spec">
         <div className="r"><span><Px ico="display" />Ekran / Display</span><b>OLED 256×64 px</b></div>
-        <div className="r"><span><Px ico="camera" />Kamera / Camera</span><b>OV2640</b></div>
+        <div className="r"><span><Px ico="camera" />Kamera / Camera</span><b>OV5640</b></div>
         <div className="r"><span><Px ico="battery" />Zasilanie / Power</span><b>Li-Po 3,7 V 1250 mAh · USB-C 5 V</b></div>
         <div className="r"><span><Px ico="wifi" />Łączność / Connectivity</span><b>WiFi 2,4 GHz</b></div>
         <div className="r"><span><Px ico="globe" />Języki / Languages</span><b>11 (PL EN DE CS SK LT…)</b></div>

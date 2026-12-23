@@ -10,6 +10,8 @@ export interface BuyNowCopy {
   included: string[];
   badges: string[];
   stockAvailable: (n: number) => string;
+  /** Zamiast licznika przy stanie 0: skladamy na zamowienie (ten sam termin co productionNoteWeeks). */
+  madeToOrder: string;
   preSalePrice: string;
   discountPln: string;
   shippingEur: string;
@@ -86,6 +88,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Bezpieczna płatność", "Personalizowany dla Ciebie", "Gwarancja 24 mc", "Wysyłka międzynarodowa"],
     stockAvailable: (n) => `${n} szt. dostępnych`,
+    madeToOrder: "Na zamówienie · do 4 tygodni",
     preSalePrice: "Cena przedsprzedażowa",
     discountPln: "Przedsprzedaż · darmowa wysyłka InPost",
     shippingEur: "InPost PL free · EU 20€ · World 35€",
@@ -170,6 +173,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Secure payment", "Personalized for you", "24-month warranty", "International shipping"],
     stockAvailable: (n) => `${n} in stock`,
+    madeToOrder: "Made to order · up to 4 weeks",
     preSalePrice: "Pre-sale price",
     discountPln: "Pre-sale · free InPost shipping",
     shippingEur: "InPost PL free · EU 20€ · World 35€",
@@ -254,6 +258,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Sichere Zahlung", "Für dich personalisiert", "24 Monate Garantie", "Internationaler Versand"],
     stockAvailable: (n) => `${n} auf Lager`,
+    madeToOrder: "Auf Bestellung · bis zu 4 Wochen",
     preSalePrice: "Vorverkaufspreis",
     discountPln: "Vorverkauf · kostenloser InPost-Versand",
     shippingEur: "InPost PL gratis · EU 20€ · Welt 35€",
@@ -338,6 +343,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Bezpečná platba", "Personalizováno pro tebe", "Záruka 24 měsíců", "Mezinárodní doprava"],
     stockAvailable: (n) => `${n} ks skladem`,
+    madeToOrder: "Na objednávku · do 4 týdnů",
     preSalePrice: "Předprodejní cena",
     discountPln: "Předprodej · doprava InPost zdarma",
     shippingEur: "InPost PL zdarma · EU 20€ · svět 35€",
@@ -426,6 +432,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Bezpečná platba", "Personalizované pre teba", "Záruka 24 mesiacov", "Medzinárodná doprava"],
     stockAvailable: (n) => `${n} ks na sklade`,
+    madeToOrder: "Na objednávku · do 4 týždňov",
     preSalePrice: "Predpredajová cena",
     discountPln: "Predpredaj · doprava InPost zadarmo",
     shippingEur: "InPost PL zadarmo · EÚ 20€ · svet 35€",
@@ -510,6 +517,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Saugus mokėjimas", "Personalizuotas jums", "24 mėn. garantija", "Tarptautinis pristatymas"],
     stockAvailable: (n) => `Sandėlyje: ${n} vnt.`,
+    madeToOrder: "Pagal užsakymą · iki 4 savaičių",
     preSalePrice: "Išankstinio pardavimo kaina",
     discountPln: "Išankstinis pardavimas · nemokamas InPost pristatymas",
     shippingEur: "InPost PL nemokamai · ES 20€ · pasaulis 35€",
@@ -594,6 +602,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Бяспечная аплата", "Персаналізаваны для цябе", "Гарантыя 24 месяцы", "Міжнародная дастаўка"],
     stockAvailable: (n) => `У наяўнасці: ${n} шт.`,
+    madeToOrder: "Пад заказ · да 4 тыдняў",
     preSalePrice: "Цана перадпродажу",
     discountPln: "Перадпродаж · бясплатная дастаўка InPost",
     shippingEur: "InPost PL бясплатна · ЕС 20€ · свет 35€",
@@ -678,6 +687,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Pago seguro", "Personalizado para ti", "Garantía de 24 meses", "Envío internacional"],
     stockAvailable: (n) => `${n} uds. disponibles`,
+    madeToOrder: "Por encargo · hasta 4 semanas",
     preSalePrice: "Precio de preventa",
     discountPln: "Preventa · envío InPost gratis",
     shippingEur: "InPost PL gratis · UE 20€ · Mundo 35€",
@@ -762,6 +772,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Pagamento seguro", "Personalizado para si", "Garantia de 24 meses", "Envio internacional"],
     stockAvailable: (n) => `${n} un. disponíveis`,
+    madeToOrder: "Por encomenda · até 4 semanas",
     preSalePrice: "Preço de pré-venda",
     discountPln: "Pré-venda · envio InPost grátis",
     shippingEur: "InPost PL grátis · UE 20€ · Mundo 35€",
@@ -846,6 +857,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Paiement sécurisé", "Personnalisé pour vous", "Garantie 24 mois", "Livraison internationale"],
     stockAvailable: (n) => `${n} en stock`,
+    madeToOrder: "Sur commande · sous 4 semaines",
     preSalePrice: "Prix de prévente",
     discountPln: "Prévente · livraison InPost gratuite",
     shippingEur: "InPost PL gratuit · UE 20€ · Monde 35€",
@@ -930,6 +942,7 @@ export const buyNowCopy: Record<Locale, BuyNowCopy> = {
     ],
     badges: ["Pagamento sicuro", "Personalizzato per te", "Garanzia 24 mesi", "Spedizione internazionale"],
     stockAvailable: (n) => `${n} pz. disponibili`,
+    madeToOrder: "Su ordinazione · entro 4 settimane",
     preSalePrice: "Prezzo di prevendita",
     discountPln: "Prevendita · spedizione InPost gratuita",
     shippingEur: "InPost PL gratis · UE 20€ · Mondo 35€",

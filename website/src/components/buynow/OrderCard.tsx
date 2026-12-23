@@ -72,11 +72,11 @@ export default function OrderCard({
       </div>
 
       <div className="mx-auto max-w-[1400px] px-5 lg:px-10 relative z-10">
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-16 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
           {/* Left: copy */}
           <div className="lg:col-span-7">
             <p className="km-mono-eyebrow text-[#D8FF3D]">{t.eyebrow}</p>
-            <h2 className="km-display text-[clamp(48px,8vw,128px)] text-[#F2EDE3] mt-4">
+            <h2 className="km-display text-[clamp(min(48px,12.6vw),8vw,128px)] text-[#F2EDE3] mt-4">
               {t.h2a}<span className="italic text-[#D8FF3D]">{t.h2italic}</span>{t.h2b}{" "}<br />
               {t.h2line2}
             </h2>
@@ -86,7 +86,7 @@ export default function OrderCard({
             <ul className="mt-10 space-y-3">
               {t.included.map((item, i) => (
                 <li key={i} className="flex items-baseline gap-4 text-[15px] text-[#F2EDE3]/80">
-                  <span className="km-mono-eyebrow text-[#D8FF3D] w-6">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="km-mono-eyebrow text-[#D8FF3D] w-6 shrink-0">{String(i + 1).padStart(2, "0")}</span>
                   <span>{item}</span>
                 </li>
               ))}
@@ -115,12 +115,12 @@ export default function OrderCard({
               <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 border-l border-b border-[#D8FF3D]" />
               <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 border-r border-b border-[#D8FF3D]" />
 
-              <div className="flex items-center justify-between px-6 py-4 border-b border-[rgba(242,237,227,0.10)]">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-4 border-b border-[rgba(242,237,227,0.10)]">
                 <span className="km-mono-eyebrow text-[#F2EDE3]/55">/ KM-v3.0 · ORDER</span>
                 {stockLeft !== null && (
                   <span className="km-mono-eyebrow text-[#D8FF3D] flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-[#D8FF3D] rounded-full km-blink" />
-                    {t.stockAvailable(stockLeft)}
+                    <span className="w-1.5 h-1.5 shrink-0 bg-[#D8FF3D] rounded-full km-blink" />
+                    {stockLeft === 0 ? t.madeToOrder : t.stockAvailable(stockLeft)}
                   </span>
                 )}
               </div>
@@ -208,8 +208,8 @@ export default function OrderCard({
                 onClick={() => { trackFunnel("cta_click", { lang, country, detail: "buy_order" }); onOrder(); }}
                 className="group w-full px-6 py-5 bg-[#D8FF3D] text-[#0B0B0B] km-mono-eyebrow text-[13px] hover:bg-[#F2EDE3] transition-colors flex items-center justify-between"
               >
-                <span className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-[#0B0B0B] rounded-full km-blink" />
+                <span className="flex items-center gap-2 text-left">
+                  <span className="w-1.5 h-1.5 shrink-0 bg-[#0B0B0B] rounded-full km-blink" />
                   {(showEUR ? t.orderNowEur : t.orderNowPln).replace("{price}", showEUR ? priceLabelEur(productCents) : priceLabelPln(productCents))}
                 </span>
                 <span>→</span>
