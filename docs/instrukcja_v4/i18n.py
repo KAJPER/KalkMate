@@ -110,7 +110,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Producent",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Polska<br>NIP 9662222951",
-    "tech": "Model KalkMate-ESP32S3-v1 · akumulator Li-Po 3,7 V 1500 mAh · ładowanie USB-C 5 V · Wi-Fi 2,4 GHz",
+    "tech": "Model KalkMate-ESP32S3-v1 · akumulator Li-Po 3,7 V 1250 mAh · ładowanie USB-C 5 V · Wi-Fi 2,4 GHz",
     "made_in": "Wyprodukowano w Polsce",
 },
 # =====================================================================
@@ -194,7 +194,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Manufacturer",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Poland<br>VAT ID (NIP) 9662222951",
-    "tech": "Model KalkMate-ESP32S3-v1 · Li-Po battery 3.7 V 1500 mAh · USB-C 5 V charging · Wi-Fi 2.4 GHz",
+    "tech": "Model KalkMate-ESP32S3-v1 · Li-Po battery 3.7 V 1250 mAh · USB-C 5 V charging · Wi-Fi 2.4 GHz",
     "made_in": "Made in Poland",
 },
 # =====================================================================
@@ -278,7 +278,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Hersteller",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Polen<br>Steuer-ID (NIP) 9662222951",
-    "tech": "Modell KalkMate-ESP32S3-v1 · Li-Po-Akku 3,7 V 1500 mAh · Laden über USB-C 5 V · WLAN 2,4 GHz",
+    "tech": "Modell KalkMate-ESP32S3-v1 · Li-Po-Akku 3,7 V 1250 mAh · Laden über USB-C 5 V · WLAN 2,4 GHz",
     "made_in": "Hergestellt in Polen",
 },
 # =====================================================================
@@ -362,7 +362,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Fabricant",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Pologne<br>N° fiscal (NIP) 9662222951",
-    "tech": "Modèle KalkMate-ESP32S3-v1 · batterie Li-Po 3,7 V 1500 mAh · charge USB-C 5 V · Wi-Fi 2,4 GHz",
+    "tech": "Modèle KalkMate-ESP32S3-v1 · batterie Li-Po 3,7 V 1250 mAh · charge USB-C 5 V · Wi-Fi 2,4 GHz",
     "made_in": "Fabriqué en Pologne",
 },
 # =====================================================================
@@ -446,7 +446,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Výrobce",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Polsko<br>DIČ (NIP) 9662222951",
-    "tech": "Model KalkMate-ESP32S3-v1 · akumulátor Li-Po 3,7 V 1500 mAh · nabíjení USB-C 5 V · Wi-Fi 2,4 GHz",
+    "tech": "Model KalkMate-ESP32S3-v1 · akumulátor Li-Po 3,7 V 1250 mAh · nabíjení USB-C 5 V · Wi-Fi 2,4 GHz",
     "made_in": "Vyrobeno v Polsku",
 },
 # =====================================================================
@@ -530,7 +530,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Výrobca",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Poľsko<br>DIČ (NIP) 9662222951",
-    "tech": "Model KalkMate-ESP32S3-v1 · akumulátor Li-Po 3,7 V 1500 mAh · nabíjanie USB-C 5 V · Wi-Fi 2,4 GHz",
+    "tech": "Model KalkMate-ESP32S3-v1 · akumulátor Li-Po 3,7 V 1250 mAh · nabíjanie USB-C 5 V · Wi-Fi 2,4 GHz",
     "made_in": "Vyrobené v Poľsku",
 },
 # =====================================================================
@@ -614,7 +614,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Gamintojas",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Lenkija<br>Mokesčių kodas (NIP) 9662222951",
-    "tech": "Modelis KalkMate-ESP32S3-v1 · Li-Po akumuliatorius 3,7 V 1500 mAh · įkrovimas USB-C 5 V · Wi-Fi 2,4 GHz",
+    "tech": "Modelis KalkMate-ESP32S3-v1 · Li-Po akumuliatorius 3,7 V 1250 mAh · įkrovimas USB-C 5 V · Wi-Fi 2,4 GHz",
     "made_in": "Pagaminta Lenkijoje",
 },
 # =====================================================================
@@ -700,7 +700,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Вытворца",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Польшча<br>Падатковы нумар (NIP) 9662222951",
-    "tech": "Мадэль KalkMate-ESP32S3-v1 · акумулятар Li-Po 3,7 V 1500 mAh · зарадка USB-C 5 V · Wi-Fi 2,4 GHz",
+    "tech": "Мадэль KalkMate-ESP32S3-v1 · акумулятар Li-Po 3,7 V 1250 mAh · зарадка USB-C 5 V · Wi-Fi 2,4 GHz",
     "made_in": "Выраблена ў Польшчы",
 },
 # =====================================================================
@@ -784,7 +784,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Fabricante",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Polonia<br>NIF (NIP) 9662222951",
-    "tech": "Modelo KalkMate-ESP32S3-v1 · batería Li-Po 3,7 V 1500 mAh · carga USB-C 5 V · Wi-Fi 2,4 GHz",
+    "tech": "Modelo KalkMate-ESP32S3-v1 · batería Li-Po 3,7 V 1250 mAh · carga USB-C 5 V · Wi-Fi 2,4 GHz",
     "made_in": "Fabricado en Polonia",
 },
 # =====================================================================
@@ -868,7 +868,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Fabricante",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Polónia<br>NIF (NIP) 9662222951",
-    "tech": "Modelo KalkMate-ESP32S3-v1 · bateria Li-Po 3,7 V 1500 mAh · carregamento USB-C 5 V · Wi-Fi 2,4 GHz",
+    "tech": "Modelo KalkMate-ESP32S3-v1 · bateria Li-Po 3,7 V 1250 mAh · carregamento USB-C 5 V · Wi-Fi 2,4 GHz",
     "made_in": "Fabricado na Polónia",
 },
 # =====================================================================
@@ -952,7 +952,7 @@ TEXT = {
     "mail_x": "**kontakt@kalkmate.pl**",
     "maker_t": "Produttore",
     "maker": "KAJPA Kacper Popko<br>ul. Zastawie I 37, 16-070 Choroszcz, Polonia<br>P. IVA (NIP) 9662222951",
-    "tech": "Modello KalkMate-ESP32S3-v1 · batteria Li-Po 3,7 V 1500 mAh · ricarica USB-C 5 V · Wi-Fi 2,4 GHz",
+    "tech": "Modello KalkMate-ESP32S3-v1 · batteria Li-Po 3,7 V 1250 mAh · ricarica USB-C 5 V · Wi-Fi 2,4 GHz",
     "made_in": "Prodotto in Polonia",
 },
 }

@@ -111,7 +111,7 @@ Promo video (34 s, with voice-over): [`marketing/promo-video/`](marketing/promo-
 | **Display** | SSD1322 OLED 256×64, 4-wire SPI, 12 V supply from an MT3608 boost (EN on GPIO47) |
 | **Camera** | OV2640, 8-bit parallel + SCCB, 2.8 V / 1.3 V LDOs; PWDN and RESET via the MCP23017 |
 | **Keypad** | Calculator membrane: 10 FFC traces, 27 keys, pair scanning via an MCP23017 I2C expander |
-| **Power** | 3.7 V 1500 mAh LiPo, MCP73831 charger, DW01A + FS8205A protection, MAX17048 fuel gauge (older units: ADC divider, detected automatically) |
+| **Power** | 3.7 V 1250 mAh LiPo, MCP73831 charger, DW01A + FS8205A protection, MAX17048 fuel gauge (older units: ADC divider, detected automatically) |
 | **Compliance** | CE declaration (RED / RoHS / LVD); radio module carries the manufacturer's RED certificate |
 
 Peripherals are switched off when not needed: OLED boost (~140 mA), camera (~50 mA), WiFi (~80 mA, with radio sleep mode).

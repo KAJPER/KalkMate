@@ -29,7 +29,7 @@ Peryferia:
 - wyświetlacz OLED **SSD1322** 256×64, 4-wire SPI, zasilanie ~12 V z przetwornicy **MT3608** (EN = GPIO47),
 - ekspander I²C **MCP23017** (0x20) — klawiatura membranowa 27 klawiszy (pair-scan) oraz linie PWDN/RESET kamery,
 - kamera **OmniVision OV2640** — interfejs równoległy 8-bit + SCCB (I²C 0x30),
-- akumulator LiPo 3,7 V 1500 mAh, ładowarka MCP73831, zabezpieczenie DW01A + FS8205A,
+- akumulator LiPo 3,7 V 1250 mAh, ładowarka MCP73831, zabezpieczenie DW01A + FS8205A,
 - pomiar baterii: **MAX17048** (I²C 0x36) lub — na starszych egzemplarzach PCB v4 — dzielnik ADC na GPIO3 (wykrywane automatycznie w `battery.h`).
 
 ### 1.2 Środowisko i framework

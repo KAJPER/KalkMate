@@ -111,7 +111,7 @@ Film promocyjny (34 s, z lektorem): [`marketing/promo-video/`](marketing/promo-v
 | **Ekran** | OLED SSD1322 256×64, 4-wire SPI, zasilanie 12 V z boosta MT3608 (EN na GPIO47) |
 | **Kamera** | OV2640, 8-bit parallel + SCCB, LDO 2,8 V / 1,3 V; PWDN i RESET przez MCP23017 |
 | **Klawiatura** | Membrana kalkulatora: 10 ścieżek FFC, 27 klawiszy, skanowanie parami przez ekspander I2C MCP23017 |
-| **Zasilanie** | LiPo 3,7 V 1500 mAh, ładowarka MCP73831, ochrona DW01A + FS8205A, wskaźnik naładowania MAX17048 (starsze egzemplarze: dzielnik ADC, wykrywany automatycznie) |
+| **Zasilanie** | LiPo 3,7 V 1250 mAh, ładowarka MCP73831, ochrona DW01A + FS8205A, wskaźnik naładowania MAX17048 (starsze egzemplarze: dzielnik ADC, wykrywany automatycznie) |
 | **Zgodność** | Deklaracja CE (RED / RoHS / LVD); moduł radiowy z certyfikatem RED producenta |
 
 Peryferia są wyłączane, gdy nie są potrzebne: boost OLED (~140 mA), kamera (~50 mA), WiFi (~80 mA, z trybem uśpienia radia).

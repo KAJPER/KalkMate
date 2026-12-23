@@ -30,7 +30,7 @@ export const pl: Dict = {
     eyebrow: "01 · Start", title: "Pierwsze uruchomienie.", accent: "uruchomienie",
     videoLabel: "Wideo: pierwsze uruchomienie",
     steps: [
-      { title: "Naładuj", body: "Podłącz dołączony kabel USB-C do kalkulatora i ładowarki ≥5V/1A. Pełne ładowanie ~2h. LED na płytce świeci podczas ładowania." },
+      { title: "Naładuj", body: "Gniazdo USB-C jest pod tylną obudową: odkręć 2 śrubki u góry z tyłu i podważ obudowę od góry. Podłącz dołączony kabel do ładowarki ≥5V/1A. Podczas ładowania na płytce świeci czerwona dioda, pełne ładowanie trwa ~2h. W środku nie dotykaj niczego poza gniazdem." },
       { title: "Włącz", body: "Przesuń suwak „F 5/4 CUT” nad klawiszem MC w prawo. Po ~2s zobaczysz ekran powitalny KalkMate, a następnie **ekran kalkulatora** (cyfrowy wyświetlacz)." },
       { title: "Wejdź do menu AI", body: "Na klawiaturze kalkulatora wpisz **kod odblokowujący** (domyślnie `1111`) — same cyfry, bez operatorów między nimi. Ekran na chwilę pokaże „AI\" i otworzy menu główne. Dopiero teraz dostępne są Ustawienia i inne funkcje." },
       { title: "Skonfiguruj WiFi", body: "Ustawienia → WiFi i konto → Sieć WiFi → wybierz sieć z listy → wpisz hasło (klawiatura ekranowa). To wymagane do działania AI, sync notatek i OTA." },
@@ -76,9 +76,9 @@ export const pl: Dict = {
   s5: {
     eyebrow: "05 · Bateria", title: "Ładowanie i bateria.", accent: "Ładowanie",
     note: "Czas pracy zależy od użycia (najwięcej energii zużywa **WiFi i kamera**); poziom baterii w % widać w Ustawienia → Bateria. Krótszy czas usypiania ekranu (np. 1–2 minuty) też oszczędza baterię — Ustawienia → Ekran → Usypianie.",
-    body: "**Ładowanie**: USB-C (PD nie wymagany, każdy zasilacz ≥5V/1A). LED na płytce świeci podczas ładowania, gaśnie przy 100%. Bateria jest chroniona przed przeładowaniem (MCP73831 + DW01A).",
+    body: "**Ładowanie**: gniazdo USB-C jest pod tylną obudową. Odkręć 2 śrubki u góry z tyłu i podważ obudowę od góry. Wystarczy dowolny zasilacz ≥5V/1A (PD nie jest wymagany). Czerwona dioda na płytce świeci podczas ładowania i gaśnie przy 100%. Bateria jest chroniona przed przeładowaniem (MCP73831 + DW01A).",
     stats: [
-      { val: "1500", unit: "mAh", label: "Pojemność (LiPo)" },
+      { val: "1250", unit: "mAh", label: "Pojemność (LiPo)" },
       { val: "~2", unit: "h", label: "Pełne ładowanie" },
       { val: "3.7", unit: "V", label: "Napięcie nominalne" },
       { val: "USB-C", label: "Złącze ładowania" },

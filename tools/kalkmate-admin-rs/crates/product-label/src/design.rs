@@ -218,7 +218,7 @@ fn back(b: &mut Builder, sn: &str, name: &str, fit: Fit) -> f64 {
         let rows: [(&[u8; 8], &str, &str); 5] = [
             (&ICO_DISPLAY, "Ekran / Display", "OLED 256×64 px"),
             (&ICO_CAMERA, "Kamera / Camera", "OV2640"),
-            (&ICO_BATTERY, "Zasilanie / Power", "Li-Po 3,7 V 1500 mAh · USB-C 5 V"),
+            (&ICO_BATTERY, "Zasilanie / Power", "Li-Po 3,7 V 1250 mAh · USB-C 5 V"),
             (&ICO_WIFI, "Łączność / Connectivity", "WiFi 2,4 GHz"),
             (&ICO_GLOBE, "Języki / Languages", "11 (PL EN DE CS SK LT…)"),
         ];
@@ -477,7 +477,7 @@ fn front(b: &mut Builder, name: &str, fit: Fit) -> f64 {
             (&ICO_CAMERA, "Kamera + AI", " — sfotografuj zadanie, reszta dzieje się sama"),
             (&ICO_DISPLAY, "Ekran OLED", " — pełne rozwiązanie krok po kroku"),
             (&ICO_NOTES, "Matematyka · Fizyka · Chemia · Biologia", ""),
-            (&ICO_BATTERY, "Bateria 1500 mAh", " — ładowanie USB-C"),
+            (&ICO_BATTERY, "Bateria 1250 mAh", " — ładowanie USB-C"),
         ];
         let line = b.line_normal(sans, 2.9);
         for (ico, bold, rest) in feats {

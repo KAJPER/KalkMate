@@ -30,7 +30,7 @@ const kalkmateProps = [
   "Jeden przycisk = zdjęcie → rozwiązanie krok po kroku",
   "Przygotowany pod zadania maturalne i standardy CKE",
   "Czytelny ekran OLED 256×64",
-  "Akumulator 1500 mAh, ładowanie USB-C",
+  "Akumulator 1250 mAh, ładowanie USB-C",
   "Polska produkcja, regularne aktualizacje",
 ];
 

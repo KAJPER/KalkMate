@@ -30,7 +30,7 @@ export const en: Dict = {
     eyebrow: "01 · Start", title: "First setup.", accent: "setup",
     videoLabel: "Video: first setup",
     steps: [
-      { title: "Charge it", body: "Connect the included USB-C cable to the calculator and a ≥5V/1A charger. A full charge takes ~2h. The LED on the board lights up while charging." },
+      { title: "Charge it", body: "The USB-C port is under the back cover: remove the 2 screws at the top of the back and lift the cover from the top. Connect the included cable to a ≥5V/1A charger. A red LED on the board lights up while charging, and a full charge takes ~2h. Inside, touch nothing but the port." },
       { title: "Turn it on", body: "Slide the “F 5/4 CUT” switch above the MC key to the right. After ~2s you'll see the KalkMate splash screen, then the **calculator screen** (digital display)." },
       { title: "Open the AI menu", body: "On the calculator keypad, type the **unlock code** (default `1111`) — digits only, no operators in between. The screen briefly shows „AI\" and opens the main menu. Only now are Settings and other features available." },
       { title: "Set up WiFi", body: "Settings → WiFi & account → WiFi network → pick a network from the list → enter the password (on-screen keyboard). Required for AI, note sync and OTA updates." },
@@ -76,9 +76,9 @@ export const en: Dict = {
   s5: {
     eyebrow: "05 · Battery", title: "Charging and battery.", accent: "Charging",
     note: "Runtime depends on usage (**WiFi and the camera** use the most power); the battery level in % is shown in Settings → Battery. A shorter screen auto-sleep (e.g. 1–2 minutes) also saves battery — Settings → Display → Auto sleep.",
-    body: "**Charging**: USB-C (PD not required, any ≥5V/1A charger works). The LED on the board lights up while charging and turns off at 100%. The battery is protected against overcharging (MCP73831 + DW01A).",
+    body: "**Charging**: the USB-C port is under the back cover. Remove the 2 screws at the top of the back and lift the cover from the top. Any ≥5V/1A charger works (PD not required). The red LED on the board lights up while charging and turns off at 100%. The battery is protected against overcharging (MCP73831 + DW01A).",
     stats: [
-      { val: "1500", unit: "mAh", label: "Capacity (LiPo)" },
+      { val: "1250", unit: "mAh", label: "Capacity (LiPo)" },
       { val: "~2", unit: "h", label: "Full charge" },
       { val: "3.7", unit: "V", label: "Nominal voltage" },
       { val: "USB-C", label: "Charging port" },

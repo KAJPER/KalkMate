@@ -30,7 +30,7 @@ export const fr: Dict = {
     eyebrow: "01 · Démarrage", title: "Première mise en route.", accent: "mise en route",
     videoLabel: "Vidéo : première mise en route",
     steps: [
-      { title: "Rechargez-la", body: "Branchez le câble USB-C fourni sur la calculatrice et sur un chargeur ≥5V/1A. Une recharge complète prend ~2 h. La LED de la carte s'allume pendant la charge." },
+      { title: "Rechargez-la", body: "Le port USB-C se trouve sous le capot arrière : retirez les 2 vis en haut à l'arrière et soulevez le capot par le haut. Branchez le câble fourni sur un chargeur ≥5V/1A. Pendant la charge, une LED rouge s'allume sur la carte ; une recharge complète prend ~2 h. À l'intérieur, ne touchez que le port." },
       { title: "Allumez-la", body: "Poussez vers la droite le curseur « F 5/4 CUT » au-dessus de la touche MC. Après ~2 s, vous verrez l'écran d'accueil KalkMate, puis l'**écran de la calculatrice** (affichage numérique)." },
       { title: "Ouvrez le menu IA", body: "Sur le clavier de la calculatrice, tapez le **code de déverrouillage** (par défaut `1111`) — uniquement des chiffres, sans opérateur entre eux. L'écran affiche brièvement „AI\" puis ouvre le menu principal. C'est seulement maintenant que Parametres et les autres fonctions sont disponibles." },
       { title: "Configurez le WiFi", body: "Parametres → WiFi et compte → Reseau WiFi → choisissez un réseau dans la liste → saisissez le mot de passe (clavier à l'écran). Nécessaire pour l'IA, la synchronisation des notes et les mises à jour OTA." },
@@ -76,9 +76,9 @@ export const fr: Dict = {
   s5: {
     eyebrow: "05 · Batterie", title: "Recharge et batterie.", accent: "Recharge",
     note: "L'autonomie dépend de l'utilisation (le **WiFi et la caméra** consomment le plus) ; le niveau de batterie en % s'affiche dans Parametres → Batterie. Une mise en veille automatique de l'écran plus courte (p. ex. 1–2 minutes) économise aussi la batterie — Parametres → Affichage → Veille auto.",
-    body: "**Recharge** : USB-C (PD non requis, n'importe quel chargeur ≥5V/1A convient). La LED de la carte s'allume pendant la charge et s'éteint à 100 %. La batterie est protégée contre la surcharge (MCP73831 + DW01A).",
+    body: "**Recharge** : le port USB-C se trouve sous le capot arrière. Retirez les 2 vis en haut à l'arrière et soulevez le capot par le haut. N'importe quel chargeur ≥5V/1A convient (PD non requis). La LED rouge de la carte s'allume pendant la charge et s'éteint à 100 %. La batterie est protégée contre la surcharge (MCP73831 + DW01A).",
     stats: [
-      { val: "1500", unit: "mAh", label: "Capacité (LiPo)" },
+      { val: "1250", unit: "mAh", label: "Capacité (LiPo)" },
       { val: "~2", unit: "h", label: "Recharge complète" },
       { val: "3.7", unit: "V", label: "Tension nominale" },
       { val: "USB-C", label: "Connecteur de charge" },

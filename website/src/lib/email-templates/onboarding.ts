@@ -74,7 +74,7 @@ export function deliveredMail(locale: EmailLocale, d: { name: string | null; ord
 paczka z kalkulatorem jest już u Ciebie. Poniżej najważniejsze rzeczy na pierwsze 10 minut.
 
 ## 1. Włączenie
-Przesuń suwak „F 5/4 CUT” nad klawiszem MC w prawo. Po ok. 2 sekundach zobaczysz ekran powitalny, a potem zwykły ekran kalkulatora. Jeśli ekran zostaje czarny — podłącz ładowarkę USB-C na 30 minut.
+Przesuń suwak „F 5/4 CUT” nad klawiszem MC w prawo. Po ok. 2 sekundach zobaczysz ekran powitalny, a potem zwykły ekran kalkulatora. Jeśli ekran zostaje czarny, naładuj kalkulator przez 30 minut: gniazdo USB-C jest pod tylną obudową (odkręć 2 śrubki u góry z tyłu i podważ ją od góry).
 
 ## 2. Wi-Fi i konto
 - Ustawienia → WiFi i konto → Sieć WiFi → wybierz sieć i wpisz hasło (kalkulator obsługuje sieci 2,4 GHz).
@@ -108,7 +108,7 @@ Pełna instrukcja, wideo i rozwiązywanie problemów: [kalkmate.pl/pomoc](${help
 Ihr Paket mit dem Rechner ist angekommen. Hier das Wichtigste für die ersten 10 Minuten.
 
 ## 1. Einschalten
-Schieben Sie den Schalter „F 5/4 CUT“ über der Taste MC nach rechts. Nach ca. 2 Sekunden erscheint der Startbildschirm, danach der normale Rechner. Bleibt das Display schwarz, laden Sie das Gerät 30 Minuten über USB-C.
+Schieben Sie den Schalter „F 5/4 CUT“ über der Taste MC nach rechts. Nach ca. 2 Sekunden erscheint der Startbildschirm, danach der normale Rechner. Bleibt das Display schwarz, laden Sie das Gerät 30 Minuten: Der USB-C-Anschluss liegt unter dem hinteren Gehäuse (2 Schrauben oben auf der Rückseite lösen und das Gehäuse von oben anheben).
 
 ## 2. WLAN und Konto
 - Einstellungen → WLAN und Konto → WLAN-Netz → Netz wählen und Passwort eingeben (unterstützt werden 2,4-GHz-Netze).
@@ -141,7 +141,7 @@ Vollständige Anleitung, Video und Fehlerbehebung: [kalkmate.pl/de/pomoc](${help
 your calculator has been delivered. Here is what you need for the first 10 minutes.
 
 ## 1. Power on
-Slide the “F 5/4 CUT” switch above the MC key to the right. After about 2 seconds you will see the welcome screen and then the regular calculator. If the screen stays black, charge it over USB-C for 30 minutes.
+Slide the “F 5/4 CUT” switch above the MC key to the right. After about 2 seconds you will see the welcome screen and then the regular calculator. If the screen stays black, charge it for 30 minutes: the USB-C port is under the back cover (remove the 2 screws at the top of the back and lift the cover from the top).
 
 ## 2. Wi-Fi and account
 - Settings → WiFi & account → WiFi network → pick your network and enter the password (2.4 GHz networks are supported).

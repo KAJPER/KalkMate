@@ -577,7 +577,7 @@ export default function Hero({ lang = "pl", price }: { lang?: Locale; price?: { 
           <div className="mt-12 grid grid-cols-3 gap-6 max-w-xl border-t border-[rgba(242,237,227,0.10)] pt-6">
             <div>
               <p className="km-mono-eyebrow text-[#F2EDE3]/55">{t.specBattery}</p>
-              <p className="km-display text-3xl text-[#F2EDE3] mt-1">1500<span className="text-[#F2EDE3]/55 text-xl">mAh</span></p>
+              <p className="km-display text-3xl text-[#F2EDE3] mt-1">1250<span className="text-[#F2EDE3]/55 text-xl">mAh</span></p>
             </div>
             <div>
               <p className="km-mono-eyebrow text-[#F2EDE3]/55">{t.specCamera}</p>

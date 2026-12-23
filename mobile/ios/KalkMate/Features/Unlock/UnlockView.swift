@@ -64,6 +64,7 @@ struct UnlockView: View {
                     Text("Po 5 błędnych próbach kalkulator blokuje odblokowanie na minutę (i dłużej przy kolejnych).")
                         .font(.footnote)
                         .foregroundStyle(Color.kmMuted)
+                    HowToLink(item: .reset, label: "Nie pamiętasz kodu?")
                 }
                 .padding(20)
             }

@@ -30,7 +30,7 @@ export const lt: Dict = {
     eyebrow: "01 · Pradžia", title: "Pirmasis paleidimas.", accent: "paleidimas",
     videoLabel: "Vaizdo įrašas: pirmasis paleidimas",
     steps: [
-      { title: "Įkraukite", body: "Prijunkite pridėtą USB-C laidą prie skaičiuotuvo ir ≥5V/1A įkroviklio. Visiškas įkrovimas trunka ~2 val. Įkraunant šviečia plokštės šviesos diodas." },
+      { title: "Įkraukite", body: "USB-C jungtis yra po galiniu dangteliu: atsukite 2 varžtelius galinės pusės viršuje ir pakelkite dangtelį nuo viršaus. Pridėtą laidą prijunkite prie ≥5V/1A įkroviklio. Kraunant plokštėje šviečia raudonas diodas, visiškas įkrovimas trunka ~2 val. Viduje lieskite tik jungtį." },
       { title: "Įjunkite", body: "Pastumkite jungiklį „F 5/4 CUT“ virš klavišo MC į dešinę. Po ~2 s pamatysite KalkMate pradžios ekraną, o tada **skaičiuotuvo ekraną** (skaitmeninį ekraną)." },
       { title: "Atidarykite DI meniu", body: "Skaičiuotuvo klaviatūra įveskite **atrakinimo kodą** (numatytasis `1111`) — tik skaitmenis, be veiksmų ženklų tarp jų. Ekrane trumpam pasirodys „AI\" ir atsidarys pagrindinis meniu. Tik dabar pasiekiami Nustatymai ir kitos funkcijos." },
       { title: "Nustatykite WiFi", body: "Nustatymai → WiFi ir paskyra → WiFi tinklas → pasirinkite tinklą iš sąrašo → įveskite slaptažodį (ekraninė klaviatūra). Reikalinga DI, užrašų sinchronizacijai ir OTA atnaujinimams." },
@@ -76,9 +76,9 @@ export const lt: Dict = {
   s5: {
     eyebrow: "05 · Baterija", title: "Įkrovimas ir baterija.", accent: "Įkrovimas",
     note: "Veikimo laikas priklauso nuo naudojimo (daugiausia energijos naudoja **WiFi ir kamera**); baterijos lygį procentais matysite Nustatymai → Baterija. Trumpesnis automatinis ekrano užmigdymas (pvz., 1–2 minutės) taip pat taupo bateriją — Nustatymai → Ekranas → Uzmigdymas.",
-    body: "**Įkrovimas**: USB-C (PD nereikia, tinka bet koks ≥5V/1A įkroviklis). Plokštės šviesos diodas šviečia įkraunant ir užgęsta pasiekus 100 %. Baterija apsaugota nuo perkrovimo (MCP73831 + DW01A).",
+    body: "**Įkrovimas**: USB-C jungtis yra po galiniu dangteliu. Atsukite 2 varžtelius galinės pusės viršuje ir pakelkite dangtelį nuo viršaus. Tinka bet koks ≥5V/1A įkroviklis (PD nereikia). Raudonas plokštės diodas šviečia įkraunant ir užgęsta pasiekus 100 %. Baterija apsaugota nuo perkrovimo (MCP73831 + DW01A).",
     stats: [
-      { val: "1500", unit: "mAh", label: "Talpa (LiPo)" },
+      { val: "1250", unit: "mAh", label: "Talpa (LiPo)" },
       { val: "~2", unit: "val.", label: "Visiškas įkrovimas" },
       { val: "3.7", unit: "V", label: "Vardinė įtampa" },
       { val: "USB-C", label: "Įkrovimo jungtis" },

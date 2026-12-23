@@ -112,7 +112,7 @@ BACK_LINES = {
     "model": "KalkMate v3",
     "maker": "KAJPA Kacper Popko",
     "address": "Zastawie I 37, 16-070 Choroszcz",
-    "spec1": "Made in Poland · Li-Po 3.7V 1500mAh,",
+    "spec1": "Made in Poland · Li-Po 3.7V 1250mAh,",
     "spec2": "USB-C 5V",
 }
 

@@ -14,6 +14,7 @@ enum Route: Hashable {
     case note(Int?)
     case test(Int)
     case relay
+    case howTo
 }
 
 enum MainTab: Hashable { case home, notebook, account, settings }
@@ -123,6 +124,7 @@ struct MainTabs: View {
         case .note(let i): NoteEditorView(idx: i)
         case .test(let i): TestDetailView(idx: i)
         case .relay: RelayView()
+        case .howTo: HowToListView()
         }
     }
 
@@ -137,6 +139,7 @@ struct MainTabs: View {
         case "ustawienia", "ustawienia-dol": tab = .settings
         case "wifi": tab = .settings; settingsPath = [.wifi]
         case "bezpieczenstwo": tab = .settings; settingsPath = [.security]
+        case "filmy": tab = .settings; settingsPath = [.howTo]
         case "telefony": tab = .settings; settingsPath = [.bonds]
         case "bluetooth": tab = .settings; settingsPath = [.bluetooth]
         case "odblokuj": model.showUnlock = true

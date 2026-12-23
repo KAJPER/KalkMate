@@ -292,7 +292,7 @@ export function ProductLabelBack({ sn, name }: { sn: string; name: string }) {
       <div className="spec">
         <div className="r"><span><Px ico="display" />Ekran / Display</span><b>OLED 256×64 px</b></div>
         <div className="r"><span><Px ico="camera" />Kamera / Camera</span><b>OV2640</b></div>
-        <div className="r"><span><Px ico="battery" />Zasilanie / Power</span><b>Li-Po 3,7 V 1500 mAh · USB-C 5 V</b></div>
+        <div className="r"><span><Px ico="battery" />Zasilanie / Power</span><b>Li-Po 3,7 V 1250 mAh · USB-C 5 V</b></div>
         <div className="r"><span><Px ico="wifi" />Łączność / Connectivity</span><b>WiFi 2,4 GHz</b></div>
         <div className="r"><span><Px ico="globe" />Języki / Languages</span><b>11 (PL EN DE CS SK LT…)</b></div>
       </div>
@@ -380,7 +380,7 @@ export function ProductLabelFront({ name }: { name: string }) {
         <div className="feat"><Px ico="camera" /><div><b>Kamera + AI</b> — sfotografuj zadanie, reszta dzieje się sama</div></div>
         <div className="feat"><Px ico="display" /><div><b>Ekran OLED</b> — pełne rozwiązanie krok po kroku</div></div>
         <div className="feat"><Px ico="notes" /><div><b>Matematyka · Fizyka · Chemia · Biologia</b></div></div>
-        <div className="feat"><Px ico="battery" /><div><b>Bateria 1500 mAh</b> — ładowanie USB-C</div></div>
+        <div className="feat"><Px ico="battery" /><div><b>Bateria 1250 mAh</b> — ładowanie USB-C</div></div>
       </div>
 
       <div className="bottom">

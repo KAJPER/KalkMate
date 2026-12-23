@@ -153,6 +153,7 @@ struct SettingsView: View {
 
     private var appSection: some View {
         Section {
+            NavigationLink(value: Route.howTo) { Label("Filmy instruktażowe", systemImage: "play.rectangle") }
             NavigationLink(value: Route.devices) { Label("Moje kalkulatory", systemImage: "candybarphone") }
             if model.hasSavedCode {
                 Button(role: .destructive) { model.forgetSavedCode() } label: {

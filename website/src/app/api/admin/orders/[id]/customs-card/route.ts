@@ -59,7 +59,7 @@ export async function GET(
       currency,
       description:
         `Kalkulator elektroniczny KalkMate v3.0, ${quantity} szt. Urządzenie elektroniczne w obudowie z tworzywa sztucznego ` +
-        `(klawiatura, wyświetlacz OLED, kamera, moduł WiFi) z wbudowanym akumulatorem litowo-polimerowym 3,7 V / 1500 mAh; ` +
+        `(klawiatura, wyświetlacz OLED, kamera, moduł WiFi) z wbudowanym akumulatorem litowo-polimerowym 3,7 V / 1250 mAh; ` +
         `służy do obliczeń matematycznych i pomocy w nauce. Wartość${quantity > 1 ? " łączna" : ""}: ${value.toFixed(2).replace(".", ",")} ${currency}.`,
       senderName: `${profile.name}\n${profile.vat_company}`,
       senderContact: `tel. ${profile.phone}\n${profile.email}`,

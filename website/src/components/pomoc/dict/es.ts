@@ -30,7 +30,7 @@ export const es: Dict = {
     eyebrow: "01 · Inicio", title: "Primera puesta en marcha.", accent: "puesta en marcha",
     videoLabel: "Vídeo: primera puesta en marcha",
     steps: [
-      { title: "Cárgala", body: "Conecta el cable USB-C incluido a la calculadora y a un cargador de ≥5V/1A. La carga completa tarda ~2 h. El LED de la placa se enciende mientras carga." },
+      { title: "Cárgala", body: "El puerto USB-C está bajo la tapa trasera: quita los 2 tornillos de la parte superior trasera y levanta la tapa desde arriba. Conecta el cable incluido a un cargador de ≥5V/1A. Mientras carga se enciende un LED rojo en la placa; la carga completa tarda ~2 h. Dentro, toca solo el puerto." },
       { title: "Enciéndela", body: "Desliza a la derecha el interruptor «F 5/4 CUT», encima de la tecla MC. Tras ~2 s verás la pantalla de bienvenida de KalkMate y después la **pantalla de calculadora** (display digital)." },
       { title: "Abre el menú de IA", body: "En el teclado de la calculadora escribe el **código de desbloqueo** (por defecto `1111`) — solo dígitos, sin operadores entre ellos. La pantalla mostrará brevemente „AI\" y abrirá el menú principal. Solo entonces están disponibles Ajustes y las demás funciones." },
       { title: "Configura el WiFi", body: "Ajustes → WiFi y cuenta → Red WiFi → elige una red de la lista → introduce la contraseña (teclado en pantalla). Necesario para la IA, la sincronización de notas y las actualizaciones OTA." },
@@ -76,9 +76,9 @@ export const es: Dict = {
   s5: {
     eyebrow: "05 · Batería", title: "Carga y batería.", accent: "Carga",
     note: "La autonomía depende del uso (lo que más consume es el **WiFi y la cámara**); el nivel de batería en % aparece en Ajustes → Bateria. Un reposo automático de la pantalla más corto (p. ej. 1–2 minutos) también ahorra batería — Ajustes → Pantalla → Reposo auto.",
-    body: "**Carga**: USB-C (no requiere PD, sirve cualquier cargador de ≥5V/1A). El LED de la placa se enciende durante la carga y se apaga al 100 %. La batería está protegida contra sobrecarga (MCP73831 + DW01A).",
+    body: "**Carga**: el puerto USB-C está bajo la tapa trasera. Quita los 2 tornillos de la parte superior trasera y levanta la tapa desde arriba. Sirve cualquier cargador de ≥5V/1A (no requiere PD). El LED rojo de la placa se enciende durante la carga y se apaga al 100 %. La batería está protegida contra sobrecarga (MCP73831 + DW01A).",
     stats: [
-      { val: "1500", unit: "mAh", label: "Capacidad (LiPo)" },
+      { val: "1250", unit: "mAh", label: "Capacidad (LiPo)" },
       { val: "~2", unit: "h", label: "Carga completa" },
       { val: "3.7", unit: "V", label: "Tensión nominal" },
       { val: "USB-C", label: "Conector de carga" },

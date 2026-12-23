@@ -30,7 +30,7 @@ export const sk: Dict = {
     eyebrow: "01 · Štart", title: "Prvé spustenie.", accent: "spustenie",
     videoLabel: "Video: prvé spustenie",
     steps: [
-      { title: "Nabi ju", body: "Pripoj priložený kábel USB-C ku kalkulačke a k nabíjačke ≥5V/1A. Úplné nabitie trvá ~2 h. LED na doske počas nabíjania svieti." },
+      { title: "Nabi ju", body: "Konektor USB-C je pod zadným krytom: vyskrutkuj 2 skrutky hore vzadu a nadvihni kryt zhora. Pripoj priložený kábel k nabíjačke ≥5V/1A. Počas nabíjania svieti na doske červená dióda, úplné nabitie trvá ~2 h. Vnútri sa dotýkaj len konektora." },
       { title: "Zapni ju", body: "Posuň prepínač „F 5/4 CUT“ nad klávesom MC doprava. Asi po 2 s uvidíš úvodnú obrazovku KalkMate a potom **obrazovku kalkulačky** (digitálny displej)." },
       { title: "Otvor menu AI", body: "Na klávesnici kalkulačky zadaj **odomykací kód** (predvolený `1111`) — len číslice, bez operátorov medzi nimi. Displej na chvíľu ukáže „AI\" a otvorí hlavné menu. Až teraz sú dostupné Nastavenia a ďalšie funkcie." },
       { title: "Nastav WiFi", body: "Nastavenia → WiFi a ucet → Siet WiFi → vyber sieť zo zoznamu → zadaj heslo (klávesnica na displeji). Potrebné pre AI, synchronizáciu poznámok a OTA aktualizácie." },
@@ -76,9 +76,9 @@ export const sk: Dict = {
   s5: {
     eyebrow: "05 · Batéria", title: "Nabíjanie a batéria.", accent: "Nabíjanie",
     note: "Výdrž závisí od používania (najviac energie spotrebuje **WiFi a kamera**); stav batérie v % uvidíš v Nastavenia → Bateria. Kratší automatický spánok displeja (napr. 1–2 minúty) tiež šetrí batériu — Nastavenia → Displej → Uspanie.",
-    body: "**Nabíjanie**: USB-C (PD nie je potrebné, stačí ľubovoľná nabíjačka ≥5V/1A). LED na doske pri nabíjaní svieti a pri 100 % zhasne. Batéria je chránená proti prebitiu (MCP73831 + DW01A).",
+    body: "**Nabíjanie**: konektor USB-C je pod zadným krytom. Vyskrutkuj 2 skrutky hore vzadu a nadvihni kryt zhora. Stačí ľubovoľná nabíjačka ≥5V/1A (PD nie je potrebné). Červená dióda na doske pri nabíjaní svieti a pri 100 % zhasne. Batéria je chránená proti prebitiu (MCP73831 + DW01A).",
     stats: [
-      { val: "1500", unit: "mAh", label: "Kapacita (LiPo)" },
+      { val: "1250", unit: "mAh", label: "Kapacita (LiPo)" },
       { val: "~2", unit: "h", label: "Úplné nabitie" },
       { val: "3.7", unit: "V", label: "Menovité napätie" },
       { val: "USB-C", label: "Nabíjací konektor" },

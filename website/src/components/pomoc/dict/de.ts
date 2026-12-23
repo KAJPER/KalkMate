@@ -30,7 +30,7 @@ export const de: Dict = {
     eyebrow: "01 · Start", title: "Erste Inbetriebnahme.", accent: "Inbetriebnahme",
     videoLabel: "Video: Erste Inbetriebnahme",
     steps: [
-      { title: "Aufladen", body: "Verbinde das mitgelieferte USB-C-Kabel mit dem Rechner und einem Ladegerät mit ≥5V/1A. Volle Ladung dauert ~2h. Die LED auf der Platine leuchtet während des Ladens." },
+      { title: "Aufladen", body: "Der USB-C-Anschluss liegt unter dem hinteren Gehäuse: Löse die 2 Schrauben oben auf der Rückseite und hebe das Gehäuse von oben an. Verbinde das mitgelieferte Kabel mit einem Ladegerät mit ≥5V/1A. Beim Laden leuchtet auf der Platine eine rote LED, eine volle Ladung dauert ~2h. Berühre innen nur den Anschluss." },
       { title: "Einschalten", body: "Schiebe den Schalter „F 5/4 CUT“ über der Taste MC nach rechts. Nach ~2s siehst du den KalkMate-Startbildschirm, danach den **Taschenrechner-Bildschirm** (Digitalanzeige)." },
       { title: "KI-Menü öffnen", body: "Gib auf der Tastatur den **Entsperrcode** ein (Standard `1111`) — nur Ziffern, ohne Rechenzeichen dazwischen. Der Bildschirm zeigt kurz „AI\" und öffnet das Hauptmenü. Erst jetzt sind Einstellungen und weitere Funktionen verfügbar." },
       { title: "WLAN einrichten", body: "Einstellungen → WLAN & Konto → WLAN-Netz → Netzwerk aus der Liste wählen → Passwort eingeben (Bildschirmtastatur). Erforderlich für KI, Notizen-Sync und OTA-Updates." },
@@ -76,9 +76,9 @@ export const de: Dict = {
   s5: {
     eyebrow: "05 · Akku", title: "Laden und Akku.", accent: "Laden",
     note: "Die Laufzeit hängt von der Nutzung ab (am meisten Strom verbrauchen **WLAN und Kamera**); den Akkustand in % siehst du unter Einstellungen → Akku. Ein kürzerer Auto-Sleep des Bildschirms (z. B. 1–2 Minuten) spart ebenfalls Akku — Einstellungen → Anzeige → Auto-Ruhe.",
-    body: "**Laden**: USB-C (PD nicht erforderlich, jedes Ladegerät ≥5V/1A funktioniert). Die LED auf der Platine leuchtet beim Laden und erlischt bei 100%. Der Akku ist vor Überladung geschützt (MCP73831 + DW01A).",
+    body: "**Laden**: Der USB-C-Anschluss liegt unter dem hinteren Gehäuse. Löse die 2 Schrauben oben auf der Rückseite und hebe das Gehäuse von oben an. Jedes Ladegerät mit ≥5V/1A funktioniert (PD nicht erforderlich). Die rote LED auf der Platine leuchtet beim Laden und erlischt bei 100%. Der Akku ist vor Überladung geschützt (MCP73831 + DW01A).",
     stats: [
-      { val: "1500", unit: "mAh", label: "Kapazität (LiPo)" },
+      { val: "1250", unit: "mAh", label: "Kapazität (LiPo)" },
       { val: "~2", unit: "h", label: "Volle Ladung" },
       { val: "3.7", unit: "V", label: "Nennspannung" },
       { val: "USB-C", label: "Ladeanschluss" },

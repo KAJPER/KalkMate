@@ -7,7 +7,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { localeHome, localePath, type Locale } from "@/lib/i18n";
 import { DICT } from "./pomoc/dict";
 import { richText, faqText, richParagraphs, CHANGELOG_FALLBACK } from "./pomoc/text";
-import { Section, Step, Note, VideoPlayer, AutoplayVideo, KeyboardMap, KeyRow, Problem, Stat } from "./pomoc/parts";
+import { Section, Step, Note, VideoPlayer, AutoplayVideo, KeyboardMap, KeyRow, Problem, Stat, FilmGrid, ForgottenCode } from "./pomoc/parts";
 
 const inputClass =
   "w-full bg-transparent border border-[rgba(242,237,227,0.18)] text-[#F2EDE3] placeholder-[#F2EDE3]/30 px-4 py-3.5 focus:outline-none focus:border-[#D8FF3D] transition-colors km-mono-eyebrow text-[13px]";
@@ -116,6 +116,7 @@ export default function PomocContent({ lang }: { lang: Locale }) {
             {t.s1.steps.map((s, i) => (
               <Step key={i} n={i + 1} title={s.title}>{richParagraphs(s.body)}</Step>
             ))}
+            <FilmGrid lang={lang} ids={["ladowanie", "wlaczanie", "kod-ai", "wifi"]} />
             <VideoPlayer src="/instrukacja-kalkmate-bez-napisow.mp4" label={t.s1.videoLabel} />
           </Section>
 
@@ -140,6 +141,8 @@ export default function PomocContent({ lang }: { lang: Locale }) {
 
             <Note lang={lang}>{richText(t.s2.note)}</Note>
 
+            <FilmGrid lang={lang} ids={["klawisze"]} />
+
             <AutoplayVideo src="/pokaz-klawiszy.mp4" label={t.s2.videoLabel} />
           </Section>
 
@@ -156,6 +159,7 @@ export default function PomocContent({ lang }: { lang: Locale }) {
                 )}
               </Step>
             ))}
+            <FilmGrid lang={lang} ids={["zdjecie", "dobre-zdjecie"]} />
           </Section>
 
           {/* 04 Notatki */}
@@ -177,6 +181,8 @@ export default function PomocContent({ lang }: { lang: Locale }) {
             <Note lang={lang}>{richText(t.s5.note)}</Note>
 
             <p className="text-[15px] leading-[1.65] text-[#F2EDE3]/65 mt-6">{richText(t.s5.body)}</p>
+
+            <FilmGrid lang={lang} ids={["ladowanie", "skladanie"]} />
           </Section>
 
           {/* 06 OTA */}
@@ -198,6 +204,7 @@ export default function PomocContent({ lang }: { lang: Locale }) {
             {t.s7.problems.map((p, i) => (
               <Problem key={i} issue={p.issue} fix={p.fix} />
             ))}
+            <ForgottenCode lang={lang} />
           </Section>
 
           {/* 08 FAQ */}
@@ -225,7 +232,7 @@ export default function PomocContent({ lang }: { lang: Locale }) {
               {changelog.map((c, i) => (
                 <div
                   key={c.v}
-                  className={`px-5 py-4 grid grid-cols-[80px_100px_1fr] gap-4 items-baseline ${
+                  className={`px-5 py-4 grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[80px_100px_minmax(0,1fr)] gap-x-4 gap-y-2 items-baseline ${
                     i !== changelog.length - 1 ? "border-b border-[rgba(242,237,227,0.10)]" : ""
                   } ${i === 0 ? "bg-[#D8FF3D]/[0.04]" : ""}`}
                 >
@@ -233,7 +240,7 @@ export default function PomocContent({ lang }: { lang: Locale }) {
                     v{c.v} {i === 0 && "·"}
                   </span>
                   <span className="km-mono-eyebrow text-[#F2EDE3]/40">{c.date}</span>
-                  <span className="text-[14px] text-[#F2EDE3]/80">{c.notes}</span>
+                  <span className="col-span-2 sm:col-span-1 min-w-0 break-words text-[14px] text-[#F2EDE3]/80">{c.notes}</span>
                 </div>
               ))}
             </div>

@@ -8,6 +8,16 @@ struct RelayView: View {
     var body: some View {
         List {
             Section {
+                CalculatorRender(kind: .internet)
+                    .frame(maxWidth: 300)
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
+                    .background(HeroBackground(glow: 0.12))
+                    .listRowInsets(EdgeInsets())
+            }
+            .listRowBackground(Color.clear)
+
+            Section {
                 InfoRow(label: L("Internet w telefonie"), value: netLabel, tone: model.net.online ? .ok : .warn)
                 InfoRow(label: L("Otwarte połączenia"), value: "\(model.tunnelActivity.open)")
                 InfoRow(label: L("Przesłano przez telefon"),

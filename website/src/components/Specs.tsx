@@ -52,7 +52,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Zasilanie",
         rows: [
-          ["Bateria", "LiPo 3.7 V · 1500 mAh"],
+          ["Bateria", "LiPo 3.7 V · 1250 mAh"],
           ["Ładowanie", "USB-C · ~2 h"],
         ],
       },
@@ -95,7 +95,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Power",
         rows: [
-          ["Battery", "LiPo 3.7 V · 1500 mAh"],
+          ["Battery", "LiPo 3.7 V · 1250 mAh"],
           ["Charging", "USB-C · ~2 h"],
         ],
       },
@@ -138,7 +138,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Stromversorgung",
         rows: [
-          ["Akku", "LiPo 3.7 V · 1500 mAh"],
+          ["Akku", "LiPo 3.7 V · 1250 mAh"],
           ["Laden", "USB-C · ~2 h"],
         ],
       },
@@ -181,7 +181,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Napájení",
         rows: [
-          ["Baterie", "LiPo 3,7 V · 1500 mAh"],
+          ["Baterie", "LiPo 3,7 V · 1250 mAh"],
           ["Nabíjení", "USB-C · ~2 h"],
         ],
       },
@@ -224,7 +224,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Napájanie",
         rows: [
-          ["Batéria", "LiPo 3,7 V · 1500 mAh"],
+          ["Batéria", "LiPo 3,7 V · 1250 mAh"],
           ["Nabíjanie", "USB-C · ~2 h"],
         ],
       },
@@ -267,7 +267,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Maitinimas",
         rows: [
-          ["Baterija", "LiPo 3,7 V · 1500 mAh"],
+          ["Baterija", "LiPo 3,7 V · 1250 mAh"],
           ["Įkrovimas", "USB-C · ~2 h"],
         ],
       },
@@ -310,7 +310,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Сілкаванне",
         rows: [
-          ["Батарэя", "LiPo 3,7 V · 1500 mAh"],
+          ["Батарэя", "LiPo 3,7 V · 1250 mAh"],
           ["Зарадка", "USB-C · ~2 гадз."],
         ],
       },
@@ -353,7 +353,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Alimentación",
         rows: [
-          ["Batería", "LiPo 3,7 V · 1500 mAh"],
+          ["Batería", "LiPo 3,7 V · 1250 mAh"],
           ["Carga", "USB-C · ~2 h"],
         ],
       },
@@ -396,7 +396,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Alimentação",
         rows: [
-          ["Bateria", "LiPo 3,7 V · 1500 mAh"],
+          ["Bateria", "LiPo 3,7 V · 1250 mAh"],
           ["Carregamento", "USB-C · ~2 h"],
         ],
       },
@@ -439,7 +439,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Alimentation",
         rows: [
-          ["Batterie", "LiPo 3,7 V · 1500 mAh"],
+          ["Batterie", "LiPo 3,7 V · 1250 mAh"],
           ["Recharge", "USB-C · ~2 h"],
         ],
       },
@@ -482,7 +482,7 @@ const content: Record<Locale, Content> = {
       {
         label: "Alimentazione",
         rows: [
-          ["Batteria", "LiPo 3,7 V · 1500 mAh"],
+          ["Batteria", "LiPo 3,7 V · 1250 mAh"],
           ["Ricarica", "USB-C · ~2 h"],
         ],
       },

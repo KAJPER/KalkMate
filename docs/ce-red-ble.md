@@ -193,7 +193,7 @@ Pliki (HTML i PDF są **generowane** — nie edytować ręcznie):
 | it | `docs/kalkmate_instrukcja_v4_it.html` | `docs/kalkmate_instrukcja_v4_it.pdf` |
 
 Źródło tekstu: `docs/instrukcja_v4/i18n.py` (klucz `"tech"` w każdym języku, np. PL:
-„Model KalkMate-ESP32S3-v1 · akumulator Li-Po 3,7 V 1500 mAh · ładowanie USB-C 5 V · Wi-Fi 2,4 GHz”),
+„Model KalkMate-ESP32S3-v1 · akumulator Li-Po 3,7 V 1250 mAh · ładowanie USB-C 5 V · Wi-Fi 2,4 GHz”),
 generator `docs/instrukcja_v4/build.py` (HTML + PDF przez Edge, kontrola układu `check_pdf.py`).
 Starsze `docs/kalkmate_instrukcja_druk_v3*.html` nie są już aktualną instrukcją — jeśli nadal są
 dołączane do paczek, wymagają tego samego.

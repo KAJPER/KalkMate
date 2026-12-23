@@ -168,7 +168,7 @@ Zweryfikowane w dokumentacji dostawców (18.11.2026):
 | MCU | ESP32-S3-WROOM-1-N16R8 (16 MB flash, 8 MB PSRAM) | `CLAUDE.md`, `platformio.ini` |
 | Kamera | OV2640 2 MP, **stała ostrość** | `src/camera.h` |
 | Ekran | OLED SSD1322 256×64 | `CLAUDE.md` |
-| Bateria | LiPo 3,7 V 1500 mAh, ładowanie USB-C ~2 h; **czas pracy: nieznany (niezmierzony)** | etykieta, README |
+| Bateria | LiPo 3,7 V 1250 mAh, ładowanie USB-C ~2 h; **czas pracy: nieznany (niezmierzony)** | etykieta, README |
 | Łączność | WiFi 2,4 GHz, USB-C | `CLAUDE.md` |
 | AI | domyślnie Gemini 2.5 Pro przez OpenRouter; w panelu wybór innych modeli i własny prompt | `api/device/solve/route.ts:39` |
 | Offline | kalkulator + lokalny solver prostych równań + kolejka zadań do wysłania | `src/offline_solver.h`, `src/offline_queue.h` |

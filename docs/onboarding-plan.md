@@ -116,7 +116,7 @@ Warunek startu: aplikacja musi być w App Store i Google Play, a nowe kalkulator
 | F3 | Kod AI | wciskają się kolejno 4 klawisze, błysk `AI`, potem pytanie o telefon i wciśnięty OK | 6 s | **tak** (krok 3) |
 | F4 | Kod parowania | kalkulator obok telefonu, 6 cyfr „przelatuje” z ekranu do okienka w telefonie | 6 s | **tak** (krok 4) |
 | F5 | Zdjęcie zadania | kalkulator zjeżdża nad kartkę, ramka łapie zadanie, OK, na ekranie pojawia się rozwiązanie | 8 s | **tak** (krok 11) |
-**Stan 2026-12-23:** F2–F5 po polsku są w aplikacji. F1, F7, F8 i F9 odpadają, bo w aplikacji za dużo się ruszało. Zamiast nich nieruchome rendery.
+**Stan 2026-12-23:** wszystkie filmy i rendery są gotowe. Aplikacja iOS ma F2–F5 i I1–I6 (PL i EN) oraz R1, R3 i R4; I1–I6 odtwarzają się dopiero po dotknięciu (Ustawienia → Filmy instruktażowe). F1, F7, F8 i F9 odpadają, bo w aplikacji za dużo się ruszało. Zamiast nich nieruchome rendery.
 
 ### Nieruchome rendery
 
@@ -129,7 +129,22 @@ PNG 1600 × 1600 z przezroczystym tłem, światło jak w filmach, całe przedmio
 | R3 | Kamera | kalkulator od tyłu pod kątem nad kartką z `2x² + 3x − 5 = 0`, kamera wyraźnie widoczna | „Zrób pierwsze zdjęcie” | **tak** |
 | R4 | Internet przez telefon | kalkulator i telefon obok siebie, między nimi cienka limonkowa linia `#D8FF3D` | „Internet przez telefon” | opcjonalny |
 
-Do czasu R1 aplikacja pokazuje klatkę z filmu F2 (`Resources/Renders/render_przod.webp`).
+W aplikacji: `Resources/Renders/render_okladka.webp`, `render_kamera.webp`, `render_internet.webp`.
+
+### Filmy instruktażowe (strona pomocy, YouTube, maile, w aplikacji dopiero po dotknięciu)
+
+Ustawienia jak w filmach F2–F5: 1080 × 1080, 30 kl./s, przezroczyste tło, bez dźwięku i napisów (jeden film na wszystkie języki).
+
+| | Film | Przebieg | Długość |
+|---|---|---|---|
+| I1 | Ładowanie | odwrócenie na tył → 2 śrubki u góry → podważenie obudowy od góry i odłożenie → wpięcie USB-C → czerwona dioda na płytce | 12 s |
+| I2 | Składanie | dioda gaśnie → kabel wychodzi → obudowa wchodzi dołem, potem góra → 2 śrubki → odwrócenie na przód | 7 s |
+| I3 | Dobre zdjęcie | krzywo i za blisko → poprawa: równo nad kartką, całe zadanie w ramce → 5 → bez ruchu do błysku | 8 s |
+| I4 | Klawisze w menu | 8 i 2 przesuwają zaznaczenie, 5 wchodzi, 4 cofa | 8 s |
+| I5 | Wi-Fi | Ustawienia → WiFi i konto → Sieć WiFi → wybór sieci → hasło → połączono | 10 s |
+| I6 | Zapomniany kod | na ekranie „0” przytrzymanie C/CE 5 s → pytanie → 5 → restart (kasuje wszystkie dane) | 8 s |
+
+Ostatnia klatka I1 z zapaloną diodą zastępuje render R2. R3 zostaje osobno, bo w I3 nie widać kamery. Dokładna lista z klatkami: `ekrany-do-filmow/LISTA_RENDEROW.md` (poza repo).
 
 **Wersje angielskie filmów:** F3, F4 i F5 z ekranami z folderu `EN`. F2 nie ma napisów, więc zostaje wspólny.
 

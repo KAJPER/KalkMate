@@ -30,7 +30,7 @@ export const it: Dict = {
     eyebrow: "01 · Avvio", title: "Primo avvio.", accent: "avvio",
     videoLabel: "Video: primo avvio",
     steps: [
-      { title: "Caricala", body: "Collega il cavo USB-C in dotazione alla calcolatrice e a un caricatore ≥5V/1A. La ricarica completa richiede ~2 h. Il LED sulla scheda si accende durante la ricarica." },
+      { title: "Caricala", body: "La porta USB-C è sotto la scocca posteriore: svita le 2 viti in alto sul retro e solleva la scocca dall'alto. Collega il cavo in dotazione a un caricatore ≥5V/1A. Durante la ricarica sulla scheda si accende un LED rosso; la ricarica completa richiede ~2 h. All'interno tocca solo la porta." },
       { title: "Accendila", body: "Sposta a destra l'interruttore «F 5/4 CUT» sopra il tasto MC. Dopo ~2 s vedrai la schermata di benvenuto KalkMate e poi la **schermata della calcolatrice** (display digitale)." },
       { title: "Apri il menu IA", body: "Sulla tastiera della calcolatrice digita il **codice di sblocco** (predefinito `1111`) — solo cifre, senza operatori in mezzo. Lo schermo mostra per un attimo „AI\" e apre il menu principale. Solo ora sono disponibili Impostazioni e le altre funzioni." },
       { title: "Configura il WiFi", body: "Impostazioni → WiFi e account → Rete WiFi → scegli una rete dall'elenco → inserisci la password (tastiera su schermo). Necessario per l'IA, la sincronizzazione delle note e gli aggiornamenti OTA." },
@@ -76,9 +76,9 @@ export const it: Dict = {
   s5: {
     eyebrow: "05 · Batteria", title: "Ricarica e batteria.", accent: "Ricarica",
     note: "L'autonomia dipende dall'uso (**WiFi e fotocamera** sono ciò che consuma di più); il livello della batteria in % è visibile in Impostazioni → Batteria. Uno spegnimento automatico dello schermo più breve (ad es. 1–2 minuti) fa risparmiare batteria — Impostazioni → Schermo → Sospensione.",
-    body: "**Ricarica**: USB-C (PD non necessario, va bene qualsiasi caricatore ≥5V/1A). Il LED sulla scheda si accende durante la ricarica e si spegne al 100%. La batteria è protetta dal sovraccarico (MCP73831 + DW01A).",
+    body: "**Ricarica**: la porta USB-C è sotto la scocca posteriore. Svita le 2 viti in alto sul retro e solleva la scocca dall'alto. Va bene qualsiasi caricatore ≥5V/1A (PD non necessario). Il LED rosso sulla scheda si accende durante la ricarica e si spegne al 100%. La batteria è protetta dal sovraccarico (MCP73831 + DW01A).",
     stats: [
-      { val: "1500", unit: "mAh", label: "Capacità (LiPo)" },
+      { val: "1250", unit: "mAh", label: "Capacità (LiPo)" },
       { val: "~2", unit: "h", label: "Ricarica completa" },
       { val: "3.7", unit: "V", label: "Tensione nominale" },
       { val: "USB-C", label: "Connettore di ricarica" },

@@ -27,6 +27,7 @@ struct FirstPhotoView: View {
                             Text("Trzymaj kalkulator nad zadaniem, aż będzie widać je na ekranie. Po zdjęciu nie ruszaj nim, dopóki ekran nie błyśnie.")
                                 .foregroundStyle(Color.kmMuted)
                                 .fixedSize(horizontal: false, vertical: true)
+                            HowToLink(item: .goodPhoto, label: "Zdjęcie nie wychodzi?")
                         }
                     }
                 }
@@ -89,6 +90,11 @@ struct FirstPhotoCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: L("Zrób pierwsze zdjęcie"), symbol: "camera.fill")
+            CalculatorRender(kind: .camera)
+                .frame(height: 150)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(HeroBackground(glow: 0.12))
             Text("Krótki film pokaże, jak sfotografować zadanie i dostać rozwiązanie.")
                 .font(.callout)
                 .foregroundStyle(Color.kmMuted)

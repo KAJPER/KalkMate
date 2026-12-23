@@ -26,6 +26,9 @@ struct HomeView: View {
                     ErrorBanner(message: L("Kalkulator nie rozpoznaje już tego telefonu."))
                     ForgetDeviceHelp()
                 }
+                if let b = model.status?.bat, model.isReady, !b.charging, (0...15).contains(b.pct) {
+                    LowBatteryCard()
+                }
                 if model.isReady {
                     if model.locked {
                         LockedCard()
@@ -251,6 +254,20 @@ private struct QuickActions: View {
         }
         .buttonStyle(.kmTile)
         .accessibilityLabel(title)
+    }
+}
+
+private struct LowBatteryCard: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            CardHeader(title: L("Bateria prawie pusta"), symbol: "battery.25percent")
+            Text("Gniazdo USB-C jest pod tylną obudową, na 2 śrubkach.")
+                .font(.callout)
+                .foregroundStyle(Color.kmMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            HowToLink(item: .charge, label: "Zobacz, jak naładować")
+        }
+        .kmCard()
     }
 }
 

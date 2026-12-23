@@ -102,7 +102,8 @@ struct PairingView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Help(title: "Nic się nie świeci?",
-                     text: "Bateria może być rozładowana. Odkręć 2 śrubki z tyłu, podłącz ładowarkę USB-C i spróbuj ponownie po kilku minutach.")
+                     text: "Bateria może być rozładowana. Podłącz ładowarkę USB-C i spróbuj ponownie po kilku minutach. Gniazdo jest pod tylną obudową.",
+                     film: .charge, filmLabel: "Zobacz, jak naładować")
             }
             if model.radio == .poweredOff {
                 ErrorBanner(message: L("Włącz Bluetooth w Centrum sterowania."))
@@ -363,15 +364,20 @@ private struct SuccessBadge: View {
 private struct Help: View {
     let title: LocalizedStringKey
     let text: LocalizedStringKey
+    var film: HowTo?
+    var filmLabel: LocalizedStringKey = ""
 
     var body: some View {
         DisclosureGroup {
-            Text(text)
-                .font(.callout)
-                .foregroundStyle(Color.kmMuted)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 8)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(text)
+                    .font(.callout)
+                    .foregroundStyle(Color.kmMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let film { HowToLink(item: film, label: filmLabel) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
         } label: {
             Text(title).font(.callout.weight(.semibold)).foregroundStyle(Color.kmText)
                 .multilineTextAlignment(.leading)
