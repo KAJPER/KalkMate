@@ -1118,7 +1118,12 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
       lines ? (d) => lines.add(d) : undefined, reasoningEffort);
     lines?.end();
     const rawSolution = r.ok && r.solution && r.finishReason !== "error" ? r.solution : "";
-    const solution = finishSolution(rawSolution, mathFont, math2d, (l) => (figures ? figureLineToWire(l) : ""));
+    const solution = finishSolution(rawSolution, mathFont, math2d, (l) => {
+      const wire = figures ? figureLineToWire(l) : "";
+      // Opis od modelu, ktorego nie umiemy narysowac — bez logu rysunek znikal po cichu.
+      if (figures && !wire) console.warn(`[solve] rysunek odrzucony (model=${modelToUse}): ${l.trim().slice(0, 400)}`);
+      return wire;
+    });
     if (!r.ok || !solution) {
       // Nie rozliczaj bledu ani pustej odpowiedzi — zwrot calej rezerwacji.
       if (reserved) await refundTokens(ownerUserId, reserved);

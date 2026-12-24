@@ -14,6 +14,31 @@ export const FIG_W = 250; // 256 minus pasek przewijania
 export const FIG_H = 64;
 const MARK = "@RYS";
 
+// Modele mimo zakazu wpisuja LaTeX (np. "30^\\circ"). Zamiana na zwykly tekst; `formula` = wzor
+// dla compileExpr (ulamek i pierwiastek w nawiasach), inaczej podpis na ekran.
+const TEX: Record<string, string> = {
+  circ: "°", degree: "°", cdot: "·", times: "×", pm: "±", alpha: "α", beta: "β", gamma: "γ", delta: "δ", mu: "μ",
+  pi: "π", varphi: "φ", phi: "φ", theta: "θ", omega: "ω", lambda: "λ", rho: "ρ", Delta: "Δ", Omega: "Ω",
+};
+function deTex(v: string, formula = false): string {
+  let s = v.replace(/\\(?:left|right|displaystyle|,|;|!|:|quad)/g, "").replace(/\\(?:text|mathrm|mathbf|vec|overrightarrow)\s*/g, "");
+  for (let i = 0; i < 4 && /\\(?:[dt]?frac|sqrt)/.test(s); i++) {
+    s = s
+      .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_m, a: string, b: string) =>
+        formula ? `((${a})/(${b}))` : `${/^[^+\-\s]+$/.test(a) ? a : `(${a})`}/${/^[^+\-·*\s]+$/.test(b) ? b : `(${b})`}`)
+      .replace(/\\sqrt\s*\{([^{}]*)\}/g, (_m, a: string) => (formula ? `sqrt(${a})` : `√${a.length > 1 ? `(${a})` : a}`));
+  }
+  s = s.replace(/\\([A-Za-z]+)/g, (_m, n: string) => TEX[n] ?? n).replace(/\^\s*\{?°\}?/g, "°");
+  return formula ? s.replace(/\{/g, "(").replace(/\}/g, ")").replace(/[$\\]/g, "") : s;
+}
+
+/** JSON z linii @RYS. Ukosniki LaTeX-a ("\\circ", "\\frac") to niepoprawne albo mylace sekwencje JSON — podwajamy je. */
+function parseSpec(line: string): unknown {
+  const a = line.indexOf("{"), b = line.lastIndexOf("}");
+  if (a < 0 || b < a) return null;
+  return JSON.parse(line.slice(a, b + 1).replace(/\\(["\\/]|u[0-9a-fA-F]{4})|\\/g, (m, ok?: string) => (ok ? m : "\\\\")));
+}
+
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e9 ? v : null);
@@ -25,7 +50,7 @@ const range = (v: unknown): [number, number] | null => {
 /** Podpis od modelu: bez LaTeX-a i znakow sterujacych, przyciety do szerokosci. */
 const label = (v: unknown, maxPx: number): string => {
   if (typeof v !== "string") return "";
-  let s = v.replace(/[$\\{}\x00-\x1f\x7f]/g, "").trim().slice(0, 40);
+  let s = deTex(v).replace(/[$\\{}\x00-\x1f\x7f]/g, "").trim().slice(0, 40);
   while (s && textWidth(s) > maxPx) s = [...s].slice(0, -1).join("");
   return s;
 };
@@ -64,8 +89,14 @@ function crossings(f: (x: number) => number, g: (x: number) => number, a: number
 function drawPlot(spec: Obj): Bitmap | null {
   const xr = range(spec.x) ?? [-5, 5];
   const rawF = Array.isArray(spec.funkcje) ? spec.funkcje.slice(0, 3) : [];
+  const axes = Array.isArray(spec.osie) ? spec.osie : [];
+  const ax = label(axes[0], 30) || "x", ay = label(axes[1], 30) || "y";
+  // "P = 10 - Q" przy osi Q: zmienna wzoru to nazwa osi poziomej, a nie x.
+  const varRe = /^[A-Za-z]$/.test(ax) && ax !== "x" ? new RegExp(`(?<![A-Za-z])${ax}(?![A-Za-z])`, "g") : null;
   const fns = rawF.flatMap((r) => {
-    const src = typeof r === "string" ? r : isObj(r) && typeof r.f === "string" ? r.f : "";
+    const raw = typeof r === "string" ? r : isObj(r) && typeof r.f === "string" ? r.f : "";
+    const plain = deTex(raw, true).replace(/^\s*[A-Za-z](?:_?[A-Za-z0-9])?(?:\([A-Za-z]\))?\s*=/, "");
+    const src = varRe && !/(?<![A-Za-z])x(?![A-Za-z])/.test(plain) ? plain.replace(varRe, "x") : plain;
     const f = compileExpr(src);
     return f ? [{ f, src, name: label(isObj(r) ? r.opis : "", 40) }] : [];
   });
@@ -75,7 +106,9 @@ function drawPlot(spec: Obj): Bitmap | null {
   const pts: Pt[] = [];
   for (const p of Array.isArray(spec.punkty) ? spec.punkty.slice(0, 4) : []) {
     if (!isObj(p)) continue;
-    const drop = p.rzut === true, name = label(p.opis, 40);
+    const drop = p.rzut === true;
+    // Same wspolrzedne jako nazwa ("(1,1)") — i tak sa w legendzie.
+    const name = typeof p.opis === "string" && /^\s*\(/.test(p.opis) ? "" : label(p.opis, 40);
     if (p.przeciecie === true && fns.length > 1) {
       // Punkt wspolny liczy serwer — nie ufamy liczbom modelu.
       const xs = crossings(fns[0].f, fns[1].f, xr[0], xr[1]);
@@ -116,17 +149,15 @@ function drawPlot(spec: Obj): Bitmap | null {
     if ((-yr[0] / (yr[1] - yr[0])) * H < need) yr = [-(yr[1] * need) / (H - need), yr[1]];
   }
 
-  const axes = Array.isArray(spec.osie) ? spec.osie : [];
-  const ax = label(axes[0], 30) || "x", ay = label(axes[1], 30) || "y";
   const legend = [
     ...fns.map((f) => {
       const s = label(f.src.replace(/^\s*(?:y|f\(x\))\s*=/, "").replace(/\^2(?!\d)/g, "²").replace(/\^3(?!\d)/g, "³")
         .replace(/\*/g, "·").replace(/sqrt/g, "√").replace(/pi/g, "π")
         .replace(/exp/g, "\u0001").replace(/x/g, ax.length === 1 ? ax : "x").replace(/\u0001/g, "exp")
         .replace(/(\d)\.(\d)/g, "$1,$2"), 90);
-      return f.name ? `${f.name}: ${s}` : `${ay}=${s}`;
+      return f.name.includes("=") ? f.name : f.name ? `${f.name}: ${s}` : `${ay}=${s}`;
     }),
-    ...pts.map((p) => `${p.name || "P"}(${fmt(p.x)};${fmt(p.y)})`),
+    ...pts.map((p) => `${p.name}(${fmt(p.x)};${fmt(p.y)})`),
   ].filter((v, i, a) => a.indexOf(v) === i).slice(0, 5);
   const legendW = Math.min(104, Math.max(...legend.map((s) => textWidth(s))));
 
@@ -230,9 +261,11 @@ function drawPlot(spec: Obj): Bitmap | null {
 
 /** Klocek na rowni. Kierunki sil liczy serwer z kata; model podaje tylko nazwy i wzory. */
 function drawIncline(spec: Obj): Bitmap | null {
-  const deg = num(spec.kat);
+  const deg = num(typeof spec.kat === "string" ? parseFloat(deTex(spec.kat).replace(",", ".")) : spec.kat);
   if (deg === null || deg < 5 || deg > 70) return null;
-  const forces = isObj(spec.sily) ? spec.sily : {};
+  const forces: Obj = isObj(spec.sily)
+    ? spec.sily
+    : Object.fromEntries((Array.isArray(spec.sily) ? spec.sily : []).filter((k) => typeof k === "string").map((k) => [k, ""]));
   const a = (Math.min(35, Math.max(20, deg)) * Math.PI) / 180; // bardzo plaska/stroma rownia bylaby nieczytelna — kat jest podpisany
   const b = new Bitmap(FIG_W, FIG_H);
   const base = FIG_H - 2, H = 42;
@@ -281,10 +314,11 @@ function drawIncline(spec: Obj): Bitmap | null {
       .sort((p, q) => b.ink(Math.round(p[0]) - 1, Math.round(p[1]) - 8, w + 2, 9) - b.ink(Math.round(q[0]) - 1, Math.round(q[1]) - 8, w + 2, 9));
     if (ok[0]) b.text(ok[0][0], ok[0][1], f.key, "big", true);
     const formula = label(v, 100);
-    legend.push(formula ? `${f.key} = ${formula}`.replace(/= [A-Z] = /, "= ") : f.key);
+    legend.push(formula && formula !== f.key ? `${f.key} = ${formula}`.replace(/= [A-Z] = /, "= ") : f.key);
   }
   if (!legend.length) return null;
-  legend.push(`${angName} = ${fmt(deg)}°`);
+  const angText = `${fmt(deg)}°`;
+  if (angName !== angText) legend.push(`${angName} = ${angText}`);
   const lx = Math.min(148, FIG_W - Math.max(...legend.map((s) => textWidth(s))));
   legend.slice(0, 5).forEach((s, i) => b.text(lx, 10 + i * 12, s));
   return b;
@@ -294,7 +328,7 @@ function drawIncline(spec: Obj): Bitmap | null {
 export function renderFigure(json: string): Bitmap | null {
   if (json.length > 1500) return null;
   try {
-    const spec: unknown = JSON.parse(json);
+    const spec = parseSpec(json);
     if (!isObj(spec)) return null;
     if (spec.typ === "wykres") return drawPlot(spec);
     if (spec.typ === "rownia") return drawIncline(spec);
@@ -311,9 +345,9 @@ export function figureLineToWire(line: string): string {
 }
 
 /** Dopisek do instrukcji modelu — tylko dla kalkulatorow, ktore umieja pokazac rysunek. */
-export const FIGURE_RULES = `Rysunki: gdy wykres albo schemat pomaga zrozumieć rozwiązanie (albo zadanie o niego prosi), dodaj go w OSOBNEJ linii zaczynającej się od @RYS, a po niej JSON w jednej linii. Najwyżej 2 rysunki. Kalkulator sam je narysuje — nie rysuj znakami i nie opisuj, że to JSON. Dostępne typy:
+export const FIGURE_RULES = `Rysunki: gdy wykres albo schemat pomaga zrozumieć rozwiązanie (albo zadanie o niego prosi), dodaj go w OSOBNEJ linii zaczynającej się od @RYS, a po niej JSON w jednej linii. Najwyżej 2 rysunki. Kalkulator sam je narysuje — nie rysuj znakami i nie opisuj, że to JSON. W JSON-ie żadnego LaTeX-a ani ukośników wstecznych: pisz "30°", "α", "mg·cosα". Dostępne typy:
 - wykres funkcji: @RYS {"typ":"wykres","x":[-3,3],"funkcje":[{"f":"x^2"}],"punkty":[{"x":0,"opis":"W"}]}
   Do 3 funkcji zmiennej x (+ - * / ^, sqrt, sin, cos, tg, ln, log, exp, abs, pi), "opis" to krótka nazwa krzywej. Punkt: samo "x" (y policzy kalkulator) albo {"przeciecie":true,"opis":"E","rzut":true} = punkt wspólny dwóch pierwszych funkcji z liniami do osi. Opcjonalnie "y":[od,do] i "osie":["Q","P"].
 - klocek na równi pochyłej: @RYS {"typ":"rownia","kat":30,"opis_kata":"α","sily":{"Q":"mg","N":"mg·cosα","T":"μN"}}
-  Siły: Q (ciężar), N (nacisk podłoża), T (tarcie), F (siła ciągnąca w górę równi) — podaj tylko te z zadania. Gdy tarcie działa w dół równi, dodaj "tarcie":"w_dol".
+  Siły: Q (ciężar), N (nacisk podłoża), T (tarcie), F (siła ciągnąca w górę równi) — podaj tylko te z zadania, każdą ze wzorem albo wartością ("Q":"mg = 20 N"). Gdy tarcie działa w dół równi, dodaj "tarcie":"w_dol".
 Innych schematów nie rysuj — opisz je słowami.`;

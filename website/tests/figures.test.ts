@@ -50,4 +50,25 @@ describe("rysunki", () => {
     expect([tag, w, h, rest.length]).toEqual(["@IMG", "250", "64", 0]);
     expect(Buffer.from(data, "base64")).toHaveLength(32 * 64);
   });
+
+  it("LaTeX i drobne odstepstwa modelu nie gubia rysunku", () => {
+    const same = (a: string, b: string) => { expect(figureLineToWire(a)).not.toBe(""); expect(figureLineToWire(a)).toBe(figureLineToWire(b)); };
+    const row = (kat: string, n: string) => `@RYS {"typ":"rownia","kat":${kat},"opis_kata":"${n}","sily":{"Q":"Q","N":"N","T":"T"}}`;
+    const good = row("30", "30°");
+    // dokladnie te trzy zapisy przyslal model 2026-12-24
+    same(row("30", String.raw`30^\circ`), good);
+    same(row("30", String.raw`30^{\\circ}`), good);
+    same(row('"30°"', "30°"), good);
+    same(row("30", String.raw`\alpha`), row("30", "α"));
+    same(row("30", String.raw`\u03b1`), row("30", "α"));
+    same("@RYS `" + good.slice(5) + "`", good);
+    same('@RYS {"typ":"rownia","kat":30,"opis_kata":"30°","sily":["Q","N","T"]}', good);
+    same(String.raw`@RYS {"typ":"rownia","kat":30,"sily":{"N":"mg\cdot\cos\alpha","T":"\frac{mg}{2}"}}`,
+      '@RYS {"typ":"rownia","kat":30,"sily":{"N":"mg·cosα","T":"mg/2"}}');
+    const plot = (f: string, extra = "") => `@RYS {"typ":"wykres","x":[1,5],"funkcje":[{"f":"${f}"}]${extra}}`;
+    same(plot(String.raw`\frac{1}{x}`), plot("((1)/(x))"));
+    same(plot(String.raw`y = \sqrt{x}`), plot("sqrt(x)"));
+    same(plot("P = 10 - Q", ',"osie":["Q","P"]'), plot("10 - x", ',"osie":["Q","P"]'));
+    expect(figureLineToWire("@RYS {zepsute")).toBe("");
+  });
 });
