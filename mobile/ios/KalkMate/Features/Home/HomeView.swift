@@ -6,39 +6,20 @@ struct HomeView: View {
     @AppStorage("firstPhotoDone") private var firstPhotoDone = false
     @State private var showFirstPhoto = false
     @Environment(\.scenePhase) private var scenePhase
+    // rozłożony iPhone Duo trzymany poziomo
+    @State private var wide = false
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
-                DeviceCard()
-                if model.isReady && !model.locked {
-                    if !firstPhotoDone {
-                        FirstPhotoCard(open: { showFirstPhoto = true }, hide: { firstPhotoDone = true })
-                    }
-                    QuickActions()
-                }
-                if let n = model.notice {
-                    ErrorBanner(message: n)
-                }
-                if model.connection == .pairingRemoved {
-                    ErrorBanner(message: L("Kalkulator nie rozpoznaje już tego telefonu."))
-                    ForgetDeviceHelp()
-                }
-                if let b = model.status?.bat, model.isReady, !b.charging, (0...15).contains(b.pct) {
-                    LowBatteryCard()
-                }
-                if model.isReady {
-                    if model.locked {
-                        LockedCard()
-                    }
-                    RelayCard()
-                    if let q = model.status?.queue, q.count > 0 { QueueCard(queue: q) }
-                    if !model.locked { AccountCard() }
-                    UpdateCard()
-                }
+            let columns = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(spacing: 14))
+            columns {
+                VStack(spacing: 14) { deviceColumn }
+                VStack(spacing: 14) { detailColumn }
             }
             .padding(16)
         }
+        .kmReadable(wide ? 1100 : 640)
+        .onGeometryChange(for: Bool.self) { $0.size.width > 780 } action: { wide = $0 }
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Kalkulator")
         // duży tytuł w głównych zakładkach na iOS 26 znika i zostaje po nim puste miejsce
@@ -52,6 +33,36 @@ struct HomeView: View {
         }
         .sensoryFeedback(.success, trigger: model.locked) { old, new in old && !new }
         .sensoryFeedback(.impact(weight: .light), trigger: model.connection == .ready) { _, ready in ready }
+    }
+
+    @ViewBuilder private var deviceColumn: some View {
+        DeviceCard()
+        if model.isReady && !model.locked {
+            if !firstPhotoDone {
+                FirstPhotoCard(open: { showFirstPhoto = true }, hide: { firstPhotoDone = true })
+            }
+            QuickActions()
+        }
+        if let n = model.notice {
+            ErrorBanner(message: n)
+        }
+        if model.connection == .pairingRemoved {
+            ErrorBanner(message: L("Kalkulator nie rozpoznaje już tego telefonu."))
+            ForgetDeviceHelp()
+        }
+        if let b = model.status?.bat, model.isReady, !b.charging, (0...15).contains(b.pct) {
+            LowBatteryCard()
+        }
+    }
+
+    @ViewBuilder private var detailColumn: some View {
+        if model.isReady {
+            if model.locked { LockedCard() }
+            RelayCard()
+            if let q = model.status?.queue, q.count > 0 { QueueCard(queue: q) }
+            if !model.locked { AccountCard() }
+            UpdateCard()
+        }
     }
 }
 
@@ -240,9 +251,8 @@ private struct QuickActions: View {
                 Text(verbatim: title)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.kmText)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: 74)
             .padding(.horizontal, 4)

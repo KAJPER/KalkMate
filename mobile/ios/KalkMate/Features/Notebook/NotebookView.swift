@@ -15,6 +15,7 @@ struct NotebookView: View {
                 Text("Sprawdziany").tag(Segment.tests)
             }
             .pickerStyle(.segmented)
+            .frame(maxWidth: 640)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             if !model.isReady {
@@ -142,6 +143,7 @@ struct HistoryDetailView: View {
             }
             .padding(16)
         }
+        .kmReadable()
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Rozwiązanie")
         .navigationBarTitleDisplayMode(.inline)
@@ -243,6 +245,7 @@ struct TestDetailView: View {
             }
             .padding(16)
         }
+        .kmReadable()
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Sprawdzian")
         .navigationBarTitleDisplayMode(.inline)

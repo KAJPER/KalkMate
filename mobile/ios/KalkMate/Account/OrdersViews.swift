@@ -174,6 +174,7 @@ struct OrderDetailView: View {
             }
             .padding(16)
         }
+        .kmReadable()
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle(L("Zamówienie"))
         .navigationBarTitleDisplayMode(.inline)

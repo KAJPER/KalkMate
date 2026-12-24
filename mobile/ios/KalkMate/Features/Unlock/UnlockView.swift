@@ -66,6 +66,7 @@ struct UnlockView: View {
                 }
                 .padding(20)
             }
+            .kmReadable()
             .background(Color.kmBackground.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { dismiss() } }

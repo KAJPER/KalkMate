@@ -21,6 +21,7 @@ struct PairingView: View {
                 .padding(20)
                 .kmAnimation(.smooth, value: stepIndex)
             }
+            .kmReadable()
             .background(Color.kmBackground.ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if (model.pairing ?? .instructions) == .instructions {
@@ -376,6 +377,8 @@ struct PairingView: View {
 struct BottomBar: ViewModifier {
     func body(content: Content) -> some View {
         content
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)
             .padding(.top, 12)
             .padding(.bottom, 4)

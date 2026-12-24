@@ -81,6 +81,7 @@ struct HowToView: View {
                 }
                 .padding(20)
             }
+            .kmReadable()
             .background(Color.kmBackground.ignoresSafeArea())
             .navigationTitle(Text(verbatim: item.title))
             .navigationBarTitleDisplayMode(.inline)

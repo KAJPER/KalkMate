@@ -104,6 +104,7 @@ struct KMListStyle: ViewModifier {
             .listRowBackground(Color.kmCard)
             .listSectionSpacing(.compact)
             .contentMargins(.top, 14, for: .scrollContent)
+            .modifier(KMReadableWidth(maxWidth: 640, list: true))
             .labelStyle(KMBadgeLabelStyle())
     }
 }
@@ -144,7 +145,26 @@ struct KMCardStyle: ViewModifier {
     }
 }
 
+// na rozłożonym iPhonie Duo treść nie rozciąga się na całą szerokość
+private struct KMReadableWidth: ViewModifier {
+    let maxWidth: CGFloat
+    var list = false
+    @State private var width: CGFloat = 0
+
+    private var margin: CGFloat? { width > maxWidth ? (width - maxWidth) / 2 : nil }
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.horizontal, list ? nil : margin, for: .scrollContent)
+            // List liczy contentMargins od krawędzi ekranu, a nie od paska zakładek po prawej
+            .safeAreaPadding(.horizontal, list ? max(0, (margin ?? 0) - 16) : 0)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}
+
 extension View {
+    func kmReadable(_ maxWidth: CGFloat = 640) -> some View { modifier(KMReadableWidth(maxWidth: maxWidth)) }
+
     func kmList() -> some View { modifier(KMListStyle()) }
 
     func kmRow() -> some View { listRowBackground(Color.kmCard) }

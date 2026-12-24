@@ -45,6 +45,7 @@ struct SignInView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 24)
         }
+        .kmReadable()
         .scrollDismissesKeyboard(.interactively)
         .background(Color.kmBackground.ignoresSafeArea())
         .disabled(busy)

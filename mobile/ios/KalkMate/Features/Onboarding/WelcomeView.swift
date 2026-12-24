@@ -62,6 +62,7 @@ struct WelcomeView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
         }
+        .kmReadable()
         .background(Color.kmBackground.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .sheet(isPresented: $showFilms) {
@@ -96,14 +97,7 @@ struct WelcomeView: View {
             .font(.callout.weight(.semibold))
             .tint(.kmLime)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 4)
-        .background {
-            Color.kmBackground
-                .overlay(alignment: .top) { Rectangle().fill(Color.kmStroke).frame(height: 1) }
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .modifier(BottomBar())
     }
 
     private var hero: some View {

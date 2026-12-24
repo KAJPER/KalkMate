@@ -15,6 +15,7 @@ struct UpdateView: View {
             }
             .padding(16)
         }
+        .kmReadable()
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Aktualizacja")
         .navigationBarTitleDisplayMode(.inline)

@@ -127,6 +127,7 @@ struct AssignDeviceSheet: View {
                 }
                 .padding(20)
             }
+            .kmReadable()
             .background(Color.kmBackground.ignoresSafeArea())
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { dismiss() }.disabled(busy) } }
         }
@@ -513,6 +514,7 @@ struct SolveDetailView: View {
             }
             .padding(16)
         }
+        .kmReadable()
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle(L("Rozwiązanie"))
         .navigationBarTitleDisplayMode(.inline)
@@ -600,6 +602,7 @@ struct AccountNoteDetailView: View {
             }
             .padding(16)
         }
+        .kmReadable()
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle(L("Notatka"))
         .navigationBarTitleDisplayMode(.inline)

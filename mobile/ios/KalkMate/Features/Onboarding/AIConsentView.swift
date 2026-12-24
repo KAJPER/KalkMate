@@ -17,7 +17,7 @@ struct AIConsentView: View {
                         row("photo", "Co wysyłamy", "Zdjęcie zadania albo jego treść. Nie dołączamy Twojego imienia, adresu e-mail ani identyfikatora kalkulatora.")
                         row("building.2", "Kto to dostaje", "OpenRouter, Inc. (USA), a za jego pośrednictwem dostawca modelu AI: domyślnie Google (Gemini). Jeśli na koncie KalkMate wybrano inny model, zadanie dostaje jego dostawca.")
                         row("checkmark.seal", "Po co", "Tylko po to, żeby przygotować rozwiązanie. Zdjęcie przechowujemy na naszym serwerze do 180 dni.")
-                        row("person.crop.rectangle.badge.xmark", "Czego nie fotografować", "Rób zdjęcie samego zadania: bez twarzy, nazwisk i dokumentów.")
+                        row("eye.slash", "Czego nie fotografować", "Rób zdjęcie samego zadania: bez twarzy, nazwisk i dokumentów.")
                     }
                     .kmCard()
                     Text("Bez zgody aplikacja działa dalej, ale kalkulator nie skorzysta z internetu telefonu. Decyzję zmienisz w Ustawieniach → Prywatność. Zgoda nie dotyczy zadań, które kalkulator wysyła przez własne Wi-Fi.")
@@ -31,6 +31,7 @@ struct AIConsentView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(20)
             }
+            .kmReadable()
             .background(Color.kmBackground.ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 4) {

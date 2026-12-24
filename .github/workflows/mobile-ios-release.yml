@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     environment: app-store
     defaults:
@@ -43,7 +43,7 @@ jobs:
 
       - name: Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.6.app
+          sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
 
       - name: XcodeGen
@@ -122,8 +122,9 @@ jobs:
               errors.append("get-task-allow jest włączone (podpis deweloperski)")
           if info["CFBundleVersion"] != os.environ["BUILD_NUMBER"]:
               errors.append(f"numer buildu {info['CFBundleVersion']}, oczekiwany {os.environ['BUILD_NUMBER']}")
-          if int(info["DTSDKName"].removeprefix("iphoneos").split(".")[0]) < 26:
-              errors.append(f"SDK {info['DTSDKName']}, wymagane iOS 26 lub nowsze")
+          # od SDK 27.1 złożony iPhone Duo pokazuje menu zakładek po prawej stronie
+          if [int(x) for x in info["DTSDKName"].removeprefix("iphoneos").split(".")] < [27, 1]:
+              errors.append(f"SDK {info['DTSDKName']}, wymagane iOS 27.1 lub nowsze")
           for e in errors:
               print(f"::error::{e}")
           if errors:

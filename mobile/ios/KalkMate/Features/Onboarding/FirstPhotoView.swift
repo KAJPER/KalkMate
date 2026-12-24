@@ -32,6 +32,7 @@ struct FirstPhotoView: View {
                 .padding(20)
                 .kmAnimation(.smooth, value: solve?.phase)
             }
+            .kmReadable()
             .background(Color.kmBackground.ignoresSafeArea())
             .navigationTitle("Pierwsze zdjęcie")
             .navigationBarTitleDisplayMode(.inline)
