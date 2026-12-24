@@ -1,12 +1,9 @@
 import SwiftUI
 
-/// Ilustracja kalkulatora KalkMate rysowana kształtami (bez zewnętrznych grafik):
-/// obudowa, ekran OLED 256×64 z dowolną treścią i klawiatura.
 struct CalculatorIllustration<Screen: View>: View {
     var keys = true
     @ViewBuilder var screen: Screen
 
-    /// Fragment klawiatury kalkulatora (jak na urządzeniu); „=” podświetlony jak klawisz OK.
     static var keyRows: [[String]] {
         [["7", "8", "9", "÷", "C"], ["4", "5", "6", "×", "AI"], ["1", "2", "3", "−", "="]]
     }
@@ -46,7 +43,6 @@ struct CalculatorIllustration<Screen: View>: View {
     }
 }
 
-/// Karta-bohater w ciemnym stylu „urządzenia” (w obu trybach), z limonkową poświatą.
 struct HeroBackground: View {
     var glow: Double = 0.28
 
@@ -63,7 +59,6 @@ struct HeroBackground: View {
     }
 }
 
-/// Telefon ↔ kalkulator (parowanie, internet przez telefon).
 struct LinkIllustration: View {
     var active = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

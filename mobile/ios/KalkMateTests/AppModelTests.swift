@@ -2,8 +2,6 @@ import KMProto
 import XCTest
 @testable import KalkMate
 
-/// Aplikacja w trybie demo: pełny przebieg połączenie → hello → odblokowanie → status
-/// przez prawdziwy stos protokołu z emulowanym kalkulatorem.
 @MainActor
 final class AppModelTests: XCTestCase {
     func waitFor(_ timeout: TimeInterval = 10, _ cond: @escaping @MainActor () -> Bool) async throws {
@@ -31,6 +29,25 @@ final class AppModelTests: XCTestCase {
         try await waitFor { m.solves.first?.phase == "done" }
         XCTAssertEqual(m.tunnelActivity.open, 0)
         XCTAssertGreaterThan(m.tunnelActivity.totalDown, 0)
+    }
+
+    func testNoRelayWithoutAIConsent() async throws {
+        let m = AppModel(demo: true, demoScreen: "kalkulator")
+        XCTAssertTrue(m.relayNet.online)
+        m.setAIConsent(false)
+        XCTAssertFalse(m.relayNet.online)
+        do {
+            _ = try await m.tunnels.openSocket(host: "api.kalkmate.pl", port: 443, timeout: 1)
+            XCTFail("tunel bez zgody")
+        } catch {
+            XCTAssertEqual(error as? KMTunnelOpenError, .net("offline"))
+        }
+        m.setAIConsent(true)
+        _ = try await m.tunnels.openSocket(host: "api.kalkmate.pl", port: 443, timeout: 1)
+    }
+
+    func testPairingScreenAsksForConsentFirst() {
+        XCTAssertNil(AppModel(demo: true, demoScreen: "parowanie-zgoda").aiConsent)
     }
 
     func testDemoFirmwareUpdate() async throws {
@@ -62,7 +79,6 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    /// Odmiana liczebników (Localizable.stringsdict): PL one/few/many, EN one/other.
     func testPluralForms() throws {
         func fmt(_ lang: String, _ key: String, _ n: Int) throws -> String {
             let path = try XCTUnwrap(Bundle(for: AppModel.self).path(forResource: lang, ofType: "lproj"))

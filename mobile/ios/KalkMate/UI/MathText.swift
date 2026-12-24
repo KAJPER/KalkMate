@@ -2,8 +2,6 @@ import SwiftUI
 import UIKit
 import KMProto
 
-/// Tekst odpowiedzi z prostym renderowaniem wzorów (`LatexLite`): `$…$` w linii,
-/// `$$…$$` jako osobny, wyśrodkowany blok. Zaznaczanie tekstu włączone (kopiowanie).
 struct MathText: View {
     let source: String
     var font: Font = .body
@@ -27,7 +25,7 @@ struct MathText: View {
             if !trimmed.isEmpty { out.append(.paragraph(para, n)); n += 1 }
             para = AttributedString()
         }
-        // Bez `$` (zadanie wpisane na kalkulatorze) — tylko bezpieczne upiększenie (x^2 → x², minus).
+        // bez $ to zadanie z klawiatury kalkulatora, tylko kosmetyka
         let plain = !source.contains("$")
         let bodySize = UIFont.preferredFont(forTextStyle: .body).pointSize
         for seg in LatexLite.segments(source) {
@@ -68,8 +66,7 @@ struct MathText: View {
 }
 
 extension MathText {
-    /// Wzór w kroju szeryfowym; indeksy dolne (₀, ₁ …) jako zwykłe znaki w mniejszym rozmiarze, lekko
-    /// obniżone — znaki Unicode z indeksami są w tym kroju za nisko i „odklejone” od litery.
+    // indeksy Unicode w tym kroju siedzą za nisko, więc rysujemy je zwykłymi znakami
     static func styled(_ m: String, size: CGFloat, color: Color) -> AttributedString {
         var out = AttributedString()
         var run = ""
@@ -104,8 +101,7 @@ extension MathText {
 }
 
 extension String {
-    /// Tekst bez `$` (np. zadanie wpisane na klawiaturze kalkulatora): `x^2` → `x²`, `x^-1` → `x⁻¹`,
-    /// a „ - ” między wyrazami wzoru → znak minus. Zmiany są czysto typograficzne — sens się nie zmienia.
+    // x^2 → x², x^-1 → x⁻¹, „ - ” → minus
     var plainMathPretty: String {
         let sup: [Character: Character] = ["0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵",
                                             "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻"]
@@ -128,7 +124,6 @@ extension String {
         return out
     }
 
-    /// Wersja „jednoliniowa” do podglądu w listach: wzory zamienione na Unicode, bez `$`.
     var mathPreview: String {
         let plain = !contains("$")
         return LatexLite.segments(self).map {

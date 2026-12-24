@@ -2,8 +2,6 @@ import AuthenticationServices
 import CryptoKit
 import SwiftUI
 
-/// Logowanie do konta KalkMate: e-mail + hasło, „Zaloguj się przez Apple” / „przez Google”, zakładanie konta, reset hasła.
-/// Konto jest dobrowolne — funkcje Bluetooth działają bez logowania.
 struct SignInView: View {
     @Environment(AppModel.self) private var model
     enum Mode: Hashable { case signIn, register, forgot }
@@ -52,7 +50,7 @@ struct SignInView: View {
         .disabled(busy)
         .onChange(of: mode) { _, _ in error = nil; errorCode = nil }
         .onAppear {
-            // Zrzuty ekranu (CI): formularz wypełniony przykładowymi danymi.
+            // zrzuty ekranu w CI
             switch model.demoScreen {
             case "konto-logowanie-wypelnione":
                 email = "kasia@example.com"; password = "maturka2026"
@@ -62,8 +60,6 @@ struct SignInView: View {
             }
         }
     }
-
-    // MARK: Części
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -162,7 +158,7 @@ struct SignInView: View {
             .frame(height: 50)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay {
-                // Demo: bez systemowego arkusza Apple (symulator / recenzja bez konta).
+                // demo: symulator i recenzent nie mają konta Apple
                 if model.demo {
                     Color.clear.contentShape(Rectangle()).onTapGesture {
                         Task { await perform { try await model.account.demoAppleSignIn() } }
@@ -173,7 +169,6 @@ struct SignInView: View {
         }
     }
 
-    /// „Zaloguj się przez Google” — okno systemowe z kontem Google (GoogleSignIn.swift), bez SDK.
     private var googleButton: some View {
         Button {
             Task { await signInWithGoogle() }
@@ -191,7 +186,7 @@ struct SignInView: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Konto jest opcjonalne — połączenie z kalkulatorem przez Bluetooth działa bez logowania.")
-            Link(destination: URL(string: "https://kalkmate.pl/polityka-prywatnosci")!) {
+            Link(destination: Links.privacy) {
                 Label("Polityka prywatności", systemImage: "doc.text")
             }
             .tint(.kmLime)
@@ -200,8 +195,6 @@ struct SignInView: View {
         .foregroundStyle(Color.kmMuted)
         .padding(.top, 8)
     }
-
-    // MARK: Logika
 
     private var primaryTitle: String {
         switch mode {
@@ -276,7 +269,6 @@ struct SignInView: View {
             return
         }
         await perform {
-            // nil = użytkownik zamknął okno Google — bez komunikatu.
             guard let r = try await GoogleSignInFlow().run() else { return }
             try await account.signInWithGoogle(idToken: r.idToken, nonce: r.nonce)
         }
@@ -302,7 +294,6 @@ struct SignInView: View {
     }
 }
 
-/// Losowy nonce dla Sign in with Apple (do Apple idzie SHA-256, do serwera surowa wartość).
 enum AppleNonce {
     static func random() -> String {
         var bytes = [UInt8](repeating: 0, count: 32)
@@ -319,7 +310,6 @@ enum AppleNonce {
 }
 
 extension View {
-    /// Pole formularza w stylu marki.
     func kmField() -> some View {
         padding(.horizontal, 16)
             .frame(minHeight: 52)
@@ -328,7 +318,6 @@ extension View {
     }
 }
 
-/// Arkusz logowania (z ekranu kalkulatora, po parowaniu, z ekranu powitalnego).
 struct SignInSheet: View {
     @Environment(\.dismiss) private var dismiss
 

@@ -1,8 +1,6 @@
 import XCTest
 @testable import KalkMate
 
-/// Konto KalkMate: tryb demo (bez sieci) i logika sesji (odświeżanie tokenu, wylogowanie po 401)
-/// na transporcie testowym.
 @MainActor
 final class AccountStoreTests: XCTestCase {
     func testDemoAccountSignedInWithSampleData() async throws {
@@ -31,7 +29,6 @@ final class AccountStoreTests: XCTestCase {
     func testDemoDeviceOwnershipMatchesBluetoothDeviceID() async throws {
         let s = AccountStore(demo: true, demoScreen: "konto")
         await s.loadDevices()
-        // Device ID z kalkulatora demo (hello.dev) — zapis z dwukropkami i małymi literami też pasuje.
         XCTAssertEqual(s.owns(deviceId: "68FE71E43B94"), true)
         XCTAssertEqual(s.owns(deviceId: "68:fe:71:e4:3b:94"), true)
         XCTAssertEqual(s.owns(deviceId: "AABBCCDDEEFF"), false)
@@ -89,7 +86,23 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertFalse(s.isSignedIn)
     }
 
-    /// Odświeżenie zaczęte przed wylogowaniem kończy się po zalogowaniu na inne konto.
+    func testRefreshWithoutNetworkKeepsSession() async throws {
+        let t = ScriptedTransport()
+        let s = AccountStore(demo: true, demoScreen: "konto-logowanie", transport: t)
+        await t.set(["POST /api/mobile/auth/login": [(200, Self.auth("a1", "r1"))],
+                     "GET /api/mobile/orders": [(401, "{}")]])
+        try await s.signIn(email: "kasia@example.com", password: "x")
+        await t.goOffline("POST /api/mobile/auth/refresh")
+        do {
+            _ = try await s.orders()
+            XCTFail("oczekiwano braku sieci")
+        } catch {
+            XCTAssertEqual(error as? AccountError, .offline)
+        }
+        XCTAssertTrue(s.isSignedIn)
+    }
+
+    // odświeżenie zaczęte przed wylogowaniem kończy się już na innym koncie
     private func lateRefresh(status: Int, body: String) async throws {
         let t = ScriptedTransport()
         let s = AccountStore(demo: true, demoScreen: "konto-logowanie", transport: t)
@@ -151,8 +164,6 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertEqual(AppleNonce.sha256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     }
 
-    // MARK: Pomocnicze
-
     static func auth(_ a: String, _ r: String) -> String {
         #"{"ok":true,"accessToken":"\#(a)","refreshToken":"\#(r)","tokenType":"Bearer","expiresIn":3600,"user":\#(userJSON.dropFirst(8).dropLast())}"#
     }
@@ -160,24 +171,26 @@ final class AccountStoreTests: XCTestCase {
     static let userJSON = #"{"user":{"id":"u1","email":"kasia@example.com","name":"Kasia","emailVerified":true,"createdAt":"2026-01-01T10:00:00.000Z","hasPassword":true,"providers":[],"privateRelayEmail":false,"tokenBalance":5000,"isAffiliate":false,"deviceCount":0}}"#
 }
 
-/// Transport z zaprogramowanymi odpowiedziami: klucz „METODA ścieżka”, kolejne odpowiedzi po kolei.
+// klucz „METODA ścieżka”; ostatnia odpowiedź powtarza się bez końca
 actor ScriptedTransport: AccountTransport {
     private var script: [String: [(Int, String)]] = [:]
     private(set) var log: [String] = []
 
+    private var offlineKey: String?
     private var heldKey: String?
     private var waiting: CheckedContinuation<Void, Never>?
     var isHolding: Bool { waiting != nil }
 
     func set(_ s: [String: [(Int, String)]]) { script = s }
 
-    /// Zatrzymuje następne takie żądanie do `release()`.
+    func goOffline(_ key: String) { offlineKey = key }
     func hold(_ key: String) { heldKey = key }
     func release() { waiting?.resume(); waiting = nil }
 
     func send(_ request: AccountRequest) async throws -> (Int, Data) {
         let key = "\(request.method) \(request.path)"
         log.append(request.token.map { "\(key) \($0)" } ?? key)
+        if key == offlineKey { throw AccountError.offline }
         if key == heldKey {
             heldKey = nil
             await withCheckedContinuation { waiting = $0 }

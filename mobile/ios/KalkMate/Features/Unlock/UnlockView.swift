@@ -1,12 +1,10 @@
 import KMProto
 import SwiftUI
 
-/// Odblokowanie sesji kodem AI (`auth.unlock`, 7.3). Kod można zapamiętać wyłącznie w Keychain z biometrią.
 struct UnlockView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
-    /// Ostatni wybór użytkownika — żeby nie włączać go przy każdym odblokowaniu.
     @AppStorage("rememberAICode") private var remember = false
     @State private var hasSaved = false
     @State private var busy = false
@@ -27,7 +25,7 @@ struct UnlockView: View {
                     Text("Wpisz kod AI").font(.kmTitle)
                     Text("To ten sam kod, którym na kalkulatorze wchodzisz do trybu AI. Odblokowanie trwa do rozłączenia.")
                         .foregroundStyle(Color.kmMuted)
-                    // Nad polem: przycisk pod nim zasłaniała klawiatura.
+                    // nad polem, bo pod nim zasłaniała go klawiatura
                     if hasSaved {
                         Button {
                             Task { await useSaved() }
@@ -81,7 +79,6 @@ struct UnlockView: View {
         .sensoryFeedback(.error, trigger: error) { _, new in new != nil }
     }
 
-    /// Zapisany kod po Face ID / Touch ID — od razu po otwarciu arkusza albo przyciskiem.
     private func useSaved() async {
         guard !busy else { return }
         busy = true

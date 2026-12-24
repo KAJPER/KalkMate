@@ -1,8 +1,7 @@
 import KMProto
 import SwiftUI
 
-/// Zmiana kodu AI i klawisza panic (9.4). Obecny kod jest wymagany zawsze; nowy kod trzeba
-/// dodatkowo wpisać na klawiaturze kalkulatora (gwarancja, że da się go wpisać — „martwy klawisz”).
+// nowy kod trzeba też wpisać na klawiaturze kalkulatora, inaczej martwy klawisz w kodzie zablokuje go na dobre
 struct SecurityView: View {
     @Environment(AppModel.self) private var model
     @State private var current = ""
@@ -94,7 +93,6 @@ struct SecurityView: View {
     }
 }
 
-/// Nakładka „potwierdź na kalkulatorze” (dialog na OLED).
 struct WaitingOverlay: View {
     let text: String
     var body: some View {

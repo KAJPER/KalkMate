@@ -1,7 +1,6 @@
 import Foundation
 import KMProto
 
-/// Komunikaty błędów (8.3) dla użytkownika.
 enum ErrorText {
     static func describe(_ error: Error) -> String {
         guard let e = error as? KMError else { return error.localizedDescription }

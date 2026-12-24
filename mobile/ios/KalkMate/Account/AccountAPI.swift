@@ -3,10 +3,8 @@ import Foundation
 import FoundationNetworking
 #endif
 
-// Klient API konta KalkMate (`/api/mobile/**` na kalkmate.pl — website/docs/mobile-api.md).
-// Transport jest wymienny: prawdziwy (URLSession) albo demo (dane przykładowe, bez sieci).
+// API: website/docs/mobile-api.md
 
-/// Wartość w treści żądania JSON.
 indirect enum BodyValue: Encodable, Sendable, Equatable {
     case string(String)
     case bool(Bool)
@@ -39,19 +37,15 @@ struct AccountRequest: Sendable {
 }
 
 protocol AccountTransport: Sendable {
-    /// Zwraca kod HTTP i treść odpowiedzi.
     func send(_ request: AccountRequest) async throws -> (Int, Data)
 }
 
 enum AccountError: Error, Equatable, LocalizedError {
-    /// Sesja wygasła / unieważniona (401) — trzeba się zalogować ponownie.
     case unauthorized
-    /// Błąd zgłoszony przez serwer (komunikat po polsku z serwera, kod maszynowy).
     case server(status: Int, code: String?, message: String)
     case offline
     case invalidResponse
-    /// 409 `device_switch_locked`: kalkulator był niedawno przenoszony między kontami (raz na 30 dni);
-    /// `availableAt` — od kiedy można go przypisać do innego konta (serwer może go nie podać).
+    // przenosiny między kontami raz na 30 dni; serwer może nie podać daty
     case deviceSwitchLocked(availableAt: Date?)
 
     var errorDescription: String? {
@@ -84,7 +78,6 @@ enum AccountError: Error, Equatable, LocalizedError {
     }
 }
 
-/// Prawdziwy transport HTTPS.
 struct LiveAccountTransport: AccountTransport {
     let base: URL
     var session: URLSession = .shared
@@ -111,7 +104,6 @@ struct LiveAccountTransport: AccountTransport {
     }
 }
 
-/// Dekodowanie odpowiedzi i błędów — wspólne dla transportu prawdziwego i demo.
 struct AccountAPI: Sendable {
     let transport: any AccountTransport
 
@@ -142,7 +134,6 @@ struct AccountAPI: Sendable {
         }
     }
 
-    /// Plik (np. zdjęcie zadania) — surowa treść odpowiedzi.
     func data(_ path: String, token: String) async throws -> Data {
         let (status, data) = try await transport.send(AccountRequest(method: "GET", path: path, body: nil, token: token))
         if status == 401 { throw AccountError.unauthorized }
@@ -153,7 +144,6 @@ struct AccountAPI: Sendable {
         return data
     }
 
-    /// Wywołanie, którego treść odpowiedzi nas nie interesuje.
     func callVoid(_ method: String, _ path: String, body: RequestBody? = nil, token: String? = nil) async throws {
         _ = try await call(Empty.self, method, path, body: body, token: token)
     }

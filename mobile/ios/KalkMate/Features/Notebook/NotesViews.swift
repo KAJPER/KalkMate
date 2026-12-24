@@ -1,7 +1,6 @@
 import KMProto
 import SwiftUI
 
-/// Lista notatek (`notes.list`) z limitami jak na serwerze (12.2).
 struct NotesList: View {
     @Environment(AppModel.self) private var model
     @State private var resp: NotesListResponse?
@@ -75,7 +74,6 @@ struct NotesList: View {
     }
 }
 
-/// Edycja notatki: tytuł ≤ 60, treść ≤ 4000 jednostek UTF-16; podgląd wzorów.
 struct NoteEditorView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -176,7 +174,7 @@ struct NoteEditorView: View {
         busy = true
         defer { busy = false }
         var args: [String: JSONValue] = ["t": .string(title), "c": .string(content)]
-        // Notatka z serwera — `i`; lokalna (kalkulator bez konta) — `idx` (errata 5); nowa — bez obu.
+        // notatka z serwera ma i, lokalna idx, nowa nic
         if let serverId { args["i"] = .string(serverId) } else if let idx { args["idx"] = .num(idx) }
         do {
             let r = try await model.run { try await $0.call(NotePutResponse.self, "notes.put", args) }

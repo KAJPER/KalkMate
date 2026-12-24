@@ -1,8 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Zdjęcie zadania z konta: podgląd w karcie, dotknięcie otwiera pełny ekran z powiększaniem.
-/// Zdjęcia zostają tylko w pamięci — nic nie trafia na dysk telefonu.
+// zdjęcia tylko w pamięci, nic nie trafia na dysk telefonu
 struct TaskPhoto: View {
     let file: String
     @Environment(AppModel.self) private var model
@@ -69,7 +68,6 @@ private struct PhotoViewer: View {
     }
 }
 
-/// Powiększanie szczypaniem i podwójnym dotknięciem (UIScrollView).
 private struct ZoomableImage: UIViewRepresentable {
     let image: UIImage
 

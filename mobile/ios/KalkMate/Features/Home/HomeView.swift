@@ -1,10 +1,8 @@
 import KMProto
 import SwiftUI
 
-/// Ekran główny: stan kalkulatora, bateria, wersja, Internet przez telefon, kolejka, konto, aktualizacja.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
-    /// Pierwsze zadanie rozwiązane albo karta zamknięta.
     @AppStorage("firstPhotoDone") private var firstPhotoDone = false
     @State private var showFirstPhoto = false
     @Environment(\.scenePhase) private var scenePhase
@@ -44,8 +42,7 @@ struct HomeView: View {
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Kalkulator")
         .defaultScrollAnchor(model.demoScreen == "kalkulator-dol" ? .bottom : nil)
-        // Bez „pociągnij, aby odświeżyć”: odpowiedź po Bluetooth przychodzi, zanim palec puści listę, i wtedy
-        // pod tytułem zostawało puste miejsce. Stan odświeża się przy wejściu i po powrocie do aplikacji.
+        // bez .refreshable: BLE odpowiada, zanim palec puści listę, i pod tytułem zostawała dziura
         .task(id: scenePhase) { if scenePhase == .active { await model.refreshStatus() } }
         .sheet(isPresented: $showFirstPhoto) { FirstPhotoView() }
         .onChange(of: model.solves.first?.phase) { _, phase in
@@ -79,7 +76,6 @@ extension AppModel.Connection {
     }
 }
 
-/// Stan kalkulatora (7.2) po polsku.
 func calcStateLabel(_ s: String) -> String {
     switch s {
     case "calc": return L("Tryb kalkulatora")
@@ -95,7 +91,6 @@ func calcStateLabel(_ s: String) -> String {
     }
 }
 
-/// Karta-bohater kalkulatora: ciemna „obudowa” w obu trybach, stan połączenia, ekran OLED, bateria.
 private struct DeviceCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -103,7 +98,7 @@ private struct DeviceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if typeSize.isAccessibilitySize {
-                // Duży tekst: nazwa i stan pod znakiem — bez dzielenia słów w wąskiej kolumnie.
+                // przy dużym tekście nazwa pod spodem, w wąskiej kolumnie łamała słowa
                 HStack {
                     CalculatorRender().frame(height: 96)
                     Spacer(minLength: 0)
@@ -193,7 +188,7 @@ private struct DeviceCard: View {
     }
 }
 
-/// Bateria jako pierścień z procentem (albo napięciem, gdy brak wskaźnika).
+// pct < 0 = brak wskaźnika, wtedy pokazujemy mV
 private struct BatteryGauge: View {
     let battery: Battery
     @ScaledMetric(relativeTo: .caption) private var side: CGFloat = 50
@@ -220,7 +215,6 @@ private struct BatteryGauge: View {
     }
 }
 
-/// Szybkie akcje pod kartą kalkulatora.
 private struct QuickActions: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -296,8 +290,12 @@ private struct RelayCard: View {
                 CardHeader(title: L("Internet przez telefon"), symbol: "antenna.radiowaves.left.and.right",
                            trailing: AnyView(Image(systemName: "chevron.right").foregroundStyle(Color.kmMuted)))
                 HStack(spacing: 8) {
-                    Pill(text: model.net.online ? L("Telefon online") : L("Telefon offline"),
-                         tone: model.net.online ? .ok : .warn, symbol: model.net.kind == "wifi" ? "wifi" : "cellularbars")
+                    if model.aiConsent == true {
+                        Pill(text: model.net.online ? L("Telefon online") : L("Telefon offline"),
+                             tone: model.net.online ? .ok : .warn, symbol: model.net.kind == "wifi" ? "wifi" : "cellularbars")
+                    } else {
+                        Pill(text: L("Brak zgody na AI"), tone: .warn, symbol: "hand.raised")
+                    }
                     if model.tunnelActivity.open > 0 {
                         Pill(text: L("Wysyła zadanie"), tone: .accent, symbol: "arrow.up.arrow.down")
                     }
@@ -339,7 +337,7 @@ private struct QueueCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: L("Zadania w kolejce"), symbol: "tray.full")
-            // Odmiana „zadanie/zadania/zadań” w Localizable.stringsdict (jedna zmienna na wpis).
+            // odmiana liczebnika w Localizable.stringsdict, po jednej zmiennej na wpis
             Text(L("Kalkulator ma %d zaległe zadania", queue.count) + " "
                  + L("(max %d). Możesz wysłać je teraz przez internet telefonu.", queue.max))
                 .font(.callout)
@@ -355,7 +353,7 @@ private struct QueueCard: View {
                 if busy { ProgressView().tint(Color.kmInk) } else { Text("Wyślij przez telefon") }
             }
             .buttonStyle(.kmPrimary)
-            .disabled(busy || !model.net.online || model.locked)
+            .disabled(busy || !model.relayNet.online || model.locked)
         }
         .kmCard()
     }
@@ -407,7 +405,6 @@ private struct AccountCard: View {
     }
 }
 
-/// Konto zalogowane w aplikacji a ten kalkulator: przypisany? zaproponuj logowanie / przypisanie.
 private struct AppAccountLink: View {
     @Environment(AppModel.self) private var model
     let assign: () -> Void

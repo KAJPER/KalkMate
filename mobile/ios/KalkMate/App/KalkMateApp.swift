@@ -18,15 +18,19 @@ struct KalkMateApp: App {
     }
 }
 
-/// Przełącza między trybem normalnym a demo (argument `-demo` albo przycisk „Wypróbuj bez kalkulatora”
-/// — dla recenzji App Store, bo aplikacja wymaga sprzętu).
+// tryb demo jest też dla recenzentów App Store, którzy nie mają kalkulatora
 struct AppContainer: View {
     @State private var model: AppModel
 
     init() {
+        var demo = UserDefaults.standard.bool(forKey: "km.demoMode")
+        var screen: String?
+        #if DEBUG
+        // zrzuty ekranu w CI
         let args = ProcessInfo.processInfo.arguments
-        let screen = args.firstIndex(of: "-demoScreen").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
-        let demo = args.contains("-demo") || UserDefaults.standard.bool(forKey: "km.demoMode")
+        screen = args.firstIndex(of: "-demoScreen").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
+        demo = demo || args.contains("-demo")
+        #endif
         _model = State(initialValue: AppModel(demo: demo, demoScreen: screen))
     }
 
@@ -47,22 +51,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        // Kliknięcia w powiadomienia (push z serwera i lokalne z „Internet przez telefon”).
         UNUserNotificationCenter.current().delegate = self
         return true
     }
 
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
-        // Pobieranie firmware w tle zakończyło się, gdy aplikacja była zawieszona (11.2).
+        // pobieranie firmware skończyło się, gdy aplikacja była zawieszona
         if identifier == FirmwareDownloader.identifier {
-            FirmwareDownloader.shared.backgroundCompletion = completionHandler
+            FirmwareDownloader.shared.handleBackgroundEvents(completionHandler)
         } else {
             completionHandler()
         }
     }
-
-    // MARK: Powiadomienia push (APNs) — `PushCenter`
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Task { @MainActor in PushCenter.shared.didRegister(token: deviceToken) }
@@ -73,7 +74,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Task { @MainActor in PushCenter.shared.didFailToRegister(message) }
     }
 
-    /// Powiadomienie przy otwartej aplikacji — pokaż baner.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
@@ -82,7 +82,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler([.banner, .list, .sound])
     }
 
-    /// Kliknięcie → zamówienie / tokeny / aktualizacja kalkulatora (`screen`, `orderId` w payloadzie).
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,

@@ -50,6 +50,14 @@ final class MiscTests: XCTestCase {
         XCTAssertEqual(Validation.utf16Length("😀a"), 3)
     }
 
+    func testNumbersOutOfRangeDoNotTrap() throws {
+        let v = try JSONValue.decode(Data(#"{"a":1e30,"b":-1e30,"c":2.9,"d":-7}"#.utf8))
+        XCTAssertNil(v["a"]?.intValue)
+        XCTAssertNil(v["b"]?.intValue)
+        XCTAssertEqual(v["c"]?.intValue, 2)
+        XCTAssertEqual(v["d"]?.intValue, -7)
+    }
+
     func testSemVer() {
         XCTAssertLessThan(SemVer("2.9.9")!, SemVer("3.0.0")!)
         XCTAssertLessThan(SemVer("3.0.2")!, SemVer("3.0.10")!)

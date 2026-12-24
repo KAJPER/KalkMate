@@ -1,7 +1,6 @@
 import KMProto
 import SwiftUI
 
-/// Ustawienia kalkulatora (`settings.*`, 9.3) i aplikacji. Zmiany są wysyłane od razu (tylko zmienione pola).
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     let switchDemo: (Bool) -> Void
@@ -16,7 +15,6 @@ struct SettingsView: View {
         ScrollViewReader { proxy in
             list
                 .task(id: loaded) {
-                    // Zrzut „ustawienia-dol”: przewiń na koniec, gdy sekcje kalkulatora już są.
                     guard loaded, model.demoScreen == "ustawienia-dol" else { return }
                     try? await Task.sleep(for: .milliseconds(600))
                     proxy.scrollTo(Self.lastRow, anchor: .bottom)
@@ -161,6 +159,11 @@ struct SettingsView: View {
                 }
             }
             NavigationLink(value: Route.privacy) { Label("Prywatność", systemImage: "hand.raised") }
+            Link(destination: Links.help) { Label("Pomoc", systemImage: "questionmark.circle") }
+            Link(destination: Links.support) {
+                Label { Text(verbatim: Links.supportMail) } icon: { Image(systemName: "envelope") }
+            }
+            .accessibilityLabel(L("Napisz do nas: %@", Links.supportMail))
             if model.demo {
                 Button { switchDemo(false) } label: { Label("Zakończ tryb demo", systemImage: "xmark.circle") }
             }
@@ -169,7 +172,10 @@ struct SettingsView: View {
         } header: { KMHeader {
             Text("Aplikacja")
         }} footer: { KMFooter {
-            if model.demo { Text("Tryb demo — emulowany kalkulator, bez Bluetooth.") }
+            VStack(alignment: .leading, spacing: 6) {
+                if model.demo { Text("Tryb demo — emulowany kalkulator, bez Bluetooth.") }
+                Text("KalkMate służy do nauki. Nie jest dopuszczony na maturze, egzaminach, sprawdzianach ani kartkówkach.")
+            }
         }}
         .kmRow()
     }

@@ -1,7 +1,6 @@
 import XCTest
 @testable import KalkMate
 
-/// Powiadomienia push: payload → ekran, API `/api/mobile/push/*` w trybie demo, `PushCenter` (demo, bez systemu).
 @MainActor
 final class PushTests: XCTestCase {
     func testPushLinkFromServerPayload() {
@@ -68,7 +67,7 @@ final class PushTests: XCTestCase {
         c.resetForTests()
     }
 
-    /// Token APNs się nie zmienia, ale serwer kasuje telefon z sesją — po ponownym logowaniu trzeba go zapisać znów.
+    // token APNs się nie zmienia, ale serwer kasuje telefon razem z sesją
     func testPhoneIsRegisteredAgainAfterSessionExpires() async throws {
         let t = ScriptedTransport()
         let s = AccountStore(demo: true, demoScreen: "konto-logowanie", transport: t)
@@ -99,7 +98,6 @@ final class PushTests: XCTestCase {
         XCTAssertTrue(log.contains("\(register) a2"))
     }
 
-    /// Rejestracja zaczęta przed końcem sesji nie może oznaczyć telefonu jako zapisanego w następnej.
     func testRegistrationFinishedAfterSessionEndDoesNotCount() async throws {
         let t = ScriptedTransport()
         let s = AccountStore(demo: true, demoScreen: "konto", transport: t)

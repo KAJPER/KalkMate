@@ -1,9 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// Krótkie filmy instruktażowe. Film odtwarza się dopiero po otwarciu — na listach są nieruchome kadry.
 enum HowTo: String, CaseIterable, Identifiable {
-    case power, aiCode, keys, photo, goodPhoto, wifi, charge, reassemble, reset
+    // w tej kolejności są na liście
+    case charge, reassemble, power, aiCode, keys, wifi, photo, goodPhoto, reset
 
     var id: String { rawValue }
 
@@ -56,11 +56,9 @@ enum HowTo: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Film, który naturalnie następuje po tym.
     var next: HowTo? { self == .charge ? .reassemble : nil }
 }
 
-/// Jeden film z krótkim opisem.
 struct HowToView: View {
     @State var item: HowTo
     @Environment(\.dismiss) private var dismiss
@@ -93,7 +91,6 @@ struct HowToView: View {
     }
 }
 
-/// Przycisk tekstowy otwierający film w arkuszu.
 struct HowToLink: View {
     let item: HowTo
     let label: LocalizedStringKey
@@ -111,7 +108,6 @@ struct HowToLink: View {
     }
 }
 
-/// Ustawienia → „Filmy instruktażowe”.
 struct HowToListView: View {
     @State private var open: HowTo?
 

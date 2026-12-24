@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// „Zrób pierwsze zdjęcie”: film z trzema wciśnięciami 5 i postęp zadania na żywo z kalkulatora.
 struct FirstPhotoView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var openedAt = Date()
 
-    /// Zadanie wysłane po otwarciu tego ekranu.
     private var solve: SolveLog? { model.solves.first { $0.date > openedAt } }
     private var done: Bool { solve?.phase == "done" }
     private var failed: Bool { solve?.phase == "error" || solve?.phase == "queued" }
@@ -82,7 +80,6 @@ struct FirstPhotoView: View {
     }
 }
 
-/// Karta na ekranie głównym — do pierwszego rozwiązanego zadania albo zamknięcia.
 struct FirstPhotoCard: View {
     let open: () -> Void
     let hide: () -> Void

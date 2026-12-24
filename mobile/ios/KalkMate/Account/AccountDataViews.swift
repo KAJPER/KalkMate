@@ -3,7 +3,6 @@ import SwiftUI
 
 // MARK: - Kalkulatory na koncie
 
-/// Kalkulatory przypisane do konta (z serwera) + przypisanie kalkulatora połączonego przez Bluetooth.
 struct AccountDevicesView: View {
     @Environment(AppModel.self) private var model
     @State private var data: DevicesResponse?
@@ -102,9 +101,7 @@ struct AccountDevicesView: View {
     }
 }
 
-/// Przypisanie kalkulatora połączonego przez Bluetooth do konta (kod AI jako dowód posiadania — jak na www).
-/// Kod fabryczny serwer odrzuca, więc wtedy ten sam arkusz prosi o własny kod, ustawia go
-/// (potwierdzenie na klawiaturze kalkulatora) i od razu kończy przypisanie.
+// serwer odrzuca kod fabryczny, wtedy ten sam arkusz ustawia własny i kończy przypisanie
 struct AssignDeviceSheet: View {
     static let factoryCode = "1111"
 
@@ -113,7 +110,7 @@ struct AssignDeviceSheet: View {
     @State private var code = ""
     @State private var newCode = ""
     @State private var confirm = ""
-    @State private var settingCode = false      // krok „ustaw własny kod AI”
+    @State private var settingCode = false
     @State private var codeJustChanged = false  // serwer może jeszcze nie znać nowego kodu
     @State private var busy = false
     @State private var waiting: String?
@@ -181,7 +178,7 @@ struct AssignDeviceSheet: View {
 
     private func submit() async {
         error = nil
-        // Kod fabryczny: bez pytania serwera, żeby nie zużywać prób przypisania.
+        // bez pytania serwera, żeby nie zużywać prób przypisania
         if code == Self.factoryCode { settingCode = true; return }
         busy = true
         defer { busy = false }
@@ -203,12 +200,12 @@ struct AssignDeviceSheet: View {
         } catch {
             waiting = nil
             self.error = ErrorText.describe(error)
-            // Kalkulator ma już inny kod niż fabryczny — wróć do wpisania obecnego.
+            // kod na kalkulatorze nie jest już fabryczny, trzeba wpisać obecny
             if case KMError.remote("E_AUTH", _, _) = error { settingCode = false; code = "" }
             return
         }
         model.updateSavedCode(newCode)
-        // Kod już zmieniony: jeśli przypisanie się nie uda, „Przypisz” ponowi je z nowym kodem.
+        // kod już zmieniony: gdy przypisanie padnie, „Przypisz” ponowi je z nowym
         code = newCode
         newCode = ""; confirm = ""
         codeJustChanged = true
@@ -221,13 +218,13 @@ struct AssignDeviceSheet: View {
             error = L("Połącz się z kalkulatorem przez Bluetooth.")
             return
         }
-        // Kalkulator najpierw zgłasza serwerowi obecny kod AI (mógł być właśnie zmieniony).
+        // serwer zna kod AI tylko od kalkulatora, a mógł się właśnie zmienić
         if model.canUse || codeJustChanged {
             do {
                 _ = try await model.run { try await $0.call("account.refresh") }
                 codeJustChanged = false
             } catch {
-                // Serwer na pewno nie zna nowego kodu — próba przypisania tylko zużyłaby limit.
+                // serwer nie zna nowego kodu, próba tylko zużyłaby limit
                 if codeJustChanged { self.error = ErrorText.describe(error); return }
             }
         }
@@ -238,7 +235,6 @@ struct AssignDeviceSheet: View {
             self.error = AccountError.describe(error)
             return
         }
-        // Kalkulator pobierze nowy stan konta.
         if model.canUse, let r = try? await model.run({ try await $0.call("account.refresh") }),
            let a = r["account"].flatMap({ try? $0.decode(AccountState.self) }) {
             model.status?.account = a
@@ -249,7 +245,7 @@ struct AssignDeviceSheet: View {
 
 // MARK: - Tokeny AI
 
-/// Saldo i historia tokenów AI. Bez zakupu w aplikacji (wytyczne App Store 3.1.1) — tylko informacja.
+// bez zakupu w aplikacji (App Store 3.1.1)
 struct TokensView: View {
     @Environment(AppModel.self) private var model
     @State private var info: TokensInfo?
@@ -339,13 +335,11 @@ struct TokensView: View {
     }
 }
 
-/// Wiersz wykresu zużycia (przy dużym tekście data nad paskiem).
 private struct UsageRow: View {
     let day: String
     let solves: Int
     let maxCount: Int
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Stała kolumna daty — paski zaczynają się w jednym miejscu.
     @ScaledMetric(relativeTo: .subheadline) private var dateWidth: CGFloat = 96
 
     var body: some View {
@@ -376,7 +370,6 @@ private struct UsageRow: View {
     }
 }
 
-/// Saldo tokenów AI — ciemna karta-bohater (w obu trybach) z limonkową liczbą.
 struct TokenBalanceCard: View {
     let balance: Int
     var estimatedTasks: Int?
@@ -512,7 +505,7 @@ struct SolveDetailView: View {
                 .kmCard()
                 VStack(alignment: .leading, spacing: 8) {
                     Eyebrow(text: L("Rozwiązanie"))
-                    MathText(source: solve.answer)
+                    SolutionText(source: solve.answer, figures: solve.figures ?? [])
                 }
                 .kmCard()
                 Text(verbatim: AccountFormat.date(solve.createdAt, time: true))

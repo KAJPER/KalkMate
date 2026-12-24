@@ -4,12 +4,9 @@ import KMProto
 import Network
 import UIKit
 
-/// „Internet przez telefon” (rozdz. 3, 10, 15.1): surowy TCP przez `NWConnection` do hostów z
-/// listy (`TunnelPolicy`, sprawdzana w `KMSession`). TLS jest końcówka-końcówka kalkulator ↔ serwer —
-/// telefon widzi tylko zaszyfrowane bajty. Treści NIE logujemy ani nie zapisujemy (3.2 p. 3).
-///
-/// Tło: każdy otwarty tunel trzyma `beginBackgroundTask`; aplikację zawieszoną budzą notyfikacje
-/// BLE (`bluetooth-central`), a kalkulator wysyła `evt keepalive` co 5 s, gdy tunel jest otwarty.
+// TLS jest między kalkulatorem a serwerem, tu lecą zaszyfrowane bajty; nie logować ich ani nie zapisywać
+// listę dozwolonych hostów sprawdza KMSession (TunnelPolicy)
+// w tle budzą nas notyfikacje BLE, przy otwartym tunelu kalkulator śle keepalive co 5 s
 @MainActor
 final class TunnelService: KMTunnelProvider {
     struct Activity: Equatable {
@@ -22,17 +19,17 @@ final class TunnelService: KMTunnelProvider {
 
     private(set) var activity = Activity()
     var onActivity: ((Activity) -> Void)?
-    /// Tryb demo: zamiast sieci — imitacja serwera.
     var demo = false
+    var allowed: () -> Bool = { false }
     private var backgroundTasks: [UInt16: UIBackgroundTaskIdentifier] = [:]
 
     func openSocket(host: String, port: Int, timeout: TimeInterval) async throws -> KMTunnelSocket {
+        guard allowed() else { throw KMTunnelOpenError.net("offline") }
         if demo { return DemoTunnelSocket(delay: 0.6) }
         guard let nwPort = NWEndpoint.Port(rawValue: UInt16(port)) else { throw KMTunnelOpenError.net("refused") }
         var host = host
         #if DEBUG
-        // Errata 9 — tylko build debug: `api.kalkmate.pl` → IP komputera z `kmmock` (testy z symulatorem).
-        // Ustaw: argument uruchomienia `-kmTunnelHostOverride 192.168.1.10` (Xcode → Scheme → Arguments).
+        // testy z kmmock: argument uruchomienia -kmTunnelHostOverride <IP komputera>
         if host == "api.kalkmate.pl", let ip = UserDefaults.standard.string(forKey: "kmTunnelHostOverride"), !ip.isEmpty {
             host = ip
         }
@@ -53,7 +50,7 @@ final class TunnelService: KMTunnelProvider {
                         conn.cancel()
                         once.finish(.failure(KMTunnelOpenError.net(NWTunnelSocket.detail(e))))
                     case .waiting(let e):
-                        // Brak sieci / DNS — nie czekamy na zmianę ścieżki dłużej niż connectMs.
+                        // błąd DNS kończymy od razu, reszta czeka do timeoutu
                         if case .dns = e { conn.cancel(); once.finish(.failure(KMTunnelOpenError.net("dns"))) }
                     default: break
                     }
@@ -95,7 +92,7 @@ final class TunnelService: KMTunnelProvider {
     }
 }
 
-/// Jednokrotne zakończenie otwierania gniazda (stan, timeout — co pierwsze).
+// stan albo timeout, co pierwsze: continuation można wznowić tylko raz
 @MainActor
 private final class OpenOnce {
     let conn: NWConnection
@@ -111,7 +108,6 @@ private final class OpenOnce {
     }
 }
 
-/// Gniazdo TCP tunelu na `NWConnection` (kolejka główna).
 @MainActor
 final class NWTunnelSocket: KMTunnelSocket {
     private let conn: NWConnection
@@ -148,7 +144,7 @@ final class NWTunnelSocket: KMTunnelSocket {
     }
 
     func shutdownWrite() {
-        // TCP FIN w stronę serwera (półzamknięcie).
+        // FIN, półzamknięcie
         conn.send(content: nil, contentContext: .finalMessage, isComplete: true, completion: .idempotent)
     }
 

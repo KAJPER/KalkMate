@@ -1,7 +1,6 @@
 import KMProto
 import SwiftUI
 
-/// Ekrany w stosie nawigacji.
 enum Route: Hashable {
     case wifi
     case security
@@ -35,7 +34,14 @@ struct RootView: View {
         }
         .background(Color.kmBackground.ignoresSafeArea())
         .sheet(isPresented: Binding(get: { model.pairing != nil }, set: { if !$0 { model.endPairing() } })) {
-            PairingView()
+            if model.aiConsent == nil {
+                AIConsentView(onClose: { model.endPairing() })
+            } else {
+                PairingView()
+            }
+        }
+        .sheet(isPresented: Binding(get: { asksConsent }, set: { _ in })) {
+            AIConsentView()
         }
         .sheet(isPresented: $model.showUnlock) {
             UnlockView()
@@ -47,11 +53,16 @@ struct RootView: View {
             AccountSheet()
         }
         .onChange(of: PushCenter.shared.pendingLink) { _, link in
-            // Bez kalkulatora (ekran powitalny): powiadomienie o zamówieniu/tokenach otwiera arkusz konta
-            // (on konsumuje `pendingLink`); aktualizacja kalkulatora nie ma tu ekranu.
+            // na ekranie powitalnym link otwiera arkusz konta (on czyści pendingLink), aktualizacja nie ma tu ekranu
             guard model.devices.isEmpty, let link else { return }
             if pushAccountRoutes(for: link) != nil { model.account.showAccount = true } else { PushCenter.shared.pendingLink = nil }
         }
+    }
+
+    // kalkulator sparowany przed wprowadzeniem zgody albo zgoda włączana ponownie w ustawieniach
+    private var asksConsent: Bool {
+        model.aiConsent == nil && !model.devices.isEmpty && model.pairing == nil
+            && !model.showUnlock && !model.account.showSignIn && !model.account.showAccount
     }
 }
 
@@ -97,7 +108,6 @@ struct MainTabs: View {
         .onChange(of: PushCenter.shared.pendingLink) { _, link in openPushLink(link) }
     }
 
-    /// Kliknięte powiadomienie push → zamówienie / tokeny (Konto) albo aktualizacja (Kalkulator).
     private func openPushLink(_ link: PushLink?) {
         guard let link else { return }
         PushCenter.shared.pendingLink = nil
@@ -128,7 +138,6 @@ struct MainTabs: View {
         }
     }
 
-    /// `-demoScreen <nazwa>` — ekran startowy do zrzutów (CI).
     private func applyDemoScreen() {
         switch model.demoScreen {
         case "internet": homePath = [.relay]
@@ -143,7 +152,6 @@ struct MainTabs: View {
         case "telefony": tab = .settings; settingsPath = [.bonds]
         case "bluetooth": tab = .settings; settingsPath = [.bluetooth]
         case "odblokuj": model.showUnlock = true
-        // Konto KalkMate (dane przykładowe z DemoAccountTransport).
         case "konto", "konto-logowanie", "konto-logowanie-wypelnione", "konto-rejestracja": tab = .account
         case "profil-usun": tab = .account; accountPath = [.profile]
         case "zamowienia": tab = .account; accountPath = [.orders]

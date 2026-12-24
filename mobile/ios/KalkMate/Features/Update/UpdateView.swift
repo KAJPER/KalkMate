@@ -1,7 +1,6 @@
 import KMProto
 import SwiftUI
 
-/// Aktualizacja oprogramowania przez telefon (rozdz. 11): bilet → pobranie → instalacja z postępem.
 struct UpdateView: View {
     @Environment(AppModel.self) private var model
 
@@ -96,7 +95,10 @@ struct UpdateView: View {
                 Button("Anuluj", role: .destructive) { Task { await updater.cancel(model.session) } }
                     .buttonStyle(.kmSecondary)
             case .interrupted:
-                ErrorBanner(message: L("Połączenie przerwane. Instalacja wznowi się sama po ponownym połączeniu (kalkulator czeka 5 minut)."))
+                ErrorBanner(message: L("Połączenie przerwane. Kalkulator czeka 5 minut — po ponownym połączeniu odblokuj go kodem AI, a instalacja ruszy dalej."))
+                Button("Odblokuj") { model.requireUnlocked() }
+                    .buttonStyle(.kmPrimary)
+                    .disabled(!model.isReady || !model.locked)
             case .verifying:
                 UpdateStages(stage: 2)
                 WaitingInline(text: L("Kalkulator sprawdza podpis cyfrowy…"))
@@ -167,7 +169,6 @@ private struct WaitingInline: View {
     }
 }
 
-/// Duży pierścień postępu z procentem w środku.
 private struct RingProgress: View {
     let value: Double
     let title: String
@@ -195,7 +196,6 @@ private struct RingProgress: View {
     }
 }
 
-/// Etapy aktualizacji: Pobranie → Instalacja → Sprawdzenie → Gotowe.
 private struct UpdateStages: View {
     let stage: Int
 
@@ -219,7 +219,6 @@ private struct UpdateStages: View {
     }
 }
 
-/// Etykieta z ikoną w kolorze akcentu i tekstem drugorzędnym (karta informacji).
 private struct MutedIconLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .top, spacing: 10) {

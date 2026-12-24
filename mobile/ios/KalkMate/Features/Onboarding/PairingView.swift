@@ -1,12 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// Dodawanie kalkulatora: instrukcja → skan (tylko tryb PAIRING) → dialog iOS z kodem z OLED → gotowe.
 struct PairingView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    /// Przygotowanie kalkulatora: `false` = film „Włącz”, `true` = film „Wpisz kod AI”.
-    @State private var poweredOn = false
+    @AppStorage("firstStepsDone") private var firstStepsDone = false
+    @State private var prepStep: Prep?
+    @State private var tour: HowTo?
+
+    private enum Prep: Int { case charge, power, code }
+    private var prep: Prep { prepStep ?? (firstStepsDone ? .power : .charge) }
+    private static let tourItems: [HowTo] = [.keys, .wifi, .goodPhoto]
 
     var body: some View {
         NavigationStack {
@@ -18,9 +22,12 @@ struct PairingView: View {
                 .kmAnimation(.smooth, value: stepIndex)
             }
             .background(Color.kmBackground.ignoresSafeArea())
-            // Główna akcja zawsze widoczna (mały iPhone, duży tekst).
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if (model.pairing ?? .instructions) == .instructions { instructionsBar }
+                if (model.pairing ?? .instructions) == .instructions {
+                    instructionsBar
+                } else if let tour, case .success? = model.pairing {
+                    tourBar(tour)
+                }
             }
             .navigationTitle("Dodaj kalkulator")
             .navigationBarTitleDisplayMode(.inline)
@@ -60,13 +67,12 @@ struct PairingView: View {
         case .enterCode(let name):
             enterCode(name)
         case .success(let name):
-            success(name)
+            if let tour { tourStep(tour) } else { success(name) }
         case .failed(let msg):
             failed(msg)
         }
     }
 
-    /// Etap 1–3 (instrukcja → wybór → kod) do paska postępu.
     private var stepIndex: Int {
         switch model.pairing ?? .instructions {
         case .instructions, .failed: return 0
@@ -79,11 +85,24 @@ struct PairingView: View {
     private var instructions: some View {
         VStack(alignment: .leading, spacing: 18) {
             PairingProgress(step: stepIndex)
-            FilmLoop(name: poweredOn ? "film_kod_ai" : "film_wlaczanie")
-                .id(poweredOn)
+            FilmLoop(name: prepFilm.film)
+                .id(prep)
                 .frame(maxWidth: 380)
                 .frame(maxWidth: .infinity)
-            if poweredOn {
+            switch prep {
+            case .charge:
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Naładuj kalkulator").font(.kmTitle2)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(verbatim: HowTo.charge.text)
+                        .foregroundStyle(Color.kmMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Ładowanie trwa około 2 godzin. Jeśli kalkulator już się włącza, przejdź dalej.")
+                        .foregroundStyle(Color.kmMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HowToLink(item: .reassemble, label: "Pokaż, jak złożyć obudowę")
+                }
+            case .code:
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Wpisz kod AI na kalkulatorze").font(.kmTitle2)
                         .accessibilityAddTraits(.isHeader)
@@ -93,7 +112,7 @@ struct PairingView: View {
                 }
                 Help(title: "Kalkulator nie pyta o telefon?",
                      text: "Otwórz na nim Ustawienia → WiFi i konto → Telefon → Połącz z telefonem. Nie ma takiej pozycji? Kalkulator potrzebuje oprogramowania 3.0.0 lub nowszego.")
-            } else {
+            case .power:
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Włącz kalkulator").font(.kmTitle2)
                         .accessibilityAddTraits(.isHeader)
@@ -111,12 +130,20 @@ struct PairingView: View {
                 ErrorBanner(message: L("Zezwól aplikacji KalkMate na Bluetooth w Ustawieniach iOS."))
             }
         }
-        .kmAnimation(.smooth, value: poweredOn)
+        .kmAnimation(.smooth, value: prep)
+    }
+
+    private var prepFilm: HowTo {
+        switch prep {
+        case .charge: return .charge
+        case .power: return .power
+        case .code: return .aiCode
+        }
     }
 
     private var instructionsBar: some View {
         VStack(spacing: 4) {
-            if poweredOn {
+            if prep == .code {
                 Button {
                     model.startScan()
                 } label: {
@@ -124,24 +151,66 @@ struct PairingView: View {
                 }
                 .buttonStyle(.kmPrimary)
                 .disabled(model.radio == .poweredOff || model.radio == .unauthorized)
-                Button { poweredOn = false } label: {
-                    Text("Wstecz").frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .font(.callout.weight(.semibold))
-                .tint(.kmLime)
             } else {
-                Button("Dalej") { poweredOn = true }
+                Button("Dalej") { prepStep = Prep(rawValue: prep.rawValue + 1) }
                     .buttonStyle(.kmPrimary)
             }
+            if let previous = Prep(rawValue: prep.rawValue - 1), previous != .charge || !firstStepsDone {
+                textButton("Wstecz") { prepStep = previous }
+            }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 4)
-        .background {
-            Color.kmBackground
-                .overlay(alignment: .top) { Rectangle().fill(Color.kmStroke).frame(height: 1) }
-                .ignoresSafeArea(edges: .bottom)
+        .modifier(BottomBar())
+    }
+
+    private func textButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).frame(maxWidth: .infinity, minHeight: 44)
         }
+        .font(.callout.weight(.semibold))
+        .tint(.kmLime)
+    }
+
+    // MARK: Pierwsze kroki
+
+    private func tourStep(_ item: HowTo) -> some View {
+        let index = Self.tourItems.firstIndex(of: item) ?? 0
+        return VStack(alignment: .leading, spacing: 18) {
+            Eyebrow(text: L("Pierwsze kroki: %d z %d", index + 1, Self.tourItems.count), color: .kmMuted)
+            FilmLoop(name: item.film)
+                .id(item)
+                .frame(maxWidth: 380)
+                .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: item.title).font(.kmTitle2)
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: item.text)
+                    .foregroundStyle(Color.kmMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if item == .wifi {
+                    Text("Możesz to zrobić też w tej aplikacji: Ustawienia → Sieci Wi-Fi.")
+                        .foregroundStyle(Color.kmMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func tourBar(_ item: HowTo) -> some View {
+        let index = Self.tourItems.firstIndex(of: item) ?? 0
+        let last = index == Self.tourItems.count - 1
+        return VStack(spacing: 4) {
+            Button(last ? "Gotowe" : "Dalej") {
+                if last { finishFirstSteps() } else { tour = Self.tourItems[index + 1] }
+            }
+            .buttonStyle(.kmPrimary)
+            if !last { textButton("Pomiń") { finishFirstSteps() } }
+        }
+        .modifier(BottomBar())
+    }
+
+    private func finishFirstSteps() {
+        firstStepsDone = true
+        model.endPairing()
     }
 
     private var scanning: some View {
@@ -165,7 +234,7 @@ struct PairingView: View {
                 Eyebrow(text: L("Znalezione kalkulatory"), color: .kmMuted)
             }
             if model.discovered.isEmpty {
-                // Okienko iOS zasłoni później ekran z kodem — pokaż zawczasu, co się wydarzy.
+                // okienko iOS zasłoni potem ekran z kodem, więc film pokazujemy wcześniej
                 Eyebrow(text: L("Co będzie dalej"), color: .kmMuted)
                 FilmLoop(name: "film_parowanie")
                     .frame(maxWidth: 380)
@@ -219,7 +288,7 @@ struct PairingView: View {
                     .foregroundStyle(Color.kmMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // Kod pokazuje wyłącznie OLED kalkulatora — w filmie jest tylko przykład.
+            // prawdziwy kod jest tylko na OLED
             FilmLoop(name: "film_parowanie")
                 .frame(maxWidth: 380)
                 .frame(maxWidth: .infinity)
@@ -247,10 +316,15 @@ struct PairingView: View {
                 .foregroundStyle(Color.kmMuted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-            Button("Gotowe") { model.endPairing() }
-                .buttonStyle(.kmPrimary)
+            if firstStepsDone {
+                Button("Gotowe") { model.endPairing() }
+                    .buttonStyle(.kmPrimary)
+            } else {
+                Button("Pokaż, jak używać kalkulatora") { tour = Self.tourItems.first }
+                    .buttonStyle(.kmPrimary)
+                textButton("Pomiń") { finishFirstSteps() }
+            }
             if !model.account.isSignedIn {
-                // Konto: zamówienia, saldo tokenów AI i historia z kalkulatora w telefonie.
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .top, spacing: 12) {
                         IconBadge(symbol: "person.crop.circle")
@@ -260,6 +334,7 @@ struct PairingView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Button("Zaloguj się do konta") {
+                        firstStepsDone = true
                         model.endPairing()
                         let account = model.account
                         Task {
@@ -298,7 +373,20 @@ struct PairingView: View {
     }
 }
 
-/// Pasek kroków parowania: Przygotuj → Wybierz → Wpisz kod.
+struct BottomBar: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            .background {
+                Color.kmBackground
+                    .overlay(alignment: .top) { Rectangle().fill(Color.kmStroke).frame(height: 1) }
+                    .ignoresSafeArea(edges: .bottom)
+            }
+    }
+}
+
 private struct PairingProgress: View {
     let step: Int
 
@@ -325,7 +413,6 @@ private struct PairingProgress: View {
     }
 }
 
-/// Siła sygnału jako 3 kreski.
 private struct BLESignalBars: View {
     let rssi: Int
     var body: some View {
@@ -341,7 +428,6 @@ private struct BLESignalBars: View {
     }
 }
 
-/// Animowany znacznik sukcesu (odbicie symbolu; statyczny przy „Ogranicz ruch”).
 private struct SuccessBadge: View {
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -360,7 +446,6 @@ private struct SuccessBadge: View {
     }
 }
 
-/// Rozwijana podpowiedź pod filmem.
 private struct Help: View {
     let title: LocalizedStringKey
     let text: LocalizedStringKey
@@ -387,7 +472,7 @@ private struct Help: View {
     }
 }
 
-/// Ostrzeżenie przed atakiem „method confusion” (Z2).
+// ostrzeżenie przed atakiem „method confusion” przy parowaniu
 struct SecurityNote: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -404,7 +489,7 @@ struct SecurityNote: View {
     }
 }
 
-/// Instrukcja „Zapomnij to urządzenie” — iOS nie pozwala aplikacji usunąć bondu (4.3, 15.1).
+// aplikacja nie może sama usunąć bondu w iOS
 struct ForgetDeviceHelp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

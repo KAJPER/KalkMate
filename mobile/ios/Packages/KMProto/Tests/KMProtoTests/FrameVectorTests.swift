@@ -1,7 +1,7 @@
 import XCTest
 @testable import KMProto
 
-/// Wektory z Załącznika A `docs/ble-protocol.md` (etap T0).
+/// Wektory z załącznika A w docs/ble-protocol.md
 final class FrameVectorTests: XCTestCase {
     func hex(_ s: String) -> Data { Data(hex: s)! }
 
@@ -39,7 +39,7 @@ final class FrameVectorTests: XCTestCase {
 
     func testA3_Fragmented() throws {
         let w1 = hex("01 01 00 00 02 00 00 00 00 00 14 00 7b 22 63 6d 64 22 3a 22 77 69 66 69 2e 73 63 61 6e 22 2c 22")
-        // Errata 1: ostatnie 4 B = CRC32 całej wiadomości (0x03C827D2).
+        // ostatnie 4 B to CRC32 całej wiadomości, nie fragmentu
         let w2 = hex("01 06 00 00 02 00 14 00 00 00 08 00 6d 61 78 22 3a 32 30 7d d2 27 c8 03")
         let msg = Data(#"{"cmd":"wifi.scan","max":20}"#.utf8)
         XCTAssertEqual(CRC32.checksum(msg), 0x03C8_27D2)
@@ -64,7 +64,6 @@ final class FrameVectorTests: XCTestCase {
         let res = rx.accept(try Frame.decode(wire), now: 0)
         XCTAssertEqual(res.data, Data(0..<8))
         XCTAssertTrue(res.finished)
-        // A.5: odbiorca odpowiada ACK(off = 8, okno 16384).
         XCTAssertEqual(res.reply?.encoded(), hex("11 00 03 00 01 00 08 00 00 00 04 00 00 40 00 00"))
     }
 
@@ -98,7 +97,6 @@ final class FrameVectorTests: XCTestCase {
         XCTAssertThrowsError(try Frame.decode(hex("01 07 00 00 01 00 00 00 00 00 0e 00 7b"))) {
             XCTAssertEqual($0 as? FrameError, .lengthMismatch)
         }
-        // Bity zarezerwowane ignorowane.
         let f = try? Frame.decode(hex("11 f0 03 00 01 00 08 00 00 00 04 00 00 40 00 00"))
         XCTAssertEqual(f?.flags, [])
     }

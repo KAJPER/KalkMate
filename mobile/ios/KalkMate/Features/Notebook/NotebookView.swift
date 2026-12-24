@@ -1,8 +1,7 @@
 import KMProto
 import SwiftUI
 
-/// Zeszyt: historia rozwiązań, notatki, sprawdziany (rozdz. 12). Dane tylko w pamięci —
-/// odczytywane z kalkulatora przy każdym wejściu, nic nie trafia na dysk telefonu.
+// dane tylko w pamięci, nic nie trafia na dysk telefonu
 struct NotebookView: View {
     @Environment(AppModel.self) private var model
     enum Segment: Hashable { case history, notes, tests }
@@ -100,8 +99,8 @@ struct HistoryDetailView: View {
     @Environment(AppModel.self) private var model
     let idx: Int
     @State private var entry: HistoryEntry?
-    /// Zdjęcie zadania z konta (kalkulator przechowuje tylko tekst).
-    @State private var photo: String?
+    // to samo zadanie na koncie, bo kalkulator nie trzyma zdjęć
+    @State private var solve: AccountSolve?
     @State private var progress: Double = 0
     @State private var error: String?
 
@@ -113,7 +112,7 @@ struct HistoryDetailView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Eyebrow(text: L("Zadanie"))
                         if e.q == "[Zdjecie]" {
-                            if let photo {
+                            if let photo = solve?.photo {
                                 TaskPhoto(file: photo)
                             } else {
                                 Label("Zadanie ze zdjęcia", systemImage: "camera")
@@ -129,7 +128,7 @@ struct HistoryDetailView: View {
                     .kmCard()
                     VStack(alignment: .leading, spacing: 8) {
                         Eyebrow(text: L("Rozwiązanie"))
-                        MathText(source: e.a)
+                        SolutionText(source: e.a, figures: solve?.figures ?? [])
                     }
                     .kmCard()
                 } else if error == nil {
@@ -147,21 +146,21 @@ struct HistoryDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let e = entry {
-                ShareLink(item: e.a.mathPreview) { Image(systemName: "square.and.arrow.up") }
+                ShareLink(item: Solution.plainText(e.a).mathPreview) { Image(systemName: "square.and.arrow.up") }
                     .accessibilityLabel(L("Udostępnij"))
             }
         }
         .task(id: model.canUse) { if model.canUse { await load() } }
         .task(id: entry?.a) {
-            guard let e = entry, e.q == "[Zdjecie]", let dev = model.hello?.dev else { return }
-            photo = await model.account.photoFile(deviceId: dev, answer: e.a)
+            guard let e = entry, let dev = model.hello?.dev else { return }
+            solve = await model.account.solve(deviceId: dev, answer: e.a)
         }
     }
 
     private func load() async {
         do {
             let data = try await model.run {
-                try await $0.fetchBlob("hist.get", ["idx": .num(idx)]) { got, total in
+                try await $0.fetchBlob("hist.get", ["idx": .num(idx), "img": .bool(true)]) { got, total in
                     Task { @MainActor in progress = Double(got) / Double(max(1, total)) }
                 }
             }

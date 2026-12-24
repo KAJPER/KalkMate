@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
-/// „Powiadomienia push”: zgoda iOS, kategorie (zapisywane na serwerze, `/api/mobile/push/prefs`), test.
 struct PushSettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -40,7 +39,7 @@ struct PushSettingsView: View {
                 Text("Co chcesz dostawać")
             }} footer: { KMFooter {
                 if push.serverConfigured == false {
-                    Text("Serwer KalkMate jeszcze nie wysyła powiadomień push — ustawienia zapiszą się na później.")
+                    Text("Powiadomienia są chwilowo niedostępne. Twoje ustawienia zapiszą się na później.")
                 }
             }}
             .kmRow()
@@ -83,7 +82,7 @@ struct PushSettingsView: View {
             await reload()
         }
         .onChange(of: scenePhase) { _, phase in
-            // Powrót z Ustawień iOS — zgoda mogła się zmienić.
+            // powrót z Ustawień iOS, zgoda mogła się zmienić
             if phase == .active { Task { await push.refreshAuthorization() } }
         }
     }
@@ -122,7 +121,6 @@ struct PushSettingsView: View {
     }
 }
 
-/// Zamówienie otwierane z powiadomienia (po identyfikatorze — lista z `/api/mobile/orders`).
 struct OrderByIdView: View {
     @Environment(AppModel.self) private var model
     let orderId: String

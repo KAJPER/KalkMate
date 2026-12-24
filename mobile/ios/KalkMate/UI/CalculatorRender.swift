@@ -1,14 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// Nieruchomy render (`Resources/Renders`, WebP z przezroczystym tłem). Kamera i internet: tylko na ciemnym tle.
+// kamera i internet tylko na ciemnym tle
 struct CalculatorRender: View {
     enum Kind: String {
-        /// Kalkulator pod kątem z rozwiązaniem na ekranie.
         case cover = "render_okladka"
-        /// Tył z kamerą nad kartką z zadaniem.
         case camera = "render_kamera"
-        /// Kalkulator połączony z telefonem.
         case internet = "render_internet"
 
         var aspect: CGFloat {

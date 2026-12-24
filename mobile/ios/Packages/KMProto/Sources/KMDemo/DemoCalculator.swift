@@ -1,13 +1,9 @@
 import Foundation
 import KMProto
 
-/// Emulowany kalkulator KalkMate (strona peryferium GATT) mówiący pełnym protokołem
-/// z `docs/ble-protocol.md`: ramki, CRC, reasemblacja, strumienie, RPC, OTA, tunel.
-/// Używany w trybie demo aplikacji (`-demo`, zrzuty ekranu, recenzja App Store)
-/// oraz w testach jednostkowych. Dialogi „na OLED” są potwierdzane automatycznie.
+/// Emulowany kalkulator do trybu demo (`-demo`) i testów, dialogi OLED potwierdza sam
 @MainActor
 public final class DemoCalculator {
-    // MARK: Stan (jak `sim.yaml` z rozdz. 19.2)
     public var deviceId = "68FE71E43B94"
     public var fw = "3.0.0"
     public var aiCode = "1234"
@@ -15,30 +11,30 @@ public final class DemoCalculator {
     public var state = "menu"
     public var settings: SettingsValues = {
         var s = SettingsValues()
-        s.brightness = 10; s.language = 0; s.solveMode = 0; s.autoSleep = true; s.sleepMinutes = 6
+        s.brightness = 10; s.language = DemoData.english ? 1 : 0; s.solveMode = 0; s.autoSleep = true; s.sleepMinutes = 6
         s.rotate180 = false; s.camWbMode = 0; s.camBrightness = 0; s.camModel = 0; s.wifiKeep = 1
         s.aiEffort = 0; s.otaBeta = 0
         return s
     }()
     public var bleMode = "ai"
     public var netPref = "ask"
-    public var wifiSaved: [String] = ["Dom_5G", "Szkoła-Uczniowie"]
+    public var wifiSaved: [String] = [DemoData.tr("Dom_5G", "Home_5G"), DemoData.tr("Szkoła-Uczniowie", "School-Students")]
     public var wifiConnected = false
     public var scanList: [AccessPoint] = [
-        AccessPoint(ssid: "Dom_5G", rssi: -48, auth: "wpa2", ch: 6, saved: true),
+        AccessPoint(ssid: DemoData.tr("Dom_5G", "Home_5G"), rssi: -48, auth: "wpa2", ch: 6, saved: true),
         AccessPoint(ssid: "UPC2417735", rssi: -63, auth: "wpa2", ch: 1, saved: false),
-        AccessPoint(ssid: "Szkoła-Uczniowie", rssi: -71, auth: "wpa2", ch: 11, saved: true),
-        AccessPoint(ssid: "Orange_Swiatlowod_A1F0", rssi: -77, auth: "wpa3", ch: 36, saved: false),
-        AccessPoint(ssid: "Biblioteka-Free", rssi: -84, auth: "open", ch: 6, saved: false),
+        AccessPoint(ssid: DemoData.tr("Szkoła-Uczniowie", "School-Students"), rssi: -71, auth: "wpa2", ch: 11, saved: true),
+        AccessPoint(ssid: DemoData.tr("Orange_Swiatlowod_A1F0", "Orange_Fiber_A1F0"), rssi: -77, auth: "wpa3", ch: 36, saved: false),
+        AccessPoint(ssid: DemoData.tr("Biblioteka-Free", "Library-Free"), rssi: -84, auth: "open", ch: 6, saved: false),
     ]
     public var batteryMv = 3980
     public var batteryPct = 76
     public var charging = false
     public var usb = false
     public var bonds: [BondInfo] = [
-        // Daty względem „teraz”, żeby zrzuty ekranu nie pokazywały starych dat.
+        // względem teraz, żeby zrzuty ekranu nie miały starych dat
         BondInfo(id: "a1b2c3d4", name: "iPhone", isSelf: true, lastSeen: Int(Date().timeIntervalSince1970) - 600),
-        BondInfo(id: "9f00e1c2", name: "iPad Kasi", isSelf: false, lastSeen: Int(Date().timeIntervalSince1970) - 3 * 86_400),
+        BondInfo(id: "9f00e1c2", name: DemoData.tr("iPad Kasi", "Kasia's iPad"), isSelf: false, lastSeen: Int(Date().timeIntervalSince1970) - 3 * 86_400),
     ]
     public var account = AccountState(paired: true, email: "kasia@example.com", licenseStatus: "active",
                                       daysLeft: nil, aiModel: "standard", at: 120)
@@ -46,27 +42,20 @@ public final class DemoCalculator {
     public var notes: [NoteContent] = DemoData.notes
     public var tests: [TestEntry] = DemoData.tests
     public var queue: [QueueItem] = [QueueItem(idx: 0, type: "photo", attempts: 1, size: 214_532)]
-    /// Najnowsze wydanie na serwerze (do `fw.ticket`).
     public var latestStable = "3.0.2"
     public var latestBeta = "3.1.0"
-    /// Opóźnienie odpowiedzi „użytkownika” w dialogach OLED (s).
     public var dialogDelay: TimeInterval = 1.2
-    /// Opóźnienie „radia” (s) — przy zrzutach i testach małe.
     public var linkDelay: TimeInterval = 0.002
-    /// Co którą ramkę DATA psuć CRC (0 = nigdy) — test ścieżek NAK.
+    /// 0 = nie psuć
     public var corruptEveryNthDataFrame = 0
-    /// Przerwij łącze po tylu bajtach OTA (0 = nie) — test wznawiania.
+    /// 0 = nie zrywać
     public var dropLinkAtOtaBytes = 0
 
-    /// Tekst „OLED” (dla UI demo i testów): co kalkulator właśnie pokazuje.
     public private(set) var oled: [String] = ["KalkMate", "Menu"]
     public var onOledChange: (([String]) -> Void)?
-    /// Kalkulator wysyła ramkę do telefonu (notyfikacja).
     public var notify: ((Data, KMCharacteristic) -> Void)?
-    /// Kalkulator rozłącza łącze (`bye`, restart po OTA, zerwanie testowe).
     public var onDisconnect: ((_ reason: String) -> Void)?
 
-    // MARK: Sesja
     public var mtu = 185
     private var unlocked = false
     private var badAttempts = 0
@@ -83,7 +72,6 @@ public final class DemoCalculator {
     public private(set) var phoneNet = NetState(online: false, kind: "none")
     public private(set) var phoneName = ""
 
-    // OTA
     private struct Ota {
         var version: String
         var size: Int
@@ -97,7 +85,6 @@ public final class DemoCalculator {
     }
     private var ota: Ota?
 
-    // Tunel (relay zadania)
     private final class Tun {
         var sender: StreamSender
         var receiver: StreamReceiver
@@ -115,7 +102,6 @@ public final class DemoCalculator {
     private var maxPayload: Int { Frame.maxPayload(forWriteLength: mtu - 3) }
     private var clock: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
-    /// Nowe połączenie (po `connect`): sesja zablokowana, czeka na `hello`.
     public func connected() {
         unlocked = false
         helloDone = false
@@ -149,7 +135,6 @@ public final class DemoCalculator {
 
     // MARK: Wejście
 
-    /// Zapis telefonu na `CTRL_RX` / `DATA_RX`.
     public func receive(_ data: Data, on ch: KMCharacteristic) {
         guard let f = try? Frame.decode(data) else { return }
         switch ch {
@@ -213,7 +198,6 @@ public final class DemoCalculator {
         send(.evt, seq: seq.take(), .object(o))
     }
 
-    /// Zmiana stanu kalkulatora (np. z UI demo) + `evt state`.
     public func setState(_ s: String) {
         state = s
         if s == "calc" { unlocked = false }
@@ -249,7 +233,6 @@ public final class DemoCalculator {
     private func handle(_ cmd: String, _ r: JSONValue) async -> JSONValue {
         let open: Set<String> = ["hello", "ping", "auth.unlock", "auth.lock", "status.get", "bye"]
         if !helloDone && cmd != "hello" { return err("E_PROTO", ["detail": "hello"]) }
-        // Errata 6: w stanie kamery komendy strumieniowe → E_BUSY.
         if state == "camera" && ["hist.get", "tests.get", "diag.evlog"].contains(cmd) { return err("E_BUSY", ["state": "camera"]) }
         if !open.contains(cmd) && !unlocked { return err("E_LOCKED") }
         if state == "ota" && ota == nil && !["ota.status", "ping", "status.get"].contains(cmd) { return err("E_BUSY", ["state": "ota"]) }
@@ -339,12 +322,13 @@ public final class DemoCalculator {
             }
             if cmd == "sec.setAiCode" {
                 guard let n = r["new"]?.stringValue, Validation.isValidAiCode(n) else { return err("E_BAD_REQ", ["field": "new"]) }
-                setOled(["Telefon zmienia kod AI", "Wpisz NOWY kod i naciśnij ="])
+                setOled([DemoData.tr("Telefon zmienia kod AI", "Phone is changing the AI code"),
+                         DemoData.tr("Wpisz NOWY kod i naciśnij =", "Enter the NEW code and press =")])
                 await sleep(dialogDelay)
                 aiCode = n
             } else {
                 guard let k = r["key"]?.stringValue, PanicKey(rawValue: k) != nil else { return err("E_BAD_REQ", ["field": "key"]) }
-                setOled(["Naciśnij nowy klawisz panic: [\(PanicKey(rawValue: k)!.label)]"])
+                setOled([DemoData.tr("Naciśnij nowy klawisz panic", "Press the new panic key") + ": [\(PanicKey(rawValue: k)!.label)]"])
                 await sleep(dialogDelay)
                 panicKey = k
             }
@@ -415,7 +399,7 @@ public final class DemoCalculator {
                 notes[k].c = c
                 return ok(["i": .string(id), "mode": "server"])
             }
-            // Errata 5: notatka lokalna (bez `i`) wskazana przez `idx`.
+            // notatka lokalna nie ma `i`, tylko `idx`
             if let k = r["idx"]?.intValue {
                 guard notes.indices.contains(k) else { return err("E_NOT_FOUND") }
                 notes[k].t = t
@@ -457,13 +441,13 @@ public final class DemoCalculator {
             Task { @MainActor in
                 await self.sleep(self.dialogDelay)
                 while !self.queue.isEmpty {
-                    _ = await self.relaySolve(text: "Zadanie z kolejki")
+                    _ = await self.relaySolve(text: DemoData.tr("Zadanie z kolejki", "Queued problem"))
                     self.queue.removeFirst()
                 }
             }
             return ok(["started": true])
         case "diag.evlog":
-            let log = "[upS 12] boot fw \(fw)\n[upS 30] wifi: brak sieci\n[upS 95] ble: hello ios\n"
+            let log = "[upS 12] boot fw \(fw)\n[upS 30] wifi: \(DemoData.tr("brak sieci", "no network"))\n[upS 95] ble: hello ios\n"
             return startBlob(Data(log.utf8), ctype: "text/plain")
         case "fw.ticket":
             await sleep(0.5)
@@ -473,8 +457,10 @@ public final class DemoCalculator {
             let img = DemoFirmware.image(version: target)
             let newer = target != fw && ((SemVer(target)! > SemVer(fw)!) || downgrade)
             return ok(["version": .string(target), "channel": beta ? "beta" : "stable", "downgrade": .bool(downgrade),
-                       "notes": .string(beta ? "Beta: szybsze rozwiązywanie przez telefon, poprawki Wi-Fi."
-                                             : "Poprawki stabilności połączenia z telefonem."),
+                       "notes": .string(beta ? DemoData.tr("Beta: szybsze rozwiązywanie przez telefon, poprawki Wi-Fi.",
+                                                           "Beta: faster solving over the phone, Wi-Fi fixes.")
+                                             : DemoData.tr("Poprawki stabilności połączenia z telefonem.",
+                                                           "More stable connection to the phone.")),
                        "size": .num(img.count), "sha256": .string(SHA256Digest.hex(img)),
                        "sig": "MEUCIQDdemo0signature0only0for0demo0mode0AAAAAAAAAAAAAIgdemoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
                        "url": .string("https://api.kalkmate.pl/api/app/firmware/v\(target).bin?t=demo"),
@@ -489,7 +475,7 @@ public final class DemoCalculator {
             guard o.written == o.size else { ota = nil; state = "menu"; return err("E_IMAGE", ["detail": "size"]) }
             o.state = "verifying"
             ota = o
-            setOled(["Weryfikacja podpisu…"])
+            setOled([DemoData.tr("Weryfikacja podpisu…", "Verifying signature…")])
             await sleep(0.5)
             let digest = o.hasher.finalize().map { String(format: "%02x", $0) }.joined()
             guard digest == o.sha256.lowercased() else { ota = nil; state = "menu"; return err("E_HASH") }
@@ -530,15 +516,13 @@ public final class DemoCalculator {
         if let x = v.otaBeta { settings.otaBeta = x }
     }
 
-    // MARK: Blob
-
     private func startBlob(_ data: Data, ctype: String) -> JSONValue {
         let chan = allocChan()
         var s = StreamSender(chan: chan, gen: 1, window: 65536, block: 4096)
         s.append(data)
         s.finish()
         blobSenders[chan] = s
-        // Pierwsze ramki dopiero po wysłaniu RESP (kolejność ATT).
+        // ramki dopiero po RESP
         Task { @MainActor in self.pumpBlobs() }
         return ok(["blob": ["chan": .num(chan), "size": .num(data.count), "crc32": .num(CRC32.checksum(data)),
                             "ctype": .string(ctype)]])
@@ -580,7 +564,7 @@ public final class DemoCalculator {
         }
     }
 
-    // MARK: Strumienie przychodzące (DATA_RX)
+    // MARK: Strumienie przychodzące
 
     private func handleData(_ f: Frame) {
         let now = clock
@@ -597,7 +581,7 @@ public final class DemoCalculator {
                     }
                     o.hasher.update(r.data)
                     o.written += r.data.count
-                    setOled(["Aktualizacja z telefonu", "\(o.written * 100 / max(1, o.size))%"])
+                    setOled([DemoData.tr("Aktualizacja z telefonu", "Update from phone"), "\(o.written * 100 / max(1, o.size))%"])
                 }
                 ota = o
                 if let reply = r.reply { notify?(reply.encoded(), .dataTx) }
@@ -630,7 +614,7 @@ public final class DemoCalculator {
         case .nak:
             if var s = blobSenders[f.chan] {
                 if let rst = s.handleNak(off: f.off, now: now) {
-                    sendData(rst)   // errata p.10: RST po złym NAK / limicie
+                    sendData(rst)
                     blobSenders[f.chan] = nil
                 } else {
                     blobSenders[f.chan] = s
@@ -652,12 +636,11 @@ public final class DemoCalculator {
         }
     }
 
-    // MARK: OTA (11.3)
+    // MARK: OTA
 
     private func otaPrepare(_ r: JSONValue) async -> JSONValue {
         guard let version = r["version"]?.stringValue, let size = r["size"]?.intValue,
               let sha = r["sha256"]?.stringValue else { return err("E_BAD_REQ", ["field": "version"]) }
-        // Wznowienie tej samej sesji aktualizacji.
         if var o = ota {
             guard o.sha256 == sha else { return err("E_BUSY", ["state": "ota"]) }
             o.gen += 1
@@ -673,7 +656,8 @@ public final class DemoCalculator {
         guard let nv = SemVer(version), let cv = SemVer(fw) else { return err("E_BAD_REQ", ["field": "version"]) }
         if nv == cv { return err("E_VERSION", ["current": .string(fw)]) }
         if nv < cv && r["downgrade"]?.boolValue != true { return err("E_VERSION", ["current": .string(fw)]) }
-        setOled(["Aktualizacja z telefonu", "v\(fw) > v\(version)", "[OK] Instaluj  [C/CE] Anuluj"])
+        setOled([DemoData.tr("Aktualizacja z telefonu", "Update from phone"), "v\(fw) > v\(version)",
+                 DemoData.tr("[OK] Instaluj  [C/CE] Anuluj", "[OK] Install  [C/CE] Cancel")])
         await sleep(dialogDelay)
         let chan = allocChan()
         state = "ota"
@@ -683,8 +667,9 @@ public final class DemoCalculator {
         return ok(["chan": .num(chan), "gen": 1, "offset": 0, "block": 4096, "window": 16384])
     }
 
-    // MARK: Relay zadania przez telefon (rozdz. 10)
-    /// Surowe `tun.open` do dowolnego hosta (testy listy dozwolonych hostów, Z11).
+    // MARK: Relay zadania przez telefon
+
+    /// Surowe `tun.open`, do testów listy dozwolonych hostów
     public func requestTunnel(host: String, port: Int) async -> JSONValue {
         let s = seq.take()
         return await withCheckedContinuation { c in
@@ -694,15 +679,13 @@ public final class DemoCalculator {
         }
     }
 
-
-    /// Odtwarza ścieżkę kalkulatora: `evt solve` → `tun.open` → żądanie HTTP przez tunel →
-    /// odpowiedź → `evt solve done`. W demo „TLS” jest pominięty (dane jawne do imitacji serwera).
+    /// Bez TLS, do imitacji serwera idzie jawny HTTP
     @discardableResult
-    public func relaySolve(text: String = "Oblicz pole koła o promieniu 3") async -> Data? {
+    public func relaySolve(text: String = DemoData.tr("Oblicz pole koła o promieniu 3", "Find the area of a circle with radius 3")) async -> Data? {
         let rid = String(format: "%016llx", UInt64.random(in: 0...UInt64.max))
         event("solve", ["phase": "connecting", "transport": "ble", "rid": .string(rid)])
         state = "solve"
-        setOled(["AI rozwiązuje zadanie", "przez telefon"])
+        setOled([DemoData.tr("AI rozwiązuje zadanie", "AI is solving the problem"), DemoData.tr("przez telefon", "over the phone")])
         let chan = allocChan()
         let s = seq.take()
         let resp: JSONValue = await withCheckedContinuation { c in
@@ -729,7 +712,7 @@ public final class DemoCalculator {
         state = "menu"
         if let response {
             event("solve", ["phase": "done", "transport": "ble", "rid": .string(rid), "http": 200, "bytes": .num(response.count)])
-            setOled(["Rozwiązanie gotowe"])
+            setOled([DemoData.tr("Rozwiązanie gotowe", "Solution ready")])
         } else {
             event("solve", ["phase": "error", "transport": "ble", "rid": .string(rid)])
         }
@@ -737,8 +720,8 @@ public final class DemoCalculator {
     }
 }
 
-/// Deterministyczny „obraz firmware” do demo: poprawny nagłówek (0xE9, chip 0x0009),
-/// `esp_app_desc` z wersją, reszta pseudolosowa. Ten sam w aplikacji i w emulatorze.
+/// Deterministyczny, żeby aplikacja i emulator miały ten sam obraz
+/// Nagłówek: 0xE9 na 0, chip 0x0009 na 12
 public enum DemoFirmware {
     public static func image(version: String, size: Int = 320 * 1024) -> Data {
         var d = Data(count: size)
@@ -750,7 +733,7 @@ public enum DemoFirmware {
             }
             buf[0] = 0xE9
             buf[12] = 0x09; buf[13] = 0x00
-            // esp_app_desc_t pod offsetem 32: magic 0xABCD5432, wersja pod +16 (32 B).
+            // esp_app_desc_t od 32: magic 0xABCD5432, wersja na +16 (32 B)
             let magic: [UInt8] = [0x32, 0x54, 0xCD, 0xAB]
             for (k, b) in magic.enumerated() { buf[32 + k] = b }
             let v = Array(version.utf8.prefix(31))
@@ -761,7 +744,7 @@ public enum DemoFirmware {
 }
 
 extension String {
-    /// Stabilny hash (FNV-1a) — `hashValue` w Swifcie jest losowany per proces.
+    /// FNV-1a, bo `hashValue` jest losowany per proces
     var hashValueStable: UInt64 {
         var h: UInt64 = 0xcbf2_9ce4_8422_2325
         for b in utf8 { h ^= UInt64(b); h = h &* 0x100_0000_01b3 }

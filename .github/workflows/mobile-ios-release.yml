@@ -1,0 +1,160 @@
+name: mobile-ios-release
+
+# Tylko ręcznie. Instrukcja: mobile/ios/RELEASE.md
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Wyślij do App Store Connect (bez zaznaczenia: tylko build i podpis)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: app-store
+    defaults:
+      run:
+        working-directory: mobile/ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Czy są sekrety
+        env:
+          HAS_KEY_ID: ${{ secrets.ASC_KEY_ID != '' }}
+          HAS_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID != '' }}
+          HAS_KEY_P8: ${{ secrets.ASC_KEY_P8 != '' }}
+        run: |
+          ok=1
+          [ "$HAS_KEY_ID" = true ] || { echo "::error::Brak sekretu ASC_KEY_ID"; ok=0; }
+          [ "$HAS_ISSUER_ID" = true ] || { echo "::error::Brak sekretu ASC_ISSUER_ID"; ok=0; }
+          [ "$HAS_KEY_P8" = true ] || { echo "::error::Brak sekretu ASC_KEY_P8"; ok=0; }
+          [ "$ok" = 1 ]
+
+      - name: Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      - name: XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Testy KMProto
+        working-directory: mobile/ios/Packages/KMProto
+        run: |
+          status=0
+          swift test > "$RUNNER_TEMP/kmproto-test.log" 2>&1 || status=$?
+          grep -E "error:|failed|Executed" "$RUNNER_TEMP/kmproto-test.log" | tail -60 || true
+          exit $status
+
+      - name: Numer buildu
+        run: |
+          # Wartość z project.yml + numer uruchomienia, więc zawsze większy od project.yml.
+          base=$(sed -nE 's/^[[:space:]]*CURRENT_PROJECT_VERSION:[[:space:]]*"?([0-9]+)"?[[:space:]]*$/\1/p' project.yml | head -1)
+          [ -n "$base" ] || { echo "::error::Nie znaleziono CURRENT_PROJECT_VERSION w project.yml"; exit 1; }
+          echo "BUILD_NUMBER=$((base + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      # Bez klucza i certyfikatu: automatyczny podpis archiwum tworzyłby na każdym runnerze nowy
+      # certyfikat Development (limit konta) i wymagał zarejestrowanego iPhone'a. Eksport bierze
+      # uprawnienia z podpisu archiwum, stąd podpis ad hoc.
+      - name: Archiwum (Release)
+        run: |
+          status=0
+          xcodebuild archive -project KalkMate.xcodeproj -scheme KalkMate -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/KalkMate.xcarchive" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGNING_ALLOWED=NO \
+            > "$RUNNER_TEMP/archive.log" 2>&1 || status=$?
+          grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" "$RUNNER_TEMP/archive.log" | head -100 || true
+          [ "$status" = 0 ] || { tail -40 "$RUNNER_TEMP/archive.log"; exit "$status"; }
+          codesign --force --sign - --entitlements KalkMate/Resources/KalkMate.entitlements \
+            "$RUNNER_TEMP/KalkMate.xcarchive/Products/Applications/KalkMate.app"
+
+      - name: Klucz App Store Connect
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$RUNNER_TEMP/asc-key.p8")
+          chmod 600 "$RUNNER_TEMP/asc-key.p8"
+          openssl pkey -in "$RUNNER_TEMP/asc-key.p8" -noout > /dev/null 2>&1 \
+            || { echo "::error::ASC_KEY_P8 nie jest poprawnym kluczem, wklej całą zawartość pliku .p8"; exit 1; }
+
+      - name: Podpis App Store
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          status=0
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/KalkMate.xcarchive" \
+            -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc-key.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            > "$RUNNER_TEMP/export.log" 2>&1 || status=$?
+          grep -E "error:|EXPORT (SUCCEEDED|FAILED)" "$RUNNER_TEMP/export.log" | head -40 || true
+          exit $status
+
+      - name: Kontrola podpisanej aplikacji
+        run: |
+          mkdir "$RUNNER_TEMP/ipa"
+          unzip -q "$RUNNER_TEMP"/export/*.ipa -d "$RUNNER_TEMP/ipa"
+          APP="$RUNNER_TEMP/ipa/Payload/KalkMate.app"
+          codesign --verify --deep --strict "$APP"
+          codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/signed.plist" 2> /dev/null
+          python3 - "$APP/Info.plist" "$RUNNER_TEMP/signed.plist" KalkMate/Resources/KalkMate.entitlements <<'PY'
+          import os, plistlib, sys
+
+          info, signed, wanted = (plistlib.load(open(p, "rb")) for p in sys.argv[1:4])
+          errors = []
+          for key, value in wanted.items():
+              expected = "production" if key == "aps-environment" else value
+              if signed.get(key) != expected:
+                  errors.append(f"uprawnienie {key}: {signed.get(key)!r}, oczekiwane {expected!r}")
+          if signed.get("get-task-allow"):
+              errors.append("get-task-allow jest włączone (podpis deweloperski)")
+          if info["CFBundleVersion"] != os.environ["BUILD_NUMBER"]:
+              errors.append(f"numer buildu {info['CFBundleVersion']}, oczekiwany {os.environ['BUILD_NUMBER']}")
+          if int(info["DTSDKName"].removeprefix("iphoneos").split(".")[0]) < 26:
+              errors.append(f"SDK {info['DTSDKName']}, wymagane iOS 26 lub nowsze")
+          for e in errors:
+              print(f"::error::{e}")
+          if errors:
+              sys.exit(1)
+          line = f"{info['CFBundleIdentifier']} {info['CFBundleShortVersionString']} ({info['CFBundleVersion']}), {info['DTSDKName']}"
+          print(line)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"Podpisano: {line}\n\n")
+          PY
+
+      - name: Wysłanie do App Store Connect
+        if: inputs.upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          cp ExportOptions.plist "$RUNNER_TEMP/UploadOptions.plist"
+          plutil -replace destination -string upload "$RUNNER_TEMP/UploadOptions.plist"
+          status=0
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/KalkMate.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/UploadOptions.plist" -exportPath "$RUNNER_TEMP/upload" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc-key.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            > "$RUNNER_TEMP/upload.log" 2>&1 || status=$?
+          grep -E "error:|Upload|EXPORT (SUCCEEDED|FAILED)" "$RUNNER_TEMP/upload.log" | head -40 || true
+          [ "$status" = 0 ] || exit "$status"
+          echo "Wysłano build $BUILD_NUMBER do App Store Connect." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Usunięcie klucza
+        if: always()
+        working-directory: ${{ runner.temp }}
+        run: rm -f asc-key.p8

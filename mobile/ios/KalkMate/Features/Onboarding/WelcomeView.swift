@@ -4,6 +4,7 @@ struct WelcomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
+    @State private var showFilms = false
     let switchDemo: (Bool) -> Void
 
     var body: some View {
@@ -12,7 +13,7 @@ struct WelcomeView: View {
                 hero
                     .padding(.top, 8)
                 VStack(alignment: .leading, spacing: 12) {
-                    Eyebrow(text: L("Kalkulator AI do matury"))
+                    Eyebrow(text: L("Kalkulator AI do nauki"))
                     (Text("Twój KalkMate") + Text(verbatim: " ")
                         + Text("w telefonie").italic().foregroundColor(.kmLime))
                         .font(.system(.largeTitle, design: .serif).weight(.semibold))
@@ -42,20 +43,35 @@ struct WelcomeView: View {
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared || reduceMotion ? 0 : 18)
 
+                // też bez parowania, firmware 2.x nie łączy się z telefonem
+                Button { showFilms = true } label: {
+                    Label("Zobacz, jak uruchomić kalkulator", systemImage: "play.circle.fill")
+                }
+                .buttonStyle(.kmSecondary)
                 if !model.demo {
                     Button("Wypróbuj bez kalkulatora") { switchDemo(true) }
                         .buttonStyle(.kmSecondary)
                 }
-                Label("Kalkulator musi mieć oprogramowanie 3.0.0 lub nowsze.", systemImage: "info.circle")
-                    .font(.footnote)
-                    .foregroundStyle(Color.kmMuted)
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("Kalkulator musi mieć oprogramowanie 3.0.0 lub nowsze.", systemImage: "info.circle")
+                    Label("KalkMate służy do nauki. Nie jest dopuszczony na maturze, egzaminach, sprawdzianach ani kartkówkach.", systemImage: "graduationcap")
+                }
+                .font(.footnote)
+                .foregroundStyle(Color.kmMuted)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
         }
         .background(Color.kmBackground.ignoresSafeArea())
-        // Główne akcje zawsze widoczne (mały iPhone, duży tekst) — przypięte na dole.
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+        .sheet(isPresented: $showFilms) {
+            NavigationStack {
+                HowToListView()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Zamknij") { showFilms = false } }
+                    }
+            }
+        }
         .onAppear {
             if reduceMotion { appeared = true } else { withAnimation(.smooth(duration: 0.6).delay(0.1)) { appeared = true } }
         }
@@ -90,7 +106,6 @@ struct WelcomeView: View {
         }
     }
 
-    /// Render kalkulatora i znak marki — „okładka” jak na kalkmate.pl.
     private var hero: some View {
         ZStack(alignment: .topLeading) {
             HeroBackground(glow: 0.32)
@@ -119,7 +134,7 @@ struct WelcomeView: View {
             }
             .padding(14)
         }
-        // Ilustracja (ukryta dla VoiceOver) — nie rośnie z Dynamic Type ponad rozmiar, w którym się mieści.
+        // przy większym tekście ilustracja się nie mieści
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .scaleEffect(appeared || reduceMotion ? 1 : 0.97)
         .opacity(appeared ? 1 : 0)

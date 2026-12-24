@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build-test:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 50
     defaults:
       run:
@@ -27,7 +27,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Xcode
-        run: xcodebuild -version && swift --version
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version && swift --version
 
       - name: KMProto — testy protokołu (wektory z Załącznika A, strumienie, sesja z emulatorem)
         working-directory: mobile/ios/Packages/KMProto
@@ -81,6 +83,10 @@ jobs:
                   if "iOS" in rt and dev["name"].startswith("iPhone SE"):
                       print(dev["udid"]); sys.exit()
           ' || true)
+          # macos-26 nie ma gotowego SE, tworzymy go na najnowszym zgodnym iOS.
+          if [ -z "$SE" ]; then
+            SE=$(xcrun simctl create "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation || true)
+          fi
           echo "UDID_SE=$SE" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$UDID"
 

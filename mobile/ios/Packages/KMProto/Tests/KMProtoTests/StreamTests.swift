@@ -1,9 +1,7 @@
 import XCTest
 @testable import KMProto
 
-/// Strumienie: bloki, okno, NAK, utrata ramek, błędy CRC, okno 0, generacje, reasemblacja CTRL.
 final class StreamTests: XCTestCase {
-    /// Symulacja nadawca ↔ odbiorca z opcjonalnym gubieniem/psuciem ramek.
     func transfer(size: Int, maxPayload: Int = 166, window: UInt32 = 16384, block: Int = 4096,
                   drop: (Int) -> Bool = { _ in false }, corrupt: (Int) -> Bool = { _ in false }) -> (Data, Int) {
         let input = Data((0..<size).map { UInt8(truncatingIfNeeded: $0 &* 31 &+ 7) })
@@ -31,7 +29,6 @@ final class StreamTests: XCTestCase {
                 counter += 1
                 if drop(counter) { continue }
                 if corrupt(counter), f.crc != nil { f.crc! ^= 1 }
-                // Ramka przechodzi przez kodowanie/dekodowanie jak po radiu.
                 let decoded = try! Frame.decode(f.encoded())
                 let r = rx.accept(decoded, now: now)
                 out.append(r.data)
@@ -52,13 +49,13 @@ final class StreamTests: XCTestCase {
 
     func testCleanTransfer() {
         _ = transfer(size: 100_000)
-        _ = transfer(size: 4096)          // dokładnie jeden blok
+        _ = transfer(size: 4096)
         _ = transfer(size: 4097, maxPayload: 498)
         _ = transfer(size: 1)
     }
 
     func testWindowNotMultipleOfBlock() {
-        // Errata 2: okno 6000 przy bloku 4096 — bez końca bloku na granicy okna transfer by stanął.
+        // bez końca bloku na granicy okna transfer by stanął
         _ = transfer(size: 30_000, window: 6000, block: 4096)
         var tx = StreamSender(chan: 1, gen: 1, window: 6000, block: 4096)
         tx.append(Data(count: 30_000))
@@ -78,8 +75,7 @@ final class StreamTests: XCTestCase {
     }
 
     func testDroppedFramesRecoverViaNakAndTimeout() {
-        // ~1 % strat. Uwaga (errata p.10): blok przechodzi tylko w całości, więc regularna strata
-        // co kilkanaście ramek (krócej niż blok) blokowałaby każdy blok → RST po 8 NAK — to celowe.
+        // gęstsza strata (w każdym bloku) celowo kończy się RST po limicie NAK
         _ = transfer(size: 50_000, drop: { $0 % 97 == 0 })
         _ = transfer(size: 20_000, drop: { $0 == 3 })
     }
@@ -184,8 +180,7 @@ final class StreamTests: XCTestCase {
     }
 
     func testNakInMiddleOfBlock() {
-        // Errata p.10: luka w środku bloku → odbiorca porzuca niepełny blok i wysyła
-        // NAK(początek bloku); nadawca cofa się do tego offsetu i nadaje blok od nowa.
+        // luka w środku bloku: NAK od jego początku
         var tx = StreamSender(chan: 1, gen: 1, window: 16384, block: 4096)
         let input = Data((0..<3000).map { UInt8($0 % 251) })
         tx.append(input)
@@ -193,7 +188,7 @@ final class StreamTests: XCTestCase {
         let frames = tx.nextFrames(maxPayload: 1000, now: 0)
         var rx = StreamReceiver(chan: 1, gen: 1)
         _ = rx.accept(frames[0], now: 0)
-        let r = rx.accept(frames[2], now: 0) // ramka 1 zgubiona
+        let r = rx.accept(frames[2], now: 0)
         XCTAssertEqual(r.reply?.type, .nak)
         XCTAssertEqual(r.reply?.off, 0)
         XCTAssertEqual(rx.expected, 0)
@@ -208,8 +203,6 @@ final class StreamTests: XCTestCase {
         XCTAssertEqual(out, input)
         XCTAssertTrue(tx.completed)
     }
-
-    // MARK: Errata p.10 — jedna reguła NAK/wznawiania (FW/IOS/AND/SIM)
 
     private func payload(_ size: Int) -> Data {
         Data((0..<size).map { UInt8(truncatingIfNeeded: $0 &* 13 &+ 5) })
@@ -303,7 +296,7 @@ final class StreamTests: XCTestCase {
         let again = tx.nextFrames(maxPayload: 498, now: 2.5)
         XCTAssertEqual(again.first?.off, 4096)
         XCTAssertTrue(again.last!.flags.contains(.last))
-        XCTAssertNil(rx.accept(again[0], now: 2.5).reply) // nie-BLOCK_END po zakończeniu: cisza
+        XCTAssertNil(rx.accept(again[0], now: 2.5).reply) // nie BLOCK_END: cisza
         let a = rx.accept(again.last!, now: 2.5).reply
         XCTAssertEqual(a?.type, .ack)
         XCTAssertEqual(a?.off, 5000)
@@ -367,7 +360,7 @@ final class StreamTests: XCTestCase {
         _ = tx.nextFrames(maxPayload: 498, now: 0)
         XCTAssertEqual(tx.sent, 12_000)
         tx.handleAck(off: 4096, window: 16384, now: 0)
-        XCTAssertNil(tx.handleNak(off: 0, now: 0)) // spóźniony
+        XCTAssertNil(tx.handleNak(off: 0, now: 0))
         XCTAssertEqual(tx.sent, 12_000)
         XCTAssertEqual(tx.naks, 0)
         XCTAssertNil(tx.handleNak(off: 8192, now: 0)) // niejawny ACK + cofnięcie
@@ -388,8 +381,6 @@ final class StreamTests: XCTestCase {
         XCTAssertEqual(tx.acked, 4096)
         XCTAssertEqual(tx.sent, 4096)
     }
-
-    // MARK: CTRL
 
     func testCtrlReassemblyErrors() throws {
         let msg = Data(repeating: 0x41, count: 50)

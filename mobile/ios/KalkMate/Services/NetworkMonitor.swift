@@ -2,7 +2,6 @@ import Foundation
 import KMProto
 import Network
 
-/// Dostępność internetu w telefonie → `evt net {online, kind}` (7.1 p. 8).
 @MainActor
 final class NetworkMonitor {
     private let monitor = NWPathMonitor()
@@ -28,6 +27,5 @@ final class NetworkMonitor {
         monitor.start(queue: DispatchQueue(label: "pl.kalkmate.app.net"))
     }
 
-    /// Stan stały (tryb demo / zrzuty ekranu).
     func setFixed(_ s: NetState) { state = s }
 }

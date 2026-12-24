@@ -1,9 +1,6 @@
 import Foundation
 
-// Modele odpowiedzi API konta KalkMate (`/api/mobile/**`, website/docs/mobile-api.md).
-// Daty z serwera: ISO 8601 (Prisma) albo milisekundy (program partnerski) — `FlexDate`.
-
-/// Data z serwera: tekst ISO 8601 (z ułamkiem sekund albo bez) lub liczba milisekund.
+// serwer daje ISO 8601 z ułamkiem sekundy albo bez, program partnerski milisekundy
 struct FlexDate: Codable, Hashable, Sendable {
     let date: Date?
 
@@ -59,9 +56,8 @@ struct AuthTokens: Codable, Equatable, Sendable {
     var accessToken: String
     var refreshToken: String
     var expiresIn: Int
-    /// Kiedy wygasa token dostępu (liczone po stronie telefonu, z zapasem).
     var accessExpiry: Date?
-    /// Ostatnio pobrany profil — żeby bez internetu aplikacja nadal wiedziała, kto jest zalogowany.
+    // żeby bez sieci było wiadomo, kto jest zalogowany
     var cachedUser: AccountUser?
 }
 
@@ -139,7 +135,7 @@ struct DevicesResponse: Codable, Sendable {
     var license: AccountLicense?
 }
 
-/// Device ID z kalkulatora (`hello.dev`) i z konta mogą różnić się zapisem (dwukropki, wielkość liter).
+// kalkulator i konto różnie zapisują Device ID (dwukropki, wielkość liter)
 func normalizedDeviceID(_ s: String) -> String {
     s.uppercased().filter { $0.isLetter || $0.isNumber }
 }
@@ -177,10 +173,12 @@ struct AccountSolve: Codable, Hashable, Identifiable, Sendable {
     var question: String
     var answer: String
     var createdAt: FlexDate?
-    /// Plik zdjęcia zadania (`/api/mobile/captures/<photo>`); `nil` — zadanie z tekstu albo zdjęcie już usunięte.
+    // nil także wtedy, gdy serwer już usunął zdjęcie
     var photo: String?
+    // w kolejności podpisów „[Rysunek]” w answer
+    var figures: [String]?
 
-    /// Serwer zapisuje „[zdjecie kamery]”, kalkulator „[Zdjecie]”.
+    // serwer zapisuje „[zdjecie kamery]”, kalkulator „[Zdjecie]”
     var isPhoto: Bool { mode == "image" || mode == "photo" || question.lowercased().hasPrefix("[zdjecie") }
 }
 
@@ -286,7 +284,7 @@ struct AffiliateInfo: Codable, Equatable, Sendable {
 struct NotificationPrefs: Codable, Equatable, Sendable {
     var marketing: Bool
     var marketingConsentedAt: FlexDate?
-    /// `nil` — konto nie jest partnerem.
+    // nil = konto nie jest partnerem
     var affiliateSummaries: Bool?
 }
 
@@ -309,7 +307,7 @@ enum AccountFormat {
         return (f.string(from: NSNumber(value: n)) ?? "\(n)").nonBreaking
     }
 
-    /// Termin „od kiedy” zaokrąglony W GÓRĘ do pełnej minuty (żeby nie pokazać chwili, gdy jeszcze nie wolno).
+    // w górę do pełnej minuty, żeby nie podać chwili, gdy jeszcze nie wolno
     static func availableFrom(_ d: Date) -> String {
         let up = Date(timeIntervalSince1970: (d.timeIntervalSince1970 / 60).rounded(.up) * 60)
         return date(FlexDate(up), time: true)
@@ -323,11 +321,10 @@ enum AccountFormat {
 }
 
 extension String {
-    /// Spacje (także wąskie) → twarde, żeby kwota „699,00 zł” i „1 684 200” nie łamały się w środku.
     var nonBreaking: String {
         replacingOccurrences(of: " ", with: "\u{00A0}").replacingOccurrences(of: "\u{202F}", with: "\u{00A0}")
     }
 }
 
-/// Język faktycznie użytego tłumaczenia (format liczb/kwot zgodny z tekstami).
+// język tekstów w aplikacji, nie telefonu
 let uiLocaleForFormatting = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "pl")

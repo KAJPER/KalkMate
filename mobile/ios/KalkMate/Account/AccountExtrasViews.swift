@@ -26,7 +26,7 @@ struct ReferralView: View {
                             HStack(spacing: 10) {
                                 if let s = i.shareUrl, let url = URL(string: s) {
                                     ShareLink(item: url, subject: Text("KalkMate"),
-                                              message: Text(L("Kalkulator AI do matury — z moim kodem %@ masz %d%% rabatu na pierwszy KalkMate.",
+                                              message: Text(L("Kalkulator AI do nauki — z moim kodem %@ masz %d%% rabatu na pierwszy KalkMate.",
                                                               code, i.config.discountPct))) {
                                         Label("Udostępnij", systemImage: "square.and.arrow.up")
                                     }
@@ -94,7 +94,7 @@ struct AffiliateView: View {
     @Environment(AppModel.self) private var model
     @State private var info: AffiliateInfo?
     @State private var error: String?
-    @State private var redeem: String?
+    @State private var redeeming = false
 
     var body: some View {
         List {
@@ -135,15 +135,12 @@ struct AffiliateView: View {
                     InfoRow(label: L("Do wypłaty"), value: AccountFormat.money(i.balance.availableCents), tone: .ok)
                     InfoRow(label: L("W okresie oczekiwania"), value: AccountFormat.money(i.balance.pendingCents))
                     InfoRow(label: L("Wypłacono"), value: AccountFormat.money(i.balance.paidOutCents))
-                    Button { redeem = "tokens" } label: { Label("Zamień na tokeny AI", systemImage: "sparkles") }
-                        .disabled(i.balance.availableCents < i.config.minTokenCents)
-                    Button { redeem = "cash" } label: { Label("Wypłata na konto bankowe", systemImage: "banknote") }
+                    Button { redeeming = true } label: { Label("Wypłata na konto bankowe", systemImage: "banknote") }
                         .disabled(i.balance.availableCents < i.config.minCashCents)
                 } header: { KMHeader {
                     Text("Saldo")
                 }} footer: { KMFooter {
-                    Text(L("Wypłata na konto od %@, zamiana na tokeny od %@.",
-                           AccountFormat.money(i.config.minCashCents), AccountFormat.money(i.config.minTokenCents)))
+                    Text(L("Wypłata na konto od %@.", AccountFormat.money(i.config.minCashCents)))
                 }}
                 .kmRow()
 
@@ -195,9 +192,8 @@ struct AffiliateView: View {
         .navigationTitle("Program partnerski")
         .task { await load() }
         .refreshable { await load() }
-        .sheet(item: Binding(get: { redeem.map { RedeemKind(kind: $0) } }, set: { redeem = $0?.kind }),
-               onDismiss: { Task { await load() } }) { k in
-            if let i = info { RedeemSheet(kind: k.kind, info: i) }
+        .sheet(isPresented: $redeeming, onDismiss: { Task { await load() } }) {
+            if let i = info { RedeemSheet(info: i) }
         }
     }
 
@@ -213,11 +209,6 @@ struct AffiliateView: View {
             self.error = AccountError.describe(error)
         }
     }
-}
-
-private struct RedeemKind: Identifiable {
-    let kind: String
-    var id: String { kind }
 }
 
 func tierName(_ key: String) -> String {
@@ -249,11 +240,9 @@ private func payoutStatus(_ s: String) -> String {
     }
 }
 
-/// Zgłoszenie wypłaty prowizji (tokeny od razu, przelew — zlecenie realizowane ręcznie).
 private struct RedeemSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    let kind: String
     let info: AffiliateInfo
     @State private var amount = ""
     @State private var iban = ""
@@ -270,32 +259,26 @@ private struct RedeemSheet: View {
                     TextField(L("Kwota w zł"), text: $amount)
                         .keyboardType(.decimalPad)
                     InfoRow(label: L("Dostępne"), value: AccountFormat.money(info.balance.availableCents))
-                    if kind == "tokens", let c = cents {
-                        InfoRow(label: L("Otrzymasz tokenów"), value: AccountFormat.tokens(Int(Double(c) * info.config.tokensPerGrosz)), tone: .accent)
-                    }
                 } footer: { KMFooter {
-                    Text(kind == "tokens" ? L("Tokeny trafią na konto od razu.")
-                                          : L("Przelew zlecamy ręcznie, zwykle w ciągu kilku dni roboczych."))
+                    Text("Przelew zlecamy ręcznie, zwykle w ciągu kilku dni roboczych.")
                 }}
                 .kmRow()
-                if kind == "cash" {
-                    Section {
-                        TextField(L("Imię i nazwisko właściciela konta"), text: $holder)
-                            .textContentType(.name)
-                        TextField(L("Numer konta (IBAN)"), text: $iban)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                        Toggle("Mam ukończone 18 lat (albo zgodę rodzica)", isOn: $adult).tint(.kmLime)
-                    } header: { KMHeader { Text("Dane do przelewu") } }
-                    .kmRow()
-                }
+                Section {
+                    TextField(L("Imię i nazwisko właściciela konta"), text: $holder)
+                        .textContentType(.name)
+                    TextField(L("Numer konta (IBAN)"), text: $iban)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                    Toggle("Mam ukończone 18 lat (albo zgodę rodzica)", isOn: $adult).tint(.kmLime)
+                } header: { KMHeader { Text("Dane do przelewu") } }
+                .kmRow()
                 if let error { Section { ErrorBanner(message: error) }.listRowBackground(Color.clear) }
                 if done {
                     Section { Label("Zgłoszenie przyjęte.", systemImage: "checkmark.circle.fill").foregroundStyle(Color.kmOk) }.kmRow()
                 }
             }
             .kmList()
-            .navigationTitle(kind == "tokens" ? L("Zamień na tokeny AI") : L("Wypłata na konto"))
+            .navigationTitle("Wypłata na konto")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(done ? L("Zamknij") : L("Anuluj")) { dismiss() } }
@@ -317,8 +300,7 @@ private struct RedeemSheet: View {
 
     private var valid: Bool {
         guard let c = cents, c > 0, c <= info.balance.availableCents else { return false }
-        if kind == "cash" { return c >= info.config.minCashCents && iban.count >= 15 && holder.count >= 3 && adult }
-        return c >= info.config.minTokenCents
+        return c >= info.config.minCashCents && iban.count >= 15 && holder.count >= 3 && adult
     }
 
     private func submit() async {
@@ -326,7 +308,7 @@ private struct RedeemSheet: View {
         busy = true
         defer { busy = false }
         do {
-            try await model.account.redeemAffiliate(kind: kind, amountCents: c, iban: iban, holder: holder, adult: adult)
+            try await model.account.redeemAffiliate(amountCents: c, iban: iban, holder: holder, adult: adult)
             error = nil
             done = true
         } catch {

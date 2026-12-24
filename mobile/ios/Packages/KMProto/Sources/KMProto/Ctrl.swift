@@ -1,7 +1,6 @@
 import Foundation
 
-/// Podział wiadomości CTRL na ramki (rozdz. 6.4): ten sam `seq`, rosnący `off`,
-/// FIRST na pierwszej, LAST+CRC na ostatniej; CRC32 z całej wiadomości.
+/// Fragmenty mają wspólny `seq`: FIRST na pierwszym, LAST+CRC na ostatnim (CRC z całej wiadomości)
 public enum CtrlFragmenter {
     public static func frames(type: FrameType, seq: UInt16, message: Data, maxPayload: Int) -> [Frame] {
         precondition(type.isCtrl && maxPayload > 0)
@@ -26,13 +25,10 @@ public enum CtrlFragmenter {
     }
 }
 
-/// Reasemblacja wiadomości CTRL po stronie odbiorcy (rozdz. 6.4).
-/// Fragmenty jednej wiadomości nie są przeplatane innymi, więc wystarcza jeden bufor na kierunek.
+/// Nadawca nie przeplata wiadomości, więc wystarcza jeden bufor na kierunek
 public struct CtrlReassembler: Sendable {
     public enum Output: Equatable, Sendable {
-        /// Kompletna, poprawna wiadomość.
         case message(type: FrameType, seq: UInt16, payload: Data)
-        /// Błąd warstwy ramek — odbiorca odsyła `ERR` z tym kodem dla `seq`.
         case error(seq: UInt16, code: String)
     }
 
@@ -72,7 +68,6 @@ public struct CtrlReassembler: Sendable {
         return .message(type: type, seq: frame.seq, payload: msg)
     }
 
-    /// Wywoływane okresowo: brak kolejnego fragmentu przez 2 s → porzuć i `E_REASM_TIMEOUT`.
     public mutating func checkTimeout(now: TimeInterval) -> Output? {
         guard let cur = current, now - lastFragmentAt > CtrlReassembler.fragmentTimeout else { return nil }
         reset()
@@ -90,7 +85,6 @@ public struct CtrlReassembler: Sendable {
     }
 }
 
-/// Licznik `seq` w przestrzeni nadawcy (6.4): telefon 0x0001…0x7FFF, kalkulator 0x8000…0xFFFE.
 public struct SeqCounter: Sendable {
     public let range: ClosedRange<UInt16>
     private var next: UInt16

@@ -4,7 +4,6 @@ import KMProto
 import Observation
 import UIKit
 
-/// Wpis aktywności „Internet przez telefon” (z `evt solve` — bez treści zadania).
 struct SolveLog: Identifiable, Equatable {
     let id: String
     var phase: String
@@ -14,19 +13,17 @@ struct SolveLog: Identifiable, Equatable {
     var date: Date
 }
 
-/// Przebieg dodawania kalkulatora (4.3, 15.1).
 enum PairingStep: Equatable {
     case instructions
     case scanning
     case connecting(String)
-    /// Dialog iOS z polem kodu jest na ekranie — użytkownik przepisuje kod z OLED.
+    // kod wpisuje się w okienku iOS, nie w aplikacji
     case enterCode(String)
     case success(String)
     case failed(String)
 }
 
-/// Stan aplikacji: zapamiętane kalkulatory, połączenie, sesja protokołu, dane bieżącej sesji.
-/// Historia i notatki trzymane są wyłącznie w pamięci na czas sesji (polityka prywatności 3.21).
+// historia i notatki żyją tylko w pamięci, tak obiecuje polityka prywatności
 @MainActor
 @Observable
 final class AppModel {
@@ -38,7 +35,7 @@ final class AppModel {
         case handshaking
         case ready
         case failed(String)
-        /// Kalkulator usunął bond — instrukcja „Zapomnij to urządzenie” (15.1).
+        // kalkulator usunął bond, trzeba go też zapomnieć w iOS
         case pairingRemoved
     }
 
@@ -53,18 +50,18 @@ final class AppModel {
     private(set) var locked = true
     private(set) var calcState = ""
     private(set) var net = NetState(online: false, kind: "none")
+    // nil = jeszcze nie pytaliśmy
+    private(set) var aiConsent: Bool?
     private(set) var solves: [SolveLog] = []
     private(set) var tunnelActivity = TunnelService.Activity()
     private(set) var discovered: [DiscoveredCalculator] = []
     var pairing: PairingStep?
     var showUnlock = false
-    /// Ostatni komunikat (`bye`, błąd) do pokazania na ekranie głównym.
     var notice: String?
     private(set) var session: KMSession?
 
     let updater = FirmwareUpdater()
     let tunnels = TunnelService()
-    /// Konto KalkMate (logowanie, zamówienia, tokeny…) — niezależne od Bluetooth.
     let account: AccountStore
     private let netMon = NetworkMonitor()
     private let store = DeviceStore()
@@ -75,6 +72,9 @@ final class AppModel {
     init(demo: Bool, demoScreen: String?) {
         self.demo = demo
         self.demoScreen = demoScreen
+        if demo { DemoData.english = Bundle.main.preferredLocalizations.first != "pl" }
+        aiConsent = demo ? (demoScreen == "parowanie-zgoda" ? nil : true)
+                         : UserDefaults.standard.object(forKey: Self.consentKey) as? Bool
         account = AccountStore(demo: demo, demoScreen: demoScreen)
         PushCenter.shared.attach(account)
         if demo {
@@ -93,33 +93,63 @@ final class AppModel {
             demoDriver = nil
             driver = BLECentral()
             devices = DeviceStore().load()
+            updater.restorePendingDownload()
         }
         currentID = devices.first?.id
         driver.delegate = self
         tunnels.onActivity = { [weak self] a in self?.tunnelActivity = a }
         net = netMon.state
         netMon.onChange = { [weak self] s in
-            guard let self else { return }
-            self.net = s
-            self.session?.sendEvent("net", ["online": .bool(s.online), "kind": .string(s.kind)])
+            self?.net = s
+            self?.sendNet()
         }
+        tunnels.allowed = { [weak self] in self?.relayAllowed == true }
     }
 
     var current: KnownDevice? { devices.first { $0.id == currentID } }
     var caps: Set<String> { Set(hello?.caps ?? []) }
     var isReady: Bool { connection == .ready && session != nil }
-    /// Połączony i odblokowany — ekrany wczytują dane dopiero wtedy (`.task(id:)`).
     var canUse: Bool { isReady && !locked }
 
     func start() {
         if !demo { netMon.start() }
         Task {
             await account.restore()
-            // Powiadomienia push: bez pytania o zgodę przy starcie — tylko odnowienie tokenu, gdy zgoda już jest.
+            // bez pytania o zgodę przy starcie, tylko odświeżenie tokenu
             if account.isSignedIn { await PushCenter.shared.sessionRestored() }
         }
         if let id = currentID { driver.connect(id) }
         if demo, let screen = demoScreen, screen.hasPrefix("parowanie") { showDemoPairing(screen) }
+    }
+
+    // MARK: Zgoda na AI
+
+    private static let consentKey = "km.aiConsent"
+
+    // bez zgody kalkulator widzi telefon jako offline i nie proponuje wysyłki
+    var relayNet: NetState { relayAllowed ? net : NetState(online: false, kind: "none") }
+    private var relayAllowed: Bool { aiConsent == true || confirmingUpdate }
+    // po aktualizacji kalkulator musi raz połączyć się z serwerem, to nie jest zadanie dla AI
+    private var confirmingUpdate = false
+
+    func setAIConsent(_ on: Bool) {
+        aiConsent = on
+        if !demo { UserDefaults.standard.set(on, forKey: Self.consentKey) }
+        sendNet()
+    }
+
+    // RootView pokaże wtedy ekran zgody
+    func askAIConsent() { aiConsent = nil }
+
+    private func endUpdateConfirmation() {
+        guard confirmingUpdate else { return }
+        confirmingUpdate = false
+        sendNet()
+    }
+
+    private func sendNet() {
+        let n = relayNet
+        session?.sendEvent("net", ["online": .bool(n.online), "kind": .string(n.kind)])
     }
 
     // MARK: Urządzenia
@@ -138,7 +168,7 @@ final class AppModel {
         driver.connect(id)
     }
 
-    /// Usuwa kalkulator z aplikacji (bond w iOS usuwa użytkownik w Ustawieniach → Bluetooth).
+    // bond po stronie iOS może usunąć tylko użytkownik
     func forget(_ device: KnownDevice, removeBondOnCalculator: Bool) async {
         if removeBondOnCalculator, device.id == currentID, let s = session, let bond = hello?.bondId, !locked {
             _ = try? await s.call("bonds.remove", ["id": .string(bond)])
@@ -194,7 +224,7 @@ final class AppModel {
         driver.stopScan()
         if case .success = pairing {} else if connectingFromPairing, let id = currentID,
                                               !devices.contains(where: { $0.id == id && $0.deviceId != nil }) {
-            // Parowanie przerwane — nie zostawiaj „pustego” wpisu.
+            // przerwane parowanie nie może zostawić pustego wpisu
             driver.disconnect(id)
             devices.removeAll { $0.id == id && $0.deviceId == nil }
             currentID = devices.first?.id
@@ -203,7 +233,7 @@ final class AppModel {
         pairing = nil
     }
 
-    // MARK: Odblokowanie (7.3)
+    // MARK: Odblokowanie
 
     private var vaultKey: String { current?.deviceId ?? currentID?.uuidString ?? "" }
     var hasSavedCode: Bool { !demo && AICodeVault.has(device: vaultKey) }
@@ -214,9 +244,9 @@ final class AppModel {
         if remember && !demo { saveCode(code) }
         showUnlock = false
         await refreshStatus()
+        Task { await updater.didUnlock(s) }
     }
 
-    /// Odczyt kodu z Keychain (Face ID / Touch ID) i odblokowanie.
     func unlockWithBiometrics() async throws {
         let key = vaultKey
         let reason = L("Odblokuj kalkulator zapisanym kodem AI")
@@ -224,7 +254,7 @@ final class AppModel {
         do {
             try await unlock(code: code, remember: false)
         } catch KMError.remote("E_AUTH", let message, let info) {
-            // Kod zmieniono na kalkulatorze — nieaktualny wpis tylko zużywałby próby.
+            // kod zmieniono na kalkulatorze, stary wpis tylko zjadałby próby
             forgetSavedCode()
             throw KMError.remote(code: "E_AUTH", message: message, info: info)
         }
@@ -236,7 +266,6 @@ final class AppModel {
         }
     }
 
-    /// Po zmianie kodu AI: kto miał zapamiętany stary, ma od razu zapamiętany nowy.
     func updateSavedCode(_ code: String) {
         guard hasSavedCode else { return }
         forgetSavedCode()
@@ -245,7 +274,6 @@ final class AppModel {
 
     func forgetSavedCode() { AICodeVault.delete(device: vaultKey) }
 
-    /// Wymaga odblokowanej sesji — inaczej pokazuje arkusz z kodem AI.
     @discardableResult
     func requireUnlocked() -> Bool {
         if !locked { return true }
@@ -263,7 +291,6 @@ final class AppModel {
         }
     }
 
-    /// Wywołanie komendy z bieżącej sesji (błąd, gdy brak połączenia).
     func run<T>(_ body: (KMSession) async throws -> T) async throws -> T {
         guard let s = session, connection == .ready else { throw KMError.disconnected }
         do {
@@ -310,7 +337,6 @@ final class AppModel {
 
     // MARK: Demo
 
-    /// Dane do zrzutów ekranu (`-demoScreen`).
     private func prepareDemoScreen(_ s: KMSession) async {
         switch demoScreen {
         case "kalkulator", "kalkulator-dol", "internet": demoRelaySolve()
@@ -323,7 +349,6 @@ final class AppModel {
         }
     }
 
-    /// Kroki parowania do zrzutów ekranu (`parowanie`, `parowanie-szukanie`, `parowanie-kod`, `parowanie-ok`).
     private func showDemoPairing(_ screen: String) {
         let name = demoDriver?.calculator.name ?? "KalkMate-3B94"
         switch screen {
@@ -334,14 +359,11 @@ final class AppModel {
         }
     }
 
-    /// Odtwarza wysyłkę zadania przez telefon (ekran demo / zrzuty).
     func demoRelaySolve() {
         guard let calc = demoDriver?.calculator else { return }
         Task { await calc.relaySolve() }
     }
 }
-
-// MARK: - LinkDriverDelegate
 
 extension AppModel: LinkDriverDelegate {
     func driverRadioChanged(_ state: RadioState) { radio = state }
@@ -373,9 +395,11 @@ extension AppModel: LinkDriverDelegate {
         s.onEvent = { [weak self] n, v in self?.handleEvent(n, v) }
         s.onLockChange = { [weak self] l in self?.locked = l }
         session = s
+        if case .rebooting = updater.phase { confirmingUpdate = true }
         Task {
+            defer { endUpdateConfirmation() }
             do {
-                let h = try await s.start(net: netMon.state)
+                let h = try await s.start(net: relayNet)
                 guard session === s else { return }
                 hello = h
                 locked = h.locked
@@ -398,9 +422,11 @@ extension AppModel: LinkDriverDelegate {
                 if demo, demoScreen != "odblokuj" { try? await unlock(code: "1234", remember: false) }
                 await refreshStatus()
                 await updater.didConnect(hello: h, session: s)
+                endUpdateConfirmation()
+                if locked, case .interrupted = updater.phase, UIApplication.shared.applicationState == .active { showUnlock = true }
                 if demo { await prepareDemoScreen(s) }
             } catch {
-                connection = .failed(ErrorText.describe(error))
+                if session === s { connection = .failed(ErrorText.describe(error)) }
                 if connectingFromPairing { pairing = .failed(ErrorText.describe(error)) }
             }
         }
@@ -433,6 +459,8 @@ extension AppModel: LinkDriverDelegate {
             pairing = .failed(error == .peerRemovedPairing
                 ? L("iPhone ma stare dane parowania. Zapomnij urządzenie w Ustawieniach → Bluetooth i spróbuj ponownie.")
                 : L("Parowanie nieudane. Na kalkulatorze wybierz ponownie „Połącz z telefonem” i wpisz kod w ciągu 30 s."))
+            // nowy kalkulator: bez ponawiania, bo iOS co chwilę pokazywałby okienko z kodem
+            if current?.deviceId == nil { driver.disconnect(id) }
         }
     }
 }

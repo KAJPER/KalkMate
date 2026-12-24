@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Ekrany konta w stosie nawigacji.
 enum AccountRoute: Hashable {
     case profile
     case orders
@@ -14,14 +13,11 @@ enum AccountRoute: Hashable {
     case referral
     case affiliate
     case notifications
-    /// Powiadomienia push (kategorie, zgoda iOS).
     case push
-    /// Zamówienie z powiadomienia (po identyfikatorze).
     case orderId(String)
 }
 
 extension View {
-    /// Cele nawigacji ekranów konta (zakładka „Konto” i arkusz konta z ekranu powitalnego).
     func accountDestinations() -> some View {
         navigationDestination(for: AccountRoute.self) { r in
             switch r {
@@ -44,7 +40,6 @@ extension View {
     }
 }
 
-/// Zakładka „Konto”: logowanie albo przegląd konta KalkMate.
 struct AccountView: View {
     @Environment(AppModel.self) private var model
 
@@ -84,7 +79,7 @@ private struct AccountHome: View {
                 }
                 .kmRow()
                 Section {
-                    // Ukryty NavigationLink — karta bez systemowej strzałki listy.
+                    // ukryty NavigationLink, bo zwykły dokłada strzałkę listy
                     TokenBalanceCard(balance: u.tokenBalance)
                         .overlay(alignment: .bottomTrailing) {
                             Image(systemName: "chevron.right.circle.fill")
@@ -145,7 +140,6 @@ private struct AccountHome: View {
     }
 }
 
-/// Inicjały na limonkowym kółku.
 private struct Avatar: View {
     let name: String
     @ScaledMetric(relativeTo: .title) private var side: CGFloat = 52
@@ -162,7 +156,6 @@ private struct Avatar: View {
     }
 }
 
-/// Arkusz konta (z ekranu powitalnego, gdy nie ma jeszcze kalkulatora).
 struct AccountSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
@@ -181,7 +174,6 @@ struct AccountSheet: View {
         .onChange(of: PushCenter.shared.pendingLink) { _, link in openPushLink(link) }
     }
 
-    /// Kliknięte powiadomienie, gdy nie ma jeszcze kalkulatora (ekran powitalny → arkusz konta).
     private func openPushLink(_ link: PushLink?) {
         guard let link else { return }
         PushCenter.shared.pendingLink = nil
@@ -190,7 +182,6 @@ struct AccountSheet: View {
     }
 }
 
-/// Stos ekranów konta dla powiadomienia (nil = nie dotyczy konta, np. aktualizacja kalkulatora).
 func pushAccountRoutes(for link: PushLink) -> [AccountRoute]? {
     switch link {
     case .order(let id): return [.orders, .orderId(id)]
@@ -200,9 +191,6 @@ func pushAccountRoutes(for link: PushLink) -> [AccountRoute]? {
     }
 }
 
-// MARK: - Wspólne elementy ekranów konta
-
-/// Wczytywanie danych z obsługą błędu i „Ponów”.
 struct AccountLoadState<T> {
     var value: T?
     var error: String?

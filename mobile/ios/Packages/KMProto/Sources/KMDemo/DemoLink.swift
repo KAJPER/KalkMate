@@ -1,12 +1,10 @@
 import Foundation
 import KMProto
 
-/// Łącze „radiowe” między sesją telefonu a emulowanym kalkulatorem (bez BLE).
-/// Zachowuje kolejność ramek i dostarcza je asynchronicznie, jak notyfikacje ATT.
+/// Zamiast BLE: ramki w kolejności i asynchronicznie, jak notyfikacje ATT
 @MainActor
 public final class DemoLink: KMTransport {
     public let calculator: DemoCalculator
-    /// Odbiorca notyfikacji po stronie telefonu (zwykle `KMSession.receive`).
     public var onNotify: ((Data, KMCharacteristic) -> Void)?
     public var maxWriteLength: Int { calculator.mtu - 3 }
     public private(set) var isUp = false

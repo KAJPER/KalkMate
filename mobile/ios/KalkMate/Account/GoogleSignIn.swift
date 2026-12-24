@@ -5,13 +5,8 @@ import Foundation
 import UIKit
 #endif
 
-/// „Zaloguj się przez Google” bez SDK Google: systemowe okno logowania (ASWebAuthenticationSession)
-/// + OAuth 2.0 z kodem i PKCE (S256) dla klienta typu iOS (bez sekretu). Token ID z Google idzie na
-/// POST /api/mobile/auth/google razem z surowym nonce — do Google poszedł jego SHA-256 (hex), tak jak
-/// na Androidzie (GoogleSignIn.kt) i jak sprawdza serwer (website/src/lib/googleSignIn.ts).
-///
-/// Identyfikator klienta: klucz Info.plist `KMGoogleClientID` (project.yml). Pusty = przycisk ukryty.
-/// Serwer musi mieć ten identyfikator w GOOGLE_MOBILE_CLIENT_IDS (obok klienta Androida/www).
+// OAuth z PKCE bez SDK Google; klient typu iOS nie ma sekretu
+// KMGoogleClientID z Info.plist musi być też w GOOGLE_MOBILE_CLIENT_IDS na serwerze
 enum GoogleAuth {
     static let infoKey = "KMGoogleClientID"
     static let authorizeURL = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -22,11 +17,9 @@ enum GoogleAuth {
         ((Bundle.main.object(forInfoDictionaryKey: infoKey) as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Przycisk Google widoczny tylko z poprawnym identyfikatorem klienta iOS.
     static var isConfigured: Bool { redirectScheme(for: clientID) != nil }
 
-    /// `1234-abc.apps.googleusercontent.com` → `com.googleusercontent.apps.1234-abc` (schemat powrotu
-    /// klienta iOS w Google). nil = to nie jest identyfikator klienta Google.
+    // 1234-abc.apps.googleusercontent.com → com.googleusercontent.apps.1234-abc
     static func redirectScheme(for clientID: String) -> String? {
         guard clientID.hasSuffix(clientSuffix) else { return nil }
         let prefix = clientID.dropLast(clientSuffix.count)
@@ -36,12 +29,11 @@ enum GoogleAuth {
 
     static func redirectURI(scheme: String) -> String { "\(scheme):/oauth2redirect" }
 
-    /// PKCE S256: base64url(SHA-256(verifier)) bez dopełnienia (RFC 7636).
     static func codeChallenge(for verifier: String) -> String {
         base64URL(Data(SHA256Digest.hash(verifier)))
     }
 
-    /// Adres okna logowania Google. `nonceHash` = SHA-256 (hex) surowego nonce.
+    // do Google idzie tylko skrót nonce, surowy dostaje nasz serwer
     static func authorizationURL(clientID: String, redirectURI: String, verifier: String, state: String, nonceHash: String) -> URL? {
         var c = URLComponents(string: authorizeURL)
         c?.queryItems = [
@@ -58,7 +50,6 @@ enum GoogleAuth {
         return c?.url
     }
 
-    /// Kod z adresu powrotu. `.cancelled` = użytkownik zamknął / odmówił (bez komunikatu błędu).
     static func authorizationCode(from callback: URL, expectedState: String) throws -> String {
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
@@ -69,7 +60,6 @@ enum GoogleAuth {
         return code
     }
 
-    /// Treść żądania wymiany kodu na tokeny (application/x-www-form-urlencoded).
     static func tokenRequestBody(clientID: String, code: String, verifier: String, redirectURI: String) -> Data {
         let fields = [
             ("client_id", clientID), ("code", code), ("code_verifier", verifier),
@@ -87,7 +77,6 @@ enum GoogleAuth {
     }
 }
 
-/// SHA-256 (CryptoKit) jako bajty — do wyzwania PKCE.
 enum SHA256Digest {
     static func hash(_ s: String) -> [UInt8] { Array(SHA256.hash(data: Data(s.utf8))) }
 }
@@ -103,17 +92,18 @@ enum GoogleAuthError: LocalizedError, Equatable {
     }
 }
 
-/// Jedno logowanie Google: okno systemowe → kod → token ID. Wynik nil = anulowane przez użytkownika.
+// run() zwraca nil, gdy użytkownik zamknął okno
 @MainActor
 final class GoogleSignInFlow: NSObject, ASWebAuthenticationPresentationContextProviding {
     struct Result: Sendable { let idToken: String; let nonce: String }
 
     private var session: ASWebAuthenticationSession?
+    private var waiting: CheckedContinuation<URL, Error>?
 
     func run(clientID: String = GoogleAuth.clientID) async throws -> Result? {
         guard let scheme = GoogleAuth.redirectScheme(for: clientID) else { throw GoogleAuthError.notConfigured }
         let redirectURI = GoogleAuth.redirectURI(scheme: scheme)
-        let verifier = AppleNonce.random() + AppleNonce.random()   // 86 znaków base64url (PKCE: 43–128)
+        let verifier = AppleNonce.random() + AppleNonce.random()   // PKCE wymaga 43–128 znaków
         let state = AppleNonce.random()
         let nonce = AppleNonce.random()
         guard let url = GoogleAuth.authorizationURL(clientID: clientID, redirectURI: redirectURI, verifier: verifier,
@@ -138,21 +128,31 @@ final class GoogleSignInFlow: NSObject, ASWebAuthenticationPresentationContextPr
 
     private func authenticate(url: URL, scheme: String) async throws -> URL {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<URL, Error>) in
+            waiting = cont
             let s = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { callback, error in
+                let result: Swift.Result<URL, GoogleAuthError>
                 if let callback {
-                    cont.resume(returning: callback)
+                    result = .success(callback)
                 } else if let e = error as? ASWebAuthenticationSessionError, e.code == .canceledLogin {
-                    cont.resume(throwing: GoogleAuthError.cancelled)
+                    result = .failure(.cancelled)
                 } else {
-                    cont.resume(throwing: GoogleAuthError.failed)
+                    result = .failure(.failed)
                 }
+                Task { @MainActor in self.finish(result) }
             }
             s.presentationContextProvider = self
-            // Wspólne ciasteczka z Safari — zalogowane tam konto Google jest od razu na liście.
+            // ciasteczka z Safari, żeby zalogowane konto Google było od razu na liście
             s.prefersEphemeralWebBrowserSession = false
             session = s
-            if !s.start() { cont.resume(throwing: GoogleAuthError.failed) }
+            if !s.start() { finish(.failure(.failed)) }
         }
+    }
+
+    // start() == false i callback mogą przyjść razem, a wznowić wolno raz
+    private func finish(_ result: Swift.Result<URL, GoogleAuthError>) {
+        waiting?.resume(with: result.mapError { $0 as Error })
+        waiting = nil
+        session = nil
     }
 
     private func exchange(clientID: String, code: String, verifier: String, redirectURI: String) async throws -> String {

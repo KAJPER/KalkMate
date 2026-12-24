@@ -1,18 +1,14 @@
 import SwiftUI
 import KMProto
 
-/// Tłumaczenie klucza z argumentami (`Localizable.strings` + odmiana liczebników w
-/// `Localizable.stringsdict`). Klucze to polskie zdania z `%@`/`%d`.
+// klucze to polskie zdania, odmiana w Localizable.stringsdict
 func L(_ key: String, _ args: CVarArg...) -> String {
     let format = Bundle.main.localizedString(forKey: key, value: key, table: nil)
     return args.isEmpty ? format : String(format: format, locale: uiLocale, arguments: args)
 }
 
-/// Język faktycznie użytego tłumaczenia (pl/en) — reguły odmiany (one/few/many) muszą pasować
-/// do tekstów, nie do regionu urządzenia (np. telefon po niemiecku → teksty PL → reguły PL).
+// język tłumaczenia, nie regionu: odmiana liczebników musi pasować do tekstu
 let uiLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "pl")
-
-// MARK: - Odznaka
 
 struct Pill: View {
     let text: String
@@ -34,8 +30,6 @@ struct Pill: View {
     }
 }
 
-// MARK: - Nagłówek karty
-
 struct CardHeader: View {
     let title: String
     let symbol: String
@@ -53,7 +47,6 @@ struct CardHeader: View {
     }
 }
 
-/// Para „etykieta — wartość” w kartach (przy dużym Dynamic Type układa się pionowo).
 struct InfoRow: View {
     let label: String
     let value: String
@@ -75,8 +68,6 @@ struct InfoRow: View {
         .accessibilityElement(children: .combine)
     }
 }
-
-// MARK: - Bateria
 
 struct BatteryGlyph: View {
     let battery: Battery?
@@ -117,8 +108,6 @@ extension Battery {
     }
 }
 
-// MARK: - Komunikat błędu
-
 struct ErrorBanner: View {
     let message: String
     var retry: (() -> Void)?
@@ -141,7 +130,6 @@ struct ErrorBanner: View {
     }
 }
 
-/// Pasek postępu w barwach marki.
 struct KMProgress: View {
     let value: Double
     var body: some View {
@@ -161,7 +149,6 @@ struct KMProgress: View {
     }
 }
 
-/// Stan „ładowanie / brak danych” w listach.
 struct LoadingRow: View {
     var text: String = L("Wczytywanie…")
     var body: some View {
@@ -174,7 +161,6 @@ struct LoadingRow: View {
     }
 }
 
-/// Znak marki (logo z kalkmate.pl) na limonkowym kafelku — ten sam motyw co AppIcon.
 struct KalkMateMark: View {
     var size: CGFloat = 96
 
@@ -194,8 +180,6 @@ struct KalkMateMark: View {
     }
 }
 
-// MARK: - Ikona w kafelku (wiersze list, karty)
-
 struct IconBadge: View {
     let symbol: String
     var tint: Color = .kmLime
@@ -214,7 +198,6 @@ struct IconBadge: View {
     }
 }
 
-/// Wiersz listy: ikona w kafelku + tytuł (zamiast gołego `Label`).
 struct KMRowLabel: View {
     let title: LocalizedStringKey
     let symbol: String
@@ -232,8 +215,6 @@ struct KMRowLabel: View {
         .padding(.vertical, 2)
     }
 }
-
-// MARK: - Kropka stanu (pulsuje, gdy coś trwa — poza „Ogranicz ruch”)
 
 struct StatusDot: View {
     var tone: Tone
@@ -259,8 +240,6 @@ struct StatusDot: View {
             .accessibilityHidden(true)
     }
 }
-
-// MARK: - Pusty stan / ładowanie / błąd
 
 struct KMEmptyState: View {
     let symbol: String
@@ -292,9 +271,6 @@ struct KMEmptyState: View {
     }
 }
 
-// MARK: - Ekran OLED kalkulatora (ilustracje: parowanie, karta urządzenia)
-
-/// Stylizowany wyświetlacz 256×64 (proporcje 4:1): ciemne szkło, limonkowe piksele, delikatna poświata.
 struct OLEDScreen<Content: View>: View {
     var aspect: CGFloat = 4
     @ViewBuilder var content: Content
@@ -315,8 +291,6 @@ struct OLEDScreen<Content: View>: View {
     }
 }
 
-// MARK: - Pierścień postępu
-
 struct ProgressRing: View {
     let value: Double
     var lineWidth: CGFloat = 12
@@ -336,7 +310,7 @@ struct ProgressRing: View {
     }
 }
 
-/// Stopka sekcji listy w kolorze `kmMuted` (systemowa szarość w trybie jasnym ma < 4,5:1 na papierze).
+// systemowa szarość ma na jasnym tle kontrast poniżej 4,5:1
 struct KMFooter<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -345,7 +319,6 @@ struct KMFooter<Content: View>: View {
     }
 }
 
-/// Nagłówek sekcji listy w kolorze `kmMuted` (kontrast ≥ 4,5:1 także w trybie jasnym).
 struct KMHeader<Content: View>: View {
     @ViewBuilder var content: Content
 

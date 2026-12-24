@@ -1,7 +1,6 @@
 import Foundation
 
-/// CRC32 IEEE 802.3 (jak `zlib.crc32`): wielomian odwrócony 0xEDB88320,
-/// init 0xFFFFFFFF, xorout 0xFFFFFFFF. Wektor: CRC32("123456789") = 0xCBF43926 (rozdz. 6.1).
+/// CRC32 IEEE 802.3, to samo co `zlib.crc32`
 public struct CRC32: Sendable {
     private static let table: [UInt32] = (0..<256).map { i -> UInt32 in
         var c = UInt32(i)
@@ -13,7 +12,6 @@ public struct CRC32: Sendable {
 
     public init() {}
 
-    /// Dopisuje bajty do liczonej sumy (strumieniowo — np. blok złożony z wielu ramek).
     public mutating func update<D: DataProtocol>(_ data: D) {
         var c = state
         for region in data.regions {

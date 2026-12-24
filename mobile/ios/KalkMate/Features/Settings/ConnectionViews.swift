@@ -2,7 +2,6 @@ import KMProto
 import SwiftUI
 import UIKit
 
-/// Tryb Bluetooth kalkulatora i preferencja wysyłki zadań (`ble.*`, 4.2, 10.2).
 struct BluetoothView: View {
     @Environment(AppModel.self) private var model
     @State private var cfg = BleConfig()
@@ -25,7 +24,7 @@ struct BluetoothView: View {
             } header: { KMHeader {
                 Text("Bluetooth w kalkulatorze")
             }} footer: { KMFooter {
-                Text("„Tylko w trybie AI” — kalkulator jest niewidoczny w trybie zwykłego kalkulatora. „Zawsze” pozwala też zmienić kod AI z telefonu, gdy klawisz z cyfrą kodu przestanie działać. Klawisz panic zawsze rozłącza telefon.")
+                Text("„Tylko w trybie AI” — w trybie zwykłego kalkulatora Bluetooth nie działa. „Zawsze” pozwala też zmienić kod AI z telefonu, gdy klawisz z cyfrą kodu przestanie działać. Klawisz panic zawsze rozłącza telefon.")
             }}
             .kmRow()
 
@@ -70,7 +69,6 @@ struct BluetoothView: View {
     }
 }
 
-/// Telefony sparowane z kalkulatorem (`bonds.*`, 9.6) — maks. 3.
 struct BondsView: View {
     @Environment(AppModel.self) private var model
     @State private var bonds: [BondInfo] = []
@@ -149,7 +147,6 @@ struct BondsView: View {
     }
 }
 
-/// Kalkulatory zapamiętane w aplikacji.
 struct DevicesView: View {
     @Environment(AppModel.self) private var model
     @State private var forgetting: KnownDevice?
@@ -197,10 +194,21 @@ struct DevicesView: View {
     }
 }
 
-/// Informacje o prywatności (zgodnie z polityką prywatności kalkmate.pl, pkt 3.21).
+// treść musi się zgadzać z polityką prywatności (3.21)
 struct PrivacyView: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
         List {
+            Section {
+                Toggle("Zadania do AI przez telefon", isOn: Binding(get: { model.aiConsent == true }, set: { on in
+                    if on { model.askAIConsent() } else { model.setAIConsent(false) }
+                }))
+                .tint(.kmLime)
+            } footer: { KMFooter {
+                Text("Zdjęcie lub treść zadania trafia przez serwer KalkMate do OpenRouter (USA) i dostawcy modelu AI, domyślnie Google (Gemini). Po wyłączeniu kalkulator nie skorzysta z internetu telefonu.")
+            }}
+            .kmRow()
             Section {
                 Label("Aplikacja nie ma analityki, reklam ani trackerów.", systemImage: "eye.slash")
                 Label("Historia i notatki są pobierane z kalkulatora tylko na czas połączenia — nie zapisujemy ich w telefonie.", systemImage: "memorychip")
@@ -214,7 +222,7 @@ struct PrivacyView: View {
             }
             .kmRow()
             Section {
-                Link(destination: URL(string: "https://kalkmate.pl/polityka-prywatnosci")!) {
+                Link(destination: Links.privacy) {
                     Label("Polityka prywatności", systemImage: "doc.text")
                 }
             }

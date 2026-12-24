@@ -2,8 +2,7 @@ import Foundation
 import KMDemo
 import KMProto
 
-/// Tryb demo (`-demo`): emulowany kalkulator w aplikacji, bez Bluetooth.
-/// Cały stos protokołu (ramki, CRC, strumienie, RPC) działa tak samo jak z prawdziwym urządzeniem.
+// bez Bluetooth, ale przez ten sam stos protokołu co prawdziwy kalkulator
 @MainActor
 final class DemoDriver: LinkDriver {
     static let deviceID = UUID(uuidString: "6D3A0C1E-3B94-4C1A-9E2B-68FE71E43B94")!
@@ -13,7 +12,6 @@ final class DemoDriver: LinkDriver {
     let calculator = DemoCalculator()
     private(set) lazy var link = DemoLink(calculator: calculator)
     private var wanted = false
-    /// Szybkość „radia” i dialogów — mniejsza przy zrzutach ekranu.
     var fast = false
 
     init() {
@@ -24,7 +22,7 @@ final class DemoDriver: LinkDriver {
             guard let self else { return }
             self.link.down()
             self.delegate?.driverDisconnected(id: DemoDriver.deviceID, error: nil)
-            // Po restarcie (OTA) albo zerwaniu kalkulator wraca do advertisingu RECONNECT.
+            // po restarcie (OTA) albo zerwaniu kalkulator znowu się ogłasza
             if self.wanted && reason != "user" && reason != "bond_removed" {
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: reason == "reboot" ? 3_000_000_000 : 1_000_000_000)

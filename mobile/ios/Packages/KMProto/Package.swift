@@ -1,8 +1,5 @@
 // swift-tools-version:5.9
-// KMProto — czysta warstwa protokołu BLE KalkMate (docs/ble-protocol.md):
-// ramki, CRC32, reasemblacja CTRL, strumienie z oknem, RPC i modele JSON.
-// Tylko Foundation — kompiluje się i testuje także na Linuksie (`swift test`).
-// KMDemo — emulowany kalkulator (strona peryferium) do trybu demo i testów.
+// KMProto tylko na Foundation, żeby `swift test` działał też na Linuksie
 import PackageDescription
 
 let package = Package(

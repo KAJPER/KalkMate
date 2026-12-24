@@ -1,9 +1,8 @@
 import Foundation
 
-/// Kalkulator zapamiętany w aplikacji. Tylko dane niewrażliwe (15.1: Device ID, nazwa,
-/// `bondId` — `UserDefaults` OK). Kod AI — wyłącznie Keychain (`AICodeVault`).
+// idzie do UserDefaults, więc nic wrażliwego; kod AI tylko w AICodeVault
 struct KnownDevice: Codable, Identifiable, Equatable, Hashable {
-    /// `CBPeripheral.identifier` (stały dla bondu na tym telefonie).
+    // CBPeripheral.identifier, stały dopóki jest bond
     var id: UUID
     var name: String
     var deviceId: String?

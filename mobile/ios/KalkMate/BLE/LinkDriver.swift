@@ -1,7 +1,6 @@
 import Foundation
 import KMProto
 
-/// Kalkulator znaleziony podczas skanu w trybie PAIRING (nazwa `KalkMate-XXXX`, 4.2).
 struct DiscoveredCalculator: Identifiable, Equatable {
     let id: UUID
     var name: String
@@ -12,18 +11,17 @@ enum RadioState: Equatable {
     case unknown, poweredOn, poweredOff, unauthorized, unsupported
 }
 
-/// Etap łączenia (7.1) — do UI.
 enum LinkPhase: Equatable {
     case connecting
-    /// Odczyt `INFO`: przy braku bondu iOS pokazuje dialog wpisania kodu z OLED.
+    // bez bondu iOS pokazuje tu okienko na kod z OLED
     case securing
     case subscribing
 }
 
 enum LinkError: Error, Equatable {
-    /// `CBError.peerRemovedPairingInformation` — kalkulator usunął bond (reset fabryczny / usunięcie telefonu).
+    // reset fabryczny albo telefon usunięty na kalkulatorze
     case peerRemovedPairing
-    /// Parowanie nieudane / anulowane (zły kod, upłynęło 30 s).
+    // zły kod, anulowane albo minęło 30 s
     case pairingFailed
     case incompatible(ProtocolVersion.Outcome)
     case other(String)
@@ -39,7 +37,6 @@ protocol LinkDriverDelegate: AnyObject {
     func driverDisconnected(id: UUID, error: LinkError?)
 }
 
-/// Warstwa radiowa: CoreBluetooth (`BLECentral`) albo emulowany kalkulator (`DemoDriver`).
 @MainActor
 protocol LinkDriver: AnyObject {
     var delegate: LinkDriverDelegate? { get set }

@@ -1,9 +1,7 @@
 import Foundation
 
-/// SHA-256 (FIPS 180-4) w czystym Swifcie — żeby pakiet działał bez CryptoKit
-/// (testy na Linuksie, emulowany kalkulator). Aplikacja iOS może używać CryptoKit;
-/// wynik jest ten sam. Służy tylko kontroli integralności po stronie telefonu —
-/// właściwa weryfikacja (SHA-256 + ECDSA) odbywa się w kalkulatorze (rozdz. 11).
+/// Własne SHA-256, bo na Linuksie (testy) nie ma CryptoKit
+/// Tylko kontrola integralności, podpis weryfikuje kalkulator
 public struct SHA256Digest: Sendable {
     private static let k: [UInt32] = [
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,

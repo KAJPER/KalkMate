@@ -1,9 +1,9 @@
 import Foundation
+import KMDemo
 
-/// Konto w trybie demo: dane przykładowe w pamięci, bez sieci (recenzja App Store, zrzuty ekranu).
-/// Odpowiada jak serwer (`/api/mobile/**`) — te same ścieżki i kształty JSON.
+// udaje serwer (te same ścieżki i JSON) dla recenzji App Store i zrzutów ekranu
 actor DemoAccountTransport: AccountTransport {
-    /// Stała chwila „teraz” — zrzuty ekranu nie zmieniają się z dnia na dzień.
+    // stałe, żeby zrzuty nie zmieniały się z dnia na dzień
     static let now = Date(timeIntervalSince1970: 1_797_800_000)
     static func ago(days: Double, hours: Double = 0) -> FlexDate { FlexDate(now.addingTimeInterval(-(days * 86_400 + hours * 3_600))) }
 
@@ -13,7 +13,7 @@ actor DemoAccountTransport: AccountTransport {
     private var devices = [AccountDevice(id: "dev1", deviceId: "68FE71E43B94", firstSeen: DemoAccountTransport.ago(days: 110),
                                          lastSeen: DemoAccountTransport.ago(days: 0, hours: 2), requestCount: 214, firmwareVersion: "3.0.0")]
     private var prefs = NotificationPrefs(marketing: true, marketingConsentedAt: DemoAccountTransport.ago(days: 120), affiliateSummaries: true)
-    private var affiliateAvailable = 8_970
+    private var affiliateAvailable = 1_960
     private var pushPrefs: [String: Bool] = ["orders": true, "tokens": true, "firmware": true]
 
     func send(_ r: AccountRequest) async throws -> (Int, Data) {
@@ -25,7 +25,7 @@ actor DemoAccountTransport: AccountTransport {
             let email = r.body?["email"]?.string ?? ""
             let pass = r.body?["password"]?.string ?? ""
             guard !email.isEmpty, !pass.isEmpty else {
-                return err(400, "missing", "Email i hasło są wymagane")
+                return err(400, "missing", DemoData.tr("Email i hasło są wymagane", "Email and password are required"))
             }
             user.email = email.lowercased()
             return ok(Auth(user: user))
@@ -52,7 +52,7 @@ actor DemoAccountTransport: AccountTransport {
             return ok(["user": user])
         case ("DELETE", "/api/mobile/account"):
             if user.hasPassword, (r.body?["password"]?.string ?? "").isEmpty {
-                return err(403, "wrong_password", "Hasło jest nieprawidłowe")
+                return err(403, "wrong_password", DemoData.tr("Hasło jest nieprawidłowe", "Incorrect password"))
             }
             return ok(OK())
         case ("GET", "/api/mobile/orders"):
@@ -86,7 +86,7 @@ actor DemoAccountTransport: AccountTransport {
             return ok(affiliate)
         case ("POST", "/api/mobile/affiliate/redeem"):
             let amount = r.body?["amountCents"]?.int ?? 0
-            guard amount > 0, amount <= affiliateAvailable else { return err(400, "amount", "Nieprawidłowa kwota.") }
+            guard amount > 0, amount <= affiliateAvailable else { return err(400, "amount", DemoData.tr("Nieprawidłowa kwota.", "Invalid amount.")) }
             affiliateAvailable -= amount
             return ok(OK())
         case ("GET", "/api/mobile/notifications"):
@@ -96,7 +96,9 @@ actor DemoAccountTransport: AccountTransport {
             if let s = r.body?["affiliateSummaries"]?.bool { prefs.affiliateSummaries = s }
             return ok(prefs)
         case ("POST", "/api/mobile/push/device"):
-            guard let token = r.body?["token"]?.string, !token.isEmpty else { return err(400, "bad_token", "Nieprawidłowy token urządzenia") }
+            guard let token = r.body?["token"]?.string, !token.isEmpty else {
+                return err(400, "bad_token", DemoData.tr("Nieprawidłowy token urządzenia", "Invalid device token"))
+            }
             return ok(PushDeviceResponse(configured: true, device: .init(token: token, prefs: pushPrefs)))
         case ("DELETE", "/api/mobile/push/device"):
             return ok(OK())
@@ -113,8 +115,6 @@ actor DemoAccountTransport: AccountTransport {
             return err(404, nil, "Not found")
         }
     }
-
-    // MARK: Pomocnicze
 
     private struct OK: Encodable { var ok = true }
     private struct Auth: Encodable {
@@ -168,8 +168,7 @@ actor DemoAccountTransport: AccountTransport {
 
     static func tokens(balance: Int) -> TokensInfo {
         TokensInfo(balance: balance, minForAi: 1000, estimatedTasks: balance / 3200,
-                   credits: [TokenCredit(kind: "affiliate", tokens: 300_000, at: ago(days: 12)),
-                             TokenCredit(kind: "license", tokens: 2_000_000, at: ago(days: 110))],
+                   credits: [TokenCredit(kind: "license", tokens: 2_000_000, at: ago(days: 110))],
                    referralTokens: 500_000,
                    usage: [UsageDay(day: "2026-12-20", solves: 9), UsageDay(day: "2026-12-19", solves: 4),
                            UsageDay(day: "2026-12-17", solves: 12), UsageDay(day: "2026-12-15", solves: 6),
@@ -177,7 +176,11 @@ actor DemoAccountTransport: AccountTransport {
                    usageDays: 30, solvesInPeriod: 34)
     }
 
-    static let solves: [AccountSolve] = [
+    static var solves: [AccountSolve] { DemoData.english ? solvesEN : solvesPL }
+    static var notes: [AccountNote] { DemoData.english ? notesEN : notesPL }
+    static var tests: [AccountNote] { DemoData.english ? testsEN : testsPL }
+
+    private static let solvesPL: [AccountSolve] = [
         AccountSolve(id: "s1", deviceId: "68FE71E43B94", mode: "photo", question: "[Zdjecie]",
                      answer: "Zadanie: ciało spada swobodnie z wysokości $h = 20\\,m$. Oblicz czas spadania ($g \\approx 10\\,\\frac{m}{s^2}$).\nZ ruchu jednostajnie przyspieszonego: $h = \\frac{g t^2}{2}$, stąd\n$$t = \\sqrt{\\frac{2h}{g}} = \\sqrt{\\frac{40}{10}} = 2\\,s$$\nOdpowiedź: ciało spada przez 2 s.",
                      createdAt: ago(days: 0, hours: 3)),
@@ -192,12 +195,27 @@ actor DemoAccountTransport: AccountTransport {
                      createdAt: ago(days: 5, hours: 1)),
     ]
 
-    /// Notatka przykładowa (argumenty bez etykiet — teksty demo są po polsku i nie podlegają tłumaczeniu).
+    private static let solvesEN: [AccountSolve] = [
+        AccountSolve(id: "s1", deviceId: "68FE71E43B94", mode: "photo", question: "[Zdjecie]",
+                     answer: "Problem: an object falls freely from a height of $h = 20\\,m$. Find the time of the fall ($g \\approx 10\\,\\frac{m}{s^2}$).\nFor uniformly accelerated motion $h = \\frac{g t^2}{2}$, so\n$$t = \\sqrt{\\frac{2h}{g}} = \\sqrt{\\frac{40}{10}} = 2\\,s$$\nAnswer: the object falls for 2 s.",
+                     createdAt: ago(days: 0, hours: 3)),
+        AccountSolve(id: "s2", deviceId: "68FE71E43B94", mode: "text", question: "Solve the equation $x^2 - 5x + 6 = 0$",
+                     answer: "This is a quadratic equation: $x^2 - 5x + 6 = 0$.\nFind the discriminant: $\\Delta = b^2 - 4ac = 25 - 24 = 1$, so $\\sqrt{\\Delta} = 1$.\n$$x_1 = \\frac{5 - 1}{2} = 2, \\quad x_2 = \\frac{5 + 1}{2} = 3$$\nAnswer: $x = 2$ or $x = 3$.",
+                     createdAt: ago(days: 1, hours: 2)),
+        AccountSolve(id: "s3", deviceId: "68FE71E43B94", mode: "text", question: "How many moles are in 36 g of water?",
+                     answer: "Molar mass of water: $M(H_2O) = 2 \\cdot 1 + 16 = 18\\,\\frac{g}{mol}$.\n$$n = \\frac{m}{M} = \\frac{36}{18} = 2\\,mol$$\nAnswer: 36 g of water is 2 moles.",
+                     createdAt: ago(days: 3, hours: 6)),
+        AccountSolve(id: "s4", deviceId: "68FE71E43B94", mode: "text", question: "Calculate $\\sin 30° + \\cos 60°$",
+                     answer: "From the standard trigonometric values: $\\sin 30° = \\frac{1}{2}$ and $\\cos 60° = \\frac{1}{2}$. Sum: $\\frac{1}{2} + \\frac{1}{2} = 1$.",
+                     createdAt: ago(days: 5, hours: 1)),
+    ]
+
+    // bez etykiet title:/text:, bo check_strings.py żądałby tłumaczeń
     private static func note(_ id: String, _ t: String, content: String, position: Int, updatedAt: FlexDate) -> AccountNote {
         AccountNote(id: id, title: t, content: content, position: position, updatedAt: updatedAt)
     }
 
-    static let notes: [AccountNote] = [
+    private static let notesPL: [AccountNote] = [
         note("n1", "Wzory skróconego mnożenia",
                     content: "$(a+b)^2 = a^2 + 2ab + b^2$\n$(a-b)^2 = a^2 - 2ab + b^2$\n$a^2 - b^2 = (a-b)(a+b)$",
                     position: 0, updatedAt: ago(days: 2)),
@@ -208,9 +226,26 @@ actor DemoAccountTransport: AccountTransport {
                     content: "$\\log_a b = c \\iff a^c = b$\n$\\log_a (xy) = \\log_a x + \\log_a y$", position: 2, updatedAt: ago(days: 20)),
     ]
 
-    static let tests: [AccountNote] = [
+    private static let notesEN: [AccountNote] = [
+        note("n1", "Algebraic identities",
+                    content: "$(a+b)^2 = a^2 + 2ab + b^2$\n$(a-b)^2 = a^2 - 2ab + b^2$\n$a^2 - b^2 = (a-b)(a+b)$",
+                    position: 0, updatedAt: ago(days: 2)),
+        note("n2", "Physics: kinematics",
+                    content: "Distance in uniformly accelerated motion: $s = v_0 t + \\frac{a t^2}{2}$\nVelocity: $v = v_0 + a t$",
+                    position: 1, updatedAt: ago(days: 9)),
+        note("n3", "Logarithms",
+                    content: "$\\log_a b = c \\iff a^c = b$\n$\\log_a (xy) = \\log_a x + \\log_a y$", position: 2, updatedAt: ago(days: 20)),
+    ]
+
+    private static let testsPL: [AccountNote] = [
         note("t1", "Sprawdzian — funkcja kwadratowa",
                     content: "1. Wyznacz miejsca zerowe $f(x) = x^2 - 4$.\n2. Podaj wierzchołek paraboli $y = (x-1)^2 + 3$.",
+                    position: 0, updatedAt: ago(days: 4)),
+    ]
+
+    private static let testsEN: [AccountNote] = [
+        note("t1", "Test: quadratic functions",
+                    content: "1. Find the zeros of $f(x) = x^2 - 4$.\n2. State the vertex of the parabola $y = (x-1)^2 + 3$.",
                     position: 0, updatedAt: ago(days: 4)),
     ]
 
@@ -235,8 +270,8 @@ actor DemoAccountTransport: AccountTransport {
                 AffiliateCommission(orderNumber: "KM-2026-0950", units: 3, pct: 5, amountCents: 7_774, status: "available",
                                     createdAt: Self.ago(days: 60), availableAt: Self.ago(days: 46)),
             ],
-            payouts: [AffiliatePayout(kind: "tokens", amountCents: 3_000, tokens: 300_000, status: "done",
-                                      createdAt: Self.ago(days: 12), processedAt: Self.ago(days: 12), iban: nil)],
+            payouts: [AffiliatePayout(kind: "cash", amountCents: 10_000, tokens: nil, status: "done",
+                                      createdAt: Self.ago(days: 8), processedAt: Self.ago(days: 6), iban: "PL•• •••• 1234")],
             config: AffiliateConfig(buyerDiscountPct: 7, holdDays: 30, minCashCents: 10_000, minTokenCents: 1_000,
                                     tokensPerGrosz: 650, productCents: 69_900),
             shareUrl: "https://kalkmate.pl/?ref=KASIA")

@@ -2,9 +2,8 @@ import Foundation
 import LocalAuthentication
 import Security
 
-/// Kod AI zapamiętany za zgodą użytkownika — wyłącznie w Keychain, tylko na tym urządzeniu
-/// (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`), dostęp po Face ID / Touch ID
-/// (`.biometryCurrentSet` — nowy odcisk/twarz unieważnia wpis). Bez kopii zapasowej i iCloud (7.3).
+// tylko Keychain na tym urządzeniu, za Face ID / Touch ID, bez iCloud i kopii zapasowej
+// biometryCurrentSet: nowa twarz lub palec unieważnia wpis
 enum AICodeVault {
     private static let service = "pl.kalkmate.app.aicode"
 
@@ -47,7 +46,7 @@ enum AICodeVault {
         guard st == errSecSuccess else { throw VaultError.failed(st) }
     }
 
-    /// Odczyt z promptem biometrycznym (blokujący — wołać poza wątkiem głównym).
+    // blokuje, wołać poza głównym wątkiem
     static func load(device: String, reason: String) throws -> String {
         let ctx = LAContext()
         ctx.localizedReason = reason
@@ -72,7 +71,7 @@ enum AICodeVault {
         return code
     }
 
-    /// Czy jest zapisany kod (bez promptu biometrycznego).
+    // nie wywołuje okienka Face ID
     static func has(device: String) -> Bool {
         let ctx = LAContext()
         ctx.interactionNotAllowed = true

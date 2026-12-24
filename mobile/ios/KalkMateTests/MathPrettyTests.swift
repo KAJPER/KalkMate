@@ -1,7 +1,6 @@
 import XCTest
 @testable import KalkMate
 
-/// Upiększanie zadań wpisanych na kalkulatorze (bez `$`) — tylko typografia, bez zmiany sensu.
 final class MathPrettyTests: XCTestCase {
     func testPowersAndMinus() {
         XCTAssertEqual("Rozwiąż równanie x^2 - 5x + 6 = 0".plainMathPretty, "Rozwiąż równanie x² − 5x + 6 = 0")

@@ -1,7 +1,6 @@
 import KMProto
 import SwiftUI
 
-/// Szczegóły „Internet przez telefon”: stan, aktywność, preferencja wysyłki i co działa w tle.
 struct RelayView: View {
     @Environment(AppModel.self) private var model
 
@@ -17,6 +16,14 @@ struct RelayView: View {
             }
             .listRowBackground(Color.clear)
 
+            if model.aiConsent != true {
+                Section {
+                    Text("Internet przez telefon jest wyłączony, bo nie ma zgody na wysyłanie zadań do AI.")
+                    Button("Pokaż szczegóły i włącz") { model.askAIConsent() }
+                }
+                .kmRow()
+            }
+
             Section {
                 InfoRow(label: L("Internet w telefonie"), value: netLabel, tone: model.net.online ? .ok : .warn)
                 InfoRow(label: L("Otwarte połączenia"), value: "\(model.tunnelActivity.open)")
@@ -26,7 +33,7 @@ struct RelayView: View {
             } header: { KMHeader {
                 Text("Stan")
             }} footer: { KMFooter {
-                Text("Telefon przekazuje wyłącznie zaszyfrowane dane między kalkulatorem a serwerem KalkMate (api.kalkmate.pl). Nie widzi treści zadań ani rozwiązań i niczego nie zapisuje.")
+                Text("Telefon przekazuje wyłącznie zaszyfrowane dane między kalkulatorem a serwerem KalkMate (api.kalkmate.pl). Nie widzi treści zadań ani rozwiązań i niczego nie zapisuje. Rozwiązanie przygotowuje zewnętrzny model AI, domyślnie Google (Gemini) przez OpenRouter.")
             }}
             .kmRow()
 

@@ -204,7 +204,7 @@
 "Połącz się z kalkulatorem, aby zobaczyć zeszyt." = "Connect to the calculator to see the notebook.";
 "Połącz z %@" = "Connect to %@";
 "Połączenia i bezpieczeństwo" = "Connections and security";
-"Połączenie przerwane. Instalacja wznowi się sama po ponownym połączeniu (kalkulator czeka 5 minut)." = "Connection lost. Installation resumes automatically after reconnecting (the calculator waits 5 minutes).";
+"Połączenie przerwane. Kalkulator czeka 5 minut — po ponownym połączeniu odblokuj go kodem AI, a instalacja ruszy dalej." = "Connection lost. The calculator waits 5 minutes — once it reconnects, unlock it with the AI code and the installation will continue.";
 "Połączenie z kalkulatorem zostało przerwane." = "The connection to the calculator was lost.";
 "Połączony" = "Connected";
 "Praca w tle" = "Background operation";
@@ -252,7 +252,6 @@
 "Telefon offline" = "Phone offline";
 "Telefon online" = "Phone online";
 "Telefon poprosi o **wpisanie** kodu z ekranu kalkulatora. Jeśli prosi tylko o potwierdzenie liczby — przerwij." = "Your phone will ask you to **type** the code shown on the calculator. If it only asks you to confirm a number — stop.";
-"Telefon przekazuje wyłącznie zaszyfrowane dane między kalkulatorem a serwerem KalkMate (api.kalkmate.pl). Nie widzi treści zadań ani rozwiązań i niczego nie zapisuje." = "The phone only forwards encrypted data between the calculator and the KalkMate server (api.kalkmate.pl). It cannot see tasks or solutions and stores nothing.";
 "Telefon zostanie rozłączony. Włączysz go ponownie tylko z menu kalkulatora." = "The phone will be disconnected. You can turn it back on only from the calculator menu.";
 "Ten telefon" = "This phone";
 "Ten telefon został usunięty z kalkulatora." = "This phone was removed from the calculator.";
@@ -363,7 +362,6 @@
 "Łączenie…" = "Connecting…";
 "Średni" = "Medium";
 "„Internet przez telefon” przekazuje zaszyfrowane dane do api.kalkmate.pl — telefon nie widzi treści zadań." = "“Internet via phone” forwards encrypted data to api.kalkmate.pl — the phone cannot see your tasks.";
-"„Tylko w trybie AI” — kalkulator jest niewidoczny w trybie zwykłego kalkulatora. „Zawsze” pozwala też zmienić kod AI z telefonu, gdy klawisz z cyfrą kodu przestanie działać. Klawisz panic zawsze rozłącza telefon." = "“Only in AI mode” — the calculator is invisible in plain calculator mode. “Always” also lets you change the AI code from the phone if a key used in the code stops working. The panic key always disconnects the phone.";
 
 /* Konto KalkMate (Account/) */
 "%@ od %d szt." = "%@ from %d units";
@@ -408,7 +406,6 @@
 "Imię" = "First name";
 "Jeśli konto istnieje, wysłaliśmy link do ustawienia nowego hasła. Otwórz go, ustaw hasło i wróć tutaj." = "If the account exists, we’ve sent a link to set a new password. Open it, set the password and come back here.";
 "Kalkulator %@ będzie rozwiązywał zadania z salda tokenów konta %@." = "Calculator %@ will solve tasks using the token balance of account %@.";
-"Kalkulator AI do matury — z moim kodem %@ masz %d%% rabatu na pierwszy KalkMate." = "An AI calculator for exams — with my code %@ you get %d%% off your first KalkMate.";
 "Kalkulator przestanie korzystać z tokenów AI tego konta. Możesz go przypisać ponownie kodem AI." = "The calculator will stop using this account’s AI tokens. You can link it again with the AI code.";
 "Kalkulator przypisany do konta rozwiązuje zadania z salda tokenów AI tego konta. Przesuń w lewo, aby odpiąć." = "A calculator linked to your account solves tasks using this account’s AI token balance. Swipe left to unlink.";
 "Kalkulatory na koncie" = "Calculators in account";
@@ -463,7 +460,6 @@
 "Okresowe zestawienia prowizji. Wiadomości o wypłatach dostaniesz zawsze." = "Periodic commission summaries. Payout messages are always sent.";
 "Opłacone" = "Paid";
 "Ostatnio online" = "Last online";
-"Otrzymasz tokenów" = "Tokens you’ll get";
 "Paczkomat %@" = "Parcel locker %@";
 "Pakowanie" = "Packing";
 "Pakujemy" = "Packing";
@@ -509,7 +505,6 @@
 "Ten kalkulator nie jest przypisany do konta %@." = "This calculator is not linked to account %@.";
 "Tokeny AI" = "AI tokens";
 "Tokeny AI: %@" = "AI tokens: %@";
-"Tokeny trafią na konto od razu." = "Tokens are added to your account right away.";
 "Tokeny w drodze" = "Tokens on the way";
 "Twoje polecenia" = "Your referrals";
 "Twój kod" = "Your code";
@@ -528,7 +523,6 @@
 "Wyloguj się" = "Sign out";
 "Wypłacono" = "Paid out";
 "Wypłata na konto bankowe" = "Payout to bank account";
-"Wypłata na konto od %@, zamiana na tokeny od %@." = "Bank payout from %@, token exchange from %@.";
 "Wypłata na konto" = "Bank payout";
 "Wypłaty" = "Payouts";
 "Wysłaliśmy nowy link potwierdzający na %@." = "We’ve sent a new confirmation link to %@.";
@@ -544,7 +538,6 @@
 "Zaloguj się przez Apple" = "Sign in with Apple";
 "Zaloguj się w aplikacji, aby widzieć zamówienia, saldo tokenów AI i historię rozwiązań." = "Sign in in the app to see your orders, AI token balance and solution history.";
 "Zaloguj się" = "Sign in";
-"Zamień na tokeny AI" = "Exchange for AI tokens";
 "Zamówienia" = "Orders";
 "Zamówienia, saldo tokenów AI, historia rozwiązań i notatki — to samo konto co na kalkmate.pl." = "Orders, AI token balance, solution history and notes — the same account as on kalkmate.pl.";
 "Zamówienie zostało anulowane. Jeśli płatność została pobrana, zwrot trafi na Twoje konto." = "The order was cancelled. If a payment was taken, it will be refunded.";
@@ -588,7 +581,6 @@
 "Włącz powiadomienia" = "Turn on notifications";
 "Powiadomienia dla KalkMate są wyłączone w Ustawieniach iOS." = "Notifications for KalkMate are turned off in iOS Settings.";
 "Powiadomienia są włączone na tym telefonie." = "Notifications are on for this phone.";
-"Serwer KalkMate jeszcze nie wysyła powiadomień push — ustawienia zapiszą się na później." = "The KalkMate server isn't sending push notifications yet — your settings will be saved for later.";
 "Wyślij powiadomienie testowe" = "Send a test notification";
 "Wysłano powiadomienie testowe." = "Test notification sent.";
 "Serwer nie wysłał powiadomienia — spróbuj później." = "The server didn't send the notification — try again later.";
@@ -601,7 +593,6 @@
 "Etap %d z %d: %@" = "Step %d of %d: %@";
 "Instalacja" = "Install";
 "Internet" = "Internet";
-"Kalkulator AI do matury" = "AI calculator for the matura exam";
 "Kod parowania" = "Pairing code";
 "Krok %d z 3: %@" = "Step %d of 3: %@";
 "Nowa wersja" = "New version";
@@ -646,6 +637,7 @@
 "Co będzie dalej" = "What happens next";
 "Wybierzesz kalkulator, a potem przepiszesz do telefonu 6 cyfr z jego ekranu." = "You will pick the calculator, then type the 6 digits from its screen into the phone.";
 "Zdjęcie zadania" = "Photo of the problem";
+"Rysunek do rozwiązania" = "Drawing for the solution";
 "Otwiera na pełnym ekranie" = "Opens full screen";
 "Zaloguj się na konto, aby zobaczyć zdjęcie." = "Sign in to your account to see the photo.";
 "Włączanie" = "Turning on";
@@ -674,3 +666,39 @@
 "Bateria prawie pusta" = "Battery almost empty";
 "Gniazdo USB-C jest pod tylną obudową, na 2 śrubkach." = "The USB-C port is under the rear cover, held by 2 screws.";
 "Bateria może być rozładowana. Podłącz ładowarkę USB-C i spróbuj ponownie po kilku minutach. Gniazdo jest pod tylną obudową." = "The battery may be flat. Connect a USB-C charger and try again after a few minutes. The port is under the rear cover.";
+"Naładuj kalkulator" = "Charge the calculator";
+"Ładowanie trwa około 2 godzin. Jeśli kalkulator już się włącza, przejdź dalej." = "Charging takes about 2 hours. If the calculator already turns on, continue.";
+"Pierwsze kroki: %d z %d" = "First steps: %d of %d";
+"Możesz to zrobić też w tej aplikacji: Ustawienia → Sieci Wi-Fi." = "You can also do this in the app: Settings → Wi-Fi networks.";
+"Pokaż, jak używać kalkulatora" = "Show me how to use it";
+"Pomiń" = "Skip";
+"Zobacz, jak uruchomić kalkulator" = "See how to set up the calculator";
+
+"Zgoda na wysyłanie zadań do AI" = "Permission to send problems to AI";
+"Gdy kalkulator korzysta z internetu tego telefonu, zadanie trafia na serwer KalkMate, a stamtąd do zewnętrznych firm, które udostępniają model AI." = "When the calculator uses this phone's internet, the problem goes to the KalkMate server and from there to third-party companies that provide the AI model.";
+"Co wysyłamy" = "What we send";
+"Zdjęcie zadania albo jego treść. Nie dołączamy Twojego imienia, adresu e-mail ani identyfikatora kalkulatora." = "A photo of the problem or its text. We don't include your name, email address or calculator ID.";
+"Kto to dostaje" = "Who receives it";
+"OpenRouter, Inc. (USA), a za jego pośrednictwem dostawca modelu AI: domyślnie Google (Gemini). Jeśli na koncie KalkMate wybrano inny model, zadanie dostaje jego dostawca." = "OpenRouter, Inc. (USA) and, through it, the AI model provider: Google (Gemini) by default. If another model is selected in the KalkMate account, that model's provider receives the problem.";
+"Po co" = "Why";
+"Tylko po to, żeby przygotować rozwiązanie. Zdjęcie przechowujemy na naszym serwerze do 180 dni." = "Only to prepare the solution. We keep the photo on our server for up to 180 days.";
+"Czego nie fotografować" = "What not to photograph";
+"Rób zdjęcie samego zadania: bez twarzy, nazwisk i dokumentów." = "Photograph only the problem itself: no faces, names or documents.";
+"Bez zgody aplikacja działa dalej, ale kalkulator nie skorzysta z internetu telefonu. Decyzję zmienisz w Ustawieniach → Prywatność. Zgoda nie dotyczy zadań, które kalkulator wysyła przez własne Wi-Fi." = "Without permission the app still works, but the calculator can't use the phone's internet. You can change your decision in Settings → Privacy. This does not cover problems the calculator sends over its own Wi-Fi.";
+"Zgadzam się" = "I agree";
+"Nie zgadzam się" = "I don't agree";
+"Zadania i AI" = "Problems and AI";
+"Kalkulator AI do nauki" = "AI calculator for learning";
+"KalkMate służy do nauki. Nie jest dopuszczony na maturze, egzaminach, sprawdzianach ani kartkówkach." = "KalkMate is for learning. It is not permitted in final exams, other exams, tests or quizzes.";
+"„Tylko w trybie AI” — w trybie zwykłego kalkulatora Bluetooth nie działa. „Zawsze” pozwala też zmienić kod AI z telefonu, gdy klawisz z cyfrą kodu przestanie działać. Klawisz panic zawsze rozłącza telefon." = "“Only in AI mode” — Bluetooth is off in plain calculator mode. “Always” also lets you change the AI code from the phone if a key with a code digit stops working. The panic key always disconnects the phone.";
+"Zadania do AI przez telefon" = "Problems to AI via phone";
+"Zdjęcie lub treść zadania trafia przez serwer KalkMate do OpenRouter (USA) i dostawcy modelu AI, domyślnie Google (Gemini). Po wyłączeniu kalkulator nie skorzysta z internetu telefonu." = "The photo or text of the problem goes through the KalkMate server to OpenRouter (USA) and the AI model provider, Google (Gemini) by default. When off, the calculator can't use the phone's internet.";
+"Internet przez telefon jest wyłączony, bo nie ma zgody na wysyłanie zadań do AI." = "Internet via phone is off because sending problems to AI has not been allowed.";
+"Pokaż szczegóły i włącz" = "See details and turn on";
+"Telefon przekazuje wyłącznie zaszyfrowane dane między kalkulatorem a serwerem KalkMate (api.kalkmate.pl). Nie widzi treści zadań ani rozwiązań i niczego nie zapisuje. Rozwiązanie przygotowuje zewnętrzny model AI, domyślnie Google (Gemini) przez OpenRouter." = "The phone only relays encrypted data between the calculator and the KalkMate server (api.kalkmate.pl). It can't see problems or solutions and stores nothing. The solution is prepared by a third-party AI model, Google (Gemini) through OpenRouter by default.";
+"Brak zgody na AI" = "AI not allowed";
+"Pomoc" = "Help";
+"Napisz do nas: %@" = "Email us: %@";
+"Powiadomienia są chwilowo niedostępne. Twoje ustawienia zapiszą się na później." = "Notifications are temporarily unavailable. Your settings will be saved for later.";
+"Kalkulator AI do nauki — z moim kodem %@ masz %d%% rabatu na pierwszy KalkMate." = "AI calculator for learning — with my code %@ you get %d%% off your first KalkMate.";
+"Wypłata na konto od %@." = "Bank payout from %@.";

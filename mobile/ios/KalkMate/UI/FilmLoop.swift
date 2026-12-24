@@ -2,8 +2,7 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
-/// Krótki film instrukcji w pętli, bez dźwięku (`Resources/Films/<nazwa>_<język>.mp4`, kwadrat, tło #0F0F0F).
-/// Brak wersji w języku aplikacji = wersja polska. Przy „Redukuj ruch” nieruchomy kadr (`.jpg` o tej samej nazwie).
+// Resources/Films/<nazwa>_<język>.mp4 i .jpg, kwadrat, tło #0F0F0F
 struct FilmLoop: View {
     let name: String
 

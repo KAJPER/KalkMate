@@ -1,5 +1,4 @@
-# XcodeGen: `brew install xcodegen && cd mobile/ios && xcodegen` → KalkMate.xcodeproj
-# (projekt Xcode jest generowany — nie commitujemy go; źródłem prawdy jest ten plik).
+# .xcodeproj generuje z tego pliku `xcodegen` (w mobile/ios), nie commitujemy go
 name: KalkMate
 options:
   bundleIdPrefix: pl.kalkmate
@@ -14,7 +13,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    # Team ID z developer.apple.com → Account → Membership (albo wybierz zespół w Xcode).
+    # Team ID: developer.apple.com → Account → Membership
     DEVELOPMENT_TEAM: "6YAR3UMAP6"
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.0.0"
@@ -44,28 +43,24 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        # Teksty PL/EN w {pl,en}.lproj/InfoPlist.strings; tu wartość domyślna (PL).
+        # tłumaczenia w {pl,en}.lproj/InfoPlist.strings
         NSBluetoothAlwaysUsageDescription: KalkMate łączy się z kalkulatorem, aby wysyłać zadania przez internet telefonu, zmieniać ustawienia i aktualizować oprogramowanie.
         NSFaceIDUsageDescription: Face ID chroni zapamiętany kod AI kalkulatora.
-        # bluetooth-central: notyfikacje z kalkulatora budzą aplikację w tle (tunel, 15.1).
-        # remote-notification: powiadomienia push z kalkmate.pl (zamówienia, tokeny, aktualizacje).
+        # bluetooth-central: notyfikacje z kalkulatora budzą aplikację w tle (tunel)
         UIBackgroundModes:
           - bluetooth-central
-          - remote-notification
         ITSAppUsesNonExemptEncryption: false
-        # „Zaloguj się przez Google” (Account/GoogleSignIn.swift): klient OAuth typu iOS z Google Cloud
-        # (Bundle ID pl.kalkmate.app). Publiczny, nie sekret. Pusty = przycisk Google ukryty. Serwer:
-        # ten identyfikator musi być w GOOGLE_MOBILE_CLIENT_IDS (obok GOOGLE_CLIENT_ID dla Androida/www).
+        # klient OAuth typu iOS, publiczny (nie sekret); pusty = przycisk Google ukryty
+        # to samo ID musi być na serwerze w GOOGLE_MOBILE_CLIENT_IDS
         KMGoogleClientID: 48402832738-6a8rhsleu9j5sudm501v3fatmaeveqad.apps.googleusercontent.com
     entitlements:
-      # XcodeGen generuje ten plik z `properties` — oba uprawnienia muszą być tutaj.
+      # XcodeGen nadpisuje ten plik, uprawnienia dopisuj tutaj
       path: KalkMate/Resources/KalkMate.entitlements
       properties:
-        # Sign in with Apple — capability „Sign In with Apple” w App ID pl.kalkmate.app.
+        # oba wymagają włączonej capability w App ID pl.kalkmate.app
         com.apple.developer.applesignin:
           - Default
-        # Push Notifications — capability w App ID pl.kalkmate.app; Xcode przy eksporcie
-        # do App Store/TestFlight sam zamienia na "production" (serwer: APNS_* w website/.env).
+        # przy eksporcie do App Store/TestFlight Xcode sam zamienia na production
         aps-environment: development
     settings:
       base:

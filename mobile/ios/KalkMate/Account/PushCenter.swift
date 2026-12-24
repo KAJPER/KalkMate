@@ -5,11 +5,10 @@ import UIKit
 #endif
 import UserNotifications
 
-/// Kategoria powiadomień push z serwera (`/api/mobile/push/*`, website/src/lib/customerPush.ts).
 struct PushCategory: Identifiable, Hashable, Sendable {
     let key: String
     let title: String
-    /// Opis pod przełącznikiem (klucz tłumaczenia — `text:` widzi tools/check_strings.py).
+    // nazwa text: jest potrzebna, tools/check_strings.py szuka po niej tłumaczeń
     let text: String
     let symbol: String
 
@@ -28,15 +27,12 @@ struct PushCategory: Identifiable, Hashable, Sendable {
     ]
 }
 
-/// Cel po kliknięciu w powiadomienie.
 enum PushLink: Equatable, Sendable {
     case order(String)
     case tokens
     case firmware
-    /// Lista zamówień (powiadomienie o zamówieniu bez identyfikatora).
     case orders
 
-    /// Payload z serwera: `screen` ("order" | "tokens" | "firmware"), `orderId`, `type`, `category`.
     static func from(_ userInfo: [AnyHashable: Any]) -> PushLink? {
         let screen = userInfo["screen"] as? String
         let orderId = (userInfo["orderId"] as? String).flatMap { $0.isEmpty ? nil : $0 }
@@ -57,7 +53,6 @@ enum PushLink: Equatable, Sendable {
     }
 }
 
-/// Odpowiedź `/api/mobile/push/prefs` i `/api/mobile/push/device`.
 struct PushPrefsResponse: Codable, Equatable, Sendable {
     var configured: Bool?
     var registered: Bool?
@@ -73,18 +68,14 @@ struct PushDeviceResponse: Codable, Equatable, Sendable {
     var device: Device
 }
 
-/// Powiadomienia push (APNs) aplikacji klienta: zgoda, token urządzenia, rejestracja na serwerze
-/// po zalogowaniu, ustawienia kategorii, wyrejestrowanie przy wylogowaniu, otwieranie ekranu z powiadomienia.
-///
-/// O zgodę pytamy dopiero po zalogowaniu (albo przełącznikiem w „Powiadomienia push”) — nie przy pierwszym
-/// uruchomieniu. Singleton, bo token przychodzi do `AppDelegate`, a `AccountStore` jest tworzony od nowa
-/// przy przełączaniu trybu demo.
+// singleton, bo token przychodzi do AppDelegate, a AccountStore powstaje od nowa przy zmianie trybu demo
 @MainActor
 @Observable
 final class PushCenter {
     static let shared = PushCenter()
+    private static let defaultPrefs = Dictionary(uniqueKeysWithValues: PushCategory.all.map { ($0.key, true) })
 
-    /// Środowisko APNs builda (serwer wysyła na ten sam host).
+    // po tym serwer wybiera host APNs, musi pasować do builda
     static var apnsEnvironment: String {
         #if DEBUG
         return "sandbox"
@@ -95,18 +86,15 @@ final class PushCenter {
 
     private(set) var deviceToken: String?
     private(set) var authorization: UNAuthorizationStatus = .notDetermined
-    /// Ustawienia kategorii (lokalna kopia; źródłem prawdy jest serwer).
-    private(set) var prefs: [String: Bool] = Dictionary(uniqueKeysWithValues: PushCategory.all.map { ($0.key, true) })
+    private(set) var prefs = PushCenter.defaultPrefs
     private(set) var registeredOnServer = false
-    /// APNs skonfigurowane na serwerze (`nil` = jeszcze nie wiadomo).
     private(set) var serverConfigured: Bool?
     private(set) var lastError: String?
-    /// Ekran do otwarcia po kliknięciu w powiadomienie (konsumuje `MainTabs` / arkusz konta).
     var pendingLink: PushLink?
 
     @ObservationIgnored private weak var account: AccountStore?
     @ObservationIgnored private var demo = false
-    /// Rośnie z końcem sesji: rejestracja zaczęta przed wylogowaniem nie liczy się w następnej.
+    // rejestracja zaczęta przed wylogowaniem nie liczy się w następnej sesji
     @ObservationIgnored private var generation = 0
 
     var isAuthorized: Bool {
@@ -117,7 +105,6 @@ final class PushCenter {
 
     // MARK: Konto
 
-    /// Wiąże z kontem (start aplikacji / przełączenie trybu demo).
     func attach(_ account: AccountStore) {
         self.account = account
         demo = account.demo
@@ -130,16 +117,16 @@ final class PushCenter {
         }
     }
 
-    /// Czy to konto aplikacji (a nie np. instancja z testów jednostkowych).
+    // false dla instancji z testów
     func isAttached(_ store: AccountStore) -> Bool { account === store }
 
-    /// Po przywróceniu sesji przy starcie: bez pytania o zgodę — tylko gdy już jest, pobierz token.
+    // przy starcie nie pytamy o zgodę
     func sessionRestored() async {
         await refreshAuthorization()
         if demo { await syncWithServer() }
     }
 
-    /// Po zalogowaniu: tu (a nie przy pierwszym uruchomieniu) pytamy o zgodę.
+    // o zgodę pytamy dopiero tu, nie przy pierwszym uruchomieniu
     func signedIn() async {
         await refreshAuthorization()
         if authorization == .notDetermined {
@@ -149,18 +136,19 @@ final class PushCenter {
         }
     }
 
-    /// Przed wylogowaniem — serwer i tak usuwa telefon razem z sesją, to jest szybsza ścieżka.
     func willSignOut() async {
         guard let account, account.isSignedIn, let token = deviceToken else { return }
         try? await account.unregisterPushDevice(token: token)
         registeredOnServer = false
     }
 
-    /// Sesja skończona (wylogowanie, 401, usunięte konto) — serwer usunął telefon razem z nią.
-    /// Token APNs zwykle się nie zmienia, więc bez tego `didRegister` po ponownym logowaniu pominąłby rejestrację.
+    // serwer usuwa telefon razem z sesją, a token APNs zostaje ten sam:
+    // bez tego didRegister po ponownym logowaniu pominąłby rejestrację
     func sessionEnded() {
         generation += 1
         registeredOnServer = false
+        prefs = Self.defaultPrefs
+        lastError = nil
     }
 
     // MARK: Zgoda i token
@@ -176,7 +164,6 @@ final class PushCenter {
         #endif
     }
 
-    /// Systemowe pytanie o zgodę (tylko raz — potem zmiana w Ustawieniach iOS).
     func requestAuthorization() async {
         if demo { return }
         do {
@@ -211,8 +198,7 @@ final class PushCenter {
         Bundle.main.preferredLocalizations.first ?? "pl"
     }
 
-    /// Zapis telefonu na serwerze (po zalogowaniu i przy każdym starcie z tokenem).
-    /// Bez `prefs` serwer zachowuje dotychczasowe ustawienia — przejmujemy je z odpowiedzi.
+    // bez prefs w żądaniu serwer zachowuje ustawienia i odsyła je w odpowiedzi
     func syncWithServer() async {
         guard let account, account.isSignedIn, let token = deviceToken else { return }
         let started = generation
@@ -232,40 +218,43 @@ final class PushCenter {
         }
     }
 
-    /// Ustawienia z serwera (ekran „Powiadomienia push”).
     func loadPrefs() async {
         guard let account, account.isSignedIn else { return }
+        let started = generation
         do {
             let r = try await account.pushPrefs(token: deviceToken)
+            guard generation == started else { return }
             serverConfigured = r.configured
             prefs.merge(r.prefs) { _, new in new }
             lastError = nil
             if r.registered == false {
-                // Serwer nie zna tego telefonu (np. skasowany razem ze starą sesją) — zarejestruj jeszcze raz.
+                // np. skasowany razem ze starą sesją
                 registeredOnServer = false
                 if isAuthorized { await syncWithServer() }
             }
         } catch {
+            guard generation == started else { return }
             lastError = AccountError.describe(error)
         }
     }
 
-    /// Włącza/wyłącza kategorię i zapisuje na serwerze.
     func setEnabled(_ key: String, _ on: Bool) async {
         let before = prefs[key]
         prefs[key] = on
         guard let account, account.isSignedIn else { return }
+        let started = generation
         do {
             let r = try await account.setPushPrefs(token: registeredOnServer ? deviceToken : nil, prefs: [key: on])
+            guard generation == started else { return }
             prefs.merge(r.prefs) { _, new in new }
             lastError = nil
         } catch {
+            guard generation == started else { return }
             prefs[key] = before
             lastError = AccountError.describe(error)
         }
     }
 
-    /// Testowe powiadomienie na ten telefon. Zwraca komunikat dla użytkownika.
     func sendTest() async -> String {
         guard let account, let token = deviceToken else {
             return L("Telefon nie ma jeszcze tokenu powiadomień — włącz powiadomienia i spróbuj ponownie.")
@@ -285,13 +274,12 @@ final class PushCenter {
         if let link = PushLink.from(userInfo) { pendingLink = link }
     }
 
-    /// Tylko testy: stan początkowy.
     func resetForTests() {
         deviceToken = nil
         registeredOnServer = false
         serverConfigured = nil
         pendingLink = nil
-        prefs = Dictionary(uniqueKeysWithValues: PushCategory.all.map { ($0.key, true) })
+        prefs = Self.defaultPrefs
         authorization = .notDetermined
     }
 }

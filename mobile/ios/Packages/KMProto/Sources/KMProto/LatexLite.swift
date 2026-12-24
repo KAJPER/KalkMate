@@ -1,8 +1,6 @@
 import Foundation
 
-/// „LaTeX-lite”: prosty zamiennik wzorów z odpowiedzi serwera (`$…$`, `$$…$$`, 12.1)
-/// na czytelny tekst Unicode (ułamki, potęgi, indeksy, pierwiastki, greka, symbole).
-/// Bez zewnętrznych bibliotek — pełny LaTeX (iosMath/KaTeX) można dodać później.
+/// Uproszczony LaTeX na Unicode, bez iosMath/KaTeX
 public enum LatexLite {
     public enum Segment: Equatable, Sendable {
         case text(String)
@@ -10,7 +8,7 @@ public enum LatexLite {
         case displayMath(String)
     }
 
-    /// Dzieli tekst na fragmenty zwykłe i matematyczne. `\$` to dosłowny znak dolara.
+    /// `\$` to dosłowny dolar
     public static func segments(_ s: String) -> [Segment] {
         var out: [Segment] = []
         var text = ""
@@ -53,8 +51,6 @@ public enum LatexLite {
         return out
     }
 
-    // MARK: Konwersja
-
     static let symbols: [String: String] = [
         "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "varepsilon": "ε",
         "zeta": "ζ", "eta": "η", "theta": "θ", "vartheta": "ϑ", "iota": "ι", "kappa": "κ",
@@ -93,7 +89,6 @@ public enum LatexLite {
         "x": "ₓ", "i": "ᵢ", "n": "ₙ", "k": "ₖ", "m": "ₘ", "p": "ₚ", "s": "ₛ", "t": "ₜ", "r": "ᵣ",
     ]
 
-    /// Zamienia treść wzoru (bez `$`) na tekst Unicode.
     public static func toUnicode(_ src: String) -> String {
         var p = Parser(Array(src))
         return p.parse(until: nil).replacingOccurrences(of: "  ", with: " ")
@@ -125,7 +120,6 @@ public enum LatexLite {
             return out
         }
 
-        /// Jeden argument: `{…}`, komenda albo pojedynczy znak.
         mutating func argument() -> String {
             while i < c.count, c[i] == " " { i += 1 }
             guard i < c.count else { return "" }
@@ -155,7 +149,7 @@ public enum LatexLite {
         }
 
         mutating func command() -> String {
-            i += 1 // backslash
+            i += 1
             guard i < c.count else { return "\\" }
             var name = ""
             if c[i].isLetter {

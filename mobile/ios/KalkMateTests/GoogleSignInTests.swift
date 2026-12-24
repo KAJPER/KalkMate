@@ -1,7 +1,6 @@
 import XCTest
 @testable import KalkMate
 
-/// „Zaloguj się przez Google” bez SDK: PKCE, adresy OAuth, powrót z okna Google i tryb demo.
 @MainActor
 final class GoogleSignInTests: XCTestCase {
     let clientID = "1234-abc.apps.googleusercontent.com"
@@ -16,13 +15,13 @@ final class GoogleSignInTests: XCTestCase {
         XCTAssertNil(GoogleAuth.redirectScheme(for: "12 34.apps.googleusercontent.com"))
     }
 
-    /// Wektor z RFC 7636, dodatek B.
+    // wektor z RFC 7636, dodatek B
     func testPkceChallengeMatchesRfc7636() {
-        XCTAssertEqual(GoogleAuth.codeChallenge(for: "dBjftJeZ4CVP-mAJGnyuEJx2Lw1Ffz8kyG5V0GzXBnw"),
-                       "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGF3Ft5vxM")
+        XCTAssertEqual(GoogleAuth.codeChallenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+                       "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
     }
 
-    /// Do Google idzie SHA-256 (hex) surowego nonce — serwer liczy to samo (lib/googleSignIn.ts).
+    // serwer liczy to samo w lib/googleSignIn.ts
     func testNonceHashIsLowercaseHexSha256() {
         XCTAssertEqual(AppleNonce.sha256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     }
@@ -46,7 +45,6 @@ final class GoogleSignInTests: XCTestCase {
     func testCallbackParsing() throws {
         let ok = URL(string: "com.googleusercontent.apps.1234-abc:/oauth2redirect?state=s1&code=4%2Fabc")!
         XCTAssertEqual(try GoogleAuth.authorizationCode(from: ok, expectedState: "s1"), "4/abc")
-        // Inny state = odpowiedź nie do tego logowania.
         XCTAssertThrowsError(try GoogleAuth.authorizationCode(from: ok, expectedState: "s2")) {
             XCTAssertEqual($0 as? GoogleAuthError, .failed)
         }

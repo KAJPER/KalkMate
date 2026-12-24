@@ -1,7 +1,6 @@
 import Foundation
 
-/// Dowolna wartość JSON (rozdz. 8.2). Liczby w protokole są całkowite; `double`
-/// przyjmujemy tylko dla odporności na nadawców, którzy wyślą np. `1.0`.
+/// Protokół używa tylko liczb całkowitych, `double` jest dla nadawców wysyłających `1.0`
 public enum JSONValue: Equatable, Sendable, Codable, Hashable {
     case null
     case bool(Bool)
@@ -37,8 +36,6 @@ public enum JSONValue: Equatable, Sendable, Codable, Hashable {
         }
     }
 
-    // MARK: Dostęp
-
     public subscript(key: String) -> JSONValue? {
         if case .object(let o) = self { return o[key] }
         return nil
@@ -49,7 +46,7 @@ public enum JSONValue: Equatable, Sendable, Codable, Hashable {
     public var intValue: Int? {
         switch self {
         case .int(let i): return Int(truncatingIfNeeded: i)
-        case .double(let d): return d.isFinite ? Int(d) : nil
+        case .double(let d): return Int(exactly: d.rounded(.towardZero))
         default: return nil
         }
     }
@@ -57,9 +54,6 @@ public enum JSONValue: Equatable, Sendable, Codable, Hashable {
     public var arrayValue: [JSONValue]? { if case .array(let a) = self { return a }; return nil }
     public var isNull: Bool { self == .null }
 
-    // MARK: Kodowanie
-
-    /// Kompaktowy JSON UTF-8 bez escapowania znaków spoza ASCII (8.2).
     public func encoded() -> Data {
         let enc = JSONEncoder()
         enc.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
@@ -70,12 +64,10 @@ public enum JSONValue: Equatable, Sendable, Codable, Hashable {
         try JSONDecoder().decode(JSONValue.self, from: data)
     }
 
-    /// Dekoduje do modelu `Decodable` (np. odpowiedź komendy).
     public func decode<T: Decodable>(_ type: T.Type) throws -> T {
         try JSONDecoder().decode(T.self, from: encoded())
     }
 
-    /// Koduje dowolny `Encodable` do `JSONValue` (argumenty komend).
     public static func from<T: Encodable>(_ value: T) throws -> JSONValue {
         try decode(JSONEncoder().encode(value))
     }
@@ -94,6 +86,5 @@ extension JSONValue: ExpressibleByStringLiteral, ExpressibleByIntegerLiteral, Ex
 }
 
 public extension JSONValue {
-    /// Liczba całkowita z `Int` (skrót, żeby nie pisać `.int(Int64(x))`).
     static func num<I: BinaryInteger>(_ v: I) -> JSONValue { .int(Int64(v)) }
 }

@@ -1,27 +1,23 @@
 import Foundation
+import KMProto
 import Observation
 import UIKit
 
-/// Konto KalkMate w aplikacji: logowanie (e-mail + hasło, Sign in with Apple), sesja (tokeny w Keychain,
-/// automatyczne odświeżanie), dane konta z `/api/mobile/**`. W trybie demo — dane przykładowe bez sieci.
 @MainActor
 @Observable
 final class AccountStore {
     let demo: Bool
     private(set) var user: AccountUser?
-    /// Kalkulatory przypisane do konta (do porównania z kalkulatorem połączonym przez Bluetooth).
     private(set) var devices: [AccountDevice] = []
     private(set) var devicesLoaded = false
-    /// Arkusz logowania (np. z ekranu kalkulatora albo po sparowaniu).
     var showSignIn = false
-    /// Arkusz z całym kontem (ekran powitalny — zanim jest kalkulator i zakładki).
     var showAccount = false
 
     private let api: AccountAPI
     private var tokens: AuthTokens?
-    private var refreshing: Task<Bool, Never>?
-    /// Numer sesji: rośnie przy każdym logowaniu i wylogowaniu. Odpowiedź na żądanie wysłane w poprzedniej
-    /// sesji (np. spóźnione odświeżenie) nie może przywrócić jej tokenów ani wylogować następnej.
+    private var refreshing: Task<Bool, Error>?
+    // rośnie przy logowaniu i wylogowaniu: spóźniona odpowiedź ze starej sesji
+    // nie może przywrócić jej tokenów ani wylogować następnej
     @ObservationIgnored private var session = 0
     @ObservationIgnored private let photoCache: NSCache<NSString, UIImage> = {
         let c = NSCache<NSString, UIImage>()
@@ -41,7 +37,6 @@ final class AccountStore {
             api = AccountAPI(transport: LiveAccountTransport(base: Self.baseURL))
         }
         if demo {
-            // Demo: zalogowane konto przykładowe (poza ekranami logowania / powitania).
             let screen = demoScreen ?? ""
             let signedOut = screen == "powitanie" || screen.hasPrefix("konto-logowanie") || screen == "konto-rejestracja"
                 || screen.hasPrefix("parowanie")
@@ -58,7 +53,6 @@ final class AccountStore {
         }
     }
 
-    /// Adres serwera; w Debug można podmienić argumentem `-kmApiBase http://192.168.1.10:3000`.
     static var baseURL: URL {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
@@ -69,18 +63,15 @@ final class AccountStore {
         return AccountAPI.defaultBase
     }
 
-    // MARK: Start
-
-    /// Przy starcie: jeśli w Keychain jest sesja, wczytaj profil (wygasły token odświeży się sam).
     func restore() async {
         guard tokens != nil else { return }
         do {
             try await reloadProfile()
             await loadDevices()
         } catch AccountError.unauthorized {
-            // signOutLocally() już wywołane
+            // ewentualne wylogowanie zrobił już withAccess
         } catch {
-            // Brak sieci — zostajemy „zalogowani” z tym, co mamy; ekrany pokażą błąd i „Ponów”.
+            // brak sieci: zostajemy z profilem z Keychain
         }
     }
 
@@ -101,7 +92,7 @@ final class AccountStore {
         try await finishSignIn(r)
     }
 
-    /// Sign in with Apple — `identityToken` z AuthenticationServices, `nonce` = surowa wartość (do Apple poszedł SHA-256).
+    // nonce surowy, do Apple poszedł SHA-256
     func signInWithApple(identityToken: String, nonce: String, authorizationCode: String?, fullName: String?) async throws {
         var body: RequestBody = ["identityToken": .string(identityToken), "nonce": .string(nonce),
                                  "deviceName": .string(deviceName)]
@@ -111,19 +102,17 @@ final class AccountStore {
         try await finishSignIn(r)
     }
 
-    /// Demo: przycisk „Zaloguj się przez Apple” bez systemowego arkusza.
     func demoAppleSignIn() async throws {
         try await signInWithApple(identityToken: "demo", nonce: "demo", authorizationCode: nil, fullName: nil)
     }
 
-    /// „Zaloguj się przez Google” (GoogleSignIn.swift) — token ID od Google + surowy nonce (do Google poszedł SHA-256).
+    // nonce surowy, do Google poszedł SHA-256
     func signInWithGoogle(idToken: String, nonce: String) async throws {
         let r = try await api.call(AuthResponse.self, "POST", "/api/mobile/auth/google",
                                    body: ["idToken": .string(idToken), "nonce": .string(nonce), "deviceName": .string(deviceName)])
         try await finishSignIn(r)
     }
 
-    /// Demo: przycisk „Zaloguj się przez Google” bez okna Google.
     func demoGoogleSignIn() async throws {
         try await signInWithGoogle(idToken: "demo", nonce: "demo")
     }
@@ -137,8 +126,7 @@ final class AccountStore {
         if let u = r.user { setUser(u) } else { try await reloadProfile() }
         showSignIn = false
         await loadDevices()
-        // Powiadomienia push: zgoda i rejestracja telefonu dopiero po zalogowaniu (w tle — systemowe
-        // pytanie o zgodę nie blokuje zamknięcia arkusza logowania).
+        // w tle, żeby pytanie o zgodę nie blokowało zamknięcia arkusza
         if PushCenter.shared.isAttached(self) {
             Task { await PushCenter.shared.signedIn() }
         }
@@ -171,7 +159,7 @@ final class AccountStore {
         }
     }
 
-    /// Usunięcie konta (App Store 5.1.1(v)). Konto z hasłem — `password`; bez hasła — fraza potwierdzenia.
+    // konto bez hasła: serwer wymaga dokładnie tej frazy, nie tłumaczyć
     func deleteAccount(password: String?) async throws {
         let body: RequestBody = password.map { ["password": .string($0)] } ?? ["confirm": .string("USUŃ KONTO")]
         try await authorizedVoid("DELETE", "/api/mobile/account", body: body)
@@ -187,7 +175,6 @@ final class AccountStore {
         devices = []
         devicesLoaded = false
         if !demo { SessionVault.delete() }
-        // Serwer usuwa telefon razem z sesją — po następnym logowaniu trzeba go zarejestrować od nowa.
         if PushCenter.shared.isAttached(self) { PushCenter.shared.sessionEnded() }
     }
 
@@ -198,7 +185,6 @@ final class AccountStore {
         if !demo { SessionVault.save(t) }
     }
 
-    /// Zapisuje profil razem z tokenami (Keychain).
     private func setUser(_ u: AccountUser) {
         user = u
         guard var t = tokens else { return }
@@ -209,26 +195,24 @@ final class AccountStore {
 
     // MARK: Wywołania z sesją
 
-    /// Żądanie z tokenem; wygasły token odświeża raz i ponawia. 401 po odświeżeniu = wylogowanie.
     func authorized<T: Decodable & Sendable>(_ type: T.Type, _ method: String = "GET", _ path: String,
                                   body: RequestBody? = nil) async throws -> T {
         let api = self.api
         return try await withAccess { try await api.call(type, method, path, body: body, token: $0) }
     }
 
-    /// Żądanie z ważnym tokenem: odświeża sesję, gdy wygasła, i ponawia raz po 401.
     private func withAccess<T: Sendable>(_ send: @Sendable (String) async throws -> T) async throws -> T {
         guard var t = tokens else { throw AccountError.unauthorized }
         let started = session
         if let exp = t.accessExpiry, exp < Date() {
-            guard await refreshTokens(), session == started else { throw AccountError.unauthorized }
+            guard try await refreshTokens(), session == started else { throw AccountError.unauthorized }
             t = tokens ?? t
         }
         do {
             return try await send(t.accessToken)
         } catch AccountError.unauthorized {
-            // Inna sesja = może inne konto: nie ponawiaj na nim żądania z poprzedniego.
-            guard session == started, await refreshTokens(), session == started, let fresh = tokens else {
+            // inna sesja = może inne konto, nie ponawiaj na nim starego żądania
+            guard session == started, try await refreshTokens(), session == started, let fresh = tokens else {
                 throw AccountError.unauthorized
             }
             do {
@@ -244,17 +228,18 @@ final class AccountStore {
         _ = try await authorized(AccountAPI.Empty.self, method, path, body: body)
     }
 
-    /// Jedno odświeżenie naraz (równoległe ekrany czekają na ten sam wynik).
-    private func refreshTokens() async -> Bool {
-        if let task = refreshing { return await task.value }
+    // tylko jedno naraz: ponowne użycie refresh tokenu unieważnia sesję na serwerze
+    // false = sesja odrzucona albo już inna; brak sieci to wyjątek, nie wylogowanie
+    private func refreshTokens() async throws -> Bool {
+        if let task = refreshing { return try await task.value }
         guard let rt = tokens?.refreshToken else { return false }
         let api = self.api
         let started = session
-        let task = Task { @MainActor [weak self] () -> Bool in
+        let task = Task { @MainActor [weak self] () throws -> Bool in
             do {
                 let r = try await api.call(AuthResponse.self, "POST", "/api/mobile/auth/refresh",
                                            body: ["refreshToken": .string(rt)])
-                // Wylogowano (i może zalogowano ponownie) w trakcie — nie przywracaj starej sesji.
+                // w trakcie ktoś się wylogował, nie przywracaj starej sesji
                 guard let self, self.session == started else { return false }
                 self.setTokens(AuthTokens(accessToken: r.accessToken, refreshToken: r.refreshToken, expiresIn: r.expiresIn,
                                           accessExpiry: Date().addingTimeInterval(TimeInterval(max(60, r.expiresIn - 60)))))
@@ -263,13 +248,13 @@ final class AccountStore {
                 if let self, self.session == started { self.signOutLocally() }
                 return false
             } catch {
-                return false
+                guard let self, self.session == started else { return false }
+                throw error
             }
         }
         refreshing = task
-        let ok = await task.value
-        if refreshing == task { refreshing = nil }
-        return ok
+        defer { if refreshing == task { refreshing = nil } }
+        return try await task.value
     }
 
     // MARK: Dane konta
@@ -310,7 +295,6 @@ final class AccountStore {
         return r
     }
 
-    /// Czy kalkulator (Device ID z Bluetooth) jest przypisany do zalogowanego konta.
     func owns(deviceId: String?) -> Bool? {
         guard isSignedIn, devicesLoaded, let deviceId else { return nil }
         let n = normalizedDeviceID(deviceId)
@@ -345,7 +329,7 @@ final class AccountStore {
         return try await authorized(SolvesPage.self, "GET", path)
     }
 
-    /// Zdjęcie zadania — trzymane tylko w pamięci, czyszczone przez system i przy zmianie konta.
+    // sesja w kluczu, żeby po zmianie konta nie pokazać cudzego zdjęcia
     func taskPhoto(_ file: String) async throws -> UIImage {
         let key = "\(session)/\(file)" as NSString
         if let hit = photoCache.object(forKey: key) { return hit }
@@ -357,22 +341,13 @@ final class AccountStore {
         return image
     }
 
-    /// Zdjęcie do wpisu z historii kalkulatora: kalkulator go nie przechowuje, więc szukamy na koncie
-    /// zadania z tego samego kalkulatora z taką samą odpowiedzią.
-    func photoFile(deviceId: String, answer: String) async -> String? {
+    // kalkulator nie trzyma zdjęć, konto tak; szukamy po treści odpowiedzi
+    func solve(deviceId: String, answer: String) async -> AccountSolve? {
         guard isSignedIn, let page = try? await solves() else { return nil }
-        let key = Self.answerKey(answer)
-        guard !key.isEmpty else { return nil }
         let id = normalizedDeviceID(deviceId)
-        let hits = page.items.filter {
-            $0.photo != nil && normalizedDeviceID($0.deviceId ?? "") == id && Self.answerKey($0.answer) == key
-        }
-        // Bardzo krótka odpowiedź („x=2”) mogła paść w kilku zadaniach — lepiej nie pokazać nic niż cudze zadanie.
-        if key.count < 12, hits.count > 1 { return nil }
-        return hits.first?.photo
+        let mine = page.items.filter { normalizedDeviceID($0.deviceId ?? "") == id }
+        return Solution.match(answer, in: mine.map(\.answer)).map { mine[$0] }
     }
-
-    static func answerKey(_ s: String) -> String { String(s.filter { !$0.isWhitespace }) }
 
     func notes() async throws -> [AccountNote] {
         try await authorized(NotesBox.self, "GET", "/api/mobile/notes").notes
@@ -390,13 +365,9 @@ final class AccountStore {
         try await authorized(AffiliateInfo.self, "GET", "/api/mobile/affiliate")
     }
 
-    func redeemAffiliate(kind: String, amountCents: Int, iban: String?, holder: String?, adult: Bool) async throws {
-        var body: RequestBody = ["kind": .string(kind), "amountCents": .int(amountCents)]
-        if kind == "cash" {
-            body["iban"] = .string(iban ?? "")
-            body["holder"] = .string(holder ?? "")
-            body["adult"] = .bool(adult)
-        }
+    func redeemAffiliate(amountCents: Int, iban: String, holder: String, adult: Bool) async throws {
+        let body: RequestBody = ["kind": .string("cash"), "amountCents": .int(amountCents), "iban": .string(iban),
+                                 "holder": .string(holder), "adult": .bool(adult)]
         try await authorizedVoid("POST", "/api/mobile/affiliate/redeem", body: body)
         try? await reloadProfile()
     }
@@ -427,7 +398,6 @@ final class AccountStore {
 
     private struct PushTestBox: Decodable, Sendable { var sent: Int? }
 
-    /// Liczba wysłanych powiadomień testowych (0 = serwer nie wysłał, np. brak konfiguracji APNs).
     func sendTestPush(token: String) async throws -> Int {
         try await authorized(PushTestBox.self, "POST", "/api/mobile/push/test", body: ["token": .string(token)]).sent ?? 0
     }

@@ -1,7 +1,6 @@
 import XCTest
 @testable import KalkMate
 
-/// 409 `device_switch_locked`: własny komunikat (PL/EN) z terminem z `availableAt` (zaokrąglonym w górę do minuty).
 final class DeviceSwitchLockedTests: XCTestCase {
     private struct Fixed: AccountTransport {
         let body: String
@@ -27,7 +26,7 @@ final class DeviceSwitchLockedTests: XCTestCase {
         let text = e?.localizedDescription ?? ""
         XCTAssertFalse(text.contains("Tekst serwera"))
         XCTAssertTrue(text.contains("kontakt@kalkmate.pl"))
-        // Termin zaokrąglony w górę do pełnej minuty (12:31), zgodnie z aplikacją na Androida.
+        // w górę do pełnej minuty, tak samo jak na Androidzie
         let expected = AccountFormat.date(FlexDate(ISO8601DateFormatter().date(from: "2027-01-21T12:31:00Z")), time: true)
         XCTAssertTrue(text.contains(expected), text)
     }

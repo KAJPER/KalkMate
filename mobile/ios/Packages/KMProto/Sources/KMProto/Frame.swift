@@ -1,6 +1,6 @@
 import Foundation
 
-/// Charakterystyki serwisu KalkMate (rozdz. 5). Tablica GATT v1 jest zamrożona.
+/// Tablica GATT v1 jest zamrożona, tych UUID-ów nie zmieniamy
 public enum KMCharacteristic: String, CaseIterable, Sendable {
     case ctrlRx, ctrlTx, dataRx, dataTx, info
 
@@ -17,7 +17,6 @@ public enum KMCharacteristic: String, CaseIterable, Sendable {
     }
 }
 
-/// Typ ramki (rozdz. 6.2).
 public enum FrameType: UInt8, Sendable {
     case req = 0x01
     case resp = 0x02
@@ -28,11 +27,9 @@ public enum FrameType: UInt8, Sendable {
     case nak = 0x12
     case rst = 0x13
 
-    /// Ramki CTRL (REQ/RESP/EVT/ERR) płyną po `CTRL_*`, strumieniowe po `DATA_*`.
     public var isCtrl: Bool { rawValue < 0x10 }
 }
 
-/// Flagi ramki (rozdz. 6.3).
 public struct FrameFlags: OptionSet, Sendable, Hashable {
     public let rawValue: UInt8
     public init(rawValue: UInt8) { self.rawValue = rawValue }
@@ -49,21 +46,19 @@ public enum FrameError: Error, Equatable, Sendable {
     case unknownType(UInt8)
 }
 
-/// Ramka protokołu: nagłówek 12 B (LE) + payload + opcjonalny CRC32 (rozdz. 6.1).
+/// Nagłówek 12 B LE: type, flags, chan u16, seq u16, off u32, len u16; dalej payload i opcjonalny CRC32
 public struct Frame: Equatable, Sendable {
     public static let headerSize = 12
     public static let crcSize = 4
-    /// Minimalne ATT MTU protokołu (rozdz. 4.4).
     public static let minimumMTU = 104
 
     public var type: FrameType
     public var flags: FrameFlags
     public var chan: UInt16
-    /// CTRL: id wiadomości; strumień: generacja (`gen` ≥ 1).
+    /// CTRL: id wiadomości, strumień: generacja (od 1)
     public var seq: UInt16
     public var off: UInt32
     public var payload: Data
-    /// Obecny, gdy `flags` zawiera `.crc`.
     public var crc: UInt32?
 
     public init(type: FrameType, flags: FrameFlags = [], chan: UInt16 = 0, seq: UInt16, off: UInt32 = 0,
@@ -77,7 +72,6 @@ public struct Frame: Equatable, Sendable {
         self.crc = crc
     }
 
-    /// Maksymalny payload ramki dla danej długości zapisu (ATT_MTU − 3): `max − 12 − 4`.
     public static func maxPayload(forWriteLength writeLen: Int) -> Int {
         max(0, writeLen - headerSize - crcSize)
     }
@@ -99,7 +93,7 @@ public struct Frame: Equatable, Sendable {
         let b = [UInt8](data)
         guard b.count >= headerSize else { throw FrameError.tooShort }
         guard let type = FrameType(rawValue: b[0]) else { throw FrameError.unknownType(b[0]) }
-        // Bity zarezerwowane (4–7) ignorujemy.
+        // bity 4-7 zarezerwowane
         let flags = FrameFlags(rawValue: b[1] & 0x0F)
         let chan = UInt16(b[2]) | UInt16(b[3]) << 8
         let seq = UInt16(b[4]) | UInt16(b[5]) << 8
@@ -115,8 +109,6 @@ public struct Frame: Equatable, Sendable {
         }
         return Frame(type: type, flags: flags, chan: chan, seq: seq, off: off, payload: payload, crc: crc)
     }
-
-    // MARK: Ramki strumieni
 
     public static func ack(chan: UInt16, gen: UInt16, off: UInt32, window: UInt32) -> Frame {
         var p = Data()
@@ -135,7 +127,6 @@ public struct Frame: Equatable, Sendable {
         return Frame(type: .rst, chan: chan, seq: gen, payload: JSONValue.object(o).encoded())
     }
 
-    /// Okno z payloadu ACK (u32 LE).
     public var ackWindow: UInt32? {
         guard type == .ack, payload.count >= 4 else { return nil }
         let b = [UInt8](payload)
@@ -153,7 +144,6 @@ extension Data {
         append(UInt8((v >> 16) & 0xFF)); append(UInt8(v >> 24))
     }
 
-    /// Zapis szesnastkowy (do logów i testów).
     public var hexString: String { map { String(format: "%02x", $0) }.joined(separator: " ") }
 
     public init?(hex: String) {

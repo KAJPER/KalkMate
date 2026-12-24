@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 import UserNotifications
 
-/// Powiadomienia lokalne o wysyłce zadania przez telefon (z `evt solve`, BEZ treści zadania — 9.10).
+// powiadomienia bez treści zadania
 @MainActor
 enum Notifier {
     static func requestPermission() {
@@ -26,7 +26,7 @@ enum Notifier {
             return
         }
         content.threadIdentifier = "solve"
-        // Ten sam identyfikator — kolejne fazy zastępują poprzednie powiadomienie.
+        // stały identyfikator: kolejna faza zastępuje poprzednie powiadomienie
         let req = UNNotificationRequest(identifier: "km.solve", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(req)
     }

@@ -3,12 +3,8 @@ import Foundation
 import KMProto
 import os
 
-/// CoreBluetooth central dla kalkulatora KalkMate (rozdz. 7.1, 15.1).
-///
-/// Kolejność: połącz → `discoverServices` → `discoverCharacteristics` → **odczyt `INFO`**
-/// (przy braku bondu iOS uruchamia parowanie — systemowy dialog wpisania kodu z OLED) →
-/// notyfikacje `CTRL_TX`, potem `DATA_TX` → gotowe (sesja wysyła `hello`).
-/// Callbacki CoreBluetooth przychodzą na głównej kolejce (`queue: nil`).
+// po połączeniu: odczyt INFO → notyfikacje CTRL_TX → DATA_TX, w tej kolejności
+// callbacki idą na główną kolejkę (queue: nil), stąd assumeIsolated
 @MainActor
 final class BLECentral: NSObject, LinkDriver {
     static let restoreIdentifier = "pl.kalkmate.app.central"
@@ -22,8 +18,9 @@ final class BLECentral: NSObject, LinkDriver {
     private var pipes: [UUID: BLEPipe] = [:]
     private var wantScan = false
     private var wantConnect: Set<UUID> = []
-    /// Rozłączenia zamówione przez użytkownika — bez automatycznego ponownego łączenia.
     private var userDisconnect: Set<UUID> = []
+    // błąd już zgłoszony, didDisconnect nie może go nadpisać
+    private var failed: Set<UUID> = []
 
     private let serviceUUID = CBUUID(string: KMCharacteristic.serviceUUID)
 
@@ -38,7 +35,7 @@ final class BLECentral: NSObject, LinkDriver {
     func startScan() {
         wantScan = true
         guard manager.state == .poweredOn else { return }
-        // Filtr UUID — kalkulator ogłasza serwis tylko w trybie PAIRING (4.2); działa też w tle.
+        // serwis jest ogłaszany tylko w trybie PAIRING, a z filtrem skan działa też w tle
         manager.scanForPeripherals(withServices: [serviceUUID], options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
     }
 
@@ -63,7 +60,7 @@ final class BLECentral: NSObject, LinkDriver {
             return
         }
         delegate?.driverPhase(.connecting, id: id)
-        // Połączenie oczekujące bez limitu czasu; iOS rozwiązuje RPA dzięki IRK z bondu (15.1).
+        // bez limitu czasu, iOS sam rozpozna RPA po IRK z bondu
         var opts: [String: Any] = [CBConnectPeripheralOptionNotifyOnDisconnectionKey: false]
         if #available(iOS 17.0, *) { opts[CBConnectPeripheralOptionEnableAutoReconnect] = true }
         manager.connect(p, options: opts)
@@ -102,15 +99,15 @@ final class BLECentral: NSObject, LinkDriver {
         return .other(error.localizedDescription)
     }
 
-    fileprivate func fail(_ p: CBPeripheral, _ error: LinkError) {
+    fileprivate func fail(_ p: CBPeripheral, _ error: LinkError, retry: Bool = true) {
         Self.log.error("łącze \(p.identifier.uuidString, privacy: .public): \(String(describing: error), privacy: .public)")
         pipes[p.identifier] = nil
+        failed.insert(p.identifier)
+        if !retry || error == .peerRemovedPairing { wantConnect.remove(p.identifier) }
         delegate?.driverDisconnected(id: p.identifier, error: error)
         manager.cancelPeripheralConnection(p)
     }
 }
-
-// MARK: - CBCentralManagerDelegate
 
 extension BLECentral: CBCentralManagerDelegate {
     nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
@@ -124,7 +121,7 @@ extension BLECentral: CBCentralManagerDelegate {
 
     nonisolated func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
         MainActor.assumeIsolated {
-            // iOS wznowił aplikację po zabiciu przez system (15.1) — podepnij delegata i łącz dalej.
+            // iOS wznowił aplikację po zabiciu przez system
             let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
             for p in restored {
                 peripherals[p.identifier] = p
@@ -146,6 +143,7 @@ extension BLECentral: CBCentralManagerDelegate {
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         MainActor.assumeIsolated {
             peripheral.delegate = self
+            failed.remove(peripheral.identifier)
             discover(peripheral)
         }
     }
@@ -161,8 +159,17 @@ extension BLECentral: CBCentralManagerDelegate {
         MainActor.assumeIsolated {
             let id = peripheral.identifier
             pipes[id] = nil
+            if failed.remove(id) != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                    MainActor.assumeIsolated {
+                        guard let self, self.wantConnect.contains(id), peripheral.state == .disconnected else { return }
+                        self.connect(id)
+                    }
+                }
+                return
+            }
             delegate?.driverDisconnected(id: id, error: mapError(error))
-            // Ponowne łączenie: iOS 17 robi to sam (EnableAutoReconnect); gdy nie — połączenie oczekujące.
+            // iOS 17 zwykle łączy ponownie sam (EnableAutoReconnect)
             if !isReconnecting, wantConnect.contains(id), !userDisconnect.contains(id),
                mapError(error) != .peerRemovedPairing {
                 connect(id)
@@ -171,14 +178,12 @@ extension BLECentral: CBCentralManagerDelegate {
     }
 }
 
-// MARK: - CBPeripheralDelegate
-
 extension BLECentral: CBPeripheralDelegate {
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         MainActor.assumeIsolated {
             if let error { return fail(peripheral, mapError(error) ?? .other("services")) }
             guard let svc = peripheral.services?.first(where: { $0.uuid == serviceUUID }) else {
-                return fail(peripheral, .other(L("To urządzenie nie jest kalkulatorem KalkMate.")))
+                return fail(peripheral, .other(L("To urządzenie nie jest kalkulatorem KalkMate.")), retry: false)
             }
             peripheral.discoverCharacteristics(KMCharacteristic.allCases.map { CBUUID(string: $0.uuid) }, for: svc)
         }
@@ -195,7 +200,7 @@ extension BLECentral: CBPeripheralDelegate {
                 return fail(peripheral, .other(L("Niepełna tablica GATT — zaktualizuj kalkulator.")))
             }
             pipes[peripheral.identifier] = BLEPipe(peripheral: peripheral, chars: map)
-            // Odczyt INFO wymusza parowanie (Insufficient Authentication → dialog iOS), rozdz. 5.
+            // bez bondu ten odczyt wywołuje okienko parowania iOS
             peripheral.readValue(for: info)
         }
     }
@@ -209,7 +214,7 @@ extension BLECentral: CBPeripheralDelegate {
                 let info = characteristic.value.flatMap { try? JSONDecoder().decode(InfoValue.self, from: $0) }
                 if let info {
                     let outcome = ProtocolVersion.negotiate(calcP: info.p, calcPm: info.pm)
-                    if case .ok = outcome {} else { return fail(peripheral, .incompatible(outcome)) }
+                    if case .ok = outcome {} else { return fail(peripheral, .incompatible(outcome), retry: false) }
                 }
                 pipe.info = info
                 delegate?.driverPhase(.subscribing, id: peripheral.identifier)
@@ -240,8 +245,7 @@ extension BLECentral: CBPeripheralDelegate {
     }
 }
 
-/// Transport bajtów nad jednym połączeniem: kolejka zapisów Write Without Response
-/// z kontrolą przepływu `canSendWriteWithoutResponse` (15.1).
+// kolejka, bo zapis bez odpowiedzi gubi dane, gdy canSendWriteWithoutResponse == false
 @MainActor
 final class BLEPipe: KMTransport {
     let peripheral: CBPeripheral

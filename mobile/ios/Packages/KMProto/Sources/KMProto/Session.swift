@@ -1,47 +1,40 @@
 import Foundation
 
-/// Transport bajtów pod sesją: CoreBluetooth (aplikacja) albo emulowany kalkulator (demo, testy).
-/// Kolejność zapisów MUSI być zachowana (ATT gwarantuje ją w obrębie połączenia).
+/// Kolejność zapisów musi być zachowana
 @MainActor
 public protocol KMTransport: AnyObject {
-    /// Maksymalna długość jednego zapisu = ATT_MTU − 3.
+    /// ATT_MTU - 3
     var maxWriteLength: Int { get }
-    /// Zapis bez odpowiedzi na charakterystykę `*_RX` (transport sam pilnuje kontroli przepływu).
     func send(_ data: Data, on characteristic: KMCharacteristic)
 }
 
-/// Gniazdo TCP tunelu (po stronie telefonu — `NWConnection`; w demo — imitacja serwera).
 @MainActor
 public protocol KMTunnelSocket: AnyObject {
-    /// Wysyła bajty do serwera; `completion(nil)` po przyjęciu przez stos TCP albo `completion(detail)` przy błędzie.
+    /// `completion(nil)` po przyjęciu przez stos TCP, przy błędzie `completion(detail)`
     func send(_ data: Data, completion: @escaping @MainActor (String?) -> Void)
-    /// Odbiera do `maxLength` bajtów; `eof` = serwer zamknął kierunek; `error` = `detail` z 8.3.
     func receive(maxLength: Int, completion: @escaping @MainActor (Data?, _ eof: Bool, _ error: String?) -> Void)
-    /// Półzamknięcie (TCP FIN w stronę serwera).
     func shutdownWrite()
     func close()
 }
 
 public enum KMTunnelOpenError: Error, Equatable, Sendable {
-    /// `detail`: `offline`, `dns`, `refused`, `timeout`, `reset`.
+    /// `offline`, `dns`, `refused`, `timeout`, `reset`
     case net(String)
 }
 
-/// Dostawca gniazd tunelu. Lista dozwolonych hostów jest sprawdzana w sesji (`TunnelPolicy`).
+/// Dozwolone hosty sprawdza sesja (`TunnelPolicy`), nie dostawca
 @MainActor
 public protocol KMTunnelProvider: AnyObject {
     func openSocket(host: String, port: Int, timeout: TimeInterval) async throws -> KMTunnelSocket
-    /// Informacje dla UI / tła (np. `beginBackgroundTask`). Bez treści tunelu (3.2 p. 3).
     func tunnelDidOpen(chan: UInt16, host: String)
     func tunnelDidClose(chan: UInt16, host: String, bytesUp: Int, bytesDown: Int, error: String?)
 }
 
 public enum KMError: Error, Equatable, Sendable {
-    /// Odpowiedź `ok:false` z kodem z rozdz. 8.3 (`info` = cała odpowiedź, np. `left`, `retryAfterMs`).
+    /// `info` = cała odpowiedź, np. `left`, `retryAfterMs`
     case remote(code: String, message: String?, info: JSONValue)
     case timeout
     case disconnected
-    /// Błąd warstwy ramek (`ERR`) albo przerwany strumień (`RST`).
     case frame(String)
     case versionMismatch(ProtocolVersion.Outcome)
     case invalidResponse(String)
@@ -58,7 +51,6 @@ public enum KMError: Error, Equatable, Sendable {
     }
 }
 
-/// Sesja protokołu po stronie telefonu: RPC (REQ/RESP), zdarzenia, bloby, upload (OTA) i tunele.
 @MainActor
 public final class KMSession {
     public struct Config: Sendable {
@@ -71,7 +63,6 @@ public final class KMSession {
         }
     }
 
-    /// Timeouty odpowiedzi wg tabel rozdz. 9 (domyślnie 5 s).
     public nonisolated static let timeouts: [String: TimeInterval] = [
         "hello": 5, "ping": 3, "auth.unlock": 5, "auth.lock": 3, "bye": 3,
         "status.get": 3, "account.refresh": 30, "fw.info": 3,
@@ -87,7 +78,7 @@ public final class KMSession {
     public nonisolated static let maxInFlight = 4
     public nonisolated static let tunnelWindow: UInt32 = 65536
     public nonisolated static let blobWindow: UInt32 = 65536
-    /// Brak ramek bloba przez tyle sekund → błąd (nadawca ponawia co 2 s, 5 razy).
+    /// Nadawca ponawia 5 razy co 2 s, stąd 12
     public nonisolated static let blobIdleTimeout: TimeInterval = 12
 
     public let config: Config
@@ -98,12 +89,10 @@ public final class KMSession {
     public private(set) var block = 4096
     public private(set) var rxWindow: UInt32 = 16384
 
-    /// Zdarzenia z kalkulatora (`evt`): nazwa + cały obiekt.
     public var onEvent: ((String, JSONValue) -> Void)?
-    /// Zmiana stanu blokady sesji (po `auth.unlock`, `auth.lock`, `E_LOCKED`).
     public var onLockChange: ((Bool) -> Void)?
     public weak var tunnelProvider: KMTunnelProvider?
-    /// Logowanie metadanych (bez treści tunelu i kodów — Z12).
+    /// Tylko metadane, bez kodów i treści tunelu
     public var log: ((String) -> Void)?
 
     private weak var transport: KMTransport?
@@ -129,9 +118,9 @@ public final class KMSession {
         var continuation: CheckedContinuation<Data, Error>?
         var result: Result<Data, Error>?
         var progress: ((Int, Int) -> Void)?
-        init(info: BlobInfo, now: TimeInterval) {
+        init(info: BlobInfo, chan: UInt16, now: TimeInterval) {
             self.info = info
-            self.receiver = StreamReceiver(chan: UInt16(info.chan), gen: 1, window: KMSession.blobWindow)
+            self.receiver = StreamReceiver(chan: chan, gen: 1, window: KMSession.blobWindow)
             self.lastFrameAt = now
         }
     }
@@ -149,8 +138,8 @@ public final class KMSession {
         let chan: UInt16
         let host: String
         var socket: KMTunnelSocket
-        var sender: StreamSender      // telefon → kalkulator (odpowiedź serwera)
-        var receiver: StreamReceiver  // kalkulator → telefon (żądanie do serwera)
+        var sender: StreamSender      // telefon → kalkulator
+        var receiver: StreamReceiver  // kalkulator → telefon
         var socketPending = 0
         var reading = false
         var socketEOF = false
@@ -167,6 +156,7 @@ public final class KMSession {
     }
     private var tunnels: [UInt16: Tunnel] = [:]
     private var opening: Set<UInt16> = []
+    private let startedAt: TimeInterval
     private var ticker: Task<Void, Never>?
 
     public init(transport: KMTransport, config: Config,
@@ -174,6 +164,7 @@ public final class KMSession {
         self.transport = transport
         self.config = config
         self.now = clock
+        startedAt = clock()
     }
 
     private var maxPayload: Int {
@@ -184,7 +175,6 @@ public final class KMSession {
 
     // MARK: - Start / koniec
 
-    /// Wysyła `hello` (7.1 p. 6) i uruchamia zegar timeoutów.
     @discardableResult
     public func start(net: NetState, now unix: UInt32 = UInt32(Date().timeIntervalSince1970)) async throws -> HelloResponse {
         startTicker()
@@ -202,7 +192,7 @@ public final class KMSession {
             resp = try await call("hello", args)
         } catch KMError.remote(let code, let msg, let info) where code == "E_PROTO" {
             if info["detail"]?.stringValue == "version" || msg == "version" {
-                // Kalkulator nie podał p — zakładamy, że jest starszy/nowszy wg pola `p` w błędzie.
+                // kalkulator nie zna naszego `p`, kto ma się zaktualizować wynika z `p` w błędzie
                 let calcP = info["p"]?.intValue ?? 0
                 throw KMError.versionMismatch(calcP > ProtocolVersion.p ? .updateApp : .updateCalculator)
             }
@@ -219,12 +209,11 @@ public final class KMSession {
         maxMsg = h.maxMsg ?? 32768
         reassembler.maxMessage = maxMsg
         block = h.block ?? 4096
-        rxWindow = UInt32(h.rxWindow ?? 16384)
+        rxWindow = UInt32(clamping: h.rxWindow ?? 16384)
         setLocked(h.locked)
         return h
     }
 
-    /// Zerwanie łącza: niejawny RST wszystkich strumieni, błędy dla oczekujących żądań.
     public func handleDisconnect() {
         guard !closed else { return }
         closed = true
@@ -258,7 +247,6 @@ public final class KMSession {
 
     // MARK: - RPC
 
-    /// Wysyła komendę i czeka na odpowiedź. `ok:false` → `KMError.remote`.
     public func call(_ cmd: String, _ args: [String: JSONValue] = [:], timeout: TimeInterval? = nil) async throws -> JSONValue {
         guard !closed else { throw KMError.disconnected }
         while pending.count >= KMSession.maxInFlight {
@@ -299,7 +287,6 @@ public final class KMSession {
         do { return try v.decode(T.self) } catch { throw KMError.invalidResponse(cmd) }
     }
 
-    /// Zdarzenie telefon → kalkulator (np. `net`).
     public func sendEvent(_ name: String, _ fields: [String: JSONValue] = [:]) {
         guard !closed else { return }
         var obj = fields
@@ -336,7 +323,6 @@ public final class KMSession {
 
     // MARK: - Odbiór
 
-    /// Notyfikacja z `CTRL_TX` albo `DATA_TX`.
     public func receive(_ data: Data, from characteristic: KMCharacteristic) {
         guard !closed else { return }
         let frame: Frame
@@ -385,9 +371,10 @@ public final class KMSession {
         case .resp:
             guard let p = pending.removeValue(forKey: s) else { return }
             log?("← \(p.cmd) seq=\(s) ok=\(json["ok"]?.boolValue ?? false)")
-            // Blob: odbiorca strumienia musi istnieć, zanim przyjdzie pierwsza ramka DATA.
-            if json["ok"]?.boolValue == true, let b = json["blob"], let info = try? b.decode(BlobInfo.self) {
-                blobs[UInt16(info.chan)] = BlobState(info: info, now: now())
+            // odbiorca musi istnieć, zanim przyjdzie pierwsza ramka DATA
+            if json["ok"]?.boolValue == true, let b = json["blob"], let info = try? b.decode(BlobInfo.self),
+               let chan = UInt16(exactly: info.chan) {
+                blobs[chan] = BlobState(info: info, chan: chan, now: now())
             }
             p.continuation.resume(returning: json)
             releaseSlot()
@@ -418,7 +405,7 @@ public final class KMSession {
         switch json["cmd"]?.stringValue {
         case "ping":
             respond(s, ["ok": true, "time": .num(Int(Date().timeIntervalSince1970)),
-                        "upS": .num(Int(ProcessInfo.processInfo.systemUptime))])
+                        "upS": .num(Int(now() - startedAt))])
         case "tun.open":
             handleTunOpen(seq: s, json)
         default:
@@ -470,7 +457,6 @@ public final class KMSession {
                 closeTunnelIfDone(tun)
             }
         case .nak:
-            // Errata p.10: zły offset NAK albo limit NAK bez postępu → RST i zamknięcie.
             if let u = uploads[f.chan] {
                 if let rst = u.sender.handleNak(off: f.off, now: t) {
                     sendData(rst)
@@ -505,33 +491,31 @@ public final class KMSession {
             b.continuation = nil
             c.resume(with: r)
         } else if !closed {
-            // `fetchBlob` jeszcze nie czeka (krótki blob przyszedł zaraz po RESP) — zachowaj wynik.
+            // krótki blob przyszedł zaraz po RESP, `fetchBlob` jeszcze nie czeka
             b.result = r
-            completedBlobs[UInt16(b.info.chan)] = b
+            completedBlobs[b.receiver.chan] = b
         }
     }
 
-    /// Komenda zwracająca blob (`hist.get`, `tests.get`, `diag.evlog`) → złożona i sprawdzona treść.
     public func fetchBlob(_ cmd: String, _ args: [String: JSONValue] = [:],
                           progress: ((Int, Int) -> Void)? = nil) async throws -> Data {
         let resp = try await call(cmd, args)
-        guard let chanV = resp["blob"]?["chan"]?.intValue else { throw KMError.invalidResponse(cmd) }
-        let chan = UInt16(chanV)
-        // Blob mógł się już zakończyć (zarejestrowany przy RESP), zanim tu wróciliśmy.
+        guard let chanV = resp["blob"]?["chan"]?.intValue, let chan = UInt16(exactly: chanV) else {
+            throw KMError.invalidResponse(cmd)
+        }
+        guard !closed else { throw KMError.disconnected }
         if let done = completedBlobs.removeValue(forKey: chan), let r = done.result { return try r.get() }
         guard let b = blobs[chan] else { throw KMError.frame("E_NO_STREAM") }
         b.progress = progress
         return try await withCheckedThrowingContinuation { b.continuation = $0 }
     }
 
-    // Bloby zakończone, zanim `fetchBlob` zdążył się zarejestrować (krótka treść w jednym bloku).
     private var completedBlobs: [UInt16: BlobState] = [:]
 
-    /// Przesyła dane do kalkulatora (OTA) od `offset`; kończy się po potwierdzeniu LAST.
     public func upload(chan: UInt16, gen: UInt16, offset: Int, window: Int, block: Int, data: Data,
                        progress: ((Int) -> Void)? = nil) async throws {
         guard !closed else { throw KMError.disconnected }
-        var s = StreamSender(chan: chan, gen: gen, startOffset: UInt32(offset), window: UInt32(window), block: block)
+        var s = StreamSender(chan: chan, gen: gen, startOffset: UInt32(clamping: offset), window: UInt32(clamping: window), block: block)
         if offset < data.count { s.append(data.subdata(in: offset..<data.count)) }
         s.finish()
         let u = UploadState(sender: s)
@@ -543,7 +527,6 @@ public final class KMSession {
         }
     }
 
-    /// Przerywa upload (np. użytkownik anulował) — RST do kalkulatora.
     public func cancelUpload(chan: UInt16, gen: UInt16) {
         guard let u = uploads.removeValue(forKey: chan) else { return }
         sendData(.rst(chan: chan, gen: gen, err: "E_CANCELLED"))
@@ -601,7 +584,7 @@ public final class KMSession {
         }
     }
 
-    // MARK: - Tunel (9.9, 10)
+    // MARK: - Tunel
 
     private func handleTunOpen(seq s: UInt16, _ json: JSONValue) {
         guard let chanV = json["chan"]?.intValue, (1...0xFFFE).contains(chanV),
@@ -623,7 +606,7 @@ public final class KMSession {
             respondError(s, "E_NET", ["detail": "offline"])
             return
         }
-        let calcWindow = UInt32(max(0, json["window"]?.intValue ?? Int(rxWindow)))
+        let calcWindow = UInt32(clamping: json["window"]?.intValue ?? Int(rxWindow))
         let connectMs = json["connectMs"]?.intValue ?? 12000
         opening.insert(chan)
         Task { @MainActor [weak self] in
@@ -668,7 +651,7 @@ public final class KMSession {
             }
         }
         if let reply = r.reply {
-            // ACK niesie aktualne okno (po uwzględnieniu danych czekających na gniazdo).
+            // okno z `reply` nie uwzględnia danych czekających na gniazdo
             if reply.type == .ack {
                 sendData(.ack(chan: tun.chan, gen: 1, off: reply.off, window: tun.receiver.window))
             } else {

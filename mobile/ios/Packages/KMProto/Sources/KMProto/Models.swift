@@ -1,7 +1,6 @@
 import Foundation
 
-// Modele odpowiedzi komend (rozdz. 9). Odbiorca ignoruje nieznane pola (8.2),
-// a pola, których kalkulator może nie wysłać, są opcjonalne.
+// Opcjonalne = kalkulator może nie wysłać
 
 public struct InfoValue: Codable, Equatable, Sendable {
     public var p: Int
@@ -48,7 +47,7 @@ public struct HelloResponse: Codable, Equatable, Sendable {
 
 public struct Battery: Codable, Equatable, Sendable {
     public var mv: Int
-    /// 0–100 albo −1 (nieznany).
+    /// 0-100, -1 = nieznany
     public var pct: Int
     public var charging: Bool
     public var usb: Bool
@@ -112,7 +111,7 @@ public struct FwInfo: Codable, Equatable, Sendable {
     public var idf: String?
 }
 
-/// Pola `settings.*` (rozdz. 9.3). Wszystkie opcjonalne — `settings.set` wysyła tylko zmienione.
+/// `settings.set` wysyła tylko zmienione pola, stąd same opcjonalne
 public struct SettingsValues: Codable, Equatable, Sendable {
     public var brightness: Int?
     public var language: Int?
@@ -129,10 +128,10 @@ public struct SettingsValues: Codable, Equatable, Sendable {
 
     public init() {}
 
-    /// Indeks `sleepMinutes` → czas w sekundach (30 s, 1, 2, 3, 4, 5, 10, 15, 20, 25, 30 min).
+    /// `sleepMinutes` to indeks w tej tablicy
     public static let sleepSeconds = [30, 60, 120, 180, 240, 300, 600, 900, 1200, 1500, 1800]
 
-    /// Walidacja zakresów jak w kalkulatorze (całość przed zapisem). Zwraca nazwę złego pola.
+    /// Zakresy jak w firmware, zwraca nazwę złego pola
     public func invalidField() -> String? {
         func bad(_ v: Int?, _ r: ClosedRange<Int>) -> Bool { v.map { !r.contains($0) } ?? false }
         if bad(brightness, 0...15) { return "brightness" }
@@ -148,7 +147,6 @@ public struct SettingsValues: Codable, Equatable, Sendable {
         return nil
     }
 
-    /// Różnica względem `old` — tylko pola, które się zmieniły.
     public func changes(from old: SettingsValues) -> SettingsValues {
         var d = SettingsValues()
         if brightness != old.brightness { d.brightness = brightness }
@@ -293,7 +291,7 @@ public struct HistoryEntry: Codable, Equatable, Sendable {
 
 public struct NoteItem: Codable, Equatable, Sendable, Identifiable, Hashable {
     public var idx: Int
-    /// Id notatki na serwerze albo `nil` (notatka lokalna).
+    /// id z serwera, `nil` = notatka lokalna
     public var i: String?
     public var t: String
     public var cLen: Int?
@@ -427,12 +425,11 @@ public struct SolveEvent: Codable, Equatable, Sendable {
     public var bytes: Int?
 }
 
-/// Klawisze dozwolone jako panic (8.2, `kalkPanicKeyAllowed`).
+/// Ta sama lista co `kalkPanicKeyAllowed` w firmware
 public enum PanicKey: String, CaseIterable, Sendable, Identifiable {
     case MUL, DIV, MPLUS, MMINUS, MR, MC, SQRT, PERCENT, MU
     public var id: String { rawValue }
 
-    /// Napis jak na klawiszu kalkulatora.
     public var label: String {
         switch self {
         case .MUL: return "×"

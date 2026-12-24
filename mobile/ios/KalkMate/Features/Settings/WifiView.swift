@@ -1,7 +1,6 @@
 import KMProto
 import SwiftUI
 
-/// Sieci Wi-Fi kalkulatora (9.5): lista zapisanych (bez haseł), dodawanie, usuwanie, skan.
 struct WifiView: View {
     @Environment(AppModel.self) private var model
     @State private var nets: [WifiNetwork] = []

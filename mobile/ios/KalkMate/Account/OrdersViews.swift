@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Zamówienia z konta (także złożone bez konta na ten sam e-mail) — jak w panelu kalkmate.pl.
 struct OrdersView: View {
     @Environment(AppModel.self) private var model
     @State private var orders: [AccountOrder] = []
@@ -181,7 +180,6 @@ struct OrderDetailView: View {
     }
 }
 
-/// Krok osi czasu realizacji zamówienia.
 private struct TimelineStep: View {
     let label: String
     let date: FlexDate?

@@ -1,11 +1,9 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Kolory marki KalkMate (jak kalkmate.pl: ink #0B0B0B, paper #F2EDE3, signal #D8FF3D)
-//
-// Każdy kolor ma wariant jasny i ciemny. Zasada kontrastu: limonka (`kmSignal`) jest wyłącznie
-// WYPEŁNIENIEM (przyciski, kropki, wykresy) z ciemnym tekstem `kmInk` na wierzchu; tekst i ikony
-// w kolorze akcentu używają `kmLime`, który w trybie jasnym jest ciemną oliwką (≥ 4.5:1 na papierze).
+// MARK: - Kolory
+// kmSignal tylko jako wypełnienie z kmInk na wierzchu, tekst i ikony w akcencie to kmLime
+// (limonka na jasnym tle jest nieczytelna)
 
 extension UIColor {
     convenience init(hex: UInt32, alpha: CGFloat = 1) {
@@ -21,30 +19,20 @@ extension UIColor {
 extension Color {
     private static func km(_ light: UIColor, _ dark: UIColor) -> Color { Color(uiColor: .km(light: light, dark: dark)) }
 
-    /// Tło aplikacji: papier marki (jasny) / ink (ciemny).
     static let kmBackground = km(UIColor(hex: 0xF3EFE7), UIColor(hex: 0x0B0B0B))
-    /// Powierzchnia kart.
     static let kmCard = km(UIColor(hex: 0xFFFFFF), UIColor(hex: 0x161616))
-    /// Wyższa powierzchnia (pola, przyciski drugorzędne, tła ikon).
     static let kmCardHigh = km(UIColor(hex: 0xECE6DA), UIColor(hex: 0x232323))
     static let kmStroke = km(UIColor(hex: 0x0B0B0B, alpha: 0.08), UIColor(hex: 0xF2EDE3, alpha: 0.09))
-    /// Tekst główny (zamiast białego — działa w obu trybach).
     static let kmText = km(UIColor(hex: 0x0B0B0B), UIColor(hex: 0xF2EDE3))
-    /// Tekst drugorzędny (kontrast ≥ 4.5:1 na tle i kartach).
     static let kmMuted = km(UIColor(hex: 0x5E5A52), UIColor(hex: 0xF2EDE3, alpha: 0.64))
-    /// Akcent jako TEKST/IKONA: limonka w ciemnym, oliwka w jasnym.
     static let kmLime = km(UIColor(hex: 0x4A6600), UIColor(hex: 0xD8FF3D))
-    /// Limonka marki jako WYPEŁNIENIE (zawsze #D8FF3D) — tekst na niej: `kmInk`.
     static let kmSignal = Color(uiColor: UIColor(hex: 0xD8FF3D))
-    /// Ciemny tekst na limonce (kontrast > 15:1).
     static let kmInk = Color(uiColor: UIColor(hex: 0x0B0B0B))
-    /// Tło „urządzenia” (karta kalkulatora, ekran OLED) — ciemne w obu trybach.
     static let kmDevice = km(UIColor(hex: 0x121212), UIColor(hex: 0x141414))
     static let kmOk = km(UIColor(hex: 0x1D7A36), UIColor(hex: 0x5AD973))
     static let kmWarn = km(UIColor(hex: 0x9A5600), UIColor(hex: 0xFFB840))
     static let kmDanger = km(UIColor(hex: 0xC4321A), UIColor(hex: 0xFF6A52))
 
-    /// Nazwa zgodna z wcześniejszym kodem: tekst na limonce.
     static let onSignal = kmInk
 }
 
@@ -73,7 +61,7 @@ enum KMSpace {
     static let xxl: CGFloat = 32
 }
 
-/// Promienie zgodne z grupowanymi listami iOS (sekcje list i karty na jednym ekranie wyglądają tak samo).
+// jak w listach iOS, żeby karty i sekcje wyglądały tak samo
 enum KMRadius {
     static let card: CGFloat = 12
     static let hero: CGFloat = 18
@@ -82,22 +70,16 @@ enum KMRadius {
 }
 
 // MARK: - Typografia
-//
-// Jak na stronie: nagłówki szeryfowe (Fraunces → systemowy New York), małe „eyebrow” mono
-// wersalikami (JetBrains Mono → SF Mono), reszta SF Pro. Wszystko skaluje się z Dynamic Type.
 
 extension Font {
-    /// Duży tytuł ekranu (szeryfowy).
     static let kmDisplay = Font.system(.largeTitle, design: .serif).weight(.semibold)
     static let kmTitle = Font.system(.title, design: .serif).weight(.semibold)
     static let kmTitle2 = Font.system(.title2, design: .serif).weight(.semibold)
     static let kmTitle3 = Font.system(.title3, design: .serif).weight(.semibold)
-    /// Liczby-bohaterowie (saldo, procent postępu).
     static let kmNumber = Font.system(.largeTitle, design: .rounded).weight(.bold).monospacedDigit()
     static let kmEyebrow = Font.system(.caption2, design: .monospaced).weight(.semibold)
 }
 
-/// Mały nagłówek mono wersalikami (jak `km-mono-eyebrow` na kalkmate.pl).
 struct Eyebrow: View {
     let text: String
     var color: Color = .kmLime
@@ -114,7 +96,6 @@ struct Eyebrow: View {
 
 // MARK: - Listy i karty
 
-/// Wspólny wygląd list i formularzy: tło marki zamiast systemowego szarego.
 struct KMListStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -122,14 +103,11 @@ struct KMListStyle: ViewModifier {
             .background(Color.kmBackground.ignoresSafeArea())
             .listRowBackground(Color.kmCard)
             .listSectionSpacing(.compact)
-            // Odstęp dużego tytułu od pierwszej sekcji (także przy dużym tekście).
             .contentMargins(.top, 14, for: .scrollContent)
             .labelStyle(KMBadgeLabelStyle())
     }
 }
 
-/// Etykiety w listach: ikona w zaokrąglonym kafelku (jak w Ustawieniach iOS), kolor ikony dziedziczony
-/// (akcent w wierszach nawigacji, czerwony w akcjach usuwania).
 struct KMBadgeLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         BadgeLabel(configuration: configuration)
@@ -152,7 +130,6 @@ private struct BadgeLabel: View {
     }
 }
 
-/// Karta: zaokrąglona powierzchnia z cienką krawędzią; w trybie jasnym delikatny cień.
 struct KMCardStyle: ViewModifier {
     var padding: CGFloat
     @Environment(\.colorScheme) private var scheme
@@ -170,12 +147,10 @@ struct KMCardStyle: ViewModifier {
 extension View {
     func kmList() -> some View { modifier(KMListStyle()) }
 
-    /// Wiersz listy na tle karty.
     func kmRow() -> some View { listRowBackground(Color.kmCard) }
 
     func kmCard(padding: CGFloat = 16) -> some View { modifier(KMCardStyle(padding: padding)) }
 
-    /// Animacja tylko, gdy użytkownik nie wyłączył ruchu (Ograniczanie ruchu).
     func kmAnimation<V: Equatable>(_ animation: Animation = .snappy, value: V) -> some View {
         modifier(KMMotion(animation: animation, value: value))
     }
@@ -193,8 +168,6 @@ private struct KMMotion<V: Equatable>: ViewModifier {
 
 // MARK: - Przyciski
 
-/// Główny przycisk: limonka marki z ciemnym tekstem (kontrast > 15:1) w obu trybach.
-/// Wyłączony: neutralna powierzchnia z tekstem drugorzędnym (czytelny w obu trybach).
 struct KMPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -220,7 +193,6 @@ struct KMPrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Drugorzędny: wyższa powierzchnia, tekst w kolorze akcentu.
 struct KMSecondaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -241,7 +213,6 @@ struct KMSecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Kafelek szybkiej akcji (ekran główny): ikona w kółku + podpis.
 struct KMTileButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -265,10 +236,9 @@ extension ButtonStyle where Self == KMTileButtonStyle {
     static var kmTile: KMTileButtonStyle { KMTileButtonStyle() }
 }
 
-// MARK: - Wygląd systemowych pasków (UIKit)
+// MARK: - Paski systemowe
 
 enum KMAppearance {
-    /// Szeryfowe duże tytuły (jak nagłówki kalkmate.pl), segmenty w barwach marki.
     @MainActor static func apply() {
         let text = UIColor.km(light: UIColor(hex: 0x0B0B0B), dark: UIColor(hex: 0xF2EDE3))
         func serif(_ style: UIFont.TextStyle, weight: UIFont.Weight) -> UIFont {
@@ -285,7 +255,7 @@ enum KMAppearance {
 
         let hairline = UIColor.km(light: UIColor(hex: 0x0B0B0B, alpha: 0.10), dark: UIColor(hex: 0xF2EDE3, alpha: 0.10))
         let standard = UINavigationBarAppearance()
-        // Nieprzezroczyste paski: limonkowe przyciski przewijane pod spodem nie „brudzą” koloru paska.
+        // nieprzezroczyste, bo limonkowe przyciski pod spodem brudziły pasek
         standard.configureWithOpaqueBackground()
         standard.backgroundColor = bg
         standard.shadowColor = hairline

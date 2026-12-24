@@ -16,7 +16,6 @@ final class FakeTunnelProvider: KMTunnelProvider {
     }
 }
 
-/// Sesja telefonu ↔ emulowany kalkulator przez pełny stos ramek (etap T2 bez radia).
 @MainActor
 final class SessionTests: XCTestCase {
     var calc: DemoCalculator!
@@ -112,7 +111,7 @@ final class SessionTests: XCTestCase {
 
     func testLargeMessageFragmentation() async throws {
         try await unlocked()
-        let content = String(repeating: "Wzór $x^2$ — zażółć. ", count: 180) // > 3000 B, wiele ramek
+        let content = String(repeating: "Wzór $x^2$ — zażółć. ", count: 180)
         let put = try await session.call(NotePutResponse.self, "notes.put", ["t": "Długa", "c": .string(content)])
         XCTAssertEqual(put.mode, "server")
         let list = try await session.call(NotesListResponse.self, "notes.list")

@@ -1,12 +1,13 @@
 import Foundation
+import os
 import Security
 
-/// Tokeny sesji konta KalkMate — wyłącznie w Keychain, tylko na tym urządzeniu
-/// (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`: bez kopii w iCloud i w kopii zapasowej,
-/// dostępne też w tle po pierwszym odblokowaniu telefonu). Serwer zna tylko skrót tokenu.
+// ThisDeviceOnly: tokeny nie przechodzą przez iCloud ani kopię na inny telefon
+// AfterFirstUnlock: dostępne też w tle
 enum SessionVault {
     private static let service = "pl.kalkmate.app.session"
     private static let account = "kalkmate"
+    private static let log = Logger(subsystem: "pl.kalkmate.app", category: "account")
 
     static func load() -> AuthTokens? {
         let q: [String: Any] = [
@@ -23,16 +24,21 @@ enum SessionVault {
 
     static func save(_ tokens: AuthTokens) {
         guard let data = try? JSONEncoder().encode(tokens) else { return }
-        delete()
         let q: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
+        ]
+        let values: [String: Any] = [
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-            kSecAttrSynchronizable as String: false,
             kSecValueData as String: data,
         ]
-        SecItemAdd(q as CFDictionary, nil)
+        // nadpisanie zamiast usuń + dodaj: nieudany zapis nie kasuje sesji
+        var status = SecItemUpdate(q as CFDictionary, values as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(q.merging(values) { _, new in new } as CFDictionary, nil)
+        }
+        if status != errSecSuccess { log.error("zapis sesji w Keychain: \(status, privacy: .public)") }
     }
 
     static func delete() {
