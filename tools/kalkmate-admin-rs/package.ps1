@@ -1,4 +1,4 @@
-# Składa przenośną paczkę KalkMate Admin dla Windows: dist\KalkMate-Admin + zip.
+﻿# Składa przenośną paczkę KalkMate Admin dla Windows: dist\KalkMate-Admin + zip.
 # Użycie: powershell -ExecutionPolicy Bypass -File package.ps1
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot

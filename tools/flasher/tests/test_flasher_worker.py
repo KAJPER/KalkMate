@@ -28,12 +28,25 @@ MAC = "68EE8F6056A4"
 
 
 class FakeNiimbot:
+    FEED_MAX_MM = 5
+
+    @staticmethod
+    def feed_mm(value):
+        return float(value or 0)
+
     def __init__(self, ports=("COM29",)):
         self.ports = list(ports)
         self.printed = []
 
     def bluetooth_ports(self):
         return list(self.ports)
+
+    def render_test_label(self, mm):
+        return ("test", mm)
+
+    def print_image_auto(self, port, img, **kw):
+        self.printed.append((port, img, kw["feed_after"]))
+        return port
 
     def normalize_id(self, mac):
         import re
@@ -210,6 +223,8 @@ class StateTests(WorkerTestBase):
         self.assertFalse(self.cmd("set_config", values={"baud": "abc"})["ok"])
         self.assertFalse(self.cmd("set_config", values={"esptool": "  "})["ok"])
         self.assertFalse(self.cmd("set_config", values="x")["ok"])
+        for bad in (-1, 6, "abc", None):
+            self.assertFalse(self.cmd("set_config", values={"label_feed_mm": bad})["ok"], bad)
 
     def test_set_config_saves(self):
         tool = os.path.join(self.tmp, "esptool.py")
@@ -217,6 +232,7 @@ class StateTests(WorkerTestBase):
         r = self.cmd("set_config", values={"esptool": tool, "baud": "460800",
                                            "label_printer_port": "COM30",
                                            "label_print_after_flash": False,
+                                           "label_feed_mm": 2,
                                            "espsecure": ""})
         self.assertTrue(r["ok"], r)
         with open(flasher.CONFIG_PATH, encoding="utf-8") as f:
@@ -225,6 +241,7 @@ class StateTests(WorkerTestBase):
         self.assertEqual(saved["baud"], 460800)
         self.assertEqual(saved["label_printer_port"], "COM30")
         self.assertFalse(saved["label_print_after_flash"])
+        self.assertEqual(saved["label_feed_mm"], 2)
         self.assertNotIn("espsecure", saved)
         self.assertEqual(self.last("config")["values"]["baud"], 460800)
 
@@ -543,6 +560,18 @@ class KeyAndLabelTests(WorkerTestBase):
         self.assertTrue(r["ok"], r)
         self.assertEqual(self.nl.printed, [("COM29", MAC, None)])
         self.assertTrue(self.last("label_result")["ok"])
+
+    def test_print_test_label_saves_feed(self):
+        self.cmd("label_ports")
+        self.assertFalse(self.cmd("print_test_label", feed_mm=9)["ok"])
+        with mock.patch.object(threading, "Thread", _InlineThread):
+            r = self.cmd("print_test_label", feed_mm=1.5)
+            self.cmd("print_label", device_id=MAC)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(self.nl.printed, [("COM29", ("test", 1.5), 1.5), ("COM29", MAC, None)])
+        self.assertTrue(self.last("label_result")["ok"])
+        with open(flasher.CONFIG_PATH, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["label_feed_mm"], 1.5)
 
     def test_print_label_without_pillow(self):
         self.w.h.nl = None

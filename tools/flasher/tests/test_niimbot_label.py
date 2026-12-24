@@ -131,6 +131,30 @@ class PrintTests(Base):
         n_rows = sum(1 for c in dev.commands() if c in (0x83, 0x84, 0x85))
         self.assertEqual(n_rows, len(nl.encode_image(img)[2]), "obraz wyslany tylko raz")
 
+    def test_feed_extends_label_in_same_job(self):
+        dev = FakeDevice()
+        img = self.img()
+        nl.print_image_auto("COM7", img, 2, serial_factory=dev.factory, feed_after=2)
+        self.assertEqual(len(dev.jobs), 1)
+        j = dev.jobs[0]
+        rows, _, data = nl.image_rows(img)
+        self.assertEqual(j["size"]["rows"], rows + 24)            # 2 mm przy 300 dpi
+        got = [j["rows"][y] for y in range(rows + 24)]
+        self.assertEqual(got[:rows], data, "tresc etykiety bez zmian")
+        self.assertEqual(set(got[rows:]), {bytes(72)}, "pas wysuwu musi byc pusty")
+
+    def test_print_waits_until_printer_is_ready(self):
+        # B1 Pro fw 2.18: "typ etykiety" odrzucony (00) tuz po poprzednim wydruku
+        for model in (4096, 4097):
+            dev = FakeDevice(model=model, refuse_after_end=2)
+            for _ in range(2):
+                nl.print_image_auto("COM7", self.img(), serial_factory=dev.factory, keep_alive=5)
+            self.assertEqual(len(dev.jobs), 2)
+            nl.close_connections()
+
+    def test_feed_setting_is_clamped(self):
+        self.assertEqual([nl.feed_mm(v) for v in (None, "x", -1, 2, "2.5", 99)], [0, 0, 0, 2, 2.5, 5])
+
     def test_retry_on_failed_open(self):
         dev = FakeDevice(fail_opens=2)
         nl.print_image_auto("COM7", self.img(), serial_factory=dev.factory, log=self.logs.append)

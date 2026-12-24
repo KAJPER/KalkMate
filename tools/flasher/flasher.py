@@ -206,6 +206,7 @@ def load_config():
         # Drukarka etykiet ID (Niimbot, Bluetooth COM). Pusty port = nie drukuj.
         "label_printer_port": "",
         "label_print_after_flash": True,
+        "label_feed_mm": 0,             # wysuw papieru po wydruku (0-5 mm)
     }
     if os.path.exists(CONFIG_PATH):
         with open(CONFIG_PATH, "r", encoding="utf-8") as f:
@@ -759,6 +760,7 @@ class FlasherApp:
             # ponownego zestawiania Bluetooth); martwy port -> nastepny port BT.
             used = nl.print_id_label(port, dev, fw_version, keep_alive=LABEL_KEEP_ALIVE,
                                      candidates=nl.bluetooth_ports(),
+                                     feed_after=nl.feed_mm(self.cfg.get("label_feed_mm")),
                                      log=lambda m: self.log(m, "#8AB"))
             self.log(f"[i] Etykieta ID {dev} wydrukowana", "#0F0")
             if used and used != port:
@@ -990,7 +992,8 @@ def _cli_niimbot_back(argv):
     try:
         # port_busy_wait: port moze chwilowo trzymac programator (worker) po swoim wydruku
         used = nl.print_image_on(port or cands[0], img, copies, candidates=cands,
-                                 port_busy_wait=LABEL_KEEP_ALIVE + 5, log=_err)
+                                 port_busy_wait=LABEL_KEEP_ALIVE + 5, log=_err,
+                                 feed_after=nl.feed_mm(cfg.get("label_feed_mm")))
     except Exception as e:  # noqa: BLE001
         print(f"BLAD: {e}")
         return 1

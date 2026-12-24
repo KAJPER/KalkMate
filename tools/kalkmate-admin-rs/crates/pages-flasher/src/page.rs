@@ -184,6 +184,7 @@ pub struct FlasherPage {
     label_id: String,
     label_id_mac: Option<String>,
     label_printing: bool,
+    label_feed: Option<f64>,
 
     // kod AI z zamówienia
     picker: OrderPicker,
@@ -468,8 +469,9 @@ impl FlasherPage {
             }
             Event::LabelResult { ok, device_id, error } => {
                 self.label_printing = false;
+                let device_id = if device_id.is_empty() { "testowa".to_string() } else { device_id };
                 if ok {
-                    self.notices.push((Tone::Success, format!("Wydrukowano etykietę {device_id}")));
+                    self.notices.push((Tone::Success, format!("Etykieta {device_id}: wydrukowana")));
                 } else {
                     self.notices.push((Tone::Danger, format!("Etykieta {device_id}: {error}")));
                 }
@@ -497,7 +499,7 @@ impl FlasherPage {
                     self.pending = None;
                     self.push_log(format!("[!] Odmowa programowania: {}", r.error), Level::Err);
                 }
-                "print_label" => self.label_printing = false,
+                "print_label" | "print_test_label" => self.label_printing = false,
                 _ => {}
             }
             if cmd != "shutdown" {
@@ -1097,6 +1099,7 @@ impl FlasherPage {
         let mut cfg_change: Option<(&str, Value)> = None;
         let mut refresh_ports = false;
         let mut print = false;
+        let mut test: Option<f64> = None;
         ui::section(ui, "Etykieta ID (Niimbot)", |_| {}, |ui| {
             if !self.hello.as_ref().is_some_and(|h| h.label_support) {
                 ui::callout(ui, Tone::Warning, "Brak modułu etykiet (Pillow) w programatorze — druk niedostępny.");
@@ -1126,6 +1129,24 @@ impl FlasherPage {
                 }
             });
             ui.horizontal(|ui| {
+                ui.label("Wysuw po wydruku");
+                let mut mm = self.label_feed.unwrap_or_else(|| self.config.get("label_feed_mm").and_then(Value::as_f64).unwrap_or(0.0));
+                let r = ui.add(egui::DragValue::new(&mut mm).range(0.0..=5.0).speed(0.02).fixed_decimals(1).suffix(" mm")
+                    .custom_parser(|s| s.trim().trim_end_matches("mm").trim().replace(',', ".").parse().ok()));
+                if r.changed() {
+                    self.label_feed = Some(mm);
+                }
+                // zapis dopiero po skończeniu, nie przy każdym ruchu myszy
+                if !r.dragged() && !r.has_focus()
+                    && let Some(mm) = self.label_feed.take()
+                {
+                    cfg_change = Some(("label_feed_mm", json!((mm * 10.0).round() / 10.0)));
+                }
+                if ui.add_enabled_ui(!self.label_printing && self.worker.is_some(), |ui| ui::button(ui, icons::PRINTER, "Etykieta testowa")).inner.clicked() {
+                    test = Some((mm * 10.0).round() / 10.0);
+                }
+            });
+            ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut self.label_id).hint_text("ID / MAC (12 znaków hex)").font(egui::TextStyle::Monospace).desired_width(150.0));
                 let ok_id = self.label_id.chars().filter(|c| c.is_ascii_hexdigit()).count() == 12;
                 if ui.add_enabled_ui(ok_id && !self.label_printing && self.worker.is_some(), |ui| ui::button(ui, icons::PRINTER, "Drukuj")).inner.clicked() {
@@ -1140,6 +1161,10 @@ impl FlasherPage {
         }
         if refresh_ports {
             self.send("label_ports", Value::Null);
+        }
+        if let Some(mm) = test {
+            self.label_printing = true;
+            self.send("print_test_label", json!({ "feed_mm": mm }));
         }
         if print {
             self.label_printing = true;

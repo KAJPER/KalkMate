@@ -10,6 +10,7 @@ NiimBlue) po Bluetooth SPP (port COM). Bez zaleznosci poza pyserial + Pillow.
 Test z linii polecen:
     python niimbot_label.py COM29 14C19F442A48 [wersja_fw]
     python niimbot_label.py --png out.png 14C19F442A48   (podglad bez drukowania)
+    python niimbot_label.py --test COM29 1.5             (etykieta testowa, wysuw mm)
     python niimbot_label.py --diag [COM29]               (ktory port dziala, jak szybko)
 """
 import re
@@ -59,6 +60,8 @@ def code128b_modules(text):
 # 50x30 mm @ 300 dpi; 50 mm w poprzek glowicy B1 Pro (48 mm = 576 px),
 # 30 mm wzdluz tasmy (354 px). Sprawdzone wydrukiem z ramka.
 LABEL_W, LABEL_H = 576, 354
+PX_PER_MM = LABEL_H / 30
+FEED_MAX_MM = 5
 _ID_RE = re.compile(r"^[0-9A-F]{12}$")
 
 
@@ -69,6 +72,26 @@ def normalize_id(mac):
     return dev
 
 
+def feed_mm(value):
+    """Ustawienie label_feed_mm -> liczba 0..FEED_MAX_MM (bledne = 0)."""
+    try:
+        return max(0.0, min(float(FEED_MAX_MM), float(value or 0)))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def extend_label(img, mm):
+    """Dokleja pusty pas pod etykieta: drukarka zatrzymuje papier o tyle dalej.
+    Niimbot nie ma komendy wysuwu, a osobny pusty wydruk doklada wlasny ruch papieru
+    (B1 Pro: za daleko nawet przy 0,1 mm), stad pas w tym samym zadaniu."""
+    rows = round(feed_mm(mm) * PX_PER_MM)
+    if not rows:
+        return img
+    out = Image.new("1", (img.width, img.height + rows), 1)
+    out.paste(img, (0, 0))
+    return out
+
+
 def _font(names, size):
     for n in names:
         try:
@@ -76,6 +99,23 @@ def _font(names, size):
         except OSError:
             continue
     return ImageFont.load_default()
+
+
+def render_test_label(mm, w=LABEL_W, h=LABEL_H):
+    """Ramka z podzialka w mm: widac, gdzie staje papier i czy nastepna etykieta jest rowno."""
+    img = Image.new("1", (w, h), 1)
+    d = ImageDraw.Draw(img)
+    d.rectangle([12, 12, w - 13, h - 13], outline=0, width=3)
+    small = _font(["arialbd.ttf", "DejaVuSans-Bold.ttf"], 20)
+    for i in range(2, 29):
+        y = round(i * PX_PER_MM)
+        d.line([12, y, 62 if i % 5 == 0 else 37, y], fill=0, width=2)
+        if i % 5 == 0:
+            d.text((70, y), str(i), font=small, fill=0, anchor="lm")
+    d.text((330, 135), "TEST", font=_font(["arialbd.ttf", "DejaVuSans-Bold.ttf"], 90), fill=0, anchor="mm")
+    d.text((330, 225), f"wysuw {feed_mm(mm):.1f} mm".replace(".", ","),
+           font=_font(["arial.ttf", "DejaVuSans.ttf"], 44), fill=0, anchor="mm")
+    return img
 
 
 def render_id_label(device_id, fw_version=None, w=LABEL_W, h=LABEL_H):
@@ -257,6 +297,7 @@ CMD_CONNECT = 0xC1
 CMD_HEARTBEAT = 0xDC
 CMD_PAGE_END = 0xE3
 CMD_PRINT_END = 0xF3
+
 
 # odpowiedzi (drukarka -> klient)
 RX_NOT_SUPPORTED = 0x00
@@ -648,6 +689,18 @@ class NiimbotPrinter:
         if d[:1] != b"\x01":
             raise NiimbotPrintError(f"Drukarka odrzucila {name} (odp. {d.hex()})")
 
+    def _ok_when_ready(self, name, cmd, data, wait=3.0):
+        """Jak _ok, ale odmowe ponawia przez `wait` s: B1 Pro odrzuca pierwsza komende
+        zadania, dopoki dociaga papier po poprzednim."""
+        end = time.monotonic() + wait
+        while True:
+            try:
+                return self._ok(name, cmd, data)
+            except NiimbotPrintError:
+                if time.monotonic() > end:
+                    raise
+                time.sleep(0.3)
+
     # -- informacje ---------------------------------------------------------------
     def handshake(self):
         """Connect + model + wersja protokolu. Pierwszy pakiet po zestawieniu lacza
@@ -788,8 +841,8 @@ class NiimbotPrinter:
                 pass
             time.sleep(0.3)
 
-    def print_image(self, img, copies=1, density=3, label_type=1, *, timeout=None, busy_wait=8.0,
-                    encoded=None):
+    def print_image(self, img, copies=1, density=3, label_type=1, *, timeout=None,
+                    busy_wait=8.0, encoded=None):
         """Drukuje obraz w `copies` kopiach JEDNYM zadaniem (licznik kopii drukarki -
         obraz idzie przez Bluetooth tylko raz). Wraca po wydruku wszystkich kopii."""
         copies = max(1, min(int(copies), 999))
@@ -799,12 +852,12 @@ class NiimbotPrinter:
         v4 = self.task == "v4"
         timeout = timeout if timeout is not None else 10.0 + 6.0 * copies
         if v4:
-            self._ok("typ etykiety", CMD_SET_LABEL_TYPE, [label_type])
+            self._ok_when_ready("typ etykiety", CMD_SET_LABEL_TYPE, [label_type])
             self._ok("gestosc", CMD_SET_DENSITY, [density])
             # printStart9b: strony, 4x0, kolor (0 = jednokolorowy), szybkosc, flaga
             self._start(struct.pack(">H", copies) + b"\x00\x00\x00\x00" + bytes([0, 1, 0]), busy_wait)
         else:
-            self._ok("gestosc", CMD_SET_DENSITY, [density])
+            self._ok_when_ready("gestosc", CMD_SET_DENSITY, [density])
             self._ok("typ etykiety", CMD_SET_LABEL_TYPE, [label_type])
             # printStart7b: strony, 4x0, kolor
             self._start(struct.pack(">H", copies) + b"\x00\x00\x00\x00\x00", busy_wait)
@@ -963,10 +1016,11 @@ def _dedupe(seq):
 
 
 def print_image_auto(port, img, copies=1, *, candidates=None, keep_alive=0, port_busy_wait=0.0,
-                     log=None, serial_factory=None, **print_kw):
+                     log=None, serial_factory=None, feed_after=0, **print_kw):
     """Drukuje obraz (copies kopii jednym zadaniem). Gdy `port` nie dziala na etapie
     POLACZENIA (nic jeszcze nie wyslano do druku), probuje kolejnych `candidates`
     (porty Bluetooth). Zwraca port, na ktorym wydrukowano."""
+    img = extend_label(img, feed_after)
     encoded = encode_image(img)           # przed otwarciem portu - lacze BT nie czeka na CPU
     ports = _dedupe([port] + list(candidates or []))
     if not ports:
@@ -1180,6 +1234,9 @@ if __name__ == "__main__":
         print("zapisano", sys.argv[2])
     elif len(sys.argv) >= 2 and sys.argv[1] == "--diag":
         sys.exit(0 if diag(sys.argv[2] if len(sys.argv) > 2 else None) else 1)
+    elif len(sys.argv) >= 4 and sys.argv[1] == "--test":
+        _mm = feed_mm(sys.argv[3])
+        print("wydrukowano na", print_image_auto(sys.argv[2], render_test_label(_mm), feed_after=_mm, log=print))
     elif len(sys.argv) >= 3:
         used = print_id_label(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None,
                               log=print)

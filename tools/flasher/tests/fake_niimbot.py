@@ -27,7 +27,7 @@ class FakeDevice:
                  open_error="OSError(22, 'The semaphore timeout period has expired.', None, 121)",
                  silent=False, drop_first=0, garbage=b"", latency=0.0, busy_starts=0,
                  lid_open=False, paper=True, min_row_gap=0.0, mute_after=None, status_error=0,
-                 drop_after_end=False):
+                 drop_after_end=False, refuse_after_end=0):
         self.model = model
         self.protocol = protocol
         self.connect_result = connect_result
@@ -44,6 +44,8 @@ class FakeDevice:
         self.mute_after = mute_after          # po tej komendzie drukarka milknie
         self.status_error = status_error
         self.drop_after_end = drop_after_end
+        self.refuse_after_end = refuse_after_end   # tyle ustawien odrzuca po wydruku
+        self.refuse = 0
         self.muted = False
         self.opens = 0
         self.open_handles = 0
@@ -105,6 +107,9 @@ class FakeDevice:
             if data[:1] == b"\x04":
                 return pkt(0xD9, bytes([0x1D, 0xDE, 0x28, 0x47, lid, pap, 1, 0, 0, 0, 0, 0, 0]))
             return pkt(0xDD, bytes([0] * 9 + [lid, 40, pap, 1]))
+        if cmd in (0x21, 0x23) and self.refuse:
+            self.refuse -= 1
+            return pkt(cmd + 0x10, b"\x00")
         if cmd in (0x21, 0x23):
             return pkt(cmd + 0x10, b"\x01")
         if cmd == 0x01:
@@ -151,6 +156,7 @@ class FakeDevice:
             if self.job is not None:
                 self.job["ended"] = True
                 self.jobs.append(self.job)
+                self.refuse = self.refuse_after_end
                 self.job = None
             if self.drop_after_end:
                 self.drop += 1

@@ -35,7 +35,8 @@ Komendy (stdin):
   ping                         -> odpowiedz {"pong": true}
   set_detect {on}              -> wl./wyl. automatyczne wykrywanie portu (np. gdy ekran niewidoczny)
   refresh_device               -> zapomnij biezace urzadzenie i odczytaj MAC od nowa
-  set_config {values}          -> esptool, espefuse, espsecure, baud, label_printer_port, label_print_after_flash
+  set_config {values}          -> esptool, espefuse, espsecure, baud, label_printer_port, label_print_after_flash,
+                                  label_feed_mm (wysuw papieru po wydruku)
   set_firmware_dir {dir}       -> folder z bootloader.bin + partitions.bin + firmware.bin
   firmware_info / key_info     -> odswiez zdarzenie firmware / key
   generate_key {confirm}       -> NOWY klucz FE (confirm musi byc "NOWY KLUCZ"); nigdy nie nadpisuje
@@ -44,6 +45,7 @@ Komendy (stdin):
                                   dzialajacy port wybrany/zapisany, drugie zdarzenie
                                   label_ports z polem "probe"
   print_label {device_id}      -> etykieta ID (Code 128) na Niimbot
+  print_test_label {feed_mm}   -> zapisuje label_feed_mm i drukuje etykiete testowa
   production_log {limit}       -> ostatnie wpisy production_log.csv
   preflight {mode, code, lang, wipe_rel}
                                -> odpowiedz {confirms: [...], port, mac, mode, wipe}
@@ -74,7 +76,7 @@ import flasher_common as fc
 PROTOCOL = 1
 STEP_RE = re.compile(r"^\[(\d)/(\d)\]\s*(.*)")
 CONFIG_KEYS = ("esptool", "espefuse", "espsecure", "baud",
-               "label_printer_port", "label_print_after_flash")
+               "label_printer_port", "label_print_after_flash", "label_feed_mm")
 BAUDS = (115200, 230400, 460800, 921600, 1500000, 2000000)
 TYPED_PROD_REL = "PROD_REL"
 TYPED_NEW_KEY = "NOWY KLUCZ"
@@ -440,6 +442,16 @@ class Worker:
             self._label_probing = False
 
     def print_label(self, dev, fw_version=None):
+        nl = self.h.nl
+        return self._print(f"etykiete ID {dev}", lambda port, **kw: nl.print_id_label(port, dev, fw_version, **kw))
+
+    def print_test_label(self):
+        nl = self.h.nl
+        mm = nl.feed_mm(self.cfg.get("label_feed_mm"))
+        return self._print(f"etykiete testowa (wysuw {mm:.1f} mm)",
+                           lambda port, **kw: nl.print_image_auto(port, nl.render_test_label(mm), **kw))
+
+    def _print(self, what, send):
         """Druk etykiety; bledy tylko do logu (jak FlasherApp._print_label). Zwraca (ok, blad).
         Polaczenie z drukarka zostaje otwarte LABEL_KEEP_ALIVE s; gdy wybrany port nie
         odpowiada, probowane sa pozostale porty Bluetooth (dzialajacy zostaje zapisany)."""
@@ -448,17 +460,17 @@ class Worker:
             if not port:
                 self.log("[!] Etykieta: nie wybrano portu drukarki", "warn")
                 return False, "nie wybrano portu drukarki"
-            self.log(f"[i] Drukuje etykiete ID {dev} na {port}...", "dev")
-            used = self.h.nl.print_id_label(port, dev, fw_version, keep_alive=LABEL_KEEP_ALIVE,
-                                            candidates=self._bt_ports(),
-                                            log=lambda m: self.log(m, "dev"))
-            self.log(f"[i] Etykieta ID {dev} wydrukowana", "ok")
+            self.log(f"[i] Drukuje {what} na {port}...", "dev")
+            used = send(port, keep_alive=LABEL_KEEP_ALIVE, candidates=self._bt_ports(),
+                        feed_after=self.h.nl.feed_mm(self.cfg.get("label_feed_mm")),
+                        log=lambda m: self.log(m, "dev"))
+            self.log(f"[i] Wydrukowano {what}", "ok")
             if used and used != port:
                 self._set_label_port(used, f"{port} nie odpowiadal")
                 self.emit("label_ports", ports=self._bt_ports(), selected=used)
             return True, ""
         except Exception as e:  # noqa: BLE001
-            self.log(f"[!] Etykieta ID {dev}: {e}", "warn")
+            self.log(f"[!] Nie wydrukowano ({what}): {e}", "warn")
             return False, str(e)
 
     # -- flash: walidacja + potwierdzenia ------------------------------------------
@@ -718,6 +730,14 @@ class Worker:
                     raise CommandError(f"baud: dozwolone {', '.join(map(str, BAUDS))}")
             elif k == "label_print_after_flash":
                 v = bool(v)
+            elif k == "label_feed_mm":
+                try:
+                    ok = 0 <= float(v) <= self.h.nl.FEED_MAX_MM if self.h.nl else False
+                except (TypeError, ValueError):
+                    ok = False
+                if not ok:
+                    raise CommandError("label_feed_mm: oczekiwano 0-5 mm")
+                v = float(v)
             else:
                 v = str(v or "").strip()
             if k == "espsecure" and not v:
@@ -795,6 +815,18 @@ class Worker:
             dev = nl.normalize_id(str(a.get("device_id") or ""))
         except ValueError as e:
             raise CommandError(str(e)) from None
+        self._start_print(dev, lambda: self.print_label(dev, a.get("fw_version")))
+        return {"device_id": dev}
+
+    def cmd_print_test_label(self, a):
+        if self.h.nl is None:
+            raise CommandError("Brak modulu Pillow - nie moge drukowac etykiet.")
+        if "feed_mm" in a:
+            self.cmd_set_config({"values": {"label_feed_mm": a["feed_mm"]}})
+        self._start_print("", self.print_test_label)
+        return {}
+
+    def _start_print(self, dev, job):
         if self._label_busy:
             raise CommandError("Drukowanie etykiety juz trwa")
         if not self.cfg.get("label_printer_port"):
@@ -803,13 +835,12 @@ class Worker:
 
         def run():
             try:
-                ok, err = self.print_label(dev, a.get("fw_version"))
+                ok, err = job()
                 self.emit("label_result", ok=ok, device_id=dev, error=err)
             finally:
                 self._label_busy = False
 
         threading.Thread(target=run, daemon=True).start()
-        return {"device_id": dev}
 
     def cmd_production_log(self, a):
         try:
