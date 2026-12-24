@@ -41,3 +41,6 @@ docs/*InPost*.pdf
 __pycache__/
 *.pyc
 p8_files
+
+# Robocze deklaracje zgodnosci przed podpisem
+certyfikacja/**/*do-podpisu*

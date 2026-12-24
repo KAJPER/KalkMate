@@ -116,7 +116,7 @@ Warunek startu: aplikacja musi być w App Store i Google Play, a nowe kalkulator
 | F3 | Kod AI | wciskają się kolejno 4 klawisze, błysk `AI`, potem pytanie o telefon i wciśnięty OK | 6 s | **tak** (krok 3) |
 | F4 | Kod parowania | kalkulator obok telefonu, 6 cyfr „przelatuje” z ekranu do okienka w telefonie | 6 s | **tak** (krok 4) |
 | F5 | Zdjęcie zadania | kalkulator zjeżdża nad kartkę, ramka łapie zadanie, OK, na ekranie pojawia się rozwiązanie | 8 s | **tak** (krok 11) |
-**Stan 2026-12-23:** wszystkie filmy i rendery są gotowe. Aplikacja iOS ma F2–F5 i I1–I6 (PL i EN) oraz R1, R3 i R4; I1–I6 odtwarzają się dopiero po dotknięciu (Ustawienia → Filmy instruktażowe). F1, F7, F8 i F9 odpadają, bo w aplikacji za dużo się ruszało. Zamiast nich nieruchome rendery.
+**Stan 2026-12-23:** wszystkie filmy i rendery są gotowe. Aplikacja iOS ma F2–F5 i I1–I6 (PL i EN) oraz R1, R3 i R4; przy pierwszym dodawaniu kalkulatora I1 jest krokiem 1 (przed włączeniem), a po sparowaniu lecą I4 → I5 → I3; później wszystkie są w Ustawienia → Filmy instruktażowe i pod przyciskiem na ekranie powitalnym. F1, F7, F8 i F9 odpadają, bo w aplikacji za dużo się ruszało. Zamiast nich nieruchome rendery.
 
 ### Nieruchome rendery
 
