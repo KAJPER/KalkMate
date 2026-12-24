@@ -11,6 +11,11 @@ on:
       - "mobile/ios/**"
       - ".github/workflows/mobile-ios.yml"
   workflow_dispatch:
+    inputs:
+      screenshots:
+        description: "Zrób zrzuty ekranu (ok. 30 min dłużej)"
+        type: boolean
+        default: false
 
 concurrency:
   group: mobile-ios-${{ github.ref }}
@@ -99,6 +104,7 @@ jobs:
           exit $status
 
       - name: Zrzuty ekranu (tryb demo)
+        if: inputs.screenshots
         run: |
           xcodebuild -project KalkMate.xcodeproj -scheme KalkMate \
             -destination "id=$UDID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build > shots-build.log 2>&1 \
@@ -123,12 +129,12 @@ jobs:
           # Rozgrzewka (pierwsze uruchomienie bywa wolniejsze).
           xcrun simctl launch "$UDID" pl.kalkmate.app -demo -demoScreen kalkulator; sleep 10
           # Tryb ciemny.
-          for screen in powitanie parowanie parowanie-szukanie parowanie-kod parowanie-ok kalkulator kalkulator-dol \
+          for screen in powitanie parowanie-zgoda parowanie parowanie-szukanie parowanie-kod parowanie-ok kalkulator kalkulator-dol \
                         internet odblokuj zeszyt wpis notatki notatka ustawienia ustawienia-dol wifi bezpieczenstwo \
                         bluetooth telefony aktualizacja aktualizacja-postep; do
             shoot "$screen" pl ""
           done
-          for screen in powitanie kalkulator wpis zeszyt ustawienia konto-logowanie konto zamowienie powiadomienia-push; do
+          for screen in powitanie parowanie-zgoda kalkulator wpis zeszyt ustawienia konto-logowanie konto zamowienie powiadomienia-push; do
             shoot "$screen" en ""
           done
           # Konto KalkMate (dane przykładowe, bez sieci).
@@ -165,7 +171,7 @@ jobs:
           ls -la shots
 
       - name: Zrzuty — artefakt
-        if: always()
+        if: always() && inputs.screenshots
         uses: actions/upload-artifact@v4
         with:
           name: mobile-ios-screenshots
