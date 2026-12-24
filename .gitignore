@@ -44,3 +44,10 @@ p8_files
 
 # Robocze deklaracje zgodnosci przed podpisem
 certyfikacja/**/*do-podpisu*
+
+# Dokumenty certyfikacji tylko lokalnie
+/certyfikacja/EU_Declaration_of_Conformity_KalkMate.html
+/certyfikacja/docs/cybersecurity_assessment.md
+/certyfikacja/docs/opis_oprogramowania.md
+/certyfikacja/kalkmate_certyfikaty.html
+/docs/cybersecurity_assessment.md
