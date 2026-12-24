@@ -2245,6 +2245,15 @@
    "solve_screen.h"
   ]
  },
+ "[Drawing]": {
+  "pl": "[Rysunek]",
+  "de": "[Zeichnung]",
+  "cs": "[Obrazek]",
+  "files": [
+   "firmware-idf/main/solve/solve_common.cpp",
+   "solve_screen.h"
+  ]
+ },
  "[4] Offline": {
   "pl": "[4] Offline",
   "de": "[4] Offline",

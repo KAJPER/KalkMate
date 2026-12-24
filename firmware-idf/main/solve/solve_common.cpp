@@ -749,3 +749,31 @@ int _solDrawMathLine(U8G2 &d, int x, int y, const char* text, bool draw) {
     }
     return xi - x;
 }
+
+// Rysunek w rozwiazaniu (fw 2.5.0): osobna linia "@IMG <szer> <wys> <base64>".
+// Serwer wysyla ja tylko na naglowek x-figures: 1. Rysuje ja solve_math2d;
+// tam, gdzie rysunku nie da sie pokazac, zamiast base64 stoi podpis.
+bool _solIsImgLine(const char* p, int len) {
+    return len >= 5 && memcmp(p, "@IMG ", 5) == 0;
+}
+const char* _solImgLabel() {
+    return _solT("[Rysunek]", "[Drawing]", "[Zeichnung]", "[Obrazek]");
+}
+bool _solHasImg(const char* s) {
+    return strncmp(s, "@IMG ", 5) == 0 || strstr(s, "\n@IMG ") != nullptr;
+}
+void _solImgToLabels(String& s) {   // podglad historii, aplikacja w telefonie
+    if (!_solHasImg(s.c_str())) return;
+    String out;
+    out.reserve(s.length());
+    for (const char* p = s.c_str(); *p; ) {
+        const char* nl = strchr(p, '\n');
+        const int ln = nl ? (int)(nl - p) : (int)strlen(p);
+        if (_solIsImgLine(p, ln)) out += _solImgLabel();
+        else for (int i = 0; i < ln; i++) out += p[i];
+        if (!nl) break;
+        out += '\n';
+        p = nl + 1;
+    }
+    s = out;
+}

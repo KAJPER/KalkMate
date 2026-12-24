@@ -167,6 +167,12 @@ int _solU8(U8G2 &d, bool draw, int x, int y, const char* s);
 int _solDrawMathLine(U8G2 &d, int x, int y, const char* text, bool draw = true);
 
 // Czas bez auto-sleep przy czytaniu rozwiazania.
+// Rysunek w rozwiazaniu: linia "@IMG <szer> <wys> <base64 XBM>" (fw 3.1.0).
+bool _solIsImgLine(const char* p, int len);
+const char* _solImgLabel();
+bool _solHasImg(const char* s);
+void _solImgToLabels(String& s);
+
 #define _SOL_READ_SLEEP_MS  (10UL * 60UL * 1000UL)
 
 // Przegladarka rozwiazania (linia po linii; z "$" -> solve_math2d). Implementacja:

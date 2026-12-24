@@ -16,11 +16,11 @@
 
 // Wersja firmware — INKREMENTUJ przed kazdym buildem wgrywanym przez OTA
 // (CLAUDE.md). Porownywana z /firmware/latest w net/ota_update.
-#define FW_VERSION "3.0.0"
+#define FW_VERSION "3.1.1"
 #ifdef KALK_CAM_TEST_MODES
 // env esp32s3-idf-camtest — NIE na OTA, NIE do klienta. Osobna nazwa, bo deploy.ps1
 // podmienia kazde "#define FW_VERSION". CMakeLists.txt (PROJECT_VER) czyta ja stad.
-#define KALK_TEST_VERSION "3.0.0-test"
+#define KALK_TEST_VERSION "3.1.1-test"
 #undef FW_VERSION
 #define FW_VERSION KALK_TEST_VERSION
 #endif

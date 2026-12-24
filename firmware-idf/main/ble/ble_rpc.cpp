@@ -30,6 +30,7 @@
 #include "net/device_account.h"
 #include "net/ota_update.h"
 #include "net/wifi_persist.h"
+#include "solve/solve_common.h"
 #include "kalk/core.h"
 #include "kalk/fs.h"
 #include "kalk/http.h"
@@ -720,6 +721,9 @@ void hHistGet(uint16_t seq, Ctx& c, const km::JsonDoc& d) {
     if (!d.getInt("idx", idx)) return c.badField("idx");
     HistoryEntry e;
     if (idx < 0 || idx >= historyCount() || !historyGet((uint8_t)idx, e)) return c.fail("E_NOT_FOUND");
+    bool img = false;            // "img": true = aplikacja umie narysowac linie @IMG
+    d.getBool("img", img);
+    if (!img) _solImgToLabels(e.answer);   // starsza aplikacja: sam podpis zamiast base64
     const size_t cap = 2 * (e.question.length() + e.answer.length()) + 128;   // escapowanie
     uint8_t* buf = psAlloc(cap);
     if (!buf) return c.failS("E_INTERNAL", "detail", "nomem");

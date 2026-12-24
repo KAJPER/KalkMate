@@ -6,7 +6,7 @@
 // Helpery 4-argumentowe (T, mT, _solT, ...) przy language >= 4 zwracaja
 // kalkTrExtra(en, language): wyszukiwanie binarne po tekscie EN (strcmp)
 // w tablicy posortowanej bajtowo. Brak tlumaczenia / brak pliku jezyka -> en.
-// Jezyki z plikiem: sk, lt, be, es, pt, fr, it; wpisow: 388.
+// Jezyki z plikiem: sk, lt, be, es, pt, fr, it; wpisow: 389.
 #pragma once
 #ifndef KALK_I18N_EXTRA_H
 #define KALK_I18N_EXTRA_H
@@ -16,7 +16,7 @@
 
 #define KALK_TR_EXTRA_FIRST 4
 #define KALK_TR_EXTRA_LANGS 8
-#define KALK_TR_EXTRA_N     388
+#define KALK_TR_EXTRA_N     389
 
 struct KalkTrExtraEntry {
     const char* en;
@@ -761,6 +761,8 @@ static const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "[3] Historia", "[3] Istorija", "[3] Historyja", "[3] Historial", "[3] Historico", "[3] Histor.", "[3] Storico", nullptr } },
     { "[4] Offline",
       { "[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline", nullptr } },
+    { "[Drawing]",
+      { "[Obrazok]", "[Piesinys]", "[Malunak]", "[Dibujo]", "[Desenho]", "[Dessin]", "[Disegno]", nullptr } },
     { "^/v OK:show  >:edit+resend  <:back",
       { "^/v OK:ukaz  >:upravit+odoslat  <:spat", "^/v OK:rodyti  >:keisti+siusti  <:atgal", "^/v OK:pakaz  >:zmian+adprav  <:nazad", "^/v OK:ver  >:editar+reenviar  <:atras", "^/v OK:ver  >:editar+reenviar  <:voltar", "^/v OK:voir  >:modif+renvoi  <:retour", "^/v OK:vedi  >:modif+reinvia  <:indietro", nullptr } },
     { "^/v change",

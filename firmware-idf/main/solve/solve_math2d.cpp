@@ -846,6 +846,64 @@ static void _m2dPushWords(U8G2 &d, const char* s, int n, bool& spacePending, boo
     }
 }
 
+// ---------------------------------------------------------------------
+// Rysunek od serwera (fw 2.5.0): linia "@IMG <szer> <wys> <base64 XBM>"
+// (website/src/lib/figures). Element z node = _M2D_IMG, dane w arenie, sam
+// w wierszu wysokim na caly ekran — przegladarka pokazuje go bez naglowka.
+// ---------------------------------------------------------------------
+#define _M2D_IMG (-2)
+
+// base64 -> dst; true tylko gdy wyszlo dokladnie `want` bajtow.
+static bool _m2dBase64(const char* s, int n, uint8_t* dst, int want) {
+    uint32_t acc = 0;
+    int bits = 0, out = 0;
+    for (int i = 0; i < n; i++) {
+        const char c = s[i];
+        int v;
+        if (c >= 'A' && c <= 'Z') v = c - 'A';
+        else if (c >= 'a' && c <= 'z') v = c - 'a' + 26;
+        else if (c >= '0' && c <= '9') v = c - '0' + 52;
+        else if (c == '+') v = 62;
+        else if (c == '/') v = 63;
+        else if (c == '=' || c == '\r' || c == ' ') continue;
+        else return false;
+        acc = (acc << 6) | (uint32_t)v;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            if (out >= want) return false;
+            dst[out++] = (uint8_t)(acc >> bits);
+        }
+    }
+    return out == want;
+}
+
+// false = linia uszkodzona/obcieta albo brak miejsca (wolajacy pokazuje podpis).
+static bool _m2dPushImage(const char* p, int ln) {
+    int i = 5, dim[2] = {0, 0};   // za "@IMG "
+    for (int k = 0; k < 2; k++) {
+        while (i < ln && p[i] >= '0' && p[i] <= '9' && dim[k] < 1000) dim[k] = dim[k] * 10 + (p[i++] - '0');
+        if (i >= ln || p[i] != ' ') return false;
+        i++;
+    }
+    const int w = dim[0], h = dim[1];
+    if (w < 1 || w > UI_W || h < 1 || h > UI_H) return false;
+    const int bytes = ((w + 7) / 8) * h;
+    if (_m2d.nItems >= _M2D_ITEMS_MAX || _m2d.arenaUsed + bytes > _M2D_ARENA) return false;
+    uint8_t* dst = (uint8_t*)_m2d.arena + _m2d.arenaUsed;
+    if (!_m2dBase64(p + i, ln - i, dst, bytes)) return false;
+    _m2d.arenaUsed += bytes;
+    _MItem& it = _m2d.items[_m2d.nItems++];
+    it.txt = (const char*)dst; it.node = _M2D_IMG; it.len = 0;
+    it.w = (int16_t)w; it.asc = (int16_t)h; it.desc = 0;
+    it.spaceBefore = 0; it.breakBefore = 1;
+    return true;
+}
+
+static inline bool _m2dIsImg(const _MRow& r) {
+    return r.n == 1 && _m2d.items[r.first].node == _M2D_IMG;
+}
+
 static void _m2dCloseRow(int32_t first, int asc, int desc, int w = 0) {
     if (_m2d.nRows >= _M2D_ROWS_MAX) return;
     _MRow& r = _m2d.rows[_m2d.nRows++];
@@ -882,6 +940,17 @@ bool _m2dLayout(U8G2 &d, const char* sol) {
         const int32_t lineFirst = _m2d.nItems;
         bool spacePending = false, first = true;
         int i = 0;
+        if (_solIsImgLine(p, ln)) {
+            if (_m2dPushImage(p, ln)) {
+                _m2dCloseRow(lineFirst, UI_H, 0, 0);
+                if (!eol) break;
+                p = eol + 1;
+                continue;
+            }
+            const char* lb = _solImgLabel();
+            _m2dPushWords(d, lb, strlen(lb), spacePending, first);
+            i = ln;   // surowego base64 nigdy nie pokazujemy
+        }
         while (i < ln) {
             // Tekst do '$'
             int j = i;
@@ -982,12 +1051,18 @@ bool _m2dLayout(U8G2 &d, const char* sol) {
 namespace {
 
 static inline int _m2dRowH(const _MRow& r) {
+    if (_m2dIsImg(r)) return UI_H;   // rysunek = caly ekran
     // Wiersz tekstu = 12 px jak dotad; wyzsze wiersze (wzory) + 1 px odstepu.
     const int h = r.asc + r.desc;
     return h <= 12 ? 12 : h + 2;
 }
 
 static void _m2dDrawRow(U8G2 &d, const _MRow& r, int top, int hx = 0) {
+    if (_m2dIsImg(r)) {
+        const _MItem& it = _m2d.items[r.first];
+        d.drawXBM(0, top + (UI_H - it.asc) / 2, it.w, it.asc, (const uint8_t*)it.txt);
+        return;
+    }
     const int base = top + (_m2dRowH(r) > 12 ? r.asc + 1 : 10);
     int x = 2 - hx;
     for (int32_t q = r.first; q < r.first + r.n; q++) {
@@ -1021,7 +1096,7 @@ static int32_t _m2dNextPos(int32_t pos, int area, int32_t maxPos) {
     for (int r = 0; r < _m2d.nRows; r++) {
         const int h = _m2dRowH(_m2d.rows[r]);
         if (y + h > pos) {   // wiersz r widoczny u gory
-            if (h > area && pos + area < y + h) return min(maxPos, min(pos + _M2D_STEP_PX, y + h - area));
+            if (h > area && pos + area < y + h && !_m2dIsImg(_m2d.rows[r])) return min(maxPos, min(pos + _M2D_STEP_PX, y + h - area));
             return min(maxPos, y + h);
         }
         y += h;
@@ -1035,10 +1110,11 @@ static int32_t _m2dPrevPos(int32_t pos, int area) {
         if (y >= pos) {
             // pos na poczatku wiersza r -> poprzedni wiersz (od dolu, gdy wysoki)
             const int ph = y - prevTop;
-            if (ph > area) return max(prevTop, pos - _M2D_STEP_PX);
+            if (ph > area && !_m2dIsImg(_m2d.rows[r - 1])) return max(prevTop, pos - _M2D_STEP_PX);
             return prevTop;
         }
         if (y + h > pos) {   // pos w srodku wysokiego wiersza
+            if (_m2dIsImg(_m2d.rows[r])) return y;
             return max(y, pos - _M2D_STEP_PX);
         }
         prevTop = y;
@@ -1056,7 +1132,9 @@ void _solDisplaySolution2D(U8G2 &d, const char* title, int startRow) {
     _solLastPress = millis();
     powerSetMinTimeout(_SOL_READ_SLEEP_MS);
     const int32_t totalH = _m2dTotalH();
-    const int32_t maxPos = max((int32_t)0, totalH - AREA);
+    // Rysunek na koncu: zatrzymaj sie na nim (caly ekran), nie w polowie.
+    const bool endImg = _m2d.nRows > 0 && _m2dIsImg(_m2d.rows[_m2d.nRows - 1]);
+    const int32_t maxPos = endImg ? totalH - UI_H : max((int32_t)0, totalH - AREA);
     int32_t pos = min(_m2dRowTop(max(0, startRow)), maxPos);
     // fw 2.3.5: przewijanie w bok, gdy jakis wiersz jest szerszy niz ekran
     // (> = w prawo; < = w lewo, a przy lewej krawedzi — wyjscie jak dotad).
@@ -1078,6 +1156,17 @@ void _solDisplaySolution2D(U8G2 &d, const char* title, int startRow) {
             int last = first;
             int32_t yy = y;
             while (last < _m2d.nRows && yy + _m2dRowH(_m2d.rows[last]) <= pos + AREA) { yy += _m2dRowH(_m2d.rows[last]); last++; }
+            if (y == pos && first < _m2d.nRows && _m2dIsImg(_m2d.rows[first])) {
+                // Rysunek na wprost: caly ekran bez naglowka, sam pasek z prawej.
+                _m2dDrawRow(d, _m2d.rows[first], 0);
+                if (maxPos > 0) {
+                    d.drawVLine(254, 0, UI_H);
+                    d.drawBox(253, (int)((UI_H - 8) * pos / maxPos), 3, 8);
+                }
+                d.sendBuffer();
+                needRedraw = false;
+                continue;
+            }
             char hp[16] = "";
             if (maxPos > 0) snprintf(hp, sizeof(hp), "%d/%d", max(last, first + 1), (int)_m2d.nRows);
             if (maxHx > 0) {   // jest co przewijac w bok: "<" i/lub ">" przy pozycji

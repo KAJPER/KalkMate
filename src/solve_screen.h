@@ -850,6 +850,34 @@ static int _solDrawMathLine(U8G2 &d, int x, int y, const char* text, bool draw =
     return xi - x;
 }
 
+// Rysunek w rozwiazaniu (fw 2.5.0): osobna linia "@IMG <szer> <wys> <base64>".
+// Serwer wysyla ja tylko na naglowek x-figures: 1. Rysuje ja solve_math2d;
+// tam, gdzie rysunku nie da sie pokazac, zamiast base64 stoi podpis.
+static bool _solIsImgLine(const char* p, int len) {
+    return len >= 5 && memcmp(p, "@IMG ", 5) == 0;
+}
+static const char* _solImgLabel() {
+    return _solT("[Rysunek]", "[Drawing]", "[Zeichnung]", "[Obrazek]");
+}
+static bool _solHasImg(const char* s) {
+    return strncmp(s, "@IMG ", 5) == 0 || strstr(s, "\n@IMG ") != nullptr;
+}
+static void _solImgToLabels(String& s) {   // podglad historii, aplikacja w telefonie
+    if (!_solHasImg(s.c_str())) return;
+    String out;
+    out.reserve(s.length());
+    for (const char* p = s.c_str(); *p; ) {
+        const char* nl = strchr(p, '\n');
+        const int ln = nl ? (int)(nl - p) : (int)strlen(p);
+        if (_solIsImgLine(p, ln)) out += _solImgLabel();
+        else for (int i = 0; i < ln; i++) out += p[i];
+        if (!nl) break;
+        out += '\n';
+        p = nl + 1;
+    }
+    s = out;
+}
+
 // Czytanie rozwiazania: auto-sleep najwczesniej po 10 min bez klawisza
 // (wczesniej trwala blokada snu — zapomniany kalkulator rozladowywal sie).
 #define _SOL_READ_SLEEP_MS  (10UL * 60UL * 1000UL)
@@ -860,7 +888,7 @@ static void _solDisplaySolution(U8G2 &d, const char* solution, const char* heade
     // fw 2.3.0: serwer wysyla wzory w LaTeX miedzy $...$ -> ulamki, pierwiastki,
     // calki i granice rysowane 2D. Bez '$' (starszy serwer, offline, stara
     // historia) — dotychczasowy widok liniowy ponizej.
-    if (strchr(solution, '$') && _m2dLayout(d, solution)) {
+    if ((strchr(solution, '$') || _solHasImg(solution)) && _m2dLayout(d, solution)) {
         const char* t2 = (headerLabel && strcmp(headerLabel, "OFFLINE") == 0)
             ? _solLabel(_solT("[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline"))
             : _solT("Rozwiazanie", "Solution", "Loesung", "Reseni");
@@ -885,7 +913,19 @@ static void _solDisplaySolution(U8G2 &d, const char* solution, const char* heade
 
     // Konwersja LaTeX -> UTF-8. Polskie znaki ZACHOWANE (font 6x12_te je ma).
     int di = 0;
-    _solLatexEmit(solution, (int)strlen(solution), B->conv, di, _SOL_CONV_MAX);
+    if (!_solHasImg(solution)) {
+        _solLatexEmit(solution, (int)strlen(solution), B->conv, di, _SOL_CONV_MAX);
+    } else {   // brak pamieci na uklad 2D: podpis zamiast base64
+        for (const char* p = solution; *p; ) {
+            const char* nl = strchr(p, '\n');
+            const int ln = nl ? (int)(nl - p) : (int)strlen(p);
+            const char* src = _solIsImgLine(p, ln) ? _solImgLabel() : p;
+            _solLatexEmit(src, src == p ? ln : (int)strlen(src), B->conv, di, _SOL_CONV_MAX);
+            if (!nl) break;
+            if (di < _SOL_CONV_MAX - 1) B->conv[di++] = '\n';
+            p = nl + 1;
+        }
+    }
     B->conv[di] = '\0';
     bool truncated = (di >= _SOL_CONV_MAX - 1);   // konwerter doszedl do konca bufora
 
@@ -1035,6 +1075,8 @@ struct _SolLive {
     uint32_t lastKey;
 };
 
+#define _SOL_LIVE_IMG 0xFF   // lineLen linii z rysunkiem (zwykla linia <= _SOL_LINE_LEN)
+
 static void _solLiveWrap(_SolBufs* B, _SolLive& L, int end, bool finished) {
     const int LINE_CHARS = 41;
     const char* buf = B->body;
@@ -1053,6 +1095,12 @@ static void _solLiveWrap(_SolBufs* B, _SolLive& L, int end, bool finished) {
             L.lines++;
         }
         int p = a;
+        if (_solIsImgLine(buf + a, b - a)) {   // rysunek po zakonczeniu, tu podpis
+            B->lineStart[L.lines] = (uint32_t)a;
+            B->lineLen[L.lines] = _SOL_LIVE_IMG;
+            L.lines++;
+            p = b;
+        }
         while (p < b && L.lines < _SOL_LINES_MAX - 1) {
             int e = p, cols = 0, lastSpace = -1;
             bool full = false;
@@ -1107,6 +1155,10 @@ static void _solDrawLive(U8G2 &d, _SolBufs* B, _SolLive& L, const char* el) {
         for (int i = 0; i < VISIBLE; i++) {
             const int li = L.scroll + i;
             if (li >= L.lines) break;
+            if (B->lineLen[li] == _SOL_LIVE_IMG) {
+                _solDrawMathLine(d, 2, LINE_Y0 + i * LINE_H, _solImgLabel());
+                continue;
+            }
             char lb[_SOL_LINE_LEN + 1];
             const int ll = B->lineLen[li];
             memcpy(lb, B->body + B->lineStart[li], ll);
@@ -1480,6 +1532,7 @@ static void _solBeginRequest(_SolNetTaskCtx* ctx, int srvIdx) {
     // "2" (fw 2.2.7): dodatkowo tresc rozwiazania na biezaco — patrz
     // respondSolve w website/src/app/api/device/solve/route.ts.
     http.addHeader("x-resp-stream", "2");
+    http.addHeader("x-figures", "1");   // umiem pokazac rysunek "@IMG ..." (fw 2.5.0)
     http.useHTTP10(true);
     http.setTimeout(_SOL_HTTP_TIMEOUT_MS);
     http.setConnectTimeout(12000);   // domyslnie 5000 ms -> "start_ssl_client: -1" na slabym lacu
@@ -3040,6 +3093,7 @@ static void _solRunHistoryMode(U8G2 &d) {
                     if (cq.length() > 90) cq = cq.substring(0, 90);
                 }
                 // Pierwsze 2 linie odpowiedzi
+                _solImgToLabels(entry.answer);   // rysunek ma ~2,7 KB base64 — tu sam podpis
                 String a = _solUtf8ToAscii(entry.answer);
                 int nl = a.indexOf('\n');
                 cl1 = nl >= 0 ? a.substring(0, nl) : a;

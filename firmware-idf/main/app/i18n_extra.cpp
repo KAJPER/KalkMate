@@ -10,7 +10,7 @@
 
 namespace {
 
-#define KALK_TR_EXTRA_N     448
+#define KALK_TR_EXTRA_N     449
 
 struct KalkTrExtraEntry {
     const char* en;
@@ -862,6 +862,8 @@ const KalkTrExtraEntry _KALK_TR_EXTRA[KALK_TR_EXTRA_N] = {
       { "[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline", "[4] Offline", nullptr } },
     { "[>] via phone   C/CE = to queue",
       { "[>] cez telefon   C/CE = do fronty", "[>] per telefona   C/CE = i eile", "[>] praz telefon   C/CE = u carhu", "[>] por telefono   C/CE = a la cola", "[>] via telemovel   C/CE = para fila", "[>] via telephone   C/CE = en file", "[>] via telefono   C/CE = in coda", nullptr } },
+    { "[Drawing]",
+      { "[Obrazok]", "[Piesinys]", "[Malunak]", "[Dibujo]", "[Desenho]", "[Dessin]", "[Disegno]", nullptr } },
     { "^/v OK:show  >:edit+resend  <:back",
       { "^/v OK:ukaz  >:upravit+odoslat  <:spat", "^/v OK:rodyti  >:keisti+siusti  <:atgal", "^/v OK:pakaz  >:zmian+adprav  <:nazad", "^/v OK:ver  >:editar+reenviar  <:atras", "^/v OK:ver  >:editar+reenviar  <:voltar", "^/v OK:voir  >:modif+renvoi  <:retour", "^/v OK:vedi  >:modif+reinvia  <:indietro", nullptr } },
     { "^/v change",

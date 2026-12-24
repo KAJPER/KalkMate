@@ -44,11 +44,11 @@ SET_LOOP_TASK_STACK_SIZE(24 * 1024);
 #define KALK_API_KEY    kalkApiKey()
 
 // Wersja firmware — INKREMENTUJ przed kazdym buildem ktory chcesz wgrac OTA
-#define FW_VERSION "2.4.0"
+#define FW_VERSION "2.5.0"
 #ifdef KALK_CAM_TEST_MODES
 // env esp32s3-camtest — NIE na OTA, NIE do klienta. Osobna nazwa, bo deploy.ps1
 // podmienia kazde "#define FW_VERSION".
-#define KALK_TEST_VERSION "2.4.0-test"
+#define KALK_TEST_VERSION "2.5.0-test"
 #undef FW_VERSION
 #define FW_VERSION KALK_TEST_VERSION
 #endif

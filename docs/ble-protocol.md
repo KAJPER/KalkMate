@@ -84,7 +84,7 @@ jednoczesne połączenie BLE.
 
 - `POST https://<serverHost(i)>/api/device/solve` (`api.kalkmate.pl`, zapasowo `ca.kalkmate.pl` — `net/server_select`), HTTP/1.0 (`useHTTP10(true)`), connect timeout 12 s, do 2 prób połączenia.
 - Body: tekst `{"mode":"text","text":"…"}` (`application/json`, ≤ 2048 znaków `_SOL_TEXT_MAX`) albo `multipart/form-data; boundary=KalkMateB` z polem `image` (`photo.jpg`, JPEG z PSRAM).
-- Nagłówki: `Content-Type`, `x-api-key` (klucz floty — traktowany jako publiczny, audyt 2026-10-16), `x-device-id` (MAC STA, 12 hex), `x-fw-version`, `x-license-key` (jeśli jest), `x-solve-mode`, `x-ai-effort` (opcjonalnie), `x-language`, `x-device-token` (jedyny realny dowód tożsamości), `x-request-id` (16 hex, ten sam przy wszystkich ponowieniach — idempotencja 20 min po stronie serwera), `x-resp-stream: 2`.
+- Nagłówki: `Content-Type`, `x-api-key` (klucz floty — traktowany jako publiczny, audyt 2026-10-16), `x-device-id` (MAC STA, 12 hex), `x-fw-version`, `x-license-key` (jeśli jest), `x-solve-mode`, `x-ai-effort` (opcjonalnie), `x-language`, `x-device-token` (jedyny realny dowód tożsamości), `x-request-id` (16 hex, ten sam przy wszystkich ponowieniach — idempotencja 20 min po stronie serwera), `x-resp-stream: 2`, `x-figures: 1` (fw 2.5.0 / 3.1.0: kalkulator umie pokazać rysunek, linia `@IMG <szer> <wys> <base64 XBM>` w treści rozwiązania).
 - Odpowiedź: przy `x-resp-stream: 2` spacje keepalive co 10 s, `\x02` treść na bieżąco `\x16`… `\x03`, na końcu JSON `{ok,status,streamed}` albo `{ok:false,error,status}`.
 - Klasyfikacja: `_SOL_RES_OK`; `_SOL_RES_RETRY` (transport ≤ 0, 429, 5xx, ucięta treść, brak pamięci) → kolejka offline (`data/offline_queue`, max 3, ten sam `x-request-id`); `_SOL_RES_FATAL` (pozostałe 4xx, 200 bez rozwiązania) → nie kolejkować.
 
@@ -518,7 +518,7 @@ Szczegóły formatów — rozdz. 12. „Blob” = RESP z `blob:{chan, size, crc3
 | Komenda | Kier. | Żądanie | Odpowiedź | Błędy | Unl. | Stany | TO |
 |---|---|---|---|---|---|---|---|
 | `hist.list` | T→K | — | `items` [`{idx (0 = najnowszy), q (≤ 80 B, ucięte na granicy UTF-8), qLen, aLen, upS}`], `max` (5) | `E_STORAGE` | tak | `*` | 5 s |
-| `hist.get` | T→K | `idx` | blob `application/json`: `{"q":…, "a":…, "upS":…}` (`a` ≤ 65000 B) | `E_NOT_FOUND` | tak | `*` | 5 s + strumień |
+| `hist.get` | T→K | `idx`, `img?` (bool, fw ≥ 3.1.1) | blob `application/json`: `{"q":…, "a":…, "upS":…}` (`a` ≤ 65000 B). Rysunek w `a`: przy `img:true` linia `@IMG <szer> <wys> <base64 XBM>`, inaczej podpis „[Rysunek]” w języku kalkulatora | `E_NOT_FOUND` | tak | `*` | 5 s + strumień |
 | `notes.list` | T→K | — | `notes` [`{idx, i (id serwera albo null), t (tytuł, UTF-8), cLen}`], `bytes`, `maxBytes` (61440), `max` (50), `claimed` (true/false/null — ostatnio znany) | `E_STORAGE` | tak | `*` | 5 s |
 | `notes.get` | T→K | `idx` | `idx`, `i`, `t`, `c` (inline; ≤ 4000 jednostek UTF-16) | `E_NOT_FOUND` | tak | `*` | 5 s |
 | `notes.put` | T→K | `i?` (brak = nowa), `t` ≤ 60, `c` ≤ 4000 (UTF-16) | `i` (id), `mode`: `"server"`/`"local"` | `E_LIMIT {max}`, `E_NET`, `E_SERVER`, `E_STORAGE`, `E_NOT_FOUND`, `E_BAD_REQ` | tak | `*` poza `solve`, `camera` | 45 s |
