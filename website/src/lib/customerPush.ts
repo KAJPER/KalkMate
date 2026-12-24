@@ -585,8 +585,8 @@ export async function notifyTokensCredited(userId: string, tokens: number, refKe
     type: "tokens_credited",
     title: { pl: "Tokeny AI doładowane", en: "AI tokens added" },
     body: {
-      pl: `Dodaliśmy ${fmtTokens(tokens, "pl")} tokenów do Twojego konta. Powodzenia na maturze!`,
-      en: `We've added ${fmtTokens(tokens, "en")} tokens to your account. Good luck!`,
+      pl: `Dodaliśmy ${fmtTokens(tokens, "pl")} tokenów do Twojego konta.`,
+      en: `We've added ${fmtTokens(tokens, "en")} tokens to your account.`,
     },
     data: { screen: "tokens" },
   }, { refKey });
@@ -607,8 +607,8 @@ export async function notifyLowBalanceIfCrossed(userId: string, charged: number,
     type: "tokens_low",
     title: { pl: "Kończą się tokeny AI", en: "Running low on AI tokens" },
     body: {
-      pl: `Zostało ${fmtTokens(after, "pl")} tokenów — wystarczy na kilka zadań. Doładuj na kalkmate.pl, żeby nie zabrakło przed sprawdzianem.`,
-      en: `${fmtTokens(after, "en")} tokens left — enough for a few problems. Top up at kalkmate.pl before your next test.`,
+      pl: `Zostało ${fmtTokens(after, "pl")} tokenów — wystarczy na kilka zadań.`,
+      en: `${fmtTokens(after, "en")} tokens left — enough for a few problems.`,
     },
     data: { screen: "tokens" },
   }, { refKey: warsawDay(now) });
