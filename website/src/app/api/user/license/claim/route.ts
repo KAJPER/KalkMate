@@ -6,6 +6,7 @@ import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { activateLicenseForTokens, readLicenseTokensGrantedAt, LICENSE_INVALID_MSG } from "@/lib/licenseTokens";
 import { LICENSE_TOKENS } from "@/lib/tokenGrants";
 import { claimDeviceForAccount } from "@/lib/deviceSwitch";
+import { DEVICE_PUBLIC_SELECT, withDeviceNames } from "@/lib/userDevices";
 import { deviceSwitchLockedText } from "@/lib/deviceSwitchText";
 
 // Ujednolicony komunikat — anty-enumeracja (czy kod istnieje czy nie).
@@ -191,6 +192,26 @@ export async function GET() {
       }
     }
 
+    // Wszystkie kalkulatory konta (panel); `device` = ostatnio widziany, dla zgodnosci.
+    // Bez sparowanych: urzadzenie znalezione po licencji (jak wyzej).
+    let devices: Awaited<ReturnType<typeof withDeviceNames<{ deviceId: string }>>> = [];
+    if (device) {
+      const own = await prisma.device.findMany({
+        where: device.userId === user.id ? { userId: user.id } : { id: device.id },
+        orderBy: { lastSeen: "desc" },
+        select: DEVICE_PUBLIC_SELECT,
+      });
+      devices = await withDeviceNames(
+        own.map((d) => ({
+          deviceId: d.deviceId,
+          lastSeen: d.lastSeen,
+          requestCount: d.requestCount,
+          firmwareVersion: d.firmwareVersion,
+          paired: d.userId === user.id,
+        }))
+      );
+    }
+
     return NextResponse.json({
       ok: true,
       claimed: true, // historyczna nazwa — panel laduje dane kalkulatora tylko gdy true
@@ -216,6 +237,7 @@ export async function GET() {
             promptMode: device.promptMode ?? null,
           }
         : null,
+      devices,
     });
   } catch (e) {
     console.error("[user/license/claim GET]", e);

@@ -262,7 +262,7 @@ export async function deleteUserAccount(userId: string): Promise<{ ok: boolean; 
     prisma.device.updateMany({ where: { userId }, data: { userId: null } }),
     // Blokada zmiany konta (lib/deviceSwitch.ts) przezywa usuniecie konta, ale
     // bez jego identyfikatora: '' = nastepne konto liczy sie jako inne.
-    prisma.$executeRaw`UPDATE "Device" SET "pairAccountId" = '', "pairUnpairedAt" = NULL WHERE "pairAccountId" = ${userId}`,
+    prisma.$executeRaw`UPDATE "Device" SET "pairAccountId" = '', "pairUnpairedAt" = NULL, "nickname" = NULL WHERE "pairAccountId" = ${userId}`,
     // Licencja wraca do puli (inaczej zostaje "zajeta" przez nieistniejace konto).
     prisma.license.updateMany({ where: { claimedByUserId: userId }, data: { claimedByUserId: null } }),
     // Konto + kaskadowo: Account, Session, Subscription, Conversation (z

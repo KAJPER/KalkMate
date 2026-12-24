@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 
-// GET /api/user/conversations?limit=20
+// GET /api/user/conversations?limit=20&deviceId=<opcjonalnie: jeden kalkulator>
 // Wymaga: zalogowany user, zaclaimowana licencja
 export async function GET(request: NextRequest) {
   try {
@@ -20,9 +20,10 @@ export async function GET(request: NextRequest) {
 
     const url = new URL(request.url);
     const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit") || "30", 10)));
+    const deviceId = (url.searchParams.get("deviceId") || "").trim().toUpperCase();
 
     const items = await prisma.deviceSolve.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, ...(deviceId ? { deviceId } : {}) },
       orderBy: { createdAt: "desc" },
       take: limit,
       select: {

@@ -13,6 +13,8 @@
 //                   a po usunietym koncie nie zostaje zaden identyfikator)
 //   pairChangedAt — ISO ostatniej ZLICZONEJ zmiany konta (NULL = brak)
 //   pairUnpairedAt — ISO, kiedy cron zauwazyl odpiecie (do retencji nizej)
+//   nickname      — nazwa nadana w panelu przez pairAccountId; znika przy zmianie
+//                   konta, zeby nastepny wlasciciel jej nie zobaczyl
 //
 // Retencja (polityka prywatnosci §5): purgeDeviceSwitchData w cronie.
 //
@@ -37,7 +39,7 @@ async function runEnsure(): Promise<void> {
   const columns = async () =>
     new Set((await prisma.$queryRawUnsafe<{ name: string }[]>(`PRAGMA table_info("Device")`)).map((c) => c.name));
   const have = await columns();
-  for (const col of ["pairAccountId", "pairChangedAt", "pairUnpairedAt"]) {
+  for (const col of ["pairAccountId", "pairChangedAt", "pairUnpairedAt", "nickname"]) {
     if (have.has(col)) continue;
     try {
       await prisma.$executeRawUnsafe(`ALTER TABLE "Device" ADD COLUMN "${col}" TEXT`);
@@ -82,6 +84,7 @@ export async function claimDeviceForAccount(
       "userId" = ${userId},
       "pairChangedAt" = CASE WHEN "pairAccountId" IS NULL OR "pairAccountId" = ${userId}
                              THEN "pairChangedAt" ELSE ${now.toISOString()} END,
+      "nickname" = CASE WHEN "pairAccountId" = ${userId} THEN "nickname" ELSE NULL END,
       "pairAccountId" = ${userId},
       "pairUnpairedAt" = NULL,
       "failedPairs" = 0, "lockedUntil" = NULL
@@ -129,7 +132,7 @@ export async function purgeDeviceSwitchData(now = new Date()): Promise<{ dates: 
     WHERE "userId" IS NULL AND "pairAccountId" <> '' AND "pairUnpairedAt" IS NULL
   `;
   const accounts = await prisma.$executeRaw`
-    UPDATE "Device" SET "pairAccountId" = '', "pairUnpairedAt" = NULL
+    UPDATE "Device" SET "pairAccountId" = '', "pairUnpairedAt" = NULL, "nickname" = NULL
     WHERE "userId" IS NULL AND "pairAccountId" <> '' AND "pairUnpairedAt" <= ${cutoff}
   `;
   return { dates, accounts };

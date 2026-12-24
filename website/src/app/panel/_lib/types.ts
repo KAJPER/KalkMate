@@ -50,11 +50,16 @@ export type CalcDevice = {
   deviceId: string;
   firmwareVersion?: string | null;
   requestCount?: number;
+  lastSeen?: string | null;
+  name?: string | null; // nazwa nadana w panelu
+  beta?: boolean; // kanał aktualizacji Beta
+  paired?: boolean; // false = znaleziony tylko po licencji (nazwy nie da się ustawić)
 };
 export type CalcInfo = {
   claimed?: boolean;
   license?: { code?: string } | null;
-  device?: CalcDevice | null;
+  device?: CalcDevice | null; // ostatnio używany
+  devices?: CalcDevice[]; // wszystkie na koncie
 };
 export type DeviceSolveItem = {
   id: string;

@@ -4,17 +4,18 @@ import { DEVICE_SWITCH_LOCKED, deviceSwitchLockedText } from "@/lib/deviceSwitch
 import { useState } from "react";
 import { fetchJson, sendJson } from "../_lib/fetchJson";
 import { usePanel, usePanelState } from "../_lib/panelStore";
-import { CALC, loadCalcData, loadMoreCaptures } from "../_lib/calcData";
+import { CALC, calcDevices, calcName, loadCalcData, loadMoreCaptures, selectCalcDevice } from "../_lib/calcData";
 import { CAPTURES_PAGE, DATE_LOCALE } from "../_lib/constants";
 import { errText } from "../_lib/errors";
-import type { CalcInfo, Capture, DeviceSolveItem } from "../_lib/types";
+import type { CalcDevice, CalcInfo, Capture, DeviceSolveItem } from "../_lib/types";
 import { CalcStatus } from "./CalcSection";
 
-// Zakładka "Kalkulator": parowanie urządzenia albo jego dane, galeria zdjęć
-// z kamery i historia rozwiązanych zadań.
+// Zakładka "Kalkulator": parowanie, lista kalkulatorów konta (może być kilka),
+// galeria zdjęć z kamery i historia rozwiązanych zadań — razem albo z jednego.
 
 const NO_CAPTURES: Capture[] = [];
 const NO_SOLVES: DeviceSolveItem[] = [];
+const SHORT_DATE: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
 
 // Narożniki w stylu "celownika" (karta parowania i modal rozwiązania).
 function CornerMarks() {
@@ -32,16 +33,19 @@ export default function CalculatorTab() {
   const [calcInfo] = usePanelState<CalcInfo | null>(CALC.info, null);
   // Modal rozwiązania — tylko lokalnie (zasłania panel, więc nie przeżywa zmiany zakładki).
   const [openedSolve, setOpenedSolve] = useState<DeviceSolveItem | null>(null);
+  const devices = calcDevices(calcInfo);
 
   return (
     <div className="km-panel-fade space-y-6">
       <CalcStatus />
 
-      {calcInfo && !calcInfo.device && <PairDeviceCard />}
+      {calcInfo && devices.length === 0 && <PairDeviceCard />}
 
-      {calcInfo && calcInfo.device && (
+      {calcInfo && devices.length > 0 && (
         <>
-          <DeviceInfoCard info={calcInfo} />
+          <DevicesCard devices={devices} />
+          <SharedCard info={calcInfo} />
+          {devices.length > 1 && <DeviceFilter devices={devices} />}
           <CaptureGallery />
           <SolutionHistory onOpen={setOpenedSolve} />
         </>
@@ -81,6 +85,7 @@ function PairDeviceCard() {
         return;
       }
       setPairOk(true);
+      store.set("pair.open", false);
       setPairDeviceId("");
       setPairUnlockCode("");
       // Od razu pełne dane: urządzenie, galeria, historia, notatki, sprawdziany.
@@ -168,82 +173,219 @@ function PairDeviceCard() {
   );
 }
 
-// === Info o urządzeniu + odpięcie ===
-function DeviceInfoCard({ info }: { info: CalcInfo }) {
-  const { store, t, navigate } = usePanel();
-  const [unclaiming, setUnclaiming] = usePanelState("calc.unclaiming", false);
-  const device = info.device;
+// === Lista kalkulatorów: nazwa, stan, odpięcie, dodanie kolejnego ===
+function DevicesCard({ devices }: { devices: CalcDevice[] }) {
+  const { store, t } = usePanel();
+  const [adding, setAdding] = usePanelState("pair.open", false);
+  const [pairOk, setPairOk] = usePanelState("pair.ok", false);
 
-  const calcUnclaim = async () => {
-    const deviceId = device?.deviceId;
-    if (!deviceId) {
-      alert(t.alertNoDeviceUnpair);
-      return;
-    }
-    if (store.get<boolean>("calc.unclaiming")) return;
-    if (!confirm(t.confirmUnpair(deviceId))) return;
-    setUnclaiming(true);
+  return (
+    <>
+      <div className="bg-[#0E0E0E] border border-[rgba(242,237,227,0.10)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-[rgba(242,237,227,0.10)]">
+          <h2 className="km-display text-2xl text-[#F2EDE3]">{t.calcsHeading}</h2>
+          <button
+            onClick={() => {
+              setPairOk(false);
+              store.set("pair.error", null);
+              setAdding((v) => !v);
+            }}
+            aria-expanded={adding}
+            className="km-mono-eyebrow px-3 py-1.5 border border-[rgba(242,237,227,0.20)] text-[#F2EDE3]/80 hover:border-[#D8FF3D] hover:text-[#D8FF3D] transition-colors"
+          >
+            {adding ? t.cancel : `+ ${t.calcAddAnother}`}
+          </button>
+        </div>
+        {pairOk && (
+          <p role="status" className="px-6 pt-4 text-sm text-[#D8FF3D]">
+            {t.paired} · {t.deviceAdded}
+          </p>
+        )}
+        <div className="divide-y divide-[rgba(242,237,227,0.10)]">
+          {devices.map((d) => (
+            <DeviceRow key={d.deviceId} device={d} />
+          ))}
+        </div>
+      </div>
+      {adding && <PairDeviceCard />}
+    </>
+  );
+}
+
+function DeviceRow({ device }: { device: CalcDevice }) {
+  const { store, t, lang } = usePanel();
+  const [busy, setBusy] = useState(false);
+  // null = nazwa nie jest edytowana
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const url = `/api/user/devices?deviceId=${encodeURIComponent(device.deviceId)}`;
+
+  const rename = async () => {
+    if (busy || draft === null) return;
+    setBusy(true);
+    setError(null);
     try {
-      const r = await fetchJson(`/api/user/devices?deviceId=${encodeURIComponent(deviceId)}`, { method: "DELETE" });
+      const r = await sendJson<{ name?: string | null }>(url, "PATCH", { name: draft });
       if (!r.ok) {
-        alert(errText(t, r, t.alertError));
+        setError(errText(t, r, t.alertSaveFailed));
+        return;
+      }
+      const name = r.data?.name ?? null;
+      store.set<CalcInfo | null>(CALC.info, (info) =>
+        info && { ...info, devices: calcDevices(info).map((d) => (d.deviceId === device.deviceId ? { ...d, name } : d)) }
+      );
+      setDraft(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unpair = async () => {
+    if (busy || !confirm(t.confirmUnpair(`${calcName(device)} (${device.deviceId})`))) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await fetchJson(url, { method: "DELETE" });
+      if (!r.ok) {
+        setError(errText(t, r, t.alertError));
         return;
       }
       store.set("pair.ok", false);
       await loadCalcData(store, t, { force: true });
     } finally {
-      setUnclaiming(false);
+      setBusy(false);
     }
   };
 
+  const facts: [string, string][] = [
+    [t.deviceIdLabel, device.deviceId],
+    [t.firmware, `${device.firmwareVersion || "—"}${device.beta ? " · Beta" : ""}`],
+    [t.calcLastSeen, device.lastSeen ? new Date(device.lastSeen).toLocaleString(DATE_LOCALE[lang], SHORT_DATE) : "—"],
+    [t.requests, String(device.requestCount ?? 0)],
+  ];
+
   return (
-    <div className="bg-[#0E0E0E] p-6 border border-[rgba(242,237,227,0.10)]">
-      <div className="flex justify-between items-start mb-3">
-        <h2 className="km-display text-2xl text-[#F2EDE3]">
-          {t.yourDevice} <span className="italic text-[#D8FF3D]">{t.deviceWord}</span>
-        </h2>
-        <button
-          onClick={() => void calcUnclaim()}
-          disabled={unclaiming}
-          className="km-mono-eyebrow px-3 py-1.5 border border-[#FF4D2E]/40 text-[#FF4D2E] hover:bg-[#FF4D2E]/10 disabled:opacity-50 transition-colors"
-        >
-          {unclaiming ? t.unpinning : t.unpin}
-        </button>
-      </div>
-      <div className="grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <div className="text-[#F2EDE3]/60">{t.license}</div>
-          <div className="font-mono text-[#F2EDE3]">{info.license?.code}</div>
-        </div>
-        {device && (
-          <>
-            <div>
-              <div className="text-[#F2EDE3]/60">{t.deviceIdLabel}</div>
-              <div className="font-mono text-[#F2EDE3]">{device.deviceId}</div>
-            </div>
-            <div>
-              <div className="text-[#F2EDE3]/60">{t.firmware}</div>
-              <div className="font-mono text-[#F2EDE3]">{device.firmwareVersion || "—"}</div>
-            </div>
-            <div>
-              <div className="text-[#F2EDE3]/60">{t.requests}</div>
-              <div className="font-bold text-[#D8FF3D]">{device.requestCount}</div>
-            </div>
-          </>
+    <div className="px-6 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {draft === null ? (
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+            <span className="text-lg font-bold text-[#F2EDE3] break-words">{calcName(device)}</span>
+            {device.paired !== false && (
+              <button
+                onClick={() => setDraft(device.name || "")}
+                className="text-xs text-[#F2EDE3]/55 underline hover:text-[#D8FF3D] transition-colors"
+              >
+                {t.calcRename}
+              </button>
+            )}
+          </div>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void rename();
+            }}
+            className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+          >
+            <input
+              autoFocus
+              type="text"
+              value={draft}
+              maxLength={24}
+              aria-label={t.calcRename}
+              placeholder={t.calcNamePlaceholder}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setDraft(null)}
+              className="min-w-0 w-56 px-3 py-1.5 bg-[#0B0B0B] border border-[rgba(242,237,227,0.18)] focus:outline-none focus:border-[#D8FF3D] text-base sm:text-sm text-[#F2EDE3] placeholder:text-[#F2EDE3]/30"
+            />
+            <button type="submit" disabled={busy} className="km-mono-eyebrow px-3 py-1.5 bg-[#D8FF3D] text-[#0B0B0B] disabled:opacity-50">
+              {t.save}
+            </button>
+            <button type="button" onClick={() => setDraft(null)} className="km-mono-eyebrow px-3 py-1.5 border border-[rgba(242,237,227,0.20)] text-[#F2EDE3]/80">
+              {t.cancel}
+            </button>
+          </form>
+        )}
+        {draft === null && (
+          <button
+            onClick={() => void unpair()}
+            disabled={busy}
+            className="km-mono-eyebrow px-3 py-1.5 border border-[#FF4D2E]/40 text-[#FF4D2E] hover:bg-[#FF4D2E]/10 disabled:opacity-50 transition-colors"
+          >
+            {busy ? t.unpinning : t.unpin}
+          </button>
         )}
       </div>
-
-      {/* Tryb AI + model — przeniesione do zakładki "AI" */}
-      <div className="mt-5 pt-5 border-t border-[rgba(242,237,227,0.10)]">
-        <div className="km-mono-eyebrow text-[#D8FF3D] mb-1">{t.aiModeAndModel}</div>
-        <div className="text-xs text-[#F2EDE3]/45">
-          {t.aiModeSetInTab(
-            <button onClick={() => navigate("ai")} className="text-[#D8FF3D] underline hover:no-underline">AI</button>
-          )}
-        </div>
-      </div>
+      <dl className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-[#F2EDE3]/60">{label}</dt>
+            <dd className="font-mono text-[#F2EDE3] break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {error && <p role="alert" className="mt-3 text-sm text-[#FF4D2E]">{error}</p>}
     </div>
   );
+}
+
+// === To, co należy do konta, a nie do pojedynczego kalkulatora ===
+function SharedCard({ info }: { info: CalcInfo }) {
+  const { t, navigate } = usePanel();
+  return (
+    <div className="bg-[#0E0E0E] p-6 border border-[rgba(242,237,227,0.10)] text-sm">
+      <div className="km-mono-eyebrow text-[#D8FF3D] mb-2">/ {t.calcShared}</div>
+      <p className="text-[#F2EDE3]/70">{t.calcSharedNote}</p>
+      <p className="mt-1 text-[#F2EDE3]/70">
+        {t.aiModeSetInTab(
+          <button onClick={() => navigate("ai")} className="text-[#D8FF3D] underline hover:no-underline">AI</button>
+        )}
+      </p>
+      {info.license?.code && (
+        <p className="mt-3 text-[#F2EDE3]/60">
+          {t.license}: <span className="font-mono text-[#F2EDE3]">{info.license.code}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+// === Wybór kalkulatora dla galerii i historii (od dwóch urządzeń) ===
+function DeviceFilter({ devices }: { devices: CalcDevice[] }) {
+  const { store, t } = usePanel();
+  const [filter] = usePanelState(CALC.filter, "");
+  const options = [{ id: "", label: t.calcAll }, ...devices.map((d) => ({ id: d.deviceId, label: calcName(d) }))];
+  return (
+    <div role="group" aria-label={t.calcShow} className="flex flex-wrap items-center gap-2">
+      <span className="km-mono-eyebrow text-[#F2EDE3]/55 mr-1">{t.calcShow}:</span>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          aria-pressed={filter === o.id}
+          onClick={() => selectCalcDevice(store, t, o.id)}
+          className={`px-3 py-1.5 text-sm border transition-colors ${
+            filter === o.id
+              ? "bg-[#D8FF3D] border-[#D8FF3D] text-[#0B0B0B] font-bold"
+              : "border-[rgba(242,237,227,0.20)] text-[#F2EDE3]/80 hover:border-[#D8FF3D] hover:text-[#D8FF3D]"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Podpis "z którego kalkulatora" — tylko przy kilku i widoku wszystkich. */
+function useDeviceTag(): (deviceId?: string) => string | null {
+  const [info] = usePanelState<CalcInfo | null>(CALC.info, null);
+  const [filter] = usePanelState(CALC.filter, "");
+  const devices = calcDevices(info);
+  if (filter || devices.length < 2) return () => null;
+  return (id) => {
+    if (!id) return null;
+    return calcName(devices.find((d) => d.deviceId === id) ?? { deviceId: id });
+  };
 }
 
 // === Galeria zdjęć z kamery ===
@@ -256,6 +398,7 @@ function CaptureGallery() {
   const [capturesCursor] = usePanelState<string | null>(CALC.capturesCursor, null);
   const [capturesMoreLoading] = usePanelState(CALC.capturesMoreLoading, false);
   const [openedCapture, setOpenedCapture] = useState<string | null>(null);
+  const tag = useDeviceTag();
 
   return (
     <>
@@ -301,6 +444,7 @@ function CaptureGallery() {
                       minute: "2-digit",
                     })}
                   </div>
+                  {tag(c.deviceId) && <div className="text-[11px] text-[#D8FF3D] truncate">{tag(c.deviceId)}</div>}
                 </div>
               </button>
             ))}
@@ -350,6 +494,8 @@ function CaptureGallery() {
 function SolutionHistory({ onOpen }: { onOpen: (item: DeviceSolveItem) => void }) {
   const { t, lang } = usePanel();
   const [calcConvs] = usePanelState<DeviceSolveItem[]>(CALC.convs, NO_SOLVES);
+  const [loading] = usePanelState(CALC.loading, false);
+  const tag = useDeviceTag();
   return (
     <div className="bg-[#0E0E0E] border border-[rgba(242,237,227,0.10)]">
       <div className="flex items-center justify-between px-6 py-4 border-b border-[rgba(242,237,227,0.10)]">
@@ -360,7 +506,7 @@ function SolutionHistory({ onOpen }: { onOpen: (item: DeviceSolveItem) => void }
       </div>
       {calcConvs.length === 0 ? (
         <div className="px-6 py-10 text-center km-mono-eyebrow text-[#F2EDE3]/45">
-          {t.noTasksSolved}
+          {loading ? t.loading : t.noTasksSolved}
         </div>
       ) : (
         <div className="divide-y divide-[rgba(242,237,227,0.08)]">
@@ -381,9 +527,10 @@ function SolutionHistory({ onOpen }: { onOpen: (item: DeviceSolveItem) => void }
                   <div className="text-[13px] text-[#F2EDE3]/55 mt-1 line-clamp-1">
                     {String(it.answer || "").slice(0, 140)}…
                   </div>
+                  {tag(it.deviceId) && <div className="text-xs text-[#D8FF3D]/80 mt-1 truncate">{tag(it.deviceId)}</div>}
                 </div>
                 <span className="km-mono-eyebrow text-[#F2EDE3]/40 whitespace-nowrap tabular-nums">
-                  {new Date(it.createdAt).toLocaleString(DATE_LOCALE[lang], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                  {new Date(it.createdAt).toLocaleString(DATE_LOCALE[lang], SHORT_DATE)}
                 </span>
               </div>
             </button>
@@ -396,6 +543,8 @@ function SolutionHistory({ onOpen }: { onOpen: (item: DeviceSolveItem) => void }
 
 function SolutionModal({ item, onClose }: { item: DeviceSolveItem; onClose: () => void }) {
   const { t, lang } = usePanel();
+  const [info] = usePanelState<CalcInfo | null>(CALC.info, null);
+  const from = calcDevices(info).find((d) => d.deviceId === item.deviceId);
   return (
     <div className="fixed inset-0 bg-[#0B0B0B]/80 backdrop-blur-md flex items-center justify-center p-4 z-50" onClick={onClose}>
       <div className="relative bg-[#0B0B0B] max-w-2xl w-full max-h-[85vh] overflow-y-auto border border-[rgba(242,237,227,0.18)]" onClick={(e) => e.stopPropagation()}>
@@ -405,7 +554,7 @@ function SolutionModal({ item, onClose }: { item: DeviceSolveItem; onClose: () =
           <div className="flex flex-col">
             <span className="km-mono-eyebrow text-[#D8FF3D]">{t.solution}</span>
             <span className="km-mono-eyebrow text-[#F2EDE3]/45 mt-1">
-              {new Date(item.createdAt).toLocaleString(DATE_LOCALE[lang])} · {item.deviceId}
+              {new Date(item.createdAt).toLocaleString(DATE_LOCALE[lang])} · {from ? calcName(from) : item.deviceId}
             </span>
           </div>
           <button

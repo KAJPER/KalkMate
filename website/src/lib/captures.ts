@@ -217,7 +217,8 @@ export function parseCapturePage(url: URL, defLimit: number, maxLimit: number): 
 export async function listUserCaptures(
   userId: string,
   ownedDeviceIds: string[],
-  page: CapturePage
+  page: CapturePage,
+  onlyDevice: string | null = null // zawezenie do jednego kalkulatora (panel z kilkoma)
 ): Promise<{ items: CaptureMeta[]; nextBefore: string | null }> {
   await ensureCapturesIndexed();
   const before = page.before ?? Number.MAX_SAFE_INTEGER;
@@ -227,19 +228,23 @@ export async function listUserCaptures(
     rows = await prisma.$queryRawUnsafe<CaptureRow[]>(
       `SELECT "filename", "deviceId", "userId", "createdAt", "size", "legacy" FROM "Capture"
        WHERE ("userId" = ? OR ("legacy" = 1 AND "userId" IS NULL AND "deviceId" IN (${ph})))
-         AND "createdAt" < ?
+         AND (? IS NULL OR "deviceId" = ?) AND "createdAt" < ?
        ORDER BY "createdAt" DESC LIMIT ?`,
       userId,
       ...ownedDeviceIds,
+      onlyDevice,
+      onlyDevice,
       before,
       page.limit
     );
   } else {
     rows = await prisma.$queryRawUnsafe<CaptureRow[]>(
       `SELECT "filename", "deviceId", "userId", "createdAt", "size", "legacy" FROM "Capture"
-       WHERE "userId" = ? AND "createdAt" < ?
+       WHERE "userId" = ? AND (? IS NULL OR "deviceId" = ?) AND "createdAt" < ?
        ORDER BY "createdAt" DESC LIMIT ?`,
       userId,
+      onlyDevice,
+      onlyDevice,
       before,
       page.limit
     );

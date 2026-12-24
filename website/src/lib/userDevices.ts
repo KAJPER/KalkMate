@@ -2,10 +2,12 @@
 // (/api/user/devices) i aplikacji mobilnej (/api/mobile/devices).
 
 import { createHash, timingSafeEqual } from "crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { grantBoxTokens } from "@/lib/boxLicense";
-import { claimDeviceForAccount } from "@/lib/deviceSwitch";
+import { claimDeviceForAccount, ensureDeviceSwitchColumns } from "@/lib/deviceSwitch";
+import { ensureOtaChannelColumn } from "@/lib/firmwareChannels";
 import { DEVICE_SWITCH_LOCKED, deviceSwitchLockedText } from "@/lib/deviceSwitchText";
 
 // K11: przegladarka NIGDY nie dostaje deviceToken (sekret urzadzenia),
@@ -41,6 +43,42 @@ export type DeviceResult<T = unknown> =
   | ({ ok: true } & T)
   | { ok: false; status: number; error: string; code?: string; availableAt?: string };
 
+export const DEVICE_NAME_MAX = 24;
+
+/** Nazwa i kanal OTA (kolumny poza Prisma schema) dolaczone do listy urzadzen. */
+export async function withDeviceNames<T extends { deviceId: string }>(devices: T[]) {
+  if (!devices.length) return [];
+  await Promise.all([ensureDeviceSwitchColumns(), ensureOtaChannelColumn()]);
+  const rows = await prisma.$queryRaw<{ deviceId: string; nickname: string | null; otaChannel: string | null }[]>`
+    SELECT "deviceId", "nickname", "otaChannel" FROM "Device"
+    WHERE "deviceId" IN (${Prisma.join(devices.map((d) => d.deviceId))})`;
+  const extra = new Map(rows.map((r) => [r.deviceId, r]));
+  return devices.map((d) => ({
+    ...d,
+    name: extra.get(d.deviceId)?.nickname || null,
+    beta: extra.get(d.deviceId)?.otaChannel === "beta",
+  }));
+}
+
+/** Nazwa kalkulatora widoczna w panelu; pusta = z powrotem domyslna. */
+export async function renameUserDevice(
+  userId: string,
+  rawDeviceId: unknown,
+  rawName: unknown,
+): Promise<DeviceResult<{ name: string | null }>> {
+  if (typeof rawName !== "string") return { ok: false, status: 400, error: "Nieprawidlowa nazwa" };
+  const name = rawName.replace(/[\p{C}\s]+/gu, " ").trim();
+  if ([...name].length > DEVICE_NAME_MAX) {
+    return { ok: false, status: 400, error: `Nazwa moze miec najwyzej ${DEVICE_NAME_MAX} znaki` };
+  }
+  const deviceId = String(rawDeviceId || "").trim().toUpperCase();
+  await ensureDeviceSwitchColumns();
+  // Tylko formalnie sparowane z tym kontem (warunek w UPDATE, bez wyscigu z odpieciem).
+  const changed = await prisma.$executeRaw`
+    UPDATE "Device" SET "nickname" = ${name || null} WHERE "deviceId" = ${deviceId} AND "userId" = ${userId}`;
+  return changed === 1 ? { ok: true, name: name || null } : { ok: false, status: 404, error: "Nie znaleziono" };
+}
+
 // Lista sparowanych urzadzen + licencja konta.
 export async function listUserDevices(userId: string) {
   const devices = await prisma.device.findMany({
@@ -52,7 +90,7 @@ export async function listUserDevices(userId: string) {
   // Model tokenowy (2026-10): licencja nie wygasa — to jednorazowe
   // doladowanie tokenow. "active" = aktywowana na tym koncie.
   return {
-    devices,
+    devices: await withDeviceNames(devices),
     license: license ? { code: license.code, activatedAt: license.usedAt, status: "active" as const } : null,
   };
 }

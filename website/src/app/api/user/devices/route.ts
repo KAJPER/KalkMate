@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { clientIp } from "@/lib/rate-limit";
-import { findOwnedDevice, listUserDevices, pairUserDevice, unpairUserDevice } from "@/lib/userDevices";
+import { findOwnedDevice, listUserDevices, pairUserDevice, renameUserDevice, unpairUserDevice } from "@/lib/userDevices";
 
 // Logika (parowanie z limitami prob, odpinanie, lista) w lib/userDevices.ts —
 // wspolna z aplikacja mobilna (/api/mobile/devices).
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
 }
 
 // PATCH /api/user/devices?deviceId=... — zmien ustawienia urzadzenia
-// Body: { promptMode: "matura" | "raw" }
+// Body: { name: string } — nazwa w panelu ("" = domyslna) albo { promptMode: "matura" | "raw" }
 // "matura" (default) — system prompt pod zadania CKE
 // "raw" — bez ograniczenia do przedmiotow maturalnych (np. elektronika)
 export async function PATCH(req: NextRequest) {
@@ -47,6 +47,12 @@ export async function PATCH(req: NextRequest) {
   if (!deviceId) return NextResponse.json({ ok: false, error: "Brak deviceId" }, { status: 400 });
 
   const body = await req.json().catch(() => ({}));
+  if (body?.name !== undefined) {
+    const r = await renameUserDevice(user.id, deviceId, body.name);
+    return r.ok
+      ? NextResponse.json({ ok: true, name: r.name })
+      : NextResponse.json({ ok: false, error: r.error }, { status: r.status });
+  }
   const promptMode = String(body?.promptMode || "").trim().toLowerCase();
   if (promptMode !== "matura" && promptMode !== "raw") {
     return NextResponse.json(

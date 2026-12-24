@@ -3,7 +3,7 @@ import type { PanelStore } from "./panelStore";
 import type { PanelDict } from "./panelDict";
 import { errText } from "./errors";
 import { CAPTURES_PAGE } from "./constants";
-import type { CalcInfo, CalcItem, Capture, DeviceSolveItem } from "./types";
+import type { CalcDevice, CalcInfo, CalcItem, Capture, DeviceSolveItem } from "./types";
 
 // Dane zakładek Kalkulator / Notatki / Sprawdziany — jedno wspólne pobranie
 // (urządzenie, historia rozwiązań, notatki, sprawdziany, galeria zdjęć).
@@ -12,6 +12,8 @@ export const CALC_FETCH = "calc";
 
 export const CALC = {
   info: "calc.info",
+  // Historia i zdjęcia tylko z tego kalkulatora ("" = ze wszystkich).
+  filter: "calc.filter",
   convs: "calc.convs",
   notes: "calc.notes",
   tests: "calc.tests",
@@ -48,6 +50,33 @@ function capturesNextCursor(data: CapturesResponse | null, items: Capture[]): st
   return null;
 }
 
+const NO_DEVICES: CalcDevice[] = [];
+
+export function calcDevices(info: CalcInfo | null): CalcDevice[] {
+  return info?.devices ?? (info?.device ? [info.device] : NO_DEVICES);
+}
+
+/** Nazwa z panelu albo "KalkMate 2918" (koniec Device ID, jak na etykiecie). */
+export function calcName(d: CalcDevice): string {
+  return d.name || `KalkMate ${d.deviceId.slice(-4)}`;
+}
+
+const deviceQuery = (store: PanelStore) => {
+  const id = store.get<string>(CALC.filter, "");
+  return id ? `&deviceId=${encodeURIComponent(id)}` : "";
+};
+
+/** Przełączenie historii i galerii na inny kalkulator. */
+export function selectCalcDevice(store: PanelStore, t: PanelDict, deviceId: string): void {
+  if (store.get<string>(CALC.filter, "") === deviceId) return;
+  store.set(CALC.filter, deviceId);
+  store.set(CALC.convs, []);
+  store.set(CALC.captures, []);
+  store.set(CALC.capturesTotal, 0);
+  store.set(CALC.capturesCursor, null);
+  void loadCalcData(store, t, { force: true });
+}
+
 export async function loadCalcData(store: PanelStore, t: PanelDict, opts?: { force?: boolean }): Promise<void> {
   if (!opts?.force && store.isFresh(CALC_FETCH)) return;
   const ac = store.begin(CALC_FETCH);
@@ -60,6 +89,10 @@ export async function loadCalcData(store: PanelStore, t: PanelDict, opts?: { for
     if (!isCurrent() || r1.aborted) return;
     if (!r1.ok) { store.set(CALC.loadError, errText(t, r1, t.loadFailed)); return; }
     store.set(CALC.info, r1.data);
+    // Wybrany kalkulator został odpięty — wracamy do widoku wszystkich.
+    const filter = store.get<string>(CALC.filter, "");
+    if (filter && !calcDevices(r1.data).some((d) => d.deviceId === filter)) store.set(CALC.filter, "");
+    const only = deviceQuery(store);
     if (!r1.data?.claimed) {
       store.set(CALC.convs, []); store.set(CALC.notes, []); store.set(CALC.tests, []);
       store.set(CALC.captures, []); store.set(CALC.capturesTotal, 0);
@@ -68,10 +101,10 @@ export async function loadCalcData(store: PanelStore, t: PanelDict, opts?: { for
     }
     store.set(CALC.capturesLoading, true);
     const [r2, r3, r4, r5] = await Promise.all([
-      fetchJson<{ items?: DeviceSolveItem[] }>("/api/user/conversations?limit=50", { cache: "no-store", signal: ac.signal }),
+      fetchJson<{ items?: DeviceSolveItem[] }>(`/api/user/conversations?limit=50${only}`, { cache: "no-store", signal: ac.signal }),
       fetchJson<{ notes?: CalcItem[] }>("/api/user/notes", { cache: "no-store", signal: ac.signal }),
       fetchJson<{ tests?: CalcItem[] }>("/api/user/tests", { cache: "no-store", signal: ac.signal }),
-      fetchJson<CapturesResponse>(`/api/user/captures?limit=${CAPTURES_PAGE}`, { cache: "no-store", signal: ac.signal }),
+      fetchJson<CapturesResponse>(`/api/user/captures?limit=${CAPTURES_PAGE}${only}`, { cache: "no-store", signal: ac.signal }),
     ]);
     if (!isCurrent()) return;
     if (r2.ok) store.set(CALC.convs, r2.data?.items || []);
@@ -109,7 +142,7 @@ export async function loadMoreCaptures(store: PanelStore, t: PanelDict): Promise
   store.set(CALC.capturesMoreLoading, true);
   try {
     const r = await fetchJson<CapturesResponse>(
-      `/api/user/captures?limit=${CAPTURES_PAGE}&before=${encodeURIComponent(cursor)}`,
+      `/api/user/captures?limit=${CAPTURES_PAGE}&before=${encodeURIComponent(cursor)}${deviceQuery(store)}`,
       { cache: "no-store" }
     );
     if (store.get<number>(CALC.generation, 0) !== gen) return; // lista została w międzyczasie przeładowana

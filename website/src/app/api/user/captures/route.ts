@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { listUserCaptures, parseCapturePage } from "@/lib/captures";
 
-// GET /api/user/captures?limit=200&before=<ms|ISO> — lista zdjec zrobionych
+// GET /api/user/captures?limit=200&before=<ms|ISO>&deviceId=<opcjonalnie> — lista zdjec zrobionych
 // przez urzadzenia usera. Z tabeli Capture (bez skanu katalogu): zdjecia
 // zrobione gdy urzadzenie bylo sparowane z TYM kontem + pliki legacy
 // (sprzed tabeli) z urzadzen, ktore obecnie naleza do usera.
@@ -25,11 +25,13 @@ export async function GET(request: NextRequest) {
       select: { deviceId: true },
     });
 
-    const page = parseCapturePage(new URL(request.url), 200, 500);
+    const url = new URL(request.url);
+    const page = parseCapturePage(url, 200, 500);
     const { items, nextBefore } = await listUserCaptures(
       user.id,
       devices.map((d) => d.deviceId),
-      page
+      page,
+      (url.searchParams.get("deviceId") || "").trim().toUpperCase() || null
     );
 
     return NextResponse.json({
