@@ -54,9 +54,6 @@ Wartości wklejaj tylko w tym formularzu. Nigdy na czacie, w pliku, w commicie a
 4. GitHub poprosi o zgodę: **Review deployments** → `app-store` → **Approve and deploy**.
 5. Gdy przebieg jest zielony, uruchom workflow jeszcze raz z zaznaczonym polem wysyłki.
 
-Kolejną próbę po udanej wysyłce rób przez **Run workflow**, nie **Re-run jobs**. Re-run ma ten sam numer
-buildu i Apple go odrzuci.
-
 ## TestFlight
 
 - Build pojawia się w App Store Connect → KalkMate → **TestFlight** najpierw jako „Processing”. Apple

@@ -1,0 +1,73 @@
+# Zapasowa droga obok .github/workflows/mobile-ios-release.yml, tylko ręcznie.
+# Grupa app_store (sekrety): APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_IDENTIFIER,
+# APP_STORE_CONNECT_PRIVATE_KEY, CERTIFICATE_PRIVATE_KEY
+definitions:
+  scripts:
+    - &project
+      name: Projekt i numer buildu
+      script: |
+        set -e
+        # minuty od 1970, zawsze rosną, także między Codemagic a GitHubem
+        BUILD=$(( $(date +%s) / 60 ))
+        sed -i '' -E "s/^( *CURRENT_PROJECT_VERSION:).*/\1 \"$BUILD\"/" project.yml
+        grep CURRENT_PROJECT_VERSION project.yml
+        brew install xcodegen
+        xcodegen generate
+    - &tests
+      name: Testy KMProto
+      script: cd Packages/KMProto && swift test
+    - &signing
+      name: Certyfikat i profil App Store
+      script: |
+        set -e
+        keychain initialize
+        app-store-connect fetch-signing-files pl.kalkmate.app --type IOS_APP_STORE --strict-match-identifier --create
+        keychain add-certificates
+        xcode-project use-profiles
+    - &ipa
+      name: Build
+      script: xcode-project build-ipa --project KalkMate.xcodeproj --scheme KalkMate
+    - &check
+      name: Kontrola podpisu
+      script: |
+        set -e
+        unzip -q build/ios/ipa/*.ipa -d "$TMPDIR/ipa"
+        APP="$TMPDIR/ipa/Payload/KalkMate.app"
+        codesign --verify --deep --strict "$APP"
+        codesign -d --entitlements - --xml "$APP" > "$TMPDIR/signed.plist"
+        [ "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$TMPDIR/signed.plist")" = production ]
+        /usr/libexec/PlistBuddy -c 'Print :com.apple.developer.applesignin' "$TMPDIR/signed.plist"
+        for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion DTSDKName; do
+          echo "$k: $(/usr/libexec/PlistBuddy -c "Print :$k" "$APP/Info.plist")"
+        done
+
+workflows:
+  ios-test:
+    name: iOS - tylko build i podpis
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    working_directory: mobile/ios
+    environment: &env
+      xcode: 26.6
+      groups:
+        - app_store
+    scripts:
+      - *project
+      - *tests
+      - *signing
+      - *ipa
+      - *check
+  ios-app-store:
+    name: iOS - build i wysyłka do Apple
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    working_directory: mobile/ios
+    environment: *env
+    scripts:
+      - *project
+      - *tests
+      - *signing
+      - *ipa
+      - *check
+      - name: Wysłanie do App Store Connect
+        script: app-store-connect publish --path "build/ios/ipa/*.ipa"

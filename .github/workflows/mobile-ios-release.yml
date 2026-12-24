@@ -61,10 +61,8 @@ jobs:
 
       - name: Numer buildu
         run: |
-          # Wartość z project.yml + numer uruchomienia, więc zawsze większy od project.yml.
-          base=$(sed -nE 's/^[[:space:]]*CURRENT_PROJECT_VERSION:[[:space:]]*"?([0-9]+)"?[[:space:]]*$/\1/p' project.yml | head -1)
-          [ -n "$base" ] || { echo "::error::Nie znaleziono CURRENT_PROJECT_VERSION w project.yml"; exit 1; }
-          echo "BUILD_NUMBER=$((base + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          # minuty od 1970, tak samo jak w codemagic.yaml, więc numery zawsze rosną
+          echo "BUILD_NUMBER=$(( $(date +%s) / 60 ))" >> "$GITHUB_ENV"
 
       # Bez klucza i certyfikatu: automatyczny podpis archiwum tworzyłby na każdym runnerze nowy
       # certyfikat Development (limit konta) i wymagał zarejestrowanego iPhone'a. Eksport bierze
