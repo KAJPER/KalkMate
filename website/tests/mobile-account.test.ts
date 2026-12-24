@@ -230,3 +230,27 @@ describe("polecenia, partner, powiadomienia, profil", () => {
     expect((await PATCH(req("/api/mobile/me", a.token, { method: "PATCH", body: { name: "x".repeat(101) } }))).status).toBe(400);
   });
 });
+
+describe("rysunki w rozwiazaniach", () => {
+  it("solves oddaje rysunki wyslane kalkulatorowi, w kolejnosci podpisow", async () => {
+    const { recordSolveFigures } = await import("@/lib/solveFigures");
+    const { figureLineToWire } = await import("@/lib/figures");
+    const a = await account();
+    const dev = uniq("D").replace(/[^A-Za-z0-9]/g, "").slice(-12);
+    await prisma.device.create({ data: { deviceId: dev, userId: a.id } });
+    const solve = (answer: string, at: number) =>
+      prisma.deviceSolve.create({ data: { deviceId: dev, userId: a.id, mode: "text", question: "q", answer, createdAt: new Date(at) } });
+    const now = Date.now();
+    const plain = await solve("x = 2", now - 2000);
+    const drawn = await solve("A\n[Rysunek]\nB\n[Rysunek]", now - 1000);
+    const f1 = figureLineToWire('@RYS {"typ":"wykres","x":[-3,3],"funkcje":[{"f":"x^2"}]}');
+    const f2 = figureLineToWire('@RYS {"typ":"rownia","kat":30,"sily":{"Q":"mg"}}');
+    expect(f1.startsWith("@IMG 250 64 ")).toBe(true);
+    await recordSolveFigures(plain.id, "x = 2");
+    await recordSolveFigures(drawn.id, `A\n${f1}\nB\n${f2}\n@IMG zepsute`);
+
+    const { GET } = await import("@/app/api/mobile/solves/route");
+    const { items } = await (await GET(req("/api/mobile/solves", a.token))).json();
+    expect(items.map((s: { figures: string[] }) => s.figures)).toEqual([[f1, f2], []]);
+  });
+});

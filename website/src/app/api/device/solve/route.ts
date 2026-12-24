@@ -18,6 +18,7 @@ import { parseTransport, recordDeviceTransport, recordSolveTransport } from "@/l
 import { checkRentalLock } from "@/lib/deviceRental";
 import { verifyDeviceAuth } from "@/lib/device-auth";
 import { saveCapture } from "@/lib/captures";
+import { recordSolveFigures } from "@/lib/solveFigures";
 import { FIGURE_RULES, figureLineToWire, isFigureLine } from "@/lib/figures";
 
 // Endpoint dla kalkulatora ESP32 — rozwiązywanie zadań przez AI
@@ -1172,7 +1173,10 @@ async function processSolve(request: NextRequest, deviceId: string, channel?: So
           },
           select: { id: true },
         })
-        .then((row) => recordSolveTransport(row.id, transport))
+        .then(async (row) => {
+          await recordSolveTransport(row.id, transport);
+          await recordSolveFigures(row.id, solution); // rysunki dla aplikacji mobilnej
+        })
         .catch((e) => console.error("[solve] deviceSolve.create fail:", e));
       recordDeviceTransport(deviceId, transport)
         .catch((e) => console.error("[solve] transport update fail:", e));

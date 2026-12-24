@@ -7,6 +7,7 @@ import { parseOrderUnitsRow } from "@/lib/orderPersonalization";
 import { resolveCarrier } from "@/lib/carriers";
 import { listNotes } from "@/lib/notes";
 import { capturesForSolves } from "@/lib/captures";
+import { figuresForSolves } from "@/lib/solveFigures";
 import { listTokenPurchasesByUser } from "@/lib/tokenPurchases";
 import { readLicenseTokensGrantedAt } from "@/lib/licenseTokens";
 import { LICENSE_TOKENS, MIN_TOKENS_FOR_AI } from "@/lib/tokenGrants";
@@ -265,8 +266,13 @@ export async function mobileSolves(userId: string, limitRaw: string | null, befo
     console.error("[mobile/solves] captures failed:", e);
     return new Map<string, string>();
   });
-  const withPhotos = page.map((s) => ({ ...s, photo: photos.get(s.id) ?? null }));
-  return { items: withPhotos, nextBefore: more ? page[page.length - 1].createdAt.toISOString() : null };
+  // Rysunki w miejsce podpisow "[Rysunek]" w `answer` (n-ty podpis = n-ty element).
+  const figures = await figuresForSolves(page.map((s) => s.id)).catch((e) => {
+    console.error("[mobile/solves] figures failed:", e);
+    return new Map<string, string[]>();
+  });
+  const withExtras = page.map((s) => ({ ...s, photo: photos.get(s.id) ?? null, figures: figures.get(s.id) ?? [] }));
+  return { items: withExtras, nextBefore: more ? page[page.length - 1].createdAt.toISOString() : null };
 }
 
 export async function mobileNotes(userId: string) {
