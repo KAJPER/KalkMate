@@ -42,6 +42,7 @@ struct SettingsView: View {
         }
         .kmList()
         .navigationTitle("Ustawienia")
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: model.isReady && !model.locked) { await load() }
         .overlay(alignment: .top) {
             if saving { ProgressView().tint(.kmLime).padding(8) }

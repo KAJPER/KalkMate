@@ -41,6 +41,8 @@ struct HomeView: View {
         }
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Kalkulator")
+        // duży tytuł w głównych zakładkach na iOS 26 znika i zostaje po nim puste miejsce
+        .navigationBarTitleDisplayMode(.inline)
         .defaultScrollAnchor(model.demoScreen == "kalkulator-dol" ? .bottom : nil)
         // bez .refreshable: BLE odpowiada, zanim palec puści listę, i pod tytułem zostawała dziura
         .task(id: scenePhase) { if scenePhase == .active { await model.refreshStatus() } }

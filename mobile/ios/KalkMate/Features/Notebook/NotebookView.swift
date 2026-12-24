@@ -40,6 +40,7 @@ struct NotebookView: View {
         }
         .background(Color.kmBackground.ignoresSafeArea())
         .navigationTitle("Zeszyt")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if model.demoScreen == "notatki" { segment = .notes }
             if model.demoScreen == "sprawdziany" { segment = .tests }

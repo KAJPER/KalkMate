@@ -52,7 +52,7 @@ struct AccountView: View {
             }
         }
         .navigationTitle("Konto")
-        .navigationBarTitleDisplayMode(model.account.isSignedIn ? .large : .inline)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
